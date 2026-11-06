@@ -14,7 +14,6 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, IntegrationError
 from homeassistant.helpers.selector import (
-    AreaSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -156,59 +155,6 @@ def _signature_fields(node: Mapping[str, Any]) -> dict[str, str]:
     """Krótka nazwa i model zapamiętane we wpisie filtra — pozwalają rozpoznać węzeł po zmianie numeru bez klucza."""
     sig = node_signature(node)
     return {"short_name": sig[1], "hw_model": sig[2]} if sig else {}
-
-
-def _tracked_nodes_selector(
-    nodes: Mapping[int, Any],
-    tracked: list[Mapping[str, Any]],
-    language: str,
-) -> SelectSelector:
-    """
-    Jedna lista wielokrotnego wyboru z wszystkimi węzłami z bazy radia.
-
-    Zastępuje dawny układ: osobna lista „Wybrane węzły" (same długie nazwy),
-    osobne pole „Dodaj węzeł" i przełącznik „Dodaj kolejny węzeł", który
-    przeładowywał formularz przy każdym dodawanym węźle. Etykieta zawiera
-    długą i krótką nazwę oraz identyfikator, a kolejność to: śledzone,
-    ulubione, reszta alfabetycznie.
-    """
-    polish = (language or "").lower().startswith("pl")
-    missing_note = "nie ma go teraz w bazie radia" if polish else "not in the radio's node database right now"
-    tracked_ids = {el["id"] for el in tracked}
-
-    def label(node_id: int, node: Mapping[str, Any]) -> str:
-        user = node.get("user", {}) or {}
-        long_name = user.get("longName") or ""
-        short_name = user.get("shortName") or ""
-        node_hex = user.get("id") or f"!{node_id:08x}"
-        details = ", ".join(part for part in (short_name, node_hex) if part)
-        return f"{long_name} ({details})" if long_name else details
-
-    entries = []
-    for node_id, node in nodes.items():
-        entries.append(
-            (
-                0 if node_id in tracked_ids else 1 if node.get("isFavorite") else 2,
-                label(node_id, node).lower(),
-                SelectOptionDict(value=str(node_id), label=label(node_id, node)),
-            )
-        )
-    for el in tracked:
-        if el["id"] not in nodes:
-            name = el.get("name") or ""
-            node_hex = f"!{el['id']:08x}"
-            text = f"{name} ({node_hex}) — {missing_note}" if name else f"{node_hex} — {missing_note}"
-            entries.append((0, text.lower(), SelectOptionDict(value=str(el["id"]), label=text)))
-    entries.sort(key=lambda item: (item[0], item[1]))
-
-    return SelectSelector(
-        SelectSelectorConfig(
-            options=[item[2] for item in entries],
-            multiple=True,
-            mode=SelectSelectorMode.DROPDOWN,
-            sort=False,
-        )
-    )
 
 
 def _build_notify_platform_schema(
@@ -818,7 +764,12 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
         """Menu główne: ustawienia, zarządzanie urządzeniami, zarządzanie obszarami."""
-        return self.async_show_menu(step_id="init", menu_options=["settings", "devices", "areas"])
+        return self.async_show_menu(step_id="init", menu_options={
+                "settings": self._t("Ustawienia", "Settings"),
+                "devices": self._t("Zarządzanie urządzeniami", "Device management"),
+                "areas": self._t("Zarządzanie obszarami", "Area management"),
+            },
+        )
 
     def _is_polish(self) -> bool:
         return (self.hass.config.language or "").lower().startswith("pl")
@@ -872,21 +823,29 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         details = ", ".join(part for part in (user.get("shortName") or "", user.get("id") or f"!{num:08x}") if part)
         return f"{user.get('longName')} ({details})" if user.get("longName") else details
 
-    async def async_step_devices(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: PLR0912, PLR0915
-        """
-        Jedno okno: lista zbieranych urządzeń (z akcją dla zaznaczonych), dodawanie nowych i scalanie duplikatów.
+    def _t(self, pl: str, en: str) -> str:
+        return pl if self._is_polish() else en
 
-        Dodawanie pokazuje tylko urządzenia, których jeszcze nie zbierasz. Aplikacja sama podpowiada scalenia;
-        po zaznaczeniu zostaje najświeższy węzeł, a stary znika z bazy, z listy urządzeń i z bazy radia,
-        encje przechodzą na zostające urządzenie, więc zbieranie trwa dalej.
+    async def _devices_finish(self) -> FlowResult:
+        """Zapisz zmiany z okna urządzeń (opcjonalnie po scaleniu)."""
+        if getattr(self, "_dev_merged", False):
+            return await self._merge_finish()
+        return self.async_create_entry(title="", data=self._merge_options)
+
+    async def async_step_devices(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: PLR0912
         """
-        from .groups import assign_nodes_to_area  # noqa: PLC0415
+        Jedno okno: dodawanie nowych urządzeń (na górze), lista zbieranych urządzeń i scalanie duplikatów.
+
+        Po zaznaczeniu zbieranych urządzeń pojawia się wybór przycisków: dodaj do obszaru albo usuń ze zbierania.
+        """
         from .node_merge import find_merge_plans  # noqa: PLC0415
 
         loaded = await self._load_radio()
         if loaded is None:
             return self.async_abort(reason="not_loaded")
-        polish = self._is_polish()
+        k_add = self._t("Dodaj urządzenia do zbierania", "Add devices to collection")
+        k_sel = self._t("Zbierane urządzenia (zaznacz)", "Collected devices (tick)")
+        k_merge = self._t("Scal duplikaty (zaznacz)", "Merge duplicates (tick)")
         tracked = [deepcopy(el) for el in self.config_entry.options.get(CONF_OPTION_FILTER_NODES, [])]
         tracked_ids = {el["id"] for el in tracked}
         if user_input is None:
@@ -899,26 +858,16 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             self._merge_options = deepcopy(dict(self.config_entry.options))
             self._merge_removals = []
             self._merge_changed = 0
-            merged_any = False
-            for index in (int(i) for i in user_input.get("merge", [])):
+            self._dev_merged = False
+            for index in (int(i) for i in user_input.get(k_merge, [])):
                 if 0 <= index < len(self._merge_plans):
                     plan = self._merge_plans[index]
                     kept = max(plan.nums, key=lambda n: (nodes.get(n) or {}).get("lastHeard") or 0)
                     self._apply_merge_choice(plan, kept, remove_from_radio=True)
-                    merged_any = True
-            options = self._merge_options
-            current = list(options.get(CONF_OPTION_FILTER_NODES, []))
-            selected = {int(v) for v in user_input.get("selected", [])}
-            action = user_input.get("action", "none")
-            runtime = getattr(self.config_entry, "runtime_data", None)
-            if action == "remove" and selected:
-                if runtime is not None and runtime.coordinator:
-                    for num in selected:
-                        self.hass.async_create_task(runtime.coordinator.async_request_node_removal(num))
-                current = [el for el in current if el["id"] not in selected]
+                    self._dev_merged = True
+            current = list(self._merge_options.get(CONF_OPTION_FILTER_NODES, []))
             current_ids = {el["id"] for el in current}
-            added: set[int] = set()
-            for num in (int(v) for v in user_input.get("add_nodes", [])):
+            for num in (int(v) for v in user_input.get(k_add, [])):
                 info = nodes.get(num)
                 if info is None or num == own or num in current_ids:
                     continue
@@ -930,57 +879,37 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         **_signature_fields(info),
                     }
                 )
-                added.add(num)
-            options[CONF_OPTION_FILTER_NODES] = current
-            area_id = user_input.get("area")
-            targets = added | (selected if action == "area" else set())
-            if area_id and targets:
-                assign_nodes_to_area(self.hass, self.config_entry, targets, area_id)
-            if merged_any:
-                return await self._merge_finish()
-            return self.async_create_entry(title="", data=options)
+            self._merge_options[CONF_OPTION_FILTER_NODES] = current
+            self._dev_selected = {int(v) for v in user_input.get(k_sel, [])} & {el["id"] for el in current}
+            if self._dev_selected:
+                return await self.async_step_devices_action()
+            return await self._devices_finish()
 
         fields: dict[Any, Any] = {}
-        if tracked:
-            fields[vol.Optional("selected", default=[])] = SelectSelector(
-                SelectSelectorConfig(
-                    options=[SelectOptionDict(value=str(el["id"]), label=self._tracked_label(el)) for el in tracked],
-                    multiple=True,
-                    mode=SelectSelectorMode.LIST,
-                )
-            )
-            action_labels = (
-                ("none", "Nic"),
-                ("area", "Przypisz zaznaczone do obszaru"),
-                ("remove", "Usuń zaznaczone ze zbierania"),
-            ) if polish else (
-                ("none", "Nothing"),
-                ("area", "Assign ticked to the area"),
-                ("remove", "Remove ticked from collection"),
-            )
-            fields[vol.Optional("action", default="none")] = SelectSelector(
-                SelectSelectorConfig(
-                    options=[SelectOptionDict(value=v, label=t) for v, t in action_labels],
-                    mode=SelectSelectorMode.DROPDOWN,
-                )
-            )
         untracked = {n: i for n, i in nodes.items() if n not in tracked_ids and n != own}
         if untracked:
             ordered = sorted(
                 untracked.items(),
                 key=lambda kv: (0 if kv[1].get("isFavorite") else 1, self._radio_node_label(kv[0], kv[1]).lower()),
             )
-            fields[vol.Optional("add_nodes", default=[])] = SelectSelector(
+            fields[vol.Optional(k_add, default=[])] = SelectSelector(
                 SelectSelectorConfig(
                     options=[SelectOptionDict(value=str(n), label=self._radio_node_label(n, i)) for n, i in ordered],
                     multiple=True,
-                    mode=SelectSelectorMode.DROPDOWN,
+                    mode=SelectSelectorMode.LIST,
                 )
             )
-        fields[vol.Optional("area")] = AreaSelector()
-        hint = "Nie ma nic do scalenia." if polish else "Nothing to merge."
+        if tracked:
+            fields[vol.Optional(k_sel, default=[])] = SelectSelector(
+                SelectSelectorConfig(
+                    options=[SelectOptionDict(value=str(el["id"]), label=self._tracked_label(el)) for el in tracked],
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        hint = self._t("Nie ma nic do scalenia.", "Nothing to merge.")
         if self._merge_plans:
-            fields[vol.Optional("merge", default=[])] = SelectSelector(
+            fields[vol.Optional(k_merge, default=[])] = SelectSelector(
                 SelectSelectorConfig(
                     options=[
                         SelectOptionDict(
@@ -993,10 +922,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     mode=SelectSelectorMode.LIST,
                 )
             )
-            hint = (
-                f"⚠️ Można scalić duplikaty: {len(self._merge_plans)} (pole „Scal duplikaty” niżej)."
-                if polish
-                else f"⚠️ Duplicates can be merged: {len(self._merge_plans)} (the “Merge duplicates” field below)."
+            hint = self._t(
+                f"⚠️ Można scalić duplikaty: {len(self._merge_plans)}",
+                f"⚠️ Duplicates can be merged: {len(self._merge_plans)}",
             )
         return self.async_show_form(
             step_id="devices",
@@ -1004,54 +932,180 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             description_placeholders={"count": str(len(tracked)), "merge_hint": hint},
         )
 
-    # --- Zarządzanie obszarami: wszystko w jednym oknie ---
+    async def async_step_devices_action(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        """Przyciski dla zaznaczonych urządzeń."""
+        return self.async_show_menu(
+            step_id="devices_action",
+            menu_options={
+                "devices_to_area": self._t("Dodaj do obszaru", "Add to area"),
+                "devices_remove": self._t("Usuń ze zbierania", "Remove from collection"),
+                "devices_skip": self._t("Zapisz bez zmian dla zaznaczonych", "Save without changes to ticked"),
+            },
+        )
 
-    async def async_step_areas(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """
-        Jedno okno: wybierz istniejący obszar (albo wpisz nazwę nowego) i dodaj, usuń urządzenia, zmień nazwę lub usuń obszar.
+    async def async_step_devices_skip(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        return await self._devices_finish()
 
-        W obszarze mogą być tylko urządzenia, które już zbierasz.
-        """
-        from homeassistant.helpers import area_registry as ar  # noqa: PLC0415
-        from homeassistant.helpers import device_registry as dr  # noqa: PLC0415
-
-        from .groups import assign_nodes_to_area, device_for_node, get_or_create_area  # noqa: PLC0415
-
-        tracked = list(self.config_entry.options.get(CONF_OPTION_FILTER_NODES, []))
+    async def async_step_devices_remove(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Potwierdzenie usunięcia zaznaczonych ze zbierania (znikają też z radia i z panelu)."""
         if user_input is not None:
-            registry = ar.async_get(self.hass)
-            name = (user_input.get("new_name") or "").strip()
-            area_id = user_input.get("area")
-            add = {int(v) for v in user_input.get("add_nodes", [])}
-            remove = {int(v) for v in user_input.get("remove_nodes", [])}
-            if area_id:
-                area = registry.async_get_area(area_id)
-                if area is not None and user_input.get("delete_area"):
-                    registry.async_delete(area_id)
-                    return self.async_create_entry(title="", data=dict(self.config_entry.options))
-                if area is not None and name and name != area.name:
-                    registry.async_update(area_id, name=name)
-            elif name:
+            runtime = getattr(self.config_entry, "runtime_data", None)
+            if runtime is not None and runtime.coordinator:
+                for num in self._dev_selected:
+                    self.hass.async_create_task(runtime.coordinator.async_request_node_removal(num))
+            self._merge_options[CONF_OPTION_FILTER_NODES] = [
+                el for el in self._merge_options.get(CONF_OPTION_FILTER_NODES, []) if el["id"] not in self._dev_selected
+            ]
+            return await self._devices_finish()
+        return self.async_show_form(
+            step_id="devices_remove",
+            data_schema=vol.Schema({}),
+            description_placeholders={"count": str(len(self._dev_selected))},
+        )
+
+    def _area_choices(self) -> list[SelectOptionDict]:
+        from homeassistant.helpers import area_registry as ar  # noqa: PLC0415
+
+        areas = sorted(ar.async_get(self.hass).async_list_areas(), key=lambda a: a.name.lower())
+        return [SelectOptionDict(value=a.id, label=a.name) for a in areas]
+
+    async def async_step_devices_to_area(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Okno wyboru obszaru dla zaznaczonych urządzeń + potwierdzenie."""
+        from .groups import assign_nodes_to_area, get_or_create_area  # noqa: PLC0415
+
+        k_area = self._t("Obszar", "Area")
+        k_new = self._t("Albo wpisz nazwę nowego obszaru", "Or type a new area name")
+        if user_input is not None:
+            area_id = user_input.get(k_area)
+            name = (user_input.get(k_new) or "").strip()
+            if name:
                 area_id = get_or_create_area(self.hass, name)
             if area_id:
-                if add:
-                    assign_nodes_to_area(self.hass, self.config_entry, add, area_id)
-                device_registry = dr.async_get(self.hass)
-                for num in remove & self._area_devices(area_id):
+                assign_nodes_to_area(self.hass, self.config_entry, self._dev_selected, area_id)
+            return await self._devices_finish()
+        fields: dict[Any, Any] = {}
+        choices = self._area_choices()
+        if choices:
+            fields[vol.Optional(k_area)] = SelectSelector(
+                SelectSelectorConfig(options=choices, mode=SelectSelectorMode.LIST)
+            )
+        fields[vol.Optional(k_new, default="")] = str
+        return self.async_show_form(
+            step_id="devices_to_area",
+            data_schema=vol.Schema(fields),
+            description_placeholders={"count": str(len(self._dev_selected))},
+        )
+
+    # --- Zarządzanie obszarami: lista obszarów, po wejściu w obszar przyciski ---
+
+    async def async_step_areas(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Lista obszarów (wybór) albo wpisanie nazwy nowego obszaru."""
+        from .groups import get_or_create_area  # noqa: PLC0415
+
+        k_area = self._t("Obszary", "Areas")
+        k_new = self._t("Nowy obszar (wpisz nazwę)", "New area (type a name)")
+        if user_input is not None:
+            name = (user_input.get(k_new) or "").strip()
+            self._area_id = get_or_create_area(self.hass, name) if name else user_input.get(k_area)
+            if self._area_id:
+                return await self.async_step_area_menu()
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
+        fields: dict[Any, Any] = {}
+        choices = self._area_choices()
+        if choices:
+            fields[vol.Optional(k_area)] = SelectSelector(
+                SelectSelectorConfig(options=choices, mode=SelectSelectorMode.LIST)
+            )
+        fields[vol.Optional(k_new, default="")] = str
+        return self.async_show_form(step_id="areas", data_schema=vol.Schema(fields))
+
+    async def async_step_area_menu(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        from homeassistant.helpers import area_registry as ar  # noqa: PLC0415
+
+        area = ar.async_get(self.hass).async_get_area(self._area_id)
+        return self.async_show_menu(
+            step_id="area_menu",
+            menu_options={
+                "area_add": self._t("Dodaj urządzenia do obszaru", "Add devices to the area"),
+                "area_remove": self._t("Usuń urządzenia z obszaru", "Remove devices from the area"),
+                "area_rename": self._t("Zmień nazwę obszaru", "Rename the area"),
+                "area_delete": self._t("Usuń obszar", "Delete the area"),
+                "area_done": self._t("Gotowe", "Done"),
+            },
+            description_placeholders={"area": area.name if area else ""},
+        )
+
+    async def async_step_area_done(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        return self.async_create_entry(title="", data=dict(self.config_entry.options))
+
+    async def _area_nodes_step(self, step_id: str, in_area: bool, user_input: dict[str, Any] | None) -> FlowResult:
+        from homeassistant.helpers import device_registry as dr  # noqa: PLC0415
+
+        from .groups import assign_nodes_to_area, device_for_node  # noqa: PLC0415
+
+        key = self._t("Urządzenia (zaznacz)", "Devices (tick)")
+        members = self._area_devices(self._area_id)
+        tracked = list(self.config_entry.options.get(CONF_OPTION_FILTER_NODES, []))
+        pool = [el for el in tracked if (el["id"] in members) == in_area]
+        if user_input is not None:
+            nums = {int(v) for v in user_input.get(key, [])} & {el["id"] for el in pool}
+            if nums and in_area:
+                registry = dr.async_get(self.hass)
+                for num in nums:
                     device = device_for_node(self.hass, self.config_entry, num)
                     if device is not None:
-                        device_registry.async_update_device(device.id, area_id=None)
-            return self.async_create_entry(title="", data=dict(self.config_entry.options))
+                        registry.async_update_device(device.id, area_id=None)
+            elif nums:
+                assign_nodes_to_area(self.hass, self.config_entry, nums, self._area_id)
+            return await self.async_step_area_menu()
+        options = [SelectOptionDict(value=str(el["id"]), label=self._tracked_label(el)) for el in pool]
+        schema = (
+            vol.Schema(
+                {
+                    vol.Optional(key, default=[]): SelectSelector(
+                        SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST)
+                    )
+                }
+            )
+            if options
+            else vol.Schema({})
+        )
+        return self.async_show_form(step_id=step_id, data_schema=schema)
 
-        options = [SelectOptionDict(value=str(el["id"]), label=self._tracked_label(el)) for el in tracked]
-        fields: dict[Any, Any] = {vol.Optional("area"): AreaSelector(), vol.Optional("new_name", default=""): str}
-        if options:
-            for key in ("add_nodes", "remove_nodes"):
-                fields[vol.Optional(key, default=[])] = SelectSelector(
-                    SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.DROPDOWN)
-                )
-        fields[vol.Optional("delete_area", default=False)] = bool
-        return self.async_show_form(step_id="areas", data_schema=vol.Schema(fields))
+    async def async_step_area_add(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        return await self._area_nodes_step("area_add", False, user_input)
+
+    async def async_step_area_remove(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        return await self._area_nodes_step("area_remove", True, user_input)
+
+    async def async_step_area_rename(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        from homeassistant.helpers import area_registry as ar  # noqa: PLC0415
+
+        key = self._t("Nowa nazwa", "New name")
+        registry = ar.async_get(self.hass)
+        area = registry.async_get_area(self._area_id)
+        if user_input is not None:
+            name = (user_input.get(key) or "").strip()
+            if area is not None and name and name != area.name:
+                registry.async_update(self._area_id, name=name)
+            return await self.async_step_area_menu()
+        return self.async_show_form(
+            step_id="area_rename",
+            data_schema=vol.Schema({vol.Required(key, default=area.name if area else ""): str}),
+        )
+
+    async def async_step_area_delete(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        from homeassistant.helpers import area_registry as ar  # noqa: PLC0415
+
+        if user_input is not None:
+            ar.async_get(self.hass).async_delete(self._area_id)
+            return self.async_create_entry(title="", data=dict(self.config_entry.options))
+        area = ar.async_get(self.hass).async_get_area(self._area_id)
+        return self.async_show_form(
+            step_id="area_delete",
+            data_schema=vol.Schema({}),
+            description_placeholders={"area": area.name if area else ""},
+        )
 
     # --- Scalanie duplikatów: lista znalezionych grup -> wybór, który węzeł zostaje -> potwierdzenie ---
 
@@ -1133,46 +1187,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         if errors:
             return self.async_show_form(step_id="settings", errors=errors)
 
-        current_filter_node_option = (
-            self.options[CONF_OPTION_FILTER_NODES]
-            if CONF_OPTION_FILTER_NODES in self.options
-            else self.config_entry.options.get(CONF_OPTION_FILTER_NODES, [])
-        )
-        already_selected_node_ids = [el["id"] for el in current_filter_node_option]
-
         if user_input is not None:
             # zachowaj pozostałe opcje (np. sniffer MQTT), zmieniamy tylko to, co jest w tym formularzu
             new_data = dict(self.config_entry.options)
-            selected_ids = {int(value) for value in user_input.get(CONF_OPTION_FILTER_NODES, [])}
-            # kolejność i zapisane dane (identity_key) istniejących wpisów zostają
-            updated_filter_node_option = [
-                deepcopy(el) for el in current_filter_node_option if el["id"] in selected_ids
-            ]
-            removed_node_ids = [node_id for node_id in already_selected_node_ids if node_id not in selected_ids]
-            for new_node_id in sorted(selected_ids - set(already_selected_node_ids)):
-                node_info = self.nodes.get(new_node_id)
-                if node_info is None:
-                    continue
-                updated_filter_node_option.append(
-                    {
-                        "id": new_node_id,
-                        "name": node_info.get("user", {}).get("longName") or f"!{new_node_id:08x}",
-                        "identity_key": node_identity_key(new_node_id, node_info),
-                        **_signature_fields(node_info),
-                    }
-                )
-
-            if (
-                removed_node_ids
-                and hasattr(self.config_entry, "runtime_data")
-                and self.config_entry.runtime_data
-                and self.config_entry.runtime_data.coordinator
-            ):
-                coordinator = self.config_entry.runtime_data.coordinator
-                for node_id in removed_node_ids:
-                    self.hass.async_create_task(coordinator.async_request_node_removal(node_id))
-
-            new_data[CONF_OPTION_FILTER_NODES] = updated_filter_node_option
 
             if CONF_OPTION_FEATURES_MODE in user_input:
                 new_data[CONF_OPTION_FEATURES] = _mode_to_features(user_input[CONF_OPTION_FEATURES_MODE])
@@ -1222,14 +1239,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         )
         options_schema = vol.Schema(
             {
-                # najpierw co w ogóle działa, potem które węzły śledzić
+                # węzły do zbierania są w „Zarządzanie urządzeniami”
                 vol.Required(
                     CONF_OPTION_FEATURES_MODE, default=_features_to_mode(features_options)
                 ): _features_mode_selector(),
-                vol.Optional(
-                    CONF_OPTION_FILTER_NODES,
-                    default=[str(node_id) for node_id in already_selected_node_ids],
-                ): _tracked_nodes_selector(self.nodes, current_filter_node_option, self.hass.config.language),
                 vol.Required(CONF_OPTION_NOTIFY_PLATFORM): data_entry_flow.section(
                     _build_notify_platform_schema(notify_options), {"collapsed": True}
                 ),

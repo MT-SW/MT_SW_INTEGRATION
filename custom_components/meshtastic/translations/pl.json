@@ -130,12 +130,10 @@
         "title": "Opcje MT_SW_INTEGRATION",
         "description": "Tryb sniffera (radiowy i MQTT) oraz konfigurację samego radia zmieniasz w panelu MT_SW, nie tutaj.\n\nIntegracja składa się z dwóch części, które działają niezależnie od siebie — możesz używać obu albo tylko jednej. Błąd w jednej części nigdy nie zatrzymuje drugiej.\n\n**Panel MT_SW** — aplikacja w pasku bocznym Home Assistanta, działająca jak aplikacja Meshtastic na telefonie: wiadomości na kanałach i prywatne, lista wszystkich węzłów z ulubionymi, mapa, sąsiedzi, ustawienia radia, sniffer i diagnostyka OnDemand. Nie tworzy żadnych encji.\n\n**Statystyki** — urządzenia i encje Home Assistanta dla wybranych węzłów: bateria, napięcie, sygnał (SNR/RSSI), obciążenie kanału, telemetria środowiskowa, pozycja na mapie HA i encje powiadomień do wysyłania wiadomości. Z nich korzystają historia, wykresy, karty na pulpitach i automatyzacje.",
         "data": {
-          "mode": "Tryb pracy",
-          "nodes": "Śledzone węzły"
+          "mode": "Tryb pracy"
         },
         "data_description": {
-          "mode": "Po wyłączeniu statystyk istniejące urządzenia i encje zostają w Home Assistant jako niedostępne — możesz je usunąć ręcznie. Po wyłączeniu panelu znika on z paska bocznego, a historia wiadomości zostaje zachowana na dysku.",
-          "nodes": "Węzły, dla których Home Assistant tworzy urządzenia i encje (czujniki, tracker, powiadomienia). Kliknij pole, żeby dodać węzeł z bazy radia; krzyżyk przy węźle przestaje go śledzić. Ma znaczenie tylko w trybie ze statystykami — panel zawsze pokazuje wszystkie węzły."
+          "mode": "Po wyłączeniu statystyk istniejące urządzenia i encje zostają w Home Assistant jako niedostępne — możesz je usunąć ręcznie. Po wyłączeniu panelu znika on z paska bocznego, a historia wiadomości zostaje zachowana na dysku."
         },
         "sections": {
           "notify_platform": {
@@ -178,25 +176,42 @@
       },
       "devices": {
         "title": "Zarządzanie urządzeniami",
-        "description": "Zbierane urządzenia: {count}. Wszystko w jednym oknie.\n\n{merge_hint}\n\n• Zaznacz zbierane urządzenia i wybierz, co z nimi zrobić (przypisz do obszaru albo usuń ze zbierania; usunięte znikają też z bazy radia i z listy w panelu).\n• Dodaj nowe urządzenia — lista pokazuje tylko te, których jeszcze nie zbierasz.\n• Obszar jest używany do przypisania zaznaczonych i dodawanych urządzeń.\n• Scalanie: zostaje najświeższy węzeł, stary znika z bazy, z listy urządzeń i z radia, a encje przechodzą na zostające urządzenie, więc zbieranie trwa dalej.",
-        "data": {
-          "selected": "Zbierane urządzenia (zaznacz)",
-          "action": "Co zrobić z zaznaczonymi",
-          "add_nodes": "Dodaj urządzenia do zbierania",
-          "area": "Obszar (do przypisania)",
-          "merge": "Scal duplikaty"
-        }
+        "description": "Zbierane urządzenia: {count}.\n\n{merge_hint}\n\nNa górze: dodawanie nowych urządzeń (lista pokazuje tylko te, których jeszcze nie zbierasz). Niżej: lista zbieranych urządzeń — po zaznaczeniu i zatwierdzeniu pojawią się przyciski „Dodaj do obszaru” i „Usuń ze zbierania”."
       },
       "areas": {
         "title": "Zarządzanie obszarami",
-        "description": "Obszary Home Assistanta są grupami; w obszarze są tylko urządzenia, które już zbierasz. Wszystko w jednym oknie:\n\n• wybierz istniejący obszar ALBO wpisz nazwę, żeby utworzyć nowy,\n• dodaj albo usuń urządzenia z obszaru (usunięte nadal są zbierane),\n• przy wybranym obszarze wpisana nazwa zmienia jego nazwę,\n• zaznacz „Usuń obszar”, żeby go skasować (urządzenia zostają i są dalej zbierane).",
-        "data": {
-          "area": "Istniejący obszar",
-          "new_name": "Nazwa (nowy obszar albo nowa nazwa wybranego)",
-          "add_nodes": "Dodaj urządzenia do obszaru",
-          "remove_nodes": "Usuń urządzenia z obszaru",
-          "delete_area": "Usuń wybrany obszar"
-        }
+        "description": "Wybierz obszar z listy albo wpisz nazwę nowego. W obszarze mogą być tylko urządzenia, które już zbierasz."
+      },
+      "area_menu": {
+        "title": "Obszar: {area}",
+        "description": "Co zrobić z obszarem?"
+      },
+      "area_add": {
+        "title": "Dodaj urządzenia do obszaru",
+        "description": "Zaznacz urządzenia i zatwierdź."
+      },
+      "area_remove": {
+        "title": "Usuń urządzenia z obszaru",
+        "description": "Zaznacz urządzenia i zatwierdź. Nadal będą zbierane."
+      },
+      "area_rename": {
+        "title": "Zmień nazwę obszaru"
+      },
+      "area_delete": {
+        "title": "Usuń obszar",
+        "description": "Usunąć obszar „{area}”? Urządzenia zostają i są dalej zbierane."
+      },
+      "devices_action": {
+        "title": "Zaznaczone urządzenia",
+        "description": "Co zrobić z zaznaczonymi?"
+      },
+      "devices_to_area": {
+        "title": "Dodaj do obszaru",
+        "description": "Zaznaczone urządzenia: {count}. Wybierz obszar z listy albo wpisz nazwę nowego i zatwierdź."
+      },
+      "devices_remove": {
+        "title": "Usuń ze zbierania",
+        "description": "Usunąć zaznaczone urządzenia ({count}) ze zbierania? Znikną też z radia i z panelu."
       }
     },
     "error": {

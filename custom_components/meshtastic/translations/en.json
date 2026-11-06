@@ -130,12 +130,10 @@
         "title": "MT_SW_INTEGRATION options",
         "description": "Sniffer mode (radio and MQTT) and the radio's own configuration are changed in the MT_SW panel, not here.\n\nThe integration consists of two parts that work independently — you can use both or just one. A failure in one part never stops the other.\n\n**MT_SW panel** — an app in the Home Assistant sidebar that works like the Meshtastic app on your phone: channel and direct messages, a list of all nodes with favourites, map, neighbours, radio settings, sniffer and OnDemand diagnostics. It creates no entities.\n\n**Statistics** — Home Assistant devices and entities for the selected nodes: battery, voltage, signal (SNR/RSSI), channel utilisation, environment telemetry, position on the HA map and notify entities for sending messages. History, graphs, dashboard cards and automations are built on them.",
         "data": {
-          "mode": "Mode",
-          "nodes": "Tracked nodes"
+          "mode": "Mode"
         },
         "data_description": {
-          "mode": "After disabling statistics, existing devices and entities stay in Home Assistant as unavailable — you can remove them manually. After disabling the panel it disappears from the sidebar; message history is kept on disk.",
-          "nodes": "Nodes for which Home Assistant creates devices and entities (sensors, tracker, notifications). Click the field to add a node from the radio's node database; the cross next to a node stops tracking it. Only matters in a mode with statistics — the panel always shows all nodes."
+          "mode": "After disabling statistics, existing devices and entities stay in Home Assistant as unavailable — you can remove them manually. After disabling the panel it disappears from the sidebar; message history is kept on disk."
         },
         "sections": {
           "notify_platform": {
@@ -178,25 +176,42 @@
       },
       "devices": {
         "title": "Device management",
-        "description": "Collected devices: {count}. Everything in one window.\n\n{merge_hint}\n\n• Tick collected devices and choose what to do with them (assign to an area or remove from collection; removed ones also disappear from the radio's database and the panel list).\n• Add new devices — the list shows only the ones you are not collecting yet.\n• The area is used to assign the ticked and added devices.\n• Merging: the freshest node stays, the old one disappears from the database, the device list and the radio, and entities move to the remaining device so collection continues.",
-        "data": {
-          "selected": "Collected devices (tick)",
-          "action": "What to do with the ticked ones",
-          "add_nodes": "Add devices to collection",
-          "area": "Area (to assign to)",
-          "merge": "Merge duplicates"
-        }
+        "description": "Collected devices: {count}.\n\n{merge_hint}\n\nTop: add new devices (only those not collected yet). Below: collected devices — tick and submit to get the “Add to area” and “Remove from collection” buttons."
       },
       "areas": {
         "title": "Area management",
-        "description": "Home Assistant areas are the groups; an area only holds devices you already collect. Everything in one window:\n\n• pick an existing area OR type a name to create a new one,\n• add or remove devices from the area (removed ones are still collected),\n• with an area picked, a typed name renames it,\n• tick “Delete the picked area” to remove it (devices stay and are still collected).",
-        "data": {
-          "area": "Existing area",
-          "new_name": "Name (new area or new name of the picked one)",
-          "add_nodes": "Add devices to the area",
-          "remove_nodes": "Remove devices from the area",
-          "delete_area": "Delete the picked area"
-        }
+        "description": "Pick an area from the list or type a new name. Areas can only hold devices you already collect."
+      },
+      "area_menu": {
+        "title": "Area: {area}",
+        "description": "What to do with the area?"
+      },
+      "area_add": {
+        "title": "Add devices to the area",
+        "description": "Tick devices and submit."
+      },
+      "area_remove": {
+        "title": "Remove devices from the area",
+        "description": "Tick devices and submit. They stay collected."
+      },
+      "area_rename": {
+        "title": "Rename the area"
+      },
+      "area_delete": {
+        "title": "Delete the area",
+        "description": "Delete area “{area}”? Devices stay and are still collected."
+      },
+      "devices_action": {
+        "title": "Ticked devices",
+        "description": "What to do with the ticked ones?"
+      },
+      "devices_to_area": {
+        "title": "Add to area",
+        "description": "Ticked devices: {count}. Pick an area or type a new name and submit."
+      },
+      "devices_remove": {
+        "title": "Remove from collection",
+        "description": "Remove the ticked devices ({count}) from collection? They also disappear from the radio and the panel."
       }
     },
     "error": {
