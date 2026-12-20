@@ -23,3 +23,6 @@ config/*
 
 # build
 .build
+# Notatki Claude (tylko lokalnie, repozytorium jest publiczne)
+NOTATKI_CLAUDE.md
+NOTATKI_CLAUDE_HISTORIA.md
