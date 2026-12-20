@@ -26,3 +26,5 @@ config/*
 # Notatki Claude (tylko lokalnie, repozytorium jest publiczne)
 NOTATKI_CLAUDE.md
 NOTATKI_CLAUDE_HISTORIA.md
+CLAUDE.md
+.claude/
