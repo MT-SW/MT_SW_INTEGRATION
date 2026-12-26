@@ -39,6 +39,7 @@ except ImportError:  # pragma: no cover
     AioSerialConnection = None  # type: ignore[assignment,misc]
 from .aiomeshtastic.errors import MeshRoutingError, MeshtasticError
 from .aiomeshtastic.protobuf import admin_pb2, mesh_pb2, portnums_pb2
+from .aiomeshtastic.redact import safe_repr, without_secrets
 from .const import (
     CONF_CONNECTION_BLUETOOTH_ADDRESS,
     EVENT_MESHTASTIC_MESSAGE_ACK,
@@ -552,11 +553,11 @@ class MeshtasticApiClient:
     async def _process_meshtastic_packet(self) -> None:
         async for packet in self._interface.packet_stream():
             try:
-                packet_clone = google.protobuf.json_format.MessageToDict(packet)
+                packet_clone = google.protobuf.json_format.MessageToDict(without_secrets(packet))
                 node_id = packet_clone["from"]
                 self._hass.bus.async_fire(EVENT_MESHTASTIC_API_PACKET, self._build_event_data(node_id, packet_clone))
             except:  # noqa: E722
-                self._logger.warning("Failed to process packet %s", packet, exc_info=True)
+                self._logger.warning("Failed to process packet %s", safe_repr(packet), exc_info=True)
 
     def _add_background_task(self, coro: Coroutine[Any, Any, None], name: str | None = None) -> asyncio.Task:
         task = asyncio.create_task(coro, name=name)

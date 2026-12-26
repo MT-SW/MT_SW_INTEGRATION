@@ -59,6 +59,7 @@ from .protobuf import (
     telemetry_pb2,
 )
 from .protobuf.mesh_pb2 import MeshPacket
+from .redact import safe_repr
 from .telemetry_ext import message_to_dict, telemetry_to_dict
 
 
@@ -1137,14 +1138,14 @@ class MeshInterface:
             return
 
         if packet.data is None:
-            self._logger.debug("Packet could not be decoded: %s", repr(packet.mesh_packet).replace("\n", ""))
+            self._logger.debug("Packet could not be decoded: %s", safe_repr(packet.mesh_packet))
             return
 
         if packet.port_num is None:
             return
 
         if packet.app_payload is None:
-            self._logger.debug("Packet has no payload: %s", repr(packet.data).replace("\n", ""))
+            self._logger.debug("Packet has no payload: %s", safe_repr(packet.data))
             return
 
         node_id = int(packet.from_id)

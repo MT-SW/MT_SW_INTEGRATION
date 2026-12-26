@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from .aiomeshtastic.protobuf import portnums_pb2
+from .aiomeshtastic.redact import admin_payload_without_secrets
 from .sniffer_decode import (
     ChannelKeys,
     decode_payload,
@@ -115,6 +116,8 @@ def _build(  # noqa: PLR0913, PLR0915
     port = decoded.get("portnum")
     port_number = _port_number(port)
     payload = _decode_b64(decoded.get("payload"))
+    if port_number == portnums_pb2.PortNum.ADMIN_APP:
+        payload = admin_payload_without_secrets(payload)
     encrypted = _decode_b64(packet.get("encrypted"))
 
     sender = packet.get("from")
@@ -138,6 +141,8 @@ def _build(  # noqa: PLR0913, PLR0915
             port_number = int(data.portnum)
             port = portnums_pb2.PortNum.Name(port_number) if port_number in portnums_pb2.PortNum.values() else port_number
             payload = bytes(data.payload)
+            if data.portnum == portnums_pb2.PortNum.ADMIN_APP:
+                payload = admin_payload_without_secrets(payload)
             request_id = int(data.request_id)
             decoded = {"portnum": port}
             decrypted_with = {"name": key["name"], "source": key["source"], "plain": bool(key.get("plain"))}

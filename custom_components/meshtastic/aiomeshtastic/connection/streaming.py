@@ -84,7 +84,7 @@ class StreamingClientTransport(ClientApiConnection):
                         self._logger.debug("Parsed packet: %s", self._protobuf_log(from_radio))
                         yield from_radio
                     except message.DecodeError:
-                        self._logger.warning("Error while parsing FromRadio bytes %s", packet, exc_info=True)
+                        self._logger.warning("Error while parsing FromRadio (%d bytes)", len(packet), exc_info=True)
         except asyncio.exceptions.IncompleteReadError as e:
             raise ClientApiConnectionInterruptedError from e
 

@@ -17,6 +17,7 @@ from google.protobuf.message import Message
 
 from ..packet import Packet  # noqa: TID252
 from ..protobuf import mesh_pb2, portnums_pb2  # noqa: TID252
+from ..redact import safe_repr  # noqa: TID252
 from .errors import (
     ClientApiConnectFailedError,
     ClientApiConnectionError,
@@ -583,4 +584,4 @@ class ClientApiConnection:
 
     @staticmethod
     def _protobuf_log(message: Message) -> str:
-        return repr(message).replace("\n", "")
+        return safe_repr(message)

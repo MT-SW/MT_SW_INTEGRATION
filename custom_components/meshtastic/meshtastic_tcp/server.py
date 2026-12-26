@@ -34,7 +34,7 @@ class ClientProxyTransport(StreamingClientTransport):
         try:
             to_radio.ParseFromString(packet)
         except message.DecodeError:
-            self._logger.debug("Error while parsing ToRadio bytes %s", packet, exc_info=True)
+            self._logger.debug("Error while parsing ToRadio (%d bytes)", len(packet), exc_info=True)
         else:
             return packet, to_radio
 
