@@ -2295,11 +2295,11 @@ class MeshInterface:
             )
         )
 
-        done, pending = await asyncio.wait(
-            [abort_on_error_task, send_packet_task], timeout=actual_timeout, return_when=asyncio.FIRST_COMPLETED
-        )
-
+        pending: set[asyncio.Task] = {abort_on_error_task, send_packet_task}
         try:
+            done, pending = await asyncio.wait(
+                pending, timeout=actual_timeout, return_when=asyncio.FIRST_COMPLETED
+            )
             if done == {abort_on_error_task}:
                 raise next(iter(done)).result()
             if done == {send_packet_task}:
