@@ -8,40 +8,18 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## 2.8.21.test.6
+## 2.8.21
 
 ### Ulepszenia
 - W ustawieniach integracji jest nowa pozycja „Scalanie urządzeń”: proponowane pary z wyborem „scal / nie scalaj” i ręczny wybór urządzeń. Zastępuje „Scal duplikaty”.
-
-### Poprawione błędy
-- Pytanie o scalenie urządzeń pojawia się także wtedy, gdy „nowy” węzeł został już dodany do zbierania. Po zgodzie zostaje stare urządzenie, a osobne urządzenie nowego znika.
-
-## 2.8.21.test.5
-
-### Ulepszenia
-- Gdy zbierany węzeł po zmianie klucza lub oprogramowania wraca jako „nowy” o tej samej nazwie, Home Assistant pyta w Ustawienia → Naprawy, czy scalić urządzenia. Dane zostają. Wcześniej nowy klucz pod tym samym numerem usuwał stare urządzenie razem z encjami.
 - Ikona integracji i klienta web jest taka jak w aplikacji: zaokrąglona, z gradientem.
+- Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
+- Mapa w ciemnym motywie: standardowa OpenStreetMap jest przyciemniona.
+- Komunikaty o błędach w panelu są krótkie, a szczegóły techniczne trafiają do logu.
+- Dopracowane okna zarządzania urządzeniami i obszarami w opcjach integracji (listy i przyciski).
 
 ### Poprawione błędy
 - Na telefonie mapa otwiera się tak, żeby było widać całą naszą sieć (daleki węzeł oddala mapę tylko, gdy rysuje się do niego linia połączenia).
-
-## 2.8.21.test.4
-
-### Poprawione błędy
-- Klient web znowu łączy się z radiem przez integrację (wcześniej ciągle ponawiał próbę).
-- W panelu widać ikonę przy przycisku otwierania klienta web.
-
-## 2.8.21.test.3
-
-### Licencje
-- Dopisana nota o prawach MT_SW i pełne noty licencji dołączonego kodu (plik THIRD_PARTY_NOTICES.md).
-
-### Nazwy
-- Formularze zgłoszeń i pomysłów na GitHubie są po polsku i angielsku i prowadzą do naszego repozytorium; plik ZIP w wydaniu nazywa się `MT_SW_INTEGRATION.zip`.
-- W ustawieniach integracji, opisach akcji, panelu i komunikatach aktualizacji radia zamiast „Meshtastic” jest teraz MT_SW, LoRa lub mesh.
-
-### Poprawione błędy
-- Ustawienia integracji: okna urządzenia i obszaru nie zgłaszają już błędu w logu; nazwa jest widoczna w treści okna.
 - Po wyjściu z zakładki Firmware (OTA) panel przestaje w tle odpytywać integrację.
 - Czyszczenie bazy węzłów: zamiast „brak połączenia z radiem” widać, że czyszczenie już trwa albo że nie wybrano kryteriów.
 - Sniffer: eksport do CSV i JSON działa (wcześniej integracja odrzucała zapytanie).
@@ -54,7 +32,6 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Przy starcie Home Assistant nie ostrzega już o przestarzałym UNDEFINED.
 - Encja „Status połączenia” pokazuje „Disconnected”, gdy łącze z radiem jest zerwane (wcześniej zawsze „Connected”).
 - Gdy radio nie wraca przez 10 minut, integracja naprawdę przeładowuje się i łączy od nowa (wcześniej kończyło się to błędem).
-- Na telefonie mapa otwiera się bliżej (na okolicy bramki), a nie oddalona tak, żeby zmieścić wszystkie węzły.
 - Numer kanału spoza listy daje czytelny błąd zamiast awarii.
 - Dwie bramki uruchamiane jednocześnie nie powodują błędu przy dodawaniu panelu.
 - Przerwane zapytanie do radia nie zostawia zadań działających w tle.
@@ -70,20 +47,6 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Żadne pytanie o dane radia nie czeka bez końca, gdy radio nie odpowiada.
 - Zbieranie danych działa na starszym Home Assistancie (przypisywanie urządzeń do bramki).
 - Klient web: nazwa MT_SW we wszystkich tekstach, złote przyciski w jasnym motywie, poprawiony nagłówek na telefonie, zgłoszenia błędów trafiają do repozytorium integracji.
-
-### Ulepszenia
-- Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
-
-### Bezpieczeństwo
-- Klucze kanałów dostaje domyślnie tylko administrator; w panelu można to zmienić na „wszyscy użytkownicy”.
-
-### Nowe funkcje
-- Zaktualizowane definicje protokołu (protobufy 2.8.4 oraz nowe pola statystyk na żądanie, jak w aplikacji) — przygotowanie pod przyszłe funkcje.
-- Nowa wersja klienta web (nowy układ ekranów i konfiguracja radia krok po kroku) z naszymi kolorami i polskim tłumaczeniem.
-
-## 2.8.21.test.2
-
-### Poprawione błędy
 - Po instalacji nowej wersji (także testowej o tym samym numerze) telefon i przeglądarka od razu pobierają nowy panel.
 - Telefon: numer wersji w Ustawieniach panelu nie rozpycha już paska podzakładek.
 - iPhone: zniknął pusty pas nad nagłówkiem panelu, a pole wiadomości i „Wyślij” nie są już ucięte u dołu.
@@ -99,30 +62,29 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Program podłączony do serwera TCP nie może rozłączyć Home Assistanta od radia.
 - Czujniki jakości powietrza odświeżają się na bieżąco i mają poprawne rodzaje (PM1.0, PM10) oraz jednostkę liczby cząstek.
 - Węzeł, który nie podaje modelu urządzenia, nie przerywa już zbierania danych.
+- iPhone: panel mieści się na ekranie, a pole wiadomości jest widoczne bez przewijania.
+
+### Licencje
+- Dopisana nota o prawach MT_SW i pełne noty licencji dołączonego kodu (plik THIRD_PARTY_NOTICES.md).
+
+### Nazwy
+- Formularze zgłoszeń i pomysłów na GitHubie są po polsku i angielsku i prowadzą do naszego repozytorium; plik ZIP w wydaniu nazywa się `MT_SW_INTEGRATION.zip`.
+- W ustawieniach integracji, opisach akcji, panelu i komunikatach aktualizacji radia zamiast „Meshtastic” jest teraz MT_SW, LoRa lub mesh.
 
 ### Bezpieczeństwo
+- Klucze kanałów dostaje domyślnie tylko administrator; w panelu można to zmienić na „wszyscy użytkownicy”.
 - Hasła i klucze radia nie trafiają już do logów, zdarzeń Home Assistanta ani dziennika snifera.
-
-### Nowe funkcje
-- Nowe ustawienia integracji: osobne okna „Włączone części”, urządzeń i obszarów; urządzeniu można zmienić nazwę i obszar.
-- Wybór zbieranych encji dla każdego urządzenia; odznaczone są usuwane po 60 dniach.
-- Włączanie i wyłączanie części nie restartuje pozostałych, a klient webowy działa także bez zbierania danych.
-- Panel pokazuje wiadomości zaległe odesłane przez węzeł Store & Forward (oznaczone „zaległa”); automatyzacje na nie nie reagują.
-
-## 2.8.21
-
-### Ulepszenia
-- Mapa w ciemnym motywie: standardowa OpenStreetMap jest przyciemniona.
-- Komunikaty o błędach w panelu są krótkie, a szczegóły techniczne trafiają do logu.
-- Dopracowane okna zarządzania urządzeniami i obszarami w opcjach integracji (listy i przyciski).
-
-### Bezpieczeństwo
 - W eksporcie CSV (zdrowie sieci, sniffer, planer) nazwy i wiadomości z radia nie są już traktowane przez arkusz jak formuły.
 - Nazwy węzłów odebrane z radia są na mapie pokazywane jako zwykły tekst i nie mogą już uruchomić kodu w panelu.
 - Hasło Wi-Fi, klucz prywatny, hasło MQTT, PIN Bluetooth i klucze kanałów nie są już zapisywane w atrybutach encji ani w pliku diagnostyki.
 
-### Poprawione błędy
-- iPhone: panel mieści się na ekranie, a pole wiadomości jest widoczne bez przewijania.
+### Nowe funkcje
+- Zaktualizowane definicje protokołu (protobufy 2.8.4 oraz nowe pola statystyk na żądanie, jak w aplikacji) — przygotowanie pod przyszłe funkcje.
+- Nowa wersja klienta web (nowy układ ekranów i konfiguracja radia krok po kroku) z naszymi kolorami i polskim tłumaczeniem.
+- Nowe ustawienia integracji: osobne okna „Włączone części”, urządzeń i obszarów; urządzeniu można zmienić nazwę i obszar.
+- Wybór zbieranych encji dla każdego urządzenia; odznaczone są usuwane po 60 dniach.
+- Włączanie i wyłączanie części nie restartuje pozostałych, a klient webowy działa także bez zbierania danych.
+- Panel pokazuje wiadomości zaległe odesłane przez węzeł Store & Forward (oznaczone „zaległa”); automatyzacje na nie nie reagują.
 
 ## 2.8.20
 
@@ -167,32 +129,16 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## 2.8.21.test.6
+## 2.8.21
 
 ### Improvements
 - The integration settings have a new item, "Merge devices": suggested pairs with "merge / do not merge" and choosing devices by hand. It replaces "Merge duplicates".
-
-### Bug fixes
-- The merge question also appears when the "new" node has already been added to data collection. If you agree, the old device stays and the separate device of the new one disappears.
-
-Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
-
-## 2.8.21.test.5
-
-### Improvements
 - When a collected node comes back after a key or firmware change as a "new" one with the same name, Home Assistant asks in Settings → Repairs whether to merge the devices. Your data is kept. Before, a new key under the same number removed the old device with its entities.
 - The integration and web client icon now matches the app: rounded, with a gradient.
-
-### Bug fixes
-- On a phone the map opens showing the whole local network (a distant node widens the view only when a link line is drawn to it).
-
-## 2.8.21.test.4
-
-### Bug fixes
-- The web client connects to the radio through the integration again (it kept retrying before).
-- The panel shows the icon next to the button that opens the web client.
-
-## 2.8.21.test.3
+- Panel history is written to disk at most once a minute (less wear on the memory card).
+- Map in the dark theme: the standard OpenStreetMap is darkened.
+- Error messages in the panel are short; technical details go to the log.
+- Polished device and area management windows in the integration options (lists and buttons).
 
 ### Licences
 - Added the MT_SW copyright line and the full notices of bundled code (THIRD_PARTY_NOTICES.md).
@@ -214,12 +160,10 @@ Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 - Home Assistant no longer warns about the deprecated UNDEFINED alias at startup.
 - The connection status entity shows "Disconnected" while the radio link is down (it used to always say "Connected").
 - When the radio stays unreachable for 10 minutes the integration now really reloads and reconnects (it used to fail with an error).
-- On a phone the map now opens closer (around the gateway) instead of zoomed out to fit every node.
-
-### Improvements
-- Panel history is written to disk at most once a minute (less wear on the memory card).
-
-### Bug fixes
+- iPhone: the panel fits the screen and the message field is visible without scrolling.
+- The merge question also appears when the "new" node has already been added to data collection. If you agree, the old device stays and the separate device of the new one disappears.
+- On a phone the map opens showing the whole local network (a distant node widens the view only when a link line is drawn to it).
+- The panel shows the icon next to the button that opens the web client.
 - A channel number outside the list gives a clear error instead of a crash.
 - Two gateways starting at once no longer cause an error when the panel is added.
 - A cancelled request to the radio no longer leaves tasks running.
@@ -235,17 +179,6 @@ Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 - No request for radio data waits forever when the radio does not answer.
 - Data collection works on older Home Assistant versions (linking devices to the gateway).
 - Web client: MT_SW name in all texts, gold buttons in the light theme, fixed header on phones, problem reports go to the integration repository.
-
-### Security
-- Channel keys are given to administrators only by default; the panel can change this to all users.
-
-### New features
-- Updated protocol definitions (protobufs 2.8.4 plus the new on-demand statistics fields, as in the app), groundwork for future features.
-- New web client version (new screen layout and step-by-step radio setup) with our colours and Polish translation.
-
-## 2.8.21.test.2
-
-### Bug fixes
 - Integration settings: the device and area windows no longer log an error; the name is shown in the window text.
 - After installing a new build (including a test build with the same number) phones and browsers load the new panel right away.
 - Phone: the version number in the panel settings no longer stretches the sub-tab bar.
@@ -264,28 +197,19 @@ Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 - A node that does not report a hardware model no longer breaks data collection.
 
 ### Security
+- Channel keys are given to administrators only by default; the panel can change this to all users.
 - Radio passwords and keys no longer reach logs, Home Assistant events or the sniffer log.
-
-### New features
-- New integration settings: separate windows for enabled parts, devices and areas; a device can be renamed and moved between areas.
-- Choice of collected entities for every device; unticked ones are removed after 60 days.
-- Turning a part on or off no longer restarts the others, and the web client also works without data collection.
-- The panel shows messages replayed by a Store & Forward node (marked “replayed”); automations do not react to them.
-
-## 2.8.21
-
-### Improvements
-- Map in the dark theme: the standard OpenStreetMap is darkened.
-- Error messages in the panel are short; technical details go to the log.
-- Polished device and area management windows in the integration options (lists and buttons).
-
-### Security
 - In CSV exports (network health, sniffer, planner) names and messages from the radio are no longer treated as formulas by spreadsheets.
 - Node names received over the radio are shown on the map as plain text and can no longer run code in the panel.
 - The Wi-Fi password, private key, MQTT password, Bluetooth PIN and channel keys are no longer stored in entity attributes or in the diagnostics file.
 
-### Fixes
-- iPhone: the panel fits the screen and the message field is visible without scrolling.
+### New features
+- Updated protocol definitions (protobufs 2.8.4 plus the new on-demand statistics fields, as in the app), groundwork for future features.
+- New web client version (new screen layout and step-by-step radio setup) with our colours and Polish translation.
+- New integration settings: separate windows for enabled parts, devices and areas; a device can be renamed and moved between areas.
+- Choice of collected entities for every device; unticked ones are removed after 60 days.
+- Turning a part on or off no longer restarts the others, and the web client also works without data collection.
+- The panel shows messages replayed by a Store & Forward node (marked “replayed”); automations do not react to them.
 
 ## 2.8.20
 
