@@ -246,7 +246,7 @@ const SPREAD_PX = 16;
 /* Powyżej tylu węzłów w jednym miejscu pojedyncze etykiety i tak nie dadzą
    się przeczytać — zwijamy je w jeden znacznik z liczbą, tak jak w apce. */
 const CLUSTER_COLLAPSE_MIN = 5;
-/* Startowy widok na telefonie: węzły dalej niż tyle od bramki nie oddalają mapy. */
+/* Startowy widok na telefonie: węzły bez linii, dalej niż tyle od bramki, nie oddalają mapy. */
 const PHONE_MAX_WIDTH = 600;
 const PHONE_NETWORK_RADIUS_M = 150000;
 
@@ -724,9 +724,10 @@ class MeshMapTab extends LitElement {
     }
   }
 
-  /* Kadr obejmuje całą naszą sieć. Na wąskim ekranie pomijane są tylko węzły
-     bardzo daleko od bramki (bez bramki z pozycją: od środka węzłów), bo
-     pojedynczy odległy węzeł oddalał mapę tak, że sieci nie było widać. */
+  /* Kadr obejmuje całą naszą sieć. Na wąskim ekranie węzeł bardzo daleko od
+     bramki (bez bramki z pozycją: od środka węzłów) oddala mapę tylko wtedy,
+     gdy rysuje się do niego linia połączenia. Sam punkt z pojedynczego pakietu
+     zostaje na mapie, ale nie zmienia kadru. */
   _fitNodes(nodes) {
     let points = nodes.map((node) => [node.latitude, node.longitude]);
     const options = { padding: [40, 40], maxZoom: 13 };
@@ -736,9 +737,23 @@ class MeshMapTab extends LitElement {
       const center = gateway
         ? [gateway.latitude, gateway.longitude]
         : [median(points.map((p) => p[0])), median(points.map((p) => p[1]))];
-      const near = points.filter((p) => this._map.distance(center, p) <= PHONE_NETWORK_RADIUS_M);
-      if (near.length) {
-        points = near;
+      const linked = new Set();
+      if (this.showLinks) {
+        const byId = new Map(nodes.map((node) => [node.node_id, node]));
+        for (const node of nodes) {
+          for (const neighbor of node.neighbors || []) {
+            const peer = byId.get(neighbor.node_id);
+            if (peer && (peer.latitude !== node.latitude || peer.longitude !== node.longitude)) {
+              linked.add(node).add(peer);
+            }
+          }
+        }
+      }
+      const network = nodes
+        .filter((node) => linked.has(node) || this._map.distance(center, [node.latitude, node.longitude]) <= PHONE_NETWORK_RADIUS_M)
+        .map((node) => [node.latitude, node.longitude]);
+      if (network.length) {
+        points = network;
       }
       options.padding = [20, 20];
     }

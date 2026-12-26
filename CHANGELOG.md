@@ -15,7 +15,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Ikona integracji i klienta web jest taka jak w aplikacji: zaokrąglona, z gradientem.
 
 ### Poprawione błędy
-- Na telefonie mapa otwiera się tak, żeby było widać całą naszą sieć (pomija tylko węzły dalej niż 150 km od bramki).
+- Na telefonie mapa otwiera się tak, żeby było widać całą naszą sieć (daleki węzeł oddala mapę tylko, gdy rysuje się do niego linia połączenia).
 
 ## 2.8.21.test.4
 
@@ -168,7 +168,7 @@ Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 - The integration and web client icon now matches the app: rounded, with a gradient.
 
 ### Bug fixes
-- On a phone the map opens showing the whole local network (only nodes more than 150 km from the gateway are left out).
+- On a phone the map opens showing the whole local network (a distant node widens the view only when a link line is drawn to it).
 
 ## 2.8.21.test.4
 
