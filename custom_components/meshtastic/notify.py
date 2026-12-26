@@ -108,7 +108,8 @@ async def async_setup_entry(
             LOGGER.debug("Skipping add for %s: already registered but not live yet", entity.unique_id)
         else:
             async_add_entities([entity])
-    hass.bus.async_listen(EVENT_MESHTASTIC_API_NODE_UPDATED, _api_node_updated)
+    # bez wypisania każde przeładowanie integracji zostawiało kolejnego słuchacza
+    config_entry.async_on_unload(hass.bus.async_listen(EVENT_MESHTASTIC_API_NODE_UPDATED, _api_node_updated))
 
 
 @callback
