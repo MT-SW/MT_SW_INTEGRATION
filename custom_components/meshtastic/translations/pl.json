@@ -93,7 +93,7 @@
       },
       "features": {
         "title": "Tryb pracy integracji",
-        "description": "Integracja składa się z dwóch części, które działają niezależnie od siebie — możesz używać obu albo tylko jednej. Błąd w jednej części nigdy nie zatrzymuje drugiej.\n\n**Panel MT_SW** — aplikacja w pasku bocznym Home Assistanta, działająca jak aplikacja Meshtastic na telefonie: wiadomości na kanałach i prywatne, lista wszystkich węzłów z ulubionymi, mapa, sąsiedzi, ustawienia radia, sniffer i diagnostyka OnDemand. Nie tworzy żadnych encji.\n\n**Statystyki** — urządzenia i encje Home Assistanta dla wybranych węzłów: bateria, napięcie, sygnał (SNR/RSSI), obciążenie kanału, telemetria środowiskowa, pozycja na mapie HA i encje powiadomień do wysyłania wiadomości. Z nich korzystają historia, wykresy, karty na pulpitach i automatyzacje.\n\nTryb możesz później zmienić w dowolnej chwili: **Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj**.",
+        "description": "Integracja składa się z dwóch części, które działają niezależnie od siebie — możesz używać obu albo tylko jednej. Błąd w jednej części nigdy nie zatrzymuje drugiej.\n\n**Panel MT_SW** — aplikacja w pasku bocznym Home Assistanta, działająca jak aplikacja Meshtastic na telefonie: wiadomości na kanałach i prywatne, lista wszystkich węzłów z ulubionymi, mapa, sąsiedzi, ustawienia radia, sniffer i diagnostyka OnDemand. Nie tworzy żadnych encji.\n\n**Zbieranie danych** — urządzenia i encje Home Assistanta dla wybranych węzłów: bateria, napięcie, sygnał (SNR/RSSI), obciążenie kanału, telemetria środowiskowa, pozycja na mapie HA i encje powiadomień do wysyłania wiadomości. Z nich korzystają historia, wykresy, karty na pulpitach i automatyzacje.\n\nTryb możesz później zmienić w dowolnej chwili: **Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj**.",
         "data": {
           "mode": "Tryb pracy"
         },
@@ -119,99 +119,242 @@
     "step": {
       "init": {
         "title": "Opcje MT_SW_INTEGRATION",
-        "description": "Wybierz, co chcesz zrobić.",
+        "description": "Każde okno zapisuje od razu. Ustawienia radia i panelu zmieniasz w samym panelu MT_SW.",
         "menu_options": {
-          "settings": "Ustawienia integracji",
-          "devices": "Zarządzanie urządzeniami",
-          "areas": "Zarządzanie obszarami"
+          "parts": "Włączone części",
+          "devices": "Urządzenia (zbieranie danych)",
+          "areas": "Obszary (zbieranie danych)",
+          "notify": "Powiadomienia (zbieranie danych)",
+          "web_client": "Klient webowy",
+          "tcp_proxy": "Dostęp dla innych programów"
         }
       },
-      "settings": {
-        "title": "Opcje MT_SW_INTEGRATION",
-        "description": "Tryb sniffera (radiowy i MQTT) oraz konfigurację samego radia zmieniasz w panelu MT_SW, nie tutaj.\n\nIntegracja składa się z dwóch części, które działają niezależnie od siebie — możesz używać obu albo tylko jednej. Błąd w jednej części nigdy nie zatrzymuje drugiej.\n\n**Panel MT_SW** — aplikacja w pasku bocznym Home Assistanta, działająca jak aplikacja Meshtastic na telefonie: wiadomości na kanałach i prywatne, lista wszystkich węzłów z ulubionymi, mapa, sąsiedzi, ustawienia radia, sniffer i diagnostyka OnDemand. Nie tworzy żadnych encji.\n\n**Statystyki** — urządzenia i encje Home Assistanta dla wybranych węzłów: bateria, napięcie, sygnał (SNR/RSSI), obciążenie kanału, telemetria środowiskowa, pozycja na mapie HA i encje powiadomień do wysyłania wiadomości. Z nich korzystają historia, wykresy, karty na pulpitach i automatyzacje.",
+      "parts": {
+        "title": "Włączone części",
+        "description": "Każda część działa osobno. Włączenie lub wyłączenie jednej nie restartuje pozostałych.",
         "data": {
-          "mode": "Tryb pracy"
+          "stats": "Zbieranie danych",
+          "panel": "Panel MT_SW",
+          "web_client": "Klient webowy",
+          "tcp_proxy": "Dostęp dla innych programów (proxy TCP)"
         },
         "data_description": {
-          "mode": "Po wyłączeniu statystyk istniejące urządzenia i encje zostają w Home Assistant jako niedostępne — możesz je usunąć ręcznie. Po wyłączeniu panelu znika on z paska bocznego, a historia wiadomości zostaje zachowana na dysku."
+          "stats": "Urządzenia i encje w Home Assistant dla wybranych węzłów. Po wyłączeniu zostają jako niedostępne.",
+          "panel": "Aplikacja w pasku bocznym. Po wyłączeniu historia zostaje na dysku.",
+          "web_client": "UWAGA: każdy z dostępem do Home Assistanta może wtedy sterować bramką.",
+          "tcp_proxy": "UWAGA: każdy w Twojej sieci, kto dotrze do portu, może sterować bramką."
+        }
+      },
+      "notify": {
+        "title": "Powiadomienia",
+        "description": "Encje powiadomień (notify) do wysyłania wiadomości z automatyzacji. Należą do zbierania danych.",
+        "data": {
+          "channels": "Encja powiadomień dla każdego kanału",
+          "nodes": "Encje wiadomości prywatnych"
         },
+        "data_description": {
+          "nodes": "„Wszystkie” przy dużej sieci może dać setki encji."
+        }
+      },
+      "web_client": {
+        "title": "Klient webowy",
+        "description": "Włączasz go w „Włączone części”. Otworzysz z zakładki Radio w panelu albo pod adresem Home Assistanta z końcówką {path}.",
+        "data": {
+          "port": "Port klienta webowego"
+        },
+        "data_description": {
+          "port": "Domyślnie 4408."
+        }
+      },
+      "tcp_proxy": {
+        "title": "Dostęp dla innych programów",
+        "description": "Proxy TCP udostępnia radio innym programom przez Home Assistanta. Włączasz je w „Włączone części”.",
+        "data": {
+          "port": "Port proxy TCP"
+        },
+        "data_description": {
+          "port": "Domyślnie 4403."
+        }
+      },
+      "devices": {
+        "title": "Urządzenia",
+        "description": "Zbierane urządzenia: {count}.",
+        "menu_options": {
+          "devices_add": "Dodaj urządzenia",
+          "devices_pick": "Zarządzaj urządzeniem",
+          "devices_remove": "Usuń ze zbierania",
+          "devices_merge": "Scal duplikaty",
+          "init": "◀ Wróć"
+        }
+      },
+      "devices_add": {
+        "title": "Dodaj urządzenia",
+        "description": "Urządzenia, których jeszcze nie zbierasz: {count}.",
+        "data": {
+          "nodes": "Urządzenia",
+          "area": "Obszar dla dodawanych"
+        }
+      },
+      "devices_pick": {
+        "title": "Zarządzaj urządzeniem",
+        "data": {
+          "node": "Urządzenie"
+        }
+      },
+      "device": {
+        "title": "{name}",
+        "description": "Obszar: {area}",
+        "menu_options": {
+          "device_rename": "Zmień nazwę",
+          "device_data": "Dane do zbierania",
+          "device_area": "Zmień obszar",
+          "device_remove": "Usuń ze zbierania",
+          "devices": "◀ Wróć"
+        }
+      },
+      "device_missing": {
+        "title": "Brak danych urządzenia",
+        "description": "Urządzenie jeszcze nie ma encji. Włącz zbieranie danych i poczekaj, aż węzeł coś wyśle."
+      },
+      "device_rename": {
+        "title": "Zmień nazwę",
+        "data": {
+          "name": "Nazwa w Home Assistant"
+        },
+        "data_description": {
+          "name": "Puste pole przywraca nazwę z radia."
+        }
+      },
+      "device_data": {
+        "title": "Dane do zbierania: {name}",
+        "description": "Zaznaczone encje są zbierane. Odznaczone są wyłączane i po 60 dniach usuwane. Ponownie zaznaczone wracają po około 30 sekundach (integracja na chwilę się przeładuje). Na liście są tylko dane, które węzeł już kiedyś przysłał.",
         "sections": {
-          "notify_platform": {
-            "name": "Powiadomienia",
-            "description": "Encje powiadomień (notify) służą do wysyłania wiadomości do sieci z automatyzacji i skryptów Home Assistanta.",
+          "power": {
+            "name": "Bateria i zasilanie",
             "data": {
-              "channels": "Encja powiadomień dla każdego kanału",
-              "nodes": "Encje wiadomości prywatnych"
-            },
-            "data_description": {
-              "channels": "Tworzy osobną encję powiadomień dla każdego aktywnego kanału radia.",
-              "nodes": "Dla których węzłów tworzyć encje wiadomości prywatnych. „Wszystkie” przy dużej sieci może dać dziesiątki lub setki encji."
+              "entities": "Zbierane encje"
             }
           },
-          "web_client": {
-            "name": "Klient webowy MT_SW",
-            "description": "Klient webowy MT_SW (zbudowany na oficjalnym kliencie Meshtastic) uruchamiany przez Home Assistanta — łączy się z integracją zamiast bezpośrednio z radiem (radio przyjmuje tylko jedno połączenie). UWAGA: protokół Meshtastic nie ma uwierzytelniania — każdy, kto ma dostęp do Twojego Home Assistanta, może wtedy sterować bramką.",
+          "signal": {
+            "name": "Sygnał i ruch w sieci",
             "data": {
-              "enable": "Włącz klienta webowego",
-              "port": "Port klienta webowego"
-            },
-            "data_description": {
-              "enable": "Po włączeniu klienta otworzysz z zakładki Radio w panelu MT_SW.",
-              "port": "Port, na którym klient webowy łączy się z integracją. Domyślnie 4408."
+              "entities": "Zbierane encje"
             }
           },
-          "tcp_proxy": {
-            "name": "Proxy TCP",
-            "description": "Udostępnia radio innym programom (aplikacja, Meshtastic CLI) przez Home Assistanta, bez zrywania połączenia integracji — radio przyjmuje tylko jedno połączenie. UWAGA: protokół Meshtastic nie ma uwierzytelniania — każdy w Twojej sieci, kto dotrze do tego portu, może sterować bramką.",
+          "position": {
+            "name": "Pozycja",
             "data": {
-              "enable": "Włącz proxy TCP",
-              "port": "Port proxy TCP"
-            },
-            "data_description": {
-              "enable": "Program łączy się wtedy z adresem Home Assistanta, np. meshtastic --host homeassistant:4403.",
-              "port": "Port, na którym Home Assistant przyjmuje połączenia. Domyślnie 4403."
+              "entities": "Zbierane encje"
+            }
+          },
+          "environment": {
+            "name": "Pogoda i środowisko",
+            "data": {
+              "entities": "Zbierane encje"
+            }
+          },
+          "air": {
+            "name": "Jakość powietrza",
+            "data": {
+              "entities": "Zbierane encje"
+            }
+          },
+          "neighbors": {
+            "name": "Sąsiedzi",
+            "data": {
+              "entities": "Zbierane encje"
+            }
+          },
+          "host": {
+            "name": "Komputer przy węźle",
+            "data": {
+              "entities": "Zbierane encje"
+            }
+          },
+          "info": {
+            "name": "Informacje i przyciski",
+            "data": {
+              "entities": "Zbierane encje"
             }
           }
         }
       },
-      "devices": {
-        "title": "Zarządzanie urządzeniami",
-        "description": "Zbierane urządzenia: {count}.\n\n{merge_hint}\n\nNa górze: dodawanie nowych urządzeń (lista pokazuje tylko te, których jeszcze nie zbierasz). Niżej: lista zbieranych urządzeń — po zaznaczeniu i zatwierdzeniu pojawią się przyciski „Dodaj do obszaru” i „Usuń ze zbierania”."
-      },
-      "areas": {
-        "title": "Zarządzanie obszarami",
-        "description": "Wybierz obszar z listy albo wpisz nazwę nowego. W obszarze mogą być tylko urządzenia, które już zbierasz."
-      },
-      "area_menu": {
-        "title": "Obszar: {area}",
-        "description": "Co zrobić z obszarem?"
-      },
-      "area_add": {
-        "title": "Dodaj urządzenia do obszaru",
-        "description": "Zaznacz urządzenia i zatwierdź."
-      },
-      "area_remove": {
-        "title": "Usuń urządzenia z obszaru",
-        "description": "Zaznacz urządzenia i zatwierdź. Nadal będą zbierane."
-      },
-      "area_rename": {
-        "title": "Zmień nazwę obszaru"
-      },
-      "area_delete": {
-        "title": "Usuń obszar",
-        "description": "Usunąć obszar „{area}”? Urządzenia zostają i są dalej zbierane."
-      },
-      "devices_action": {
-        "title": "Zaznaczone urządzenia",
-        "description": "Co zrobić z zaznaczonymi?"
-      },
-      "devices_to_area": {
-        "title": "Dodaj do obszaru",
-        "description": "Zaznaczone urządzenia: {count}. Wybierz obszar z listy albo wpisz nazwę nowego i zatwierdź."
+      "device_area": {
+        "title": "Zmień obszar: {name}",
+        "data": {
+          "area": "Obszar"
+        }
       },
       "devices_remove": {
         "title": "Usuń ze zbierania",
-        "description": "Usunąć zaznaczone urządzenia ({count}) ze zbierania? Znikną też z radia i z panelu."
+        "data": {
+          "nodes": "Urządzenia do usunięcia"
+        }
+      },
+      "devices_remove_confirm": {
+        "title": "Usunąć ze zbierania?",
+        "description": "{names}\n\nZnikną też z radia i z panelu.",
+        "data": {
+          "confirm": "Tak, usuń"
+        }
+      },
+      "devices_merge": {
+        "title": "Scal duplikaty",
+        "description": "Zostaje ostatnio słyszany węzeł, reszta znika także z radia.",
+        "data": {
+          "merge": "Duplikaty"
+        }
+      },
+      "areas": {
+        "title": "Obszary",
+        "description": "Zbieranych urządzeń w obszarach:\n\n{areas}",
+        "menu_options": {
+          "areas_pick": "Wybierz obszar",
+          "areas_new": "Nowy obszar",
+          "init": "◀ Wróć"
+        }
+      },
+      "areas_pick": {
+        "title": "Wybierz obszar",
+        "data": {
+          "area": "Obszar"
+        }
+      },
+      "areas_new": {
+        "title": "Nowy obszar",
+        "data": {
+          "name": "Nazwa obszaru"
+        }
+      },
+      "area": {
+        "title": "Obszar: {area}",
+        "description": "Zbieranych urządzeń: {count}.",
+        "menu_options": {
+          "area_devices": "Urządzenia w obszarze",
+          "area_rename": "Zmień nazwę",
+          "area_delete": "Usuń obszar",
+          "areas": "◀ Wróć"
+        }
+      },
+      "area_devices": {
+        "title": "Urządzenia w obszarze: {area}",
+        "description": "Zaznaczone są w tym obszarze. Odznaczone zostają bez obszaru i są dalej zbierane.",
+        "data": {
+          "nodes": "Zbierane urządzenia"
+        }
+      },
+      "area_rename": {
+        "title": "Zmień nazwę obszaru",
+        "data": {
+          "name": "Nowa nazwa"
+        }
+      },
+      "area_delete": {
+        "title": "Usunąć obszar?",
+        "description": "Obszar „{area}” zniknie z całego Home Assistanta. Urządzenia zostają i są dalej zbierane.",
+        "data": {
+          "confirm": "Tak, usuń obszar"
+        }
       }
     },
     "error": {
@@ -219,14 +362,11 @@
       "connection": "Nie można połączyć się z urządzeniem.",
       "unknown": "Wystąpił nieznany błąd.",
       "option_invalid": "Nieprawidłowa konfiguracja opcji",
-      "port_in_use": "Port jest już zajęty"
+      "port_in_use": "Port jest już zajęty",
+      "name_in_use": "Obszar o tej nazwie już istnieje"
     },
     "abort": {
-      "no_devices": "Nie dodano jeszcze żadnych urządzeń.",
-      "not_loaded": "Integracja jeszcze się nie uruchomiła.",
-      "merge_done": "Gotowe. Zmienionych wpisów encji: {count}. Szczegóły w logu Home Assistanta (INFO).",
-      "merge_none": "Nie znaleziono duplikatów do scalenia.",
-      "no_groups": "Nie ma własnych grup do usunięcia."
+      "not_loaded": "Integracja jeszcze się nie uruchomiła."
     }
   },
   "services": {
@@ -676,15 +816,9 @@
     },
     "option_features_mode_selector": {
       "options": {
-        "panel_and_stats": "Panel i statystyki (zalecane)",
+        "panel_and_stats": "Panel i zbieranie danych (zalecane)",
         "panel_only": "Tylko panel — bez urządzeń i encji w Home Assistant",
-        "stats_only": "Tylko statystyki — bez panelu w pasku bocznym"
-      }
-    },
-    "option_device_action_selector": {
-      "options": {
-        "back": "Wróć (nic nie zmieniaj)",
-        "untrack": "Przestań śledzić to urządzenie i usuń je"
+        "stats_only": "Tylko zbieranie danych — bez panelu w pasku bocznym"
       }
     }
   },

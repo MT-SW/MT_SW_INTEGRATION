@@ -93,7 +93,7 @@
       },
       "features": {
         "title": "Integration mode",
-        "description": "The integration consists of two parts that work independently — you can use both or just one. A failure in one part never stops the other.\n\n**MT_SW panel** — an app in the Home Assistant sidebar that works like the Meshtastic app on your phone: channel and direct messages, a list of all nodes with favourites, map, neighbours, radio settings, sniffer and OnDemand diagnostics. It creates no entities.\n\n**Statistics** — Home Assistant devices and entities for the selected nodes: battery, voltage, signal (SNR/RSSI), channel utilisation, environment telemetry, position on the HA map and notify entities for sending messages. History, graphs, dashboard cards and automations are built on them.\n\nYou can change the mode at any time later: **Settings → Devices & services → MT_SW_INTEGRATION → Configure**.",
+        "description": "The integration consists of two parts that work independently — you can use both or just one. A failure in one part never stops the other.\n\n**MT_SW panel** — an app in the Home Assistant sidebar that works like the Meshtastic app on your phone: channel and direct messages, a list of all nodes with favourites, map, neighbours, radio settings, sniffer and OnDemand diagnostics. It creates no entities.\n\n**Data collection** — Home Assistant devices and entities for the selected nodes: battery, voltage, signal (SNR/RSSI), channel utilisation, environment telemetry, position on the HA map and notify entities for sending messages. History, graphs, dashboard cards and automations are built on them.\n\nYou can change the mode at any time later: **Settings → Devices & services → MT_SW_INTEGRATION → Configure**.",
         "data": {
           "mode": "Mode"
         },
@@ -119,99 +119,242 @@
     "step": {
       "init": {
         "title": "MT_SW_INTEGRATION options",
-        "description": "Choose what you want to do.",
+        "description": "Every window saves right away. Radio and panel settings are changed in the MT_SW panel itself.",
         "menu_options": {
-          "settings": "Integration settings",
-          "devices": "Device management",
-          "areas": "Area management"
+          "parts": "Enabled parts",
+          "devices": "Devices (data collection)",
+          "areas": "Areas (data collection)",
+          "notify": "Notifications (data collection)",
+          "web_client": "Web client",
+          "tcp_proxy": "Access for other programs"
         }
       },
-      "settings": {
-        "title": "MT_SW_INTEGRATION options",
-        "description": "Sniffer mode (radio and MQTT) and the radio's own configuration are changed in the MT_SW panel, not here.\n\nThe integration consists of two parts that work independently — you can use both or just one. A failure in one part never stops the other.\n\n**MT_SW panel** — an app in the Home Assistant sidebar that works like the Meshtastic app on your phone: channel and direct messages, a list of all nodes with favourites, map, neighbours, radio settings, sniffer and OnDemand diagnostics. It creates no entities.\n\n**Statistics** — Home Assistant devices and entities for the selected nodes: battery, voltage, signal (SNR/RSSI), channel utilisation, environment telemetry, position on the HA map and notify entities for sending messages. History, graphs, dashboard cards and automations are built on them.",
+      "parts": {
+        "title": "Enabled parts",
+        "description": "Each part works on its own. Turning one on or off does not restart the others.",
         "data": {
-          "mode": "Mode"
+          "stats": "Data collection",
+          "panel": "MT_SW panel",
+          "web_client": "Web client",
+          "tcp_proxy": "Access for other programs (TCP proxy)"
         },
         "data_description": {
-          "mode": "After disabling statistics, existing devices and entities stay in Home Assistant as unavailable — you can remove them manually. After disabling the panel it disappears from the sidebar; message history is kept on disk."
+          "stats": "Home Assistant devices and entities for the selected nodes. When off they stay as unavailable.",
+          "panel": "The sidebar app. When off its history stays on disk.",
+          "web_client": "WARNING: anyone with access to your Home Assistant can then control the gateway.",
+          "tcp_proxy": "WARNING: anyone on your network who reaches the port can control the gateway."
+        }
+      },
+      "notify": {
+        "title": "Notifications",
+        "description": "Notify entities for sending messages from automations. They belong to data collection.",
+        "data": {
+          "channels": "Notify entity for every channel",
+          "nodes": "Direct message entities"
         },
+        "data_description": {
+          "nodes": "“All” on a large network can create hundreds of entities."
+        }
+      },
+      "web_client": {
+        "title": "Web client",
+        "description": "Turn it on under “Enabled parts”. Open it from the Radio tab of the panel or at your Home Assistant address followed by {path}.",
+        "data": {
+          "port": "Web client port"
+        },
+        "data_description": {
+          "port": "Default 4408."
+        }
+      },
+      "tcp_proxy": {
+        "title": "Access for other programs",
+        "description": "The TCP proxy shares the radio with other programs through Home Assistant. Turn it on under “Enabled parts”.",
+        "data": {
+          "port": "TCP proxy port"
+        },
+        "data_description": {
+          "port": "Default 4403."
+        }
+      },
+      "devices": {
+        "title": "Devices",
+        "description": "Collected devices: {count}.",
+        "menu_options": {
+          "devices_add": "Add devices",
+          "devices_pick": "Manage a device",
+          "devices_remove": "Remove from collection",
+          "devices_merge": "Merge duplicates",
+          "init": "◀ Back"
+        }
+      },
+      "devices_add": {
+        "title": "Add devices",
+        "description": "Devices you do not collect yet: {count}.",
+        "data": {
+          "nodes": "Devices",
+          "area": "Area for the added ones"
+        }
+      },
+      "devices_pick": {
+        "title": "Manage a device",
+        "data": {
+          "node": "Device"
+        }
+      },
+      "device": {
+        "title": "{name}",
+        "description": "Area: {area}",
+        "menu_options": {
+          "device_rename": "Rename",
+          "device_data": "Data to collect",
+          "device_area": "Change area",
+          "device_remove": "Remove from collection",
+          "devices": "◀ Back"
+        }
+      },
+      "device_missing": {
+        "title": "No device data yet",
+        "description": "The device has no entities yet. Turn data collection on and wait until the node sends something."
+      },
+      "device_rename": {
+        "title": "Rename",
+        "data": {
+          "name": "Name in Home Assistant"
+        },
+        "data_description": {
+          "name": "Leave empty to use the name from the radio."
+        }
+      },
+      "device_data": {
+        "title": "Data to collect: {name}",
+        "description": "Ticked entities are collected. Unticked ones are disabled and removed after 60 days. Ticked again they come back after about 30 seconds (the integration reloads briefly). Only data the node has already sent is listed.",
         "sections": {
-          "notify_platform": {
-            "name": "Notifications",
-            "description": "Notify entities are used to send messages to the mesh from Home Assistant automations and scripts.",
+          "power": {
+            "name": "Battery and power",
             "data": {
-              "channels": "Notify entity for every channel",
-              "nodes": "Direct message entities"
-            },
-            "data_description": {
-              "channels": "Creates a separate notify entity for every active radio channel.",
-              "nodes": "Which nodes get a direct message entity. “All” can create tens or hundreds of entities on a large mesh."
+              "entities": "Collected entities"
             }
           },
-          "web_client": {
-            "name": "MT_SW web client",
-            "description": "The MT_SW web client (built on the official Meshtastic web client) served through Home Assistant — it connects to the integration instead of the radio directly (the radio accepts only one connection). WARNING: the Meshtastic protocol has no authentication — anyone with access to your Home Assistant can then control the gateway.",
+          "signal": {
+            "name": "Signal and traffic",
             "data": {
-              "enable": "Enable web client",
-              "port": "Web client port"
-            },
-            "data_description": {
-              "enable": "Once enabled, open the client from the Radio tab of the MT_SW panel.",
-              "port": "Port the web client uses to reach the integration. Default 4408."
+              "entities": "Collected entities"
             }
           },
-          "tcp_proxy": {
-            "name": "TCP proxy",
-            "description": "Shares the radio with other programs (app, Meshtastic CLI) through Home Assistant without dropping the integration's connection — the radio accepts only one connection. WARNING: the Meshtastic protocol has no authentication — anyone on your network who can reach this port can control the gateway.",
+          "position": {
+            "name": "Position",
             "data": {
-              "enable": "Enable TCP proxy",
-              "port": "TCP proxy port"
-            },
-            "data_description": {
-              "enable": "Programs then connect to Home Assistant's address, e.g. meshtastic --host homeassistant:4403.",
-              "port": "Port on which Home Assistant accepts connections. Default 4403."
+              "entities": "Collected entities"
+            }
+          },
+          "environment": {
+            "name": "Weather and environment",
+            "data": {
+              "entities": "Collected entities"
+            }
+          },
+          "air": {
+            "name": "Air quality",
+            "data": {
+              "entities": "Collected entities"
+            }
+          },
+          "neighbors": {
+            "name": "Neighbours",
+            "data": {
+              "entities": "Collected entities"
+            }
+          },
+          "host": {
+            "name": "Host computer",
+            "data": {
+              "entities": "Collected entities"
+            }
+          },
+          "info": {
+            "name": "Information and buttons",
+            "data": {
+              "entities": "Collected entities"
             }
           }
         }
       },
-      "devices": {
-        "title": "Device management",
-        "description": "Collected devices: {count}.\n\n{merge_hint}\n\nTop: add new devices (only those not collected yet). Below: collected devices — tick and submit to get the “Add to area” and “Remove from collection” buttons."
-      },
-      "areas": {
-        "title": "Area management",
-        "description": "Pick an area from the list or type a new name. Areas can only hold devices you already collect."
-      },
-      "area_menu": {
-        "title": "Area: {area}",
-        "description": "What to do with the area?"
-      },
-      "area_add": {
-        "title": "Add devices to the area",
-        "description": "Tick devices and submit."
-      },
-      "area_remove": {
-        "title": "Remove devices from the area",
-        "description": "Tick devices and submit. They stay collected."
-      },
-      "area_rename": {
-        "title": "Rename the area"
-      },
-      "area_delete": {
-        "title": "Delete the area",
-        "description": "Delete area “{area}”? Devices stay and are still collected."
-      },
-      "devices_action": {
-        "title": "Ticked devices",
-        "description": "What to do with the ticked ones?"
-      },
-      "devices_to_area": {
-        "title": "Add to area",
-        "description": "Ticked devices: {count}. Pick an area or type a new name and submit."
+      "device_area": {
+        "title": "Change area: {name}",
+        "data": {
+          "area": "Area"
+        }
       },
       "devices_remove": {
         "title": "Remove from collection",
-        "description": "Remove the ticked devices ({count}) from collection? They also disappear from the radio and the panel."
+        "data": {
+          "nodes": "Devices to remove"
+        }
+      },
+      "devices_remove_confirm": {
+        "title": "Remove from collection?",
+        "description": "{names}\n\nThey also disappear from the radio and the panel.",
+        "data": {
+          "confirm": "Yes, remove"
+        }
+      },
+      "devices_merge": {
+        "title": "Merge duplicates",
+        "description": "The most recently heard node stays; the others are also removed from the radio.",
+        "data": {
+          "merge": "Duplicates"
+        }
+      },
+      "areas": {
+        "title": "Areas",
+        "description": "Collected devices per area:\n\n{areas}",
+        "menu_options": {
+          "areas_pick": "Choose an area",
+          "areas_new": "New area",
+          "init": "◀ Back"
+        }
+      },
+      "areas_pick": {
+        "title": "Choose an area",
+        "data": {
+          "area": "Area"
+        }
+      },
+      "areas_new": {
+        "title": "New area",
+        "data": {
+          "name": "Area name"
+        }
+      },
+      "area": {
+        "title": "Area: {area}",
+        "description": "Collected devices: {count}.",
+        "menu_options": {
+          "area_devices": "Devices in the area",
+          "area_rename": "Rename",
+          "area_delete": "Delete the area",
+          "areas": "◀ Back"
+        }
+      },
+      "area_devices": {
+        "title": "Devices in area: {area}",
+        "description": "Ticked ones are in this area. Unticked ones have no area and are still collected.",
+        "data": {
+          "nodes": "Collected devices"
+        }
+      },
+      "area_rename": {
+        "title": "Rename the area",
+        "data": {
+          "name": "New name"
+        }
+      },
+      "area_delete": {
+        "title": "Delete the area?",
+        "description": "Area “{area}” will be removed from all of Home Assistant. Devices stay and are still collected.",
+        "data": {
+          "confirm": "Yes, delete the area"
+        }
       }
     },
     "error": {
@@ -219,14 +362,11 @@
       "connection": "Unable to connect to the device.",
       "unknown": "Unknown error occurred.",
       "option_invalid": "Option configuration invalid",
-      "port_in_use": "Port already in use"
+      "port_in_use": "The port is already in use",
+      "name_in_use": "An area with this name already exists"
     },
     "abort": {
-      "no_devices": "No devices have been added yet.",
-      "not_loaded": "The integration has not started yet.",
-      "merge_done": "Done. Entity registry entries changed: {count}. Details are in the Home Assistant log (INFO).",
-      "merge_none": "No duplicates to merge were found.",
-      "no_groups": "There are no custom groups to delete."
+      "not_loaded": "The integration has not started yet."
     }
   },
   "services": {
@@ -668,15 +808,9 @@
     },
     "option_features_mode_selector": {
       "options": {
-        "panel_and_stats": "Panel and statistics (recommended)",
+        "panel_and_stats": "Panel and data collection (recommended)",
         "panel_only": "Panel only — no devices or entities in Home Assistant",
-        "stats_only": "Statistics only — no sidebar panel"
-      }
-    },
-    "option_device_action_selector": {
-      "options": {
-        "back": "Back (change nothing)",
-        "untrack": "Stop tracking this device and remove it"
+        "stats_only": "Data collection only — no sidebar panel"
       }
     }
   },
