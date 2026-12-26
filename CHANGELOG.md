@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- iPhone: zniknął pusty pas nad nagłówkiem panelu, a pole wiadomości i „Wyślij” nie są już ucięte u dołu.
 - Automatyczne czyszczenie nie usuwa węzłów tylko dlatego, że radio nie zapisało im czasu, i nie pokazuje „ostatniego sprawdzenia”, którego nie było.
 - Węzeł usunięty w panelu (albo czyszczeniem bazy) znika razem z urządzeniem i encjami w Home Assistancie, także przy kilku usunięciach pod rząd.
 - Węzeł nie jest już pokazywany jako słyszany „bardzo dawno”, gdy radio nie zna godziny.
@@ -19,6 +20,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Potwierdzenia wiadomości w panelu nie giną i pojawiają się od razu; pole wiadomości nie czeka już na odpowiedź adresata, a wiadomość wysłana bez prośby o potwierdzenie nie pokazuje fałszywego błędu.
 - Wiadomości wysłane bez prośby o potwierdzenie (np. z automatyzacji) docierają dalej niż do najbliższych sąsiadów.
 - Bluetooth: radio bez PIN-u łączy się bez wymuszonego parowania; parowanie następuje dopiero, gdy radio tego wymaga.
+- Uszkodzony pakiet nie zatrzymuje odbioru, a po zerwaniu łącza wysyłanie nie zawiesza się na „pełnej kolejce”.
 
 ### Bezpieczeństwo
 - Hasła i klucze radia nie trafiają już do logów, zdarzeń Home Assistanta ani dziennika snifera.
@@ -86,6 +88,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Bug fixes
+- iPhone: the empty strip above the panel header is gone, and the message field and Send button are no longer cut off at the bottom.
 - Automatic cleanup no longer removes nodes just because the radio recorded no time for them, and no longer shows a “last check” that never happened.
 - A node removed in the panel (or by database cleanup) disappears together with its Home Assistant device and entities, also when several are removed one after another.
 - A node is no longer shown as heard “very long ago” when the radio does not know the time.
@@ -94,6 +97,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - Message confirmations in the panel no longer get lost and show up at once; the message box no longer waits for the recipient, and a message sent without asking for confirmation no longer shows a false error.
 - Messages sent without asking for confirmation (e.g. from automations) now travel further than the direct neighbours.
 - Bluetooth: a radio without a PIN connects without forced pairing; pairing happens only when the radio asks for it.
+- A broken packet no longer stops reception, and after a lost link sending no longer hangs on a “full queue”.
 
 ### Security
 - Radio passwords and keys no longer reach logs, Home Assistant events or the sniffer log.

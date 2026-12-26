@@ -66,6 +66,7 @@ class ClientApiConnection:
             raise
         except Exception as e:
             raise ClientApiConnectFailedError from e
+        self._queue_status = None
         self._last_rx_monotonic = time.monotonic()
 
     @property
@@ -435,13 +436,21 @@ class ClientApiConnection:
         if self._queue_status is None:
             self._logger.debug("No queue state available, sending directly")
             return await self._send_packet(packet)
-        while self._queue_status.free == 0:
+        waited_until = time.monotonic() + 30
+        while self._queue_status is not None and self._queue_status.free == 0:
+            if time.monotonic() > waited_until:
+                # Zgubiony raport kolejki nie może zablokować wysyłania na zawsze.
+                self._logger.debug("No queue update, sending anyway")
+                break
             self._logger.debug("Queue is full, waiting")
             queue_status_update_task = asyncio.create_task(self._queue_status_update.wait())
-            sleep_task = asyncio.create_task(asyncio.sleep(1.0))
-            await asyncio.wait([queue_status_update_task, sleep_task], return_when=asyncio.FIRST_COMPLETED)
+            try:
+                await asyncio.wait([queue_status_update_task], timeout=1.0)
+            finally:
+                queue_status_update_task.cancel()
 
-        self._queue_status.free -= 1
+        if self._queue_status is not None and self._queue_status.free > 0:
+            self._queue_status.free -= 1
         return await self._send_packet(packet)
 
     @asynccontextmanager
@@ -564,6 +573,8 @@ class ClientApiConnection:
                         await self._disconnect()
                     self._logger.debug("Reconnect: disconnecting complete")
                 await self._connect()
+                # Stan kolejki sprzed zerwania nic nie mówi o nowym połączeniu.
+                self._queue_status = None
                 self._last_rx_monotonic = time.monotonic()
 
                 async with self._reconnect_status_lock:

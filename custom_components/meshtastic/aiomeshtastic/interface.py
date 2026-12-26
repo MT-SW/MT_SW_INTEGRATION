@@ -1096,7 +1096,10 @@ class MeshInterface:
     @process_while_running
     async def _process_from_radio_packets_loop(self) -> None:
         async for from_radio in self._listen_while_running():
-            await self._handle_from_radio(from_radio)
+            try:
+                await self._handle_from_radio(from_radio)
+            except Exception:  # noqa: BLE001 - jeden uszkodzony pakiet nie może zatrzymać odbioru
+                self._logger.warning("Failed to process packet from radio, skipping it", exc_info=True)
 
     async def _handle_from_radio(self, from_radio: mesh_pb2.FromRadio) -> None:
         """Pełna obsługa jednego pakietu z radia — wspólna dla pętli głównej i ponownego łączenia."""
