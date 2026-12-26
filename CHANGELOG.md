@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.21.test.3
 
 ### Licencje
 - Dopisana nota o prawach MT_SW i pełne noty licencji dołączonego kodu (plik THIRD_PARTY_NOTICES.md).
@@ -146,7 +146,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 
-## Next version
+## 2.8.21.test.3
 
 ### Licences
 - Added the MT_SW copyright line and the full notices of bundled code (THIRD_PARTY_NOTICES.md).
