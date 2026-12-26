@@ -146,7 +146,7 @@ class MeshNodeDbCleanup extends LitElement {
       this._error = "";
     } else {
       this._preview = null;
-      this._error = this._errorText(res && res.error);
+      this._error = this._errorText(res && (res.code === "busy" || res.code === "no_criteria" ? res.code : res.error));
     }
   }
 
@@ -155,7 +155,7 @@ class MeshNodeDbCleanup extends LitElement {
     this._error = "";
     const res = await this.wsCommand("meshtastic_ui/nodedb_clean", { inactive_days: this._inactive, kind: this._kind });
     if (!res || !res.ok) {
-      this._error = this._errorText(res && res.error);
+      this._error = this._errorText(res && (res.code === "busy" || res.code === "no_criteria" ? res.code : res.error));
       return;
     }
     if (!res.started) {
@@ -212,7 +212,7 @@ class MeshNodeDbCleanup extends LitElement {
       this._auto = res.auto;
       this._error = "";
     } else {
-      this._error = this._errorText(res && res.error);
+      this._error = this._errorText(res && (res.code === "busy" || res.code === "no_criteria" ? res.code : res.error));
     }
   }
 

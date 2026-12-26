@@ -448,7 +448,7 @@ class MeshtasticPanel extends LitElement {
       const result = await this.hass.callWS(message);
       return { ok: true, ...result };
     } catch (err) {
-      return { ok: false, error: (err && err.message) || String(err) };
+      return { ok: false, error: (err && err.message) || String(err), code: err && err.code };
     }
   }
 
