@@ -20,6 +20,7 @@
 import { html } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
 import { signalQuality, snrBands, snrLimit, setSignalPreset } from "./signal-quality.js";
+import { escapeHtml } from "./planner/planner-format.js";
 
 /* ------------------------------------------------------------------ */
 /* 1. Czysta logika                                                    */
@@ -566,7 +567,7 @@ export class TracerouteOverlay {
         }),
         keyboard: false,
       })
-        .bindTooltip(nodeTitle(node, id), {
+        .bindTooltip(escapeHtml(nodeTitle(node, id)), {
           direction: "top",
           permanent: true,
           className: "mtsw-node-label",

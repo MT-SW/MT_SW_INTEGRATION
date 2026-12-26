@@ -15,6 +15,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Komunikaty o błędach w panelu są krótkie, a szczegóły techniczne trafiają do logu.
 
 ### Bezpieczeństwo
+- Nazwy węzłów odebrane z radia są na mapie pokazywane jako zwykły tekst i nie mogą już uruchomić kodu w panelu.
 - Hasło Wi-Fi, klucz prywatny, hasło MQTT, PIN Bluetooth i klucze kanałów nie są już zapisywane w atrybutach encji ani w pliku diagnostyki.
 
 ## 2.8.20
@@ -69,6 +70,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - Error messages in the panel are short; technical details go to the log.
 
 ### Security
+- Node names received over the radio are shown on the map as plain text and can no longer run code in the panel.
 - The Wi-Fi password, private key, MQTT password, Bluetooth PIN and channel keys are no longer stored in entity attributes or in the diagnostics file.
 
 ## 2.8.20

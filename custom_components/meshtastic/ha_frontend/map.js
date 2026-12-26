@@ -25,6 +25,7 @@ import { t } from "./i18n.js";
 import "./antenna.js";
 import "./horizon.js";
 import { attachPlanner } from "./planner/planner-ui.js";
+import { escapeHtml } from "./planner/planner-format.js";
 import { TracerouteOverlay } from "./traceroute-layer.js";
 
 const STORAGE_KEY = "mtsw.map.tiles";
@@ -633,9 +634,9 @@ class MeshMapTab extends LitElement {
             { color: snrColor(neighbor.snr), weight: 2, opacity: 0.7 }
           )
             .bindTooltip(
-              `${node.long_name || node.node_hex} ↔ ${peer.long_name || peer.node_hex}<br>SNR ${
-                neighbor.snr ?? "—"
-              } dB`
+              `${escapeHtml(node.long_name || node.node_hex)} ↔ ${escapeHtml(
+                peer.long_name || peer.node_hex
+              )}<br>SNR ${escapeHtml(neighbor.snr ?? "—")} dB`
             )
             .addTo(this._linkLayer);
         }
@@ -689,9 +690,9 @@ class MeshMapTab extends LitElement {
         fillOpacity: 0.9,
       })
         .bindPopup(
-          `<strong>${name}</strong><br>${node.node_hex}` +
-            (node.altitude !== null && node.altitude !== undefined ? `<br>${node.altitude} m` : "") +
-            (node.snr !== null && node.snr !== undefined ? `<br>SNR ${node.snr} dB` : "") +
+          `<strong>${escapeHtml(name)}</strong><br>${escapeHtml(node.node_hex)}` +
+            (node.altitude !== null && node.altitude !== undefined ? `<br>${escapeHtml(node.altitude)} m` : "") +
+            (node.snr !== null && node.snr !== undefined ? `<br>SNR ${escapeHtml(node.snr)} dB` : "") +
             (placement.offset ? `<br><em>${t(this.hass, "map.offset_note")}</em>` : "")
         )
         .addTo(this._markerLayer);
@@ -700,7 +701,7 @@ class MeshMapTab extends LitElement {
       // rozsuwamy pionowo — inaczej kilka węzłów w jednym punkcie dawałoby
       // jeden napis i nie byłoby widać, że jest ich więcej.
       const stack = placement.offset ? 0 : placement.stackIndex || 0;
-      marker.bindTooltip(this.showLabels ? node.short_name || name : name, {
+      marker.bindTooltip(escapeHtml(this.showLabels ? node.short_name || name : name), {
         direction: "top",
         permanent: Boolean(this.showLabels),
         className: "mtsw-node-label",
