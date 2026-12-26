@@ -2540,6 +2540,8 @@ class MeshInterface:
             emoji=emoji,
             out_callback=out_callback,
             wait_ack=wait_ack,
+            # Bez prośby o potwierdzenie radio nie uzupełnia limitu skoków i wiadomość słyszą tylko sąsiedzi.
+            hop_limit=self._connected_node_local_config.lora.hop_limit,
         )
 
     async def _notify_node_update(self, node_id: int) -> None:

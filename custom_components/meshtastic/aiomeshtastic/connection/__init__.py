@@ -307,8 +307,11 @@ class ClientApiConnection:
         ack_callback: Callable[[Packet[mesh_pb2.Routing]], Awaitable[None]] | None = None,
         response_callback: Callable[[Packet], Awaitable[None]] | None = None,
         wait_ack: bool = True,
+        hop_limit: int | None = None,
     ) -> None | Packet:
         mesh_packet = mesh_pb2.MeshPacket()
+        if hop_limit:
+            mesh_packet.hop_limit = hop_limit
         if channel_index is not None:
             mesh_packet.channel = channel_index
         if pki_public_key:
