@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.21.test.5
 
 ### Ulepszenia
 - Gdy zbierany węzeł po zmianie klucza lub oprogramowania wraca jako „nowy” o tej samej nazwie, Home Assistant pyta w Ustawienia → Naprawy, czy scalić urządzenia. Dane zostają. Wcześniej nowy klucz pod tym samym numerem usuwał stare urządzenie razem z encjami.
@@ -161,7 +161,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 
-## Next version
+## 2.8.21.test.5
 
 ### Improvements
 - When a collected node comes back after a key or firmware change as a "new" one with the same name, Home Assistant asks in Settings → Repairs whether to merge the devices. Your data is kept. Before, a new key under the same number removed the old device with its entities.
