@@ -71,7 +71,7 @@ def device_records(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> list[De
     return records
 
 
-def _migrate_entities(
+def migrate_entities(
     hass: HomeAssistant, entry: MeshtasticConfigEntry, source_keys: typing.Iterable[str], target_key: str
 ) -> int:
     registry = er.async_get(hass)
@@ -141,7 +141,7 @@ def apply_merge_plan(hass: HomeAssistant, entry: MeshtasticConfigEntry, plan: Me
             plan.reason,
             sorted(plan.nums),
         )
-        changed_entities += _migrate_entities(hass, entry, plan.source_keys, plan.target_key)
+        changed_entities += migrate_entities(hass, entry, plan.source_keys, plan.target_key)
         extra_connections: set[tuple[str, str]] = set()
         for loser_id in plan.loser_ids:
             loser = device_registry.async_get(loser_id)
@@ -182,7 +182,7 @@ def canonicalise_keys(
     changed = 0
     try:
         for _device_id, target, sources in plan_key_canonicalisation(device_records(hass, entry), live_nodes):
-            changed += _migrate_entities(hass, entry, sources, target)
+            changed += migrate_entities(hass, entry, sources, target)
     except Exception:  # noqa: BLE001
         LOGGER.warning("Key canonicalisation failed", exc_info=True)
     return changed

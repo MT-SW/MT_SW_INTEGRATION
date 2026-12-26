@@ -370,6 +370,24 @@
     }
   },
   "issues": {
+    "node_replacement_tracked": {
+      "title": "Merge device \"{name}\"?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Merge device \"{name}\"?",
+            "description": "The collected node \"{name}\" ({old_id}) went silent and a node with the same name appeared ({new_id}), but with a different number or key. This can happen after changing the key or the firmware.\n\n**Merge** – the new node takes the place of the old one. Entities, history, name, area and collection settings are kept.\n\n**Do not merge** – nothing changes and you will not be asked again. Both devices stay as they are.\n\nThe new node is already collected separately. After merging, its separate device disappears. Where both have the same entity, the old one stays with its history; data the new one collected on its own since it was added will not appear in those graphs.",
+            "menu_options": {
+              "merge": "Yes, merge",
+              "keep": "Do not merge"
+            }
+          }
+        },
+        "abort": {
+          "outdated": "This question is out of date or the integration has no connection to the radio right now. Try again later."
+        }
+      }
+    },
     "node_replacement": {
       "title": "Merge device \"{name}\"?",
       "fix_flow": {

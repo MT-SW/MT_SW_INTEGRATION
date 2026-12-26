@@ -370,6 +370,24 @@
     }
   },
   "issues": {
+    "node_replacement_tracked": {
+      "title": "Czy scalić urządzenie „{name}”?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Scalić urządzenie „{name}”?",
+            "description": "Zbierany węzeł „{name}” ({old_id}) przestał się odzywać, a pojawił się węzeł o tej samej nazwie ({new_id}), ale z innym numerem lub kluczem. Tak bywa po zmianie klucza albo oprogramowania.\n\n**Scal** – nowy węzeł zajmie miejsce starego. Encje, historia, nazwa, obszar i ustawienia zbierania zostają.\n\n**Nie scalaj** – nic się nie zmieni i więcej o to nie zapytam. Oba urządzenia zostają jak są.\n\nNowy węzeł jest już zbierany osobno. Po scaleniu jego osobne urządzenie zniknie. Tam, gdzie oba mają tę samą encję, zostaje stara z historią; dane zebrane osobno przez nową od jej dodania nie trafią do tych wykresów.",
+            "menu_options": {
+              "merge": "Tak, scal",
+              "keep": "Nie scalaj"
+            }
+          }
+        },
+        "abort": {
+          "outdated": "To pytanie jest już nieaktualne albo integracja nie ma teraz połączenia z radiem. Spróbuj później."
+        }
+      }
+    },
     "node_replacement": {
       "title": "Czy scalić urządzenie „{name}”?",
       "fix_flow": {

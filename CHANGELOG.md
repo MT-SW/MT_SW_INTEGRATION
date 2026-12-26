@@ -8,6 +8,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Pytanie o scalenie urządzeń pojawia się także wtedy, gdy „nowy” węzeł został już dodany do zbierania. Po zgodzie zostaje stare urządzenie, a osobne urządzenie nowego znika.
+
 ## 2.8.21.test.5
 
 ### Ulepszenia
@@ -158,6 +163,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Bug fixes
+- The merge question also appears when the "new" node has already been added to data collection. If you agree, the old device stays and the separate device of the new one disappears.
 
 Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 

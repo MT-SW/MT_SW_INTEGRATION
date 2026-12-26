@@ -152,6 +152,7 @@ class Replacement:
     new_num: int
     new_key: str
     name: str
+    tracked: bool = False  # nowy węzeł ma już własne urządzenie w zbieraniu
 
 
 @dataclass
@@ -169,6 +170,7 @@ def plan_replacements(  # noqa: PLR0913
     protected_nums: Iterable[int] = (),
     handled: Mapping[int, int] | None = None,
     stale_seconds: int = STALE_SUPERSEDED_SECONDS,
+    created: Mapping[int, float] | None = None,
 ) -> ReplacementPlan:
     """
     O które zbierane węzły zapytać, czy scalić je z nowym węzłem o tej samej długiej nazwie (czysta funkcja).
@@ -176,14 +178,17 @@ def plan_replacements(  # noqa: PLR0913
     Przypadki pewne (ten sam klucz pod nowym numerem, ``handled`` = dopasowania po nazwie i modelu) obsługuje
     automat. Tu trafia reszta: inny klucz i/lub numer, a dawny węzeł milczy. ``names`` = długie nazwy zbieranych
     węzłów, ``known_keys`` = klucze zapisane przy ich urządzeniach, ``protected_nums`` = bramka.
-    Odpowiedź „nie” jest pamiętana we wpisie (``merge_declined``).
+    Pytamy także wtedy, gdy nowy węzeł został już dodany do zbierania — ale tylko w jedną stronę:
+    dawnym jest ten z wcześniej utworzonym urządzeniem (``created``). Odpowiedź „nie” jest pamiętana
+    we wpisie (``merge_declined``). Każdy odrzucony węzeł o tej samej nazwie ma powód w ``skipped``.
     """
     entries = list(entries)
     protected = set(protected_nums)
-    handled = dict(handled or {})
+    created = dict(created or {})
     tracked = {el["id"] for el in entries}
     keys = {el["id"]: public_keys([el.get("identity_key"), *known_keys.get(el["id"], ())]) for el in entries}
-    all_keys = set().union(*keys.values()) if keys else set()
+    # dopasowanie automatu na węzeł już zbierany niczego nie zmienia, więc o niego trzeba zapytać
+    handled = {o: n for o, n in (handled or {}).items() if n not in tracked}
     live = {num: node_identity_key(num, info) for num, info in node_infos.items()}
     result = ReplacementPlan()
     found: dict[int, list[tuple[int, str]]] = {}
@@ -192,25 +197,43 @@ def plan_replacements(  # noqa: PLR0913
     for el in entries:
         old = el["id"]
         name = (names.get(old) or el.get("name") or "").strip()
-        if old in protected or not name:
+        if old in protected:
+            continue
+        if not name:
+            result.skipped.append(f"node {old}: no stored name — not asking")
             continue
         taken = number_taken_over(node_infos.get(old), old, name, keys[old])
         if taken:
             result.held.add(old)
-        if old in handled or any(k in keys[old] for n, k in live.items() if n != old):
-            continue  # ten sam klucz żyje gdzie indziej — to nie pytanie, tylko zmiana numeru
+        if old in handled:
+            continue  # pewny przypadek, obsługuje go automat
+        moved = [n for n, k in live.items() if n != old and k in keys[old]]
+        if moved:
+            result.skipped.append(f"node {old}: its own key is in use by node {sorted(moved)} — not asking")
+            continue
         old_heard = None if taken or old not in node_infos else node_infos[old].get("lastHeard") or 0
         declined = set(el.get("merge_declined") or ())
         for num, info in node_infos.items():
-            sig = node_signature(info)
-            if sig is None or sig[0] != name or num in protected or num in handled.values():
+            if (((info.get("user") or {}).get("longName")) or "").strip() != name or (num == old and not taken):
                 continue
-            if num == old:
-                if not taken:
-                    continue
-            elif num in tracked or (old_heard is not None and old_heard + stale_seconds >= (info.get("lastHeard") or 0)):
-                continue
-            if live[num] in all_keys or declined & {live[num], f"num_{num}"}:
+            others = set().union(*(k for n, k in keys.items() if n != num))
+            reason = None
+            if node_signature(info) is None:
+                reason = "has no hardware model yet"
+            elif num in protected:
+                reason = "is the gateway"
+            elif num in handled.values():
+                reason = "is matched automatically to another node"
+            elif num != old and old_heard is not None and old_heard + stale_seconds >= (info.get("lastHeard") or 0):
+                reason = "was not heard long enough after the old one went silent"
+            elif num != old and num in tracked and created.get(num, float("inf")) < created.get(old, float("-inf")):
+                reason = "has an older device, so it is not the replacement"
+            elif live[num] in others:
+                reason = "has a key that already belongs to another collected node"
+            elif declined & {live[num], f"num_{num}"}:
+                reason = "was rejected by the user"
+            if reason:
+                result.skipped.append(f"node {old}: same-name node {num} {reason} — not asking")
                 continue
             found.setdefault(old, []).append((num, live[num]))
             claims[num] = claims.get(num, 0) + 1
@@ -219,7 +242,7 @@ def plan_replacements(  # noqa: PLR0913
         if len(news) == 1 and claims[news[0][0]] == 1:
             num, key = news[0]
             name = (names.get(old) or next(el.get("name") for el in entries if el["id"] == old) or "").strip()
-            result.questions.append(Replacement(old, num, key, name))
+            result.questions.append(Replacement(old, num, key, name, num != old and num in tracked))
         else:
             result.skipped.append(
                 f"node {old}: ambiguous same-name candidates {sorted(n for n, _ in news)} — not asking"

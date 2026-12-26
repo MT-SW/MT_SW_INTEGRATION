@@ -15,6 +15,7 @@ import hashlib
 import typing
 
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, LOGGER
@@ -29,7 +30,7 @@ from .identity import (
     plan_replacements,
     public_keys,
 )
-from .node_merge import apply_merge_plan
+from .node_merge import apply_merge_plan, migrate_entities
 
 if typing.TYPE_CHECKING:
     from collections.abc import Mapping
@@ -50,7 +51,12 @@ def _name_and_keys(hass: HomeAssistant, entry: MeshtasticConfigEntry, el: Mappin
     """Długa nazwa z radia (z urządzenia, bo ta w opcjach bywa stara) i klucze, które urządzenie już miało."""
     device = device_for_node(hass, entry, el["id"])
     keys = [el.get("identity_key")]
-    if device is not None:
+    # urządzenie sklejone przez automat ma klucze obu wpisów — wtedy liczy się tylko klucz z wpisu
+    shared = device is not None and any(
+        e["id"] != el["id"] and getattr(device_for_node(hass, entry, e["id"]), "id", None) == device.id
+        for e in entry.options.get(CONF_OPTION_FILTER_NODES, [])
+    )
+    if device is not None and not shared:
         keys += [ident for domain, ident in device.identifiers if domain == DOMAIN]
     name = (device.name if device is not None else None) or el.get("name") or ""
     return name, public_keys(keys)
@@ -73,6 +79,18 @@ def number_taken_over_now(
         return False
 
 
+def _device_ages(
+    hass: HomeAssistant, entry: MeshtasticConfigEntry, filter_nodes: list[dict[str, typing.Any]]
+) -> dict[int, float]:
+    """Kiedy powstały urządzenia zbieranych węzłów (starsze HA tego nie zapisuje)."""
+    ages = {}
+    for el in filter_nodes:
+        created = getattr(device_for_node(hass, entry, el["id"]), "created_at", None)
+        if created is not None:
+            ages[el["id"]] = created.timestamp()
+    return ages
+
+
 def plan_node_replacements(  # noqa: PLR0913
     hass: HomeAssistant,
     entry: MeshtasticConfigEntry,
@@ -91,6 +109,7 @@ def plan_node_replacements(  # noqa: PLR0913
             {num: keys for num, (_, keys) in found.items()},
             [gateway_num] if gateway_num is not None else [],
             successors,
+            created=_device_ages(hass, entry, filter_nodes),
         )
     except Exception:  # noqa: BLE001
         LOGGER.warning("Looking for replaced nodes failed", exc_info=True)
@@ -128,7 +147,7 @@ def sync_replacement_issues(hass: HomeAssistant, entry: MeshtasticConfigEntry, p
                 issue_id,
                 is_fixable=True,
                 severity=ir.IssueSeverity.WARNING,
-                translation_key=TRANSLATION_KEY,
+                translation_key=f"{TRANSLATION_KEY}_tracked" if question.tracked else TRANSLATION_KEY,
                 translation_placeholders=placeholders,
                 data={
                     "entry_id": entry.entry_id,
@@ -163,6 +182,21 @@ def decline_replacement(hass: HomeAssistant, entry: MeshtasticConfigEntry, old_n
     return True
 
 
+def _keep_old_notify(hass: HomeAssistant, old_num: int, new_num: int) -> None:
+    """Powiadomienie węzła ma numer w unique_id: zostaje stara encja (automatyzacje), pod nowym numerem."""
+    try:
+        registry = er.async_get(hass)
+        old = registry.async_get_entity_id("notify", DOMAIN, f"meshtastic_node_{old_num}")
+        if old is None:
+            return
+        new = registry.async_get_entity_id("notify", DOMAIN, f"meshtastic_node_{new_num}")
+        if new is not None:
+            registry.async_remove(new)
+        registry.async_update_entity(old, new_unique_id=f"meshtastic_node_{new_num}")
+    except Exception:  # noqa: BLE001
+        LOGGER.warning("Could not keep the notify entity of node %s", old_num, exc_info=True)
+
+
 async def async_replace_node(
     hass: HomeAssistant, entry: MeshtasticConfigEntry, old_num: int, new_num: int, new_key: str
 ) -> bool:
@@ -180,20 +214,27 @@ async def async_replace_node(
     el = next((e for e in nodes if e["id"] == old_num), None)
     if el is None or info is None or node_identity_key(new_num, info) != new_key:
         return False
-    if new_num != old_num and any(e["id"] == new_num for e in nodes):
-        return False
     user = info.get("user") or {}
 
     device = device_for_node(hass, entry, old_num)
     if device is not None:
         registry = dr.async_get(hass)
         losers = set()
+        added = device_for_node(hass, entry, new_num) if new_num != old_num else None
+        if added is not None and added.id != device.id:
+            losers.add(added.id)
         for ident in (str(new_num), new_key):
             other = device_by_identifier(registry, (DOMAIN, ident), entry.entry_id)
             if other is not None and other.id != device.id:
                 losers.add(other.id)
         sources = {ident for domain, ident in device.identifiers if domain == DOMAIN and not ident.isdigit()}
         sources |= {el.get("identity_key"), f"num_{old_num}", runtime.coordinator.identity_key_for(old_num)}
+        # najpierw encje dodanego już nowego węzła, potem starego: przy kolizji wygrywa stare (ma historię)
+        newer = {f"num_{new_num}"}
+        for loser_id in losers:
+            loser = registry.async_get(loser_id)
+            newer |= {i for d, i in loser.identifiers if d == DOMAIN and not i.isdigit()} if loser else set()
+        migrate_entities(hass, entry, newer - {el.get("identity_key"), f"num_{old_num}"}, new_key)
         apply_merge_plan(
             hass,
             entry,
@@ -212,6 +253,9 @@ async def async_replace_node(
         if merged is None or (DOMAIN, new_key) not in merged.identifiers:
             return False
 
+    if new_num != old_num:
+        _keep_old_notify(hass, old_num, new_num)
+        nodes = [e for e in nodes if e is el or e["id"] != new_num]  # dodany osobno wpis nowego węzła znika
     el.pop(DECLINED, None)
     el.update(id=new_num, identity_key=new_key, name=user.get("longName") or el.get("name"))
     sig = node_signature(info)
