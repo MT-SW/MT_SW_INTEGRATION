@@ -1,73 +1,232 @@
-# MT_SW — opis / description
+<div align="center">
 
-Repo: https://github.com/MT-SW/MT_SW_INTEGRATION
+<img src="https://raw.githubusercontent.com/MT-SW/MT_SW_INTEGRATION/main/custom_components/meshtastic/brand/icon@2x.png" alt="MT_SW" width="128">
 
+# MT_SW_INTEGRATION
 
-===========================================
-PL — WERSJA POLSKA
-===========================================
+**Sieć LoRa mesh w Home Assistant · LoRa mesh in Home Assistant**
 
-## MT_SW — fork integracji Meshtastic dla Home Assistant
+[![Wersja](https://img.shields.io/github/v/release/MT-SW/MT_SW_INTEGRATION?label=wersja&color=F5C839)](https://github.com/MT-SW/MT_SW_INTEGRATION/releases)
+[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5)](#pl-install)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.11%2B-18BCF2?logo=homeassistant&logoColor=white)](#pl-install)
+[![License](https://img.shields.io/badge/license-MIT-2C2D3C)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-wesprzyj-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/spontanicznemajsterkowanie)
 
-Fork oficjalnej integracji meshtastic/home-assistant, rozwijany dla sieci mesh Świętokrzyskie. Oprócz encji i usług znanych z oryginału ma własny panel w pasku bocznym Home Assistanta, działający jak aplikacja Meshtastic na telefonie (radio, wiadomości, węzły, mapa, sniffer i pełne ustawienia radia), obsługę funkcji firmware MT_SW oraz własny klient webowy MT_SW.
+[🇵🇱 **Po polsku**](#pl) · [🇬🇧 **English**](#en)
 
-## Wesprzyj projekt
+</div>
 
-MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomóc, możesz dobrowolnie wesprzeć utrzymanie i rozwój aplikacji, MT_SW_FIRMWARE i tej integracji: https://ko-fi.com/spontanicznemajsterkowanie (nick: spontanicznemajsterkowanie). Wpłaty trafiają na konto dewelopera, który rozdziela je na potrzeby całej ekipy. Integracja zawsze zostaje darmowa. Ten sam link jest w panelu: Ustawienia → Inne → Wsparcie i zgłoszenia, gdzie możesz też zgłosić błąd lub pomysł.
+---
 
-Wymagania i instalacja:
-- Home Assistant 2024.11.0 lub nowszy — integracja sama dobiera API rejestru urządzeń i jednostek, więc działa zarówno na starszych wersjach (np. w kontenerze Dockera na OpenMediaVault), jak i na najnowszych
-- Instalacja przez HACS jako własne repozytorium (Custom repositories, typ Integration), potem dodanie integracji w Ustawienia → Urządzenia i usługi
-- Połączenie z radiem: TCP (WiFi/Ethernet), USB (port szeregowy) lub Bluetooth
-- Domena integracji to nadal meshtastic, tak jak w oryginale, więc nie instaluj jej razem z oficjalną integracją Meshtastic
-- Panel w pasku bocznym jest widoczny tylko dla administratorów
-- Przy dodawaniu integracji, zaraz po połączeniu z radiem, wybierasz tryb pracy (opis niżej). Przy trybie „Tylko panel” kreator pomija wybór węzłów i encji powiadomień
+<a id="pl"></a>
 
-Tryb pracy — dwie niezależne części:
-- Integracja składa się z dwóch części, które działają niezależnie od siebie. Panel MT_SW to aplikacja w pasku bocznym i nie tworzy żadnych encji. Statystyki to urządzenia i encje Home Assistanta dla wybranych węzłów (bateria, sygnał, telemetria, pozycja, powiadomienia), z których korzystają historia, wykresy, karty i automatyzacje
-- Do wyboru są trzy warianty: „Panel i statystyki” (zalecany), „Tylko panel” i „Tylko statystyki”. Tryb wybiera się przy dodawaniu integracji i zmienia w każdej chwili w Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj; każdy wariant ma na ekranie pełny opis
-- Błąd w jednej części nigdy nie zatrzymuje drugiej: start odbywa się warstwami (połączenie z radiem → panel → statystyki), a gdy statystyki nie wstaną (np. po utracie bazy węzłów w radiu), panel działa dalej, a statystyki są ponawiane w tle. Panel pokazuje wtedy dyskretny komunikat
-- Po wyłączeniu statystyk istniejące encje zostają w Home Assistant jako niedostępne i można je usunąć ręcznie; po wyłączeniu panelu historia wiadomości zostaje zachowana
-- Opcje integracji zawierają tylko ustawienia samej integracji: tryb pracy, powiadomienia, klient webowy i proxy TCP. Sniffer i konfigurację radia zmienia się w panelu
+# 🇵🇱 Po polsku
 
-Panel MT_SW_INTEGRATION (pasek boczny):
-- Radio: karta każdej bramki — połączenie, model, rola, firmware, czas pracy, bateria, napięcie, obciążenie kanału i czas nadawania, poziom szumu, liczniki pakietów, węzły online i łącznie, wykresy oraz tabela kanałów. Ostatnie statystyki są pamiętane po restarcie do następnego pakietu od węzła. Tu też jest wyrzutnia wbudowanego klienta WWW
-- Wiadomości: kanały i wiadomości bezpośrednie, wysyłanie, historia zapisywana w Home Assistancie, status doręczenia z tymi samymi tekstami co w aplikacji MT_SW („Wysyłanie...”, „Dostarczono do sieci mesh”, „Przekazane, niepotwierdzone przez odbiorcę”, „Dostarczono do odbiorcy” oraz pełne opisy błędów routingu); wiadomość bez potwierdzenia po 5 minutach zmienia się w błąd „Upłynął limit czasu”. Długie wiadomości (do 1400 bajtów, licznik w bajtach) są dzielone na pakiety w tym samym formacie co w aplikacji (`[xx i/n] …`, odstęp 2,5 s), a odbierane części składają się w jedną wiadomość. W dymku odebranej wiadomości przy połączeniu bezpośrednim widać SNR i RSSI, a po skokach liczbę skoków i przekaźnik w postaci „via (krótka nazwa)”. Szczegóły wiadomości pokazują trasę, przekaźnik, przez który doleciała, poziom sygnału (SNR i RSSI), podpis XEdDSA, a dla wysłanych także przekaźniki, które ją usłyszały. Linki w wiadomościach są klikalne, a linki do obrazków mogą pokazywać podgląd pod tekstem (jak w aplikacji). Obrazki ładują się od razu w pełnej rozdzielczości, tak jak w aplikacji jest jeden tryb. Automatyczne ładowanie jest domyślnie włączone i wyłącza się je w Ustawieniach → Inne → Czat („Automatycznie ładuj obrazki z linków w czacie”, ustawienie wspólne dla wszystkich przeglądarek), a wtedy obrazek ładuje się po kliknięciu „Załaduj obrazek”. Kliknięcie miniatury otwiera zdjęcie na pełnym ekranie z powiększaniem. Przycisk „+” obok pola pisania wysyła zdjęcie: po potwierdzeniu trafia ono przez Home Assistanta na publiczny serwer catbox.moe (bez konta i klucza), a w wiadomości leci sam link, który u odbiorcy pokazuje się jako podgląd
-- Węzły: lista na żywo, jak w aplikacji — zmiany przychodzą z połączenia z radiem na bieżąco, bez odpytywania, a dodanie do ulubionych, ignorowanie i usunięcie węzła widać od razu po kliknięciu (jeśli radio odrzuci polecenie, zmiana jest cofana). Filtry: ulubione, bezpośrednie, z pozycją, śledzone, bez MQTT, ignorowane i kolumnami: krótka nazwa, nazwa, sygnał, skoki, bateria, czas pracy i ostatnio słyszany. Skoki są odmieniane (1 skok, 2 skoki, 5 skoków) i mają dopisek „via (krótka nazwa)” z przekaźnikiem ostatniego pakietu. SNR i RSSI są w jednej kolumnie i tylko dla połączeń bezpośrednich, bo przy skokach opisują łącze z przekaźnikiem, a nie z samym węzłem
-- Szczegóły węzła: dane są w kategoriach nazwanych jak w aplikacji na Androida — Informacje o sąsiadach, Jakość sygnału (osobne wykresy SNR i RSSI z pakietów słyszanych bezpośrednio oraz poziomu szumu), Metryka urządzenia, Metryki środowiskowe, Metryki zasilania, Pakiety, Zasoby, Pozycjonowanie i Śledzenie trasy (z wykresem liczby skoków w obie strony w czasie). Każda kategoria ma przycisk „Historia”, a te, o które można zapytać węzeł, także „Poproś”. Historia pokazuje się na żądanie, jedna kategoria naraz, tylko dla otwartego węzła. Historia ma zakres do wyboru (1 godz., 1 dzień, 7 dni, 14 dni, 30 dni, wszystkie) i jest trzymana przez 30 dni: dane innych węzłów zapisują się tak, jak przychodzą, a własna bramka najwyżej raz na 30 minut (jakość sygnału co 5 minut na węzeł). W szczegółach węzła widać minimapę z pozycją i odległością od bramki, a historia pozycji pokazuje ślad na mapie; kliknięcie wpisu na liście zaznacza punkt na trasie. Na górze szczegółów widać wiadomość statusu, którą węzeł rozgłasza po sieci (moduł Status Message). Poza tym są akcje: wiadomość, ulubiony, ignorowanie, usunięcie węzła z bazy radia oraz diagnostyka na żądanie
-- Administracja zdalna (w szczegółach węzła, dla węzłów innych niż bramka): wszystko idzie przez radio bramki do wybranego węzła, a zdalne zmiany wymagają, żeby bramka miała klucz administratora tego węzła. Panel sam nawiązuje i odnawia sesję administratora (klucz ważny ok. 5 minut). Są tam: ulubione, ignorowanie i dodawanie kontaktu do bazy węzłów danego węzła, sterowanie GPIO (moduł Remote Hardware: stan wysoki/niski i odczyt pinu) oraz pełne ustawienia zdalnego węzła w tym samym oknie co ustawienia bramki (LoRa, kanały, użytkownik, urządzenie, moduły, akcje). Ustawienia czytają się zakładka po zakładce (każda dopiero po otwarciu, jak w aplikacji), więc nie trzeba czekać na całość; odczyt jednej zakładki z dalekiego węzła może potrwać kilka minut. Zmiany LoRa i Bezpieczeństwa oraz wyłączenie i kasowanie wymagają potwierdzenia, bo mogą trwale odciąć węzeł od sieci
-- Ustawienia LoRa: przy włączonym presecie jest pole „Nadpisanie szybkości kodowania (Coding Rate)” jak w aplikacji — można podnieść szybkość kodowania ponad domyślną presetu (np. 4/5 → 4/8), a „Domyślna dla presetu” zapisuje 0. Firmware stosuje tylko wartość wyższą od presetu (od wersji 2.7.18), więc niższych nie ma w liście (wyjątek: Narrow i Tiny Slow w firmware MT_SW, gdzie można zejść do 4/5)
-- Ustawienia: wszystkie czasy (nadawanie pozycji i informacji o węźle, telemetria, informacje o sąsiadach, zasilanie, ekran, test zasięgu, czujnik detekcji, Paxcounter, Meshbeacon, raportowanie map) wybiera się z listy („1 godzina”, „2 godziny”…) z tymi samymi wartościami co w aplikacji, także dla zdalnych węzłów; wartość spoza listy jest pokazana jako „Własna” i nie jest zmieniana. Na dole menu Ustawień widać numer wersji (czytany z manifest.json). W ustawieniach LoRa jest pole „Przesunięcie częstotliwości (kHz)” (−1000…1000) jak w aplikacji
-- Ostatnio słyszany: panel zapamiętuje czas każdego pakietu usłyszanego od węzła, także z kanału innego niż główny (radio często nie aktualizuje wtedy swojej bazy), i używa go na liście oraz przy czyszczeniu bazy, więc węzły aktywne na kanale dodatkowym nie mieszają się z naprawdę nieaktywnymi
-- Mapa: pozycje węzłów, koła precyzji, linie topologii z NeighborInfo (SNR) i grupowanie gęstych etykiet oraz filtr „Węzły z MQTT” do ukrywania węzłów słyszanych przez MQTT. Dostawca kafli jest do wyboru: standardowe OpenStreetMap (jak w aplikacji; w ciemnym motywie przyciemnione), Esri, OpenTopoMap, CARTO, Stadia lub własny adres. Każdy dostawca ma osobny klucz API, zapisywany w Home Assistancie, więc wpisuje się go raz dla wszystkich przeglądarek i aplikacji mobilnej
-- Traceroute na mapie: przy wyniku traceroute w szczegółach węzła jest przycisk „Pokaż na mapie” (aktywny tylko, gdy wszystkie węzły trasy mają pozycję). Mapa pokazuje wyłącznie węzły trasy; każdy skok to cienka linia ze strzałką na końcu, w kolorze jakości sygnału (progi zależne od presetu modemu) i z wartością SNR w dB wzdłuż linii. Oba kierunki są rysowane osobno, symetrycznie obok siebie
-- Mesh Link Planer (by MT_SW) w zakładce Mapa: planer łącza i zasięgu jak w aplikacji MT_SW na Androida — punkty A i B, model terenu i propagacja ITM (Longley-Rice), bilans łącza, profil terenu ze strefą Fresnela, zasięg jako raster na mapie z suwakiem krycia i listą warstw (maks. 9), opcjonalne dokładne odwzorowanie terenu z OpenStreetMap (zasięg danych 5–100 km, domyślnie 30 km; zasięg powyżej 10 km jest pobierany kawałkami z paskiem postępu i może potrwać kilka minut, a przy błędzie planer podaje jego przyczynę) oraz eksport CSV, KML, GeoJSON, PNG i PDF
-- Ustawienia: pełna konfiguracja radia podłączonego do Home Assistanta, w grupach. Konfiguracja radia: LoRa (z pełną listą presetów nazwanych jak w aplikacji oraz opcjami „Ok dla MQTT” i „Zignoruj MQTT”), kanały (z kluczem PSK i udostępnianiem lokalizacji z regulowaną dokładnością, także dokładną), użytkownik i wiadomość statusu. Konfiguracja urządzenia: urządzenie, pozycja (pozycja stała jest czytana z radia, a gdy radio jej chwilowo nie podaje — z ostatniej zapamiętanej pozycji bramki, jak w aplikacji), zasilanie, sieć (WiFi, nadawanie UDP, NTP, syslog), wyświetlacz, Bluetooth, bezpieczeństwo i ekran. Konfiguracja modułów: MQTT (z raportowaniem map), port szeregowy, powiadomienia zewnętrzne, Store & Forward, test zasięgu, telemetria, wiadomości predefiniowane, audio, informacje o sąsiadach, oświetlenie, czujnik detekcji, Paxcounter, zarządzanie ruchem i Meshbeacon (nadawanie i nasłuch, oferowany region, preset i kanał oraz cele nadawania). Inne: Sniffer (radiowy i MQTT, opis niżej), akcje urządzenia (restart, wyłączenie, resety), Czat (automatyczne ładowanie obrazków z linków) i Pamięć, czyli zarządzanie danymi zapisanymi przez panel oraz czyszczenie bazy węzłów radia: według czasu nieaktywności i rodzaju węzłów (wszystkie, znane, nieznane), z podglądem tego, co zostanie usunięte, i z opcją automatyczną (co N dni usuwa węzły nieaktywne dłużej niż M dni). Ulubione, ignorowane i śledzone węzły oraz własna bramka nigdy nie są usuwane
-- Debugowanie (Ustawienia → Inne → Debugowanie): dwa osobne logi jak w aplikacji — „Urządzenie” (logi firmware z radia; przez Bluetooth działają z dowolnym firmware, przez Wi-Fi i USB tylko z firmware MT_SW, z przełącznikiem logów debugowania w radiu) i „Integracja” (logi samej integracji). Filtr poziomu, wyszukiwanie, kopiowanie i pobieranie do pliku
-- Firmware (OTA) (Ustawienia → Inne → Firmware (OTA)): aktualizacja firmware radia z ESP32 prosto z panelu, jak w aplikacji. Plik firmware-…-wersja.bin (zwykły, nie „factory”, dokładnie dla Twojej płytki) wysyła się z komputera albo pobiera z adresu https (np. z wydania na GitHubie) i trafia na serwer HA. Aktualizacja idzie przez Wi-Fi (radio musi mieć zapisaną sieć Wi-Fi; adres radia wykrywa się automatycznie albo można go wpisać) albo przez Bluetooth (adres BLE radia; serwer HA musi mieć Bluetooth w zasięgu radia). Panel prosi radio o restart do trybu OTA, wysyła plik z sumą kontrolną SHA-256, pokazuje postęp i na czas aktualizacji odłącza integrację od radia, a potem sama do niego wraca. Radia z nRF52 (RAK4631, T-Echo itp.) aktualizują się przez Bluetooth (Nordic DFU, bootloader Legacy/Adafruit): wybierz „nRF52 (DFU)”, wyślij paczkę DFU (plik …-ota.zip) i podaj adres BLE radia. Panel włącza tryb DFU przez Bluetooth jak aplikacja, wysyła firmware z potwierdzeniami i w razie zerwania łącza ponawia sesję. Bootloader Secure DFU jest rozpoznawany, ale nie jest obsługiwany.
-- Odłączenie od radia (w tej samej zakładce): przyciski 5, 10, 15 i 30 minut. Na wybrany czas integracja zamyka połączenie i go nie wznawia, więc radio jest wolne dla innej aplikacji (np. do aktualizacji OTA telefonem). Po upływie czasu integracja łączy się sama, a „Połącz teraz” kończy odłączenie wcześniej
+**MT_SW_INTEGRATION** łączy radio LoRa z Home Assistantem. To fork (zmieniona wersja) integracji [meshtastic/home-assistant](https://github.com/meshtastic/home-assistant), rozwijany dla sieci mesh Świętokrzyskie. Oprócz encji i usług znanych z oryginału ma własny panel w pasku bocznym, działający jak aplikacja MT_SW na telefonie, obsługę funkcji firmware MT_SW oraz własny klient webowy MT_SW.
+
+> [!IMPORTANT]
+> To **niezależny projekt**. Nie jest związany z oryginalnym projektem ani z Meshtastic LLC i nie jest przez nich wspierany. Korzysta z kodu oryginału na zasadach jego [licencji (MIT)](LICENSE).
+
+**Spis treści:** [Co potrafi](#pl-features) · [Instalacja](#pl-install) · [Wesprzyj projekt](#pl-support) · [Licencja](#pl-license) · [Podziękowania](#pl-credits) · [Lista zmian](CHANGELOG.md)
+
+<a id="pl-features"></a>
+
+## ✨ Co potrafi
+
+| | Obszar | W skrócie |
+|---|---|---|
+| 📟 | [**Panel w pasku bocznym**](#pl-panel) | radio, wiadomości, węzły i ustawienia radia |
+| 🗺️ | [**Mapa i teren**](#pl-map) | pozycje, trasy, planer łącza, panorama, anteny |
+| ❤️ | [**Zdrowie sieci**](#pl-health) | ocena węzłów, wykresy, grupy, eksport |
+| 🔍 | [**Sniffer**](#pl-sniffer) | podgląd pakietów z radia i MQTT |
+| 🏠 | [**Home Assistant**](#pl-ha) | encje, usługi, automatyzacje, obszary |
+| 🔌 | [**Dodatki**](#pl-extras) | klient webowy, proxy TCP, funkcje MT_SW_FW |
+| 🛠️ | [**Poprawki**](#pl-fixes) | co naprawiliśmy względem oryginału |
+
+Integracja składa się z dwóch niezależnych części: **panelu** i **statystyk** (encji). Możesz włączyć obie albo jedną — zobacz [tryb pracy](#pl-install).
+
+<a id="pl-panel"></a>
+
+### 📟 Panel w pasku bocznym
+
+Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko administratorzy.
+
+<details>
+<summary><b>Radio i wiadomości</b></summary>
+
+- **Radio:** karta każdej bramki — połączenie, model, rola, firmware, czas pracy, bateria, napięcie, obciążenie kanału i czas nadawania, poziom szumu, liczniki pakietów, węzły online i łącznie, wykresy oraz tabela kanałów. Ostatnie statystyki są pamiętane po restarcie do następnego pakietu od węzła. Tu też jest wyrzutnia wbudowanego klienta WWW
+- **Wiadomości:** kanały i wiadomości bezpośrednie, wysyłanie, historia zapisywana w Home Assistancie, status doręczenia z tymi samymi tekstami co w aplikacji MT_SW („Wysyłanie...”, „Dostarczono do sieci mesh”, „Przekazane, niepotwierdzone przez odbiorcę”, „Dostarczono do odbiorcy” oraz pełne opisy błędów routingu); wiadomość bez potwierdzenia po 5 minutach zmienia się w błąd „Upłynął limit czasu”. Długie wiadomości (do 1400 bajtów, licznik w bajtach) są dzielone na pakiety w tym samym formacie co w aplikacji (`[xx i/n] …`, odstęp 2,5 s), a odbierane części składają się w jedną wiadomość. W dymku odebranej wiadomości przy połączeniu bezpośrednim widać SNR i RSSI, a po skokach liczbę skoków i przekaźnik w postaci „via (krótka nazwa)”. Szczegóły wiadomości pokazują trasę, przekaźnik, przez który doleciała, poziom sygnału (SNR i RSSI), podpis XEdDSA, a dla wysłanych także przekaźniki, które ją usłyszały. Linki w wiadomościach są klikalne, a linki do obrazków mogą pokazywać podgląd pod tekstem (jak w aplikacji). Obrazki ładują się od razu w pełnej rozdzielczości, tak jak w aplikacji jest jeden tryb. Automatyczne ładowanie jest domyślnie włączone i wyłącza się je w Ustawieniach → Inne → Czat („Automatycznie ładuj obrazki z linków w czacie”, ustawienie wspólne dla wszystkich przeglądarek), a wtedy obrazek ładuje się po kliknięciu „Załaduj obrazek”. Kliknięcie miniatury otwiera zdjęcie na pełnym ekranie z powiększaniem. Przycisk „+” obok pola pisania wysyła zdjęcie: po potwierdzeniu trafia ono przez Home Assistanta na publiczny serwer catbox.moe (bez konta i klucza), a w wiadomości leci sam link, który u odbiorcy pokazuje się jako podgląd
+
+</details>
+
+<details>
+<summary><b>Węzły i zdalne zarządzanie</b></summary>
+
+- **Węzły:** lista na żywo, jak w aplikacji — zmiany przychodzą z połączenia z radiem na bieżąco, bez odpytywania, a dodanie do ulubionych, ignorowanie i usunięcie węzła widać od razu po kliknięciu (jeśli radio odrzuci polecenie, zmiana jest cofana). Filtry: ulubione, bezpośrednie, z pozycją, śledzone, bez MQTT, ignorowane i kolumnami: krótka nazwa, nazwa, sygnał, skoki, bateria, czas pracy i ostatnio słyszany. Skoki są odmieniane (1 skok, 2 skoki, 5 skoków) i mają dopisek „via (krótka nazwa)” z przekaźnikiem ostatniego pakietu. SNR i RSSI są w jednej kolumnie i tylko dla połączeń bezpośrednich, bo przy skokach opisują łącze z przekaźnikiem, a nie z samym węzłem
+- **Szczegóły węzła:** dane są w kategoriach nazwanych jak w aplikacji na Androida — Informacje o sąsiadach, Jakość sygnału (osobne wykresy SNR i RSSI z pakietów słyszanych bezpośrednio oraz poziomu szumu), Metryka urządzenia, Metryki środowiskowe, Metryki zasilania, Pakiety, Zasoby, Pozycjonowanie i Śledzenie trasy (z wykresem liczby skoków w obie strony w czasie). Każda kategoria ma przycisk „Historia”, a te, o które można zapytać węzeł, także „Poproś”. Historia pokazuje się na żądanie, jedna kategoria naraz, tylko dla otwartego węzła. Historia ma zakres do wyboru (1 godz., 1 dzień, 7 dni, 14 dni, 30 dni, wszystkie) i jest trzymana przez 30 dni: dane innych węzłów zapisują się tak, jak przychodzą, a własna bramka najwyżej raz na 30 minut (jakość sygnału co 5 minut na węzeł). W szczegółach węzła widać minimapę z pozycją i odległością od bramki, a historia pozycji pokazuje ślad na mapie; kliknięcie wpisu na liście zaznacza punkt na trasie. Na górze szczegółów widać wiadomość statusu, którą węzeł rozgłasza po sieci (moduł Status Message). Poza tym są akcje: wiadomość, ulubiony, ignorowanie, usunięcie węzła z bazy radia oraz diagnostyka na żądanie
+- **Ostatnio słyszany:** panel zapamiętuje czas każdego pakietu usłyszanego od węzła, także z kanału innego niż główny (radio często nie aktualizuje wtedy swojej bazy), i używa go na liście oraz przy czyszczeniu bazy, więc węzły aktywne na kanale dodatkowym nie mieszają się z naprawdę nieaktywnymi
+- **Administracja zdalna (w szczegółach węzła, dla węzłów innych niż bramka):** wszystko idzie przez radio bramki do wybranego węzła, a zdalne zmiany wymagają, żeby bramka miała klucz administratora tego węzła. Panel sam nawiązuje i odnawia sesję administratora (klucz ważny ok. 5 minut). Są tam: ulubione, ignorowanie i dodawanie kontaktu do bazy węzłów danego węzła, sterowanie GPIO (moduł Remote Hardware: stan wysoki/niski i odczyt pinu) oraz pełne ustawienia zdalnego węzła w tym samym oknie co ustawienia bramki (LoRa, kanały, użytkownik, urządzenie, moduły, akcje). Ustawienia czytają się zakładka po zakładce (każda dopiero po otwarciu, jak w aplikacji), więc nie trzeba czekać na całość; odczyt jednej zakładki z dalekiego węzła może potrwać kilka minut. Zmiany LoRa i Bezpieczeństwa oraz wyłączenie i kasowanie wymagają potwierdzenia, bo mogą trwale odciąć węzeł od sieci
+- **Szybkie komendy:** w administracji zdalnej węzła przyciski /ping, /hello i /test wysyłają zwykłą wiadomość prywatną do tego węzła.
+- Kolory SNR i RSSI jak w aplikacji (dobry – złoty, wystarczający – czerwony, słaby – fioletowy, brak – biały; progi zależne od presetu modemu) w liście węzłów, szczegółach węzła, trasach traceroute, listach sąsiadów i wiadomościach
+
+</details>
+
+<details>
+<summary><b>Ustawienia radia</b></summary>
+
+- **Ustawienia:** pełna konfiguracja radia podłączonego do Home Assistanta, w grupach. Konfiguracja radia: LoRa (z pełną listą presetów nazwanych jak w aplikacji oraz opcjami „Ok dla MQTT” i „Zignoruj MQTT”), kanały (z kluczem PSK i udostępnianiem lokalizacji z regulowaną dokładnością, także dokładną), użytkownik i wiadomość statusu. Konfiguracja urządzenia: urządzenie, pozycja (pozycja stała jest czytana z radia, a gdy radio jej chwilowo nie podaje — z ostatniej zapamiętanej pozycji bramki, jak w aplikacji), zasilanie, sieć (WiFi, nadawanie UDP, NTP, syslog), wyświetlacz, Bluetooth, bezpieczeństwo i ekran. Konfiguracja modułów: MQTT (z raportowaniem map), port szeregowy, powiadomienia zewnętrzne, Store & Forward, test zasięgu, telemetria, wiadomości predefiniowane, audio, informacje o sąsiadach, oświetlenie, czujnik detekcji, Paxcounter, zarządzanie ruchem i Meshbeacon (nadawanie i nasłuch, oferowany region, preset i kanał oraz cele nadawania). Inne: Sniffer (radiowy i MQTT, opis niżej), akcje urządzenia (restart, wyłączenie, resety), Czat (automatyczne ładowanie obrazków z linków) i Pamięć, czyli zarządzanie danymi zapisanymi przez panel oraz czyszczenie bazy węzłów radia: według czasu nieaktywności i rodzaju węzłów (wszystkie, znane, nieznane), z podglądem tego, co zostanie usunięte, i z opcją automatyczną (co N dni usuwa węzły nieaktywne dłużej niż M dni). Ulubione, ignorowane i śledzone węzły oraz własna bramka nigdy nie są usuwane
+- **Ustawienia LoRa:** przy włączonym presecie jest pole „Nadpisanie szybkości kodowania (Coding Rate)” jak w aplikacji — można podnieść szybkość kodowania ponad domyślną presetu (np. 4/5 → 4/8), a „Domyślna dla presetu” zapisuje 0. Firmware stosuje tylko wartość wyższą od presetu (od wersji 2.7.18), więc niższych nie ma w liście (wyjątek: Narrow i Tiny Slow w firmware MT_SW, gdzie można zejść do 4/5)
+- **Ustawienia:** wszystkie czasy (nadawanie pozycji i informacji o węźle, telemetria, informacje o sąsiadach, zasilanie, ekran, test zasięgu, czujnik detekcji, Paxcounter, Meshbeacon, raportowanie map) wybiera się z listy („1 godzina”, „2 godziny”…) z tymi samymi wartościami co w aplikacji, także dla zdalnych węzłów; wartość spoza listy jest pokazana jako „Własna” i nie jest zmieniana. Na dole menu Ustawień widać numer wersji (czytany z manifest.json). W ustawieniach LoRa jest pole „Przesunięcie częstotliwości (kHz)” (−1000…1000) jak w aplikacji
+- **Czyszczenie bazy węzłów i wysyłka:** nowy rodzaj „Tylko z niezgodnym kluczem” (węzły, których klucz publiczny zmienił się od pierwszego zapamiętanego), ponawianie usuwania węzła, gdy radio (np. przez Bluetooth) chwilowo odrzuci polecenie, informacja o pełnej kolejce radia przy wysyłce wiadomości ostrzeżenie przy potwierdzeniu z błędnym dowodem (możliwa podróbka, firmware 2.8+) oraz podgląd czyszczenia, który podaje, ile pasujących węzłów pominięto jako chronione (ulubione, ignorowane); ręczne czyszczenie usuwa też węzły śledzone w Home Assistant i od razu zdejmuje je ze śledzenia, więc encje znikają bez błędów
+
+</details>
+
+<details>
+<summary><b>Aktualizacja radia, odłączanie i logi</b></summary>
+
+- **Firmware (OTA) (Ustawienia → Inne → Firmware (OTA)):** aktualizacja firmware radia z ESP32 prosto z panelu, jak w aplikacji. Plik firmware-…-wersja.bin (zwykły, nie „factory”, dokładnie dla Twojej płytki) wysyła się z komputera albo pobiera z adresu https (np. z wydania na GitHubie) i trafia na serwer HA. Aktualizacja idzie przez Wi-Fi (radio musi mieć zapisaną sieć Wi-Fi; adres radia wykrywa się automatycznie albo można go wpisać) albo przez Bluetooth (adres BLE radia; serwer HA musi mieć Bluetooth w zasięgu radia). Panel prosi radio o restart do trybu OTA, wysyła plik z sumą kontrolną SHA-256, pokazuje postęp i na czas aktualizacji odłącza integrację od radia, a potem sama do niego wraca. Radia z nRF52 (RAK4631, T-Echo itp.) aktualizują się przez Bluetooth (Nordic DFU, bootloader Legacy/Adafruit): wybierz „nRF52 (DFU)”, wyślij paczkę DFU (plik …-ota.zip) i podaj adres BLE radia. Panel włącza tryb DFU przez Bluetooth jak aplikacja, wysyła firmware z potwierdzeniami i w razie zerwania łącza ponawia sesję. Bootloader Secure DFU jest rozpoznawany, ale nie jest obsługiwany.
+- **Odłączenie od radia (w tej samej zakładce):** przyciski 5, 10, 15 i 30 minut. Na wybrany czas integracja zamyka połączenie i go nie wznawia, więc radio jest wolne dla innej aplikacji (np. do aktualizacji OTA telefonem). Po upływie czasu integracja łączy się sama, a „Połącz teraz” kończy odłączenie wcześniej
+- **Odłączenie od radia i OTA:** odłączenie na czas działa też wtedy, gdy akurat trwa łączenie (integracja zamyka wtedy łącze zamiast je zostawić), a po upływie czasu sama wraca do radia. OTA kończy się czytelnym błędem, gdy radio nie odpowiada, zamiast wisieć, a każdy etap zapisuje się w logu (wpisy „OTA: …”).
+- **Debugowanie (Ustawienia → Inne → Debugowanie):** dwa osobne logi jak w aplikacji — „Urządzenie” (logi firmware z radia; przez Bluetooth działają z dowolnym firmware, przez Wi-Fi i USB tylko z firmware MT_SW, z przełącznikiem logów debugowania w radiu) i „Integracja” (logi samej integracji). Filtr poziomu, wyszukiwanie, kopiowanie i pobieranie do pliku
+
+</details>
+
+<details>
+<summary><b>Pozostałe: język, „Funkcje MT_SW”, wsparcie</b></summary>
+
 - Wszystkie napisy są po polsku (angielski jako zapasowy), a nazwy w Ustawieniach są dopasowane do aplikacji MT_SW na Androida
+- Panel ma własny backend WebSocket oraz trwałą historię wiadomości i danych węzłów
+- **Funkcje MT_SW:** w Ustawieniach jest jedna pozycja „Funkcje MT_SW”, zbudowana jak w aplikacji. Otwiera stronę z sekcjami: Planowanie sieci (Mesh Link Planer, Panorama terenu, Kalkulator anten), Logi, zgłoszenia i wsparcie (zbieranie logów, zgłoszenie błędu przez Discord, WhatsApp lub Signal, Wesprzyj projekt), Skróty (Zdrowie sieci, śledzenie węzłów i szybkie komendy, Sniffer, Firmware OTA, Pamięć, Czat, Debugowanie — ustawienia zostają w swoich zwykłych miejscach, wiersze tylko je otwierają) oraz Pozostałe funkcje (opisy wszystkiego, co dodaliśmy od siebie). W Zdrowiu sieci listy mają przełącznik „Ulubione na górze” (domyślnie włączony) i sortowanie po czasie aktywności.
+- **Wsparcie i zgłoszenia:** Ustawienia → Inne → Wsparcie i zgłoszenia. „Wesprzyj projekt” to dobrowolna wpłata dla dewelopera (nick: spontanicznemajsterkowanie), integracja zawsze zostaje darmowa. „Zgłoś błąd lub pomysł” działa jak w aplikacji: opcjonalny opis, opcjonalna paczka z logami integracji (zapisuje się jako plik na Twoim komputerze, sam dołączasz go w grupie) i wybór grupy: Discord, WhatsApp albo Signal. Jest tam też przełącznik zbierania logów debugowania (domyślnie wyłączony); pełny podgląd i zapis logów jest w Ustawienia → Inne → Debugowanie. Panel jest też na liście Funkcje MT_SW.
+- **Własny branding:** ikona i logo MT_SW w Home Assistancie, w panelu i w kliencie webowym MT_SW, razem z kolorystyką marki
 
-Funkcje firmware MT_SW_FW (wymagają radia z firmware MT_SW_FW w wersji 2 lub nowszej; od tej wersji są dostępne wszystkie naraz, a panel pokazuje je tylko wtedy):
-- Diagnostyka na żądanie (OnDemand, port 354) w szczegółach węzła: statystyki węzła (bateria, czas pracy, CPU, pamięć, liczniki), ping także z potwierdzeniem, węzły online, błędy routingu, liczniki portów, aktywność eteru, log wymiany pakietów, historia odbioru i wersja MT_SW Firmware. Nazwy portów i błędów są takie same jak w aplikacji na Androida
-- Sniffer radiowy (Ustawienia → Inne → Sniffer): włączanie i wyłączanie przez OnDemand, z ostrzeżeniem przed włączeniem. Stan sniffera jest w pamięci RAM radia, więc po restarcie zawsze jest wyłączony, a włączyć go można tylko na bramce podłączonej do Home Assistanta
+</details>
 
-Sniffer (Ustawienia → Inne → Sniffer):
-- Dwa źródła: sniffer radiowy (wymaga MT_SW_FW, opis wyżej) i sniffer MQTT, który subskrybuje ten sam broker co moduł MQTT bramki, więc widzi też ruch z innych bram. Sniffer MQTT działa w całości w Home Assistancie, pamięta swoje ustawienie po restarcie i jest sterowany wyłącznie z panelu
-- Log wygląda jak Sniffer Log w aplikacji: karty pakietów z kolorowym paskiem wg rodzaju, nadawca → odbiorca z krótkimi nazwami, czas z milisekundami, najnowsze na górze, szczegóły po kliknięciu, przycisk „Na żywo” (pauza albo przewinięcie w dół zatrzymuje tylko widok, a przycisk pokazuje „N nowych”)
-- Grupowanie powtórzeń: ten sam pakiet usłyszany kilka razy — przez własne radio, z różnych bram MQTT albo przez różne przekaźniki — trafia do jednej karty z oznaczeniem „Odebrany N×”. Po rozwinięciu widać każdy odbiór: bramkę, opóźnienie względem pierwszego odbioru, przekaźnik dopasowany do znanych węzłów, liczbę skoków, SNR i RSSI. Grupowanie można wyłączyć
+<a id="pl-map"></a>
+
+### 🗺️ Mapa i teren
+
+Węzły na mapie oraz narzędzia do planowania łączności.
+
+<details>
+<summary><b>Mapa i trasy</b></summary>
+
+- **Mapa:** pozycje węzłów, koła precyzji, linie topologii z NeighborInfo (SNR) i grupowanie gęstych etykiet oraz filtr „Węzły z MQTT” do ukrywania węzłów słyszanych przez MQTT. Dostawca kafli jest do wyboru: standardowe OpenStreetMap (jak w aplikacji; w ciemnym motywie przyciemnione), Esri, OpenTopoMap, CARTO, Stadia lub własny adres. Każdy dostawca ma osobny klucz API, zapisywany w Home Assistancie, więc wpisuje się go raz dla wszystkich przeglądarek i aplikacji mobilnej
+- **Traceroute na mapie:** przy wyniku traceroute w szczegółach węzła jest przycisk „Pokaż na mapie” (aktywny tylko, gdy wszystkie węzły trasy mają pozycję). Mapa pokazuje wyłącznie węzły trasy; każdy skok to cienka linia ze strzałką na końcu, w kolorze jakości sygnału (progi zależne od presetu modemu) i z wartością SNR w dB wzdłuż linii. Oba kierunki są rysowane osobno, symetrycznie obok siebie
+- **Kolory SNR/RSSI:** jakość sygnału (kolor SNR) jest liczona względem presetu modemu bramki odczytanego z jej konfiguracji LoRa, tak jak w aplikacji (wcześniej bez wykonania traceroute obowiązywały progi LongFast, przez co np. SNR -7 przy presecie Narrow był złoty); RSSI wlicza się do oceny tylko razem z poziomem szumu, jak w aplikacji
+- Pozycja własnej bramki jest ustalana z kilku źródeł (baza węzłów radia, własne pakiety pozycji, pozycja stała, ostatnia zapamiętana, a gdy radio nie zna jeszcze swojej pozycji — pozycja domowa Home Assistanta), a komenda diagnostyczna pokazuje, skąd pochodzi. Prośba o pozycję własnej bramki jest obsługiwana lokalnie, bez pytania radia
+
+</details>
+
+<details>
+<summary><b>Planer łącza, panorama terenu, kalkulator anten</b></summary>
+
+- **Mesh Link Planer (by MT_SW) w zakładce Mapa:** planer łącza i zasięgu jak w aplikacji MT_SW na Androida — punkty A i B, model terenu i propagacja ITM (Longley-Rice), bilans łącza, profil terenu ze strefą Fresnela, zasięg jako raster na mapie z suwakiem krycia i listą warstw (maks. 9), opcjonalne dokładne odwzorowanie terenu z OpenStreetMap (zasięg danych 5–100 km, domyślnie 30 km; zasięg powyżej 10 km jest pobierany kawałkami z paskiem postępu i może potrwać kilka minut, a przy błędzie planer podaje jego przyczynę) oraz eksport CSV, KML, GeoJSON, PNG i PDF
+- **Planer:** pobieranie danych z OpenStreetMap przez POST z zapasowymi serwerami, automatyczne ponowienie z mniejszym promieniem i szczegóły techniczne błędu; zapasowy dostęp przez serwer integracji
+- **Planer:** duże zasięgi danych o terenie (powyżej 10 km, także 50 i 100 km) są pobierane kawałkami z podziałem ciężkich kawałków, paskiem postępu i cierpliwym czekaniem na zajęty serwer; limit pamięci zapytania po stronie serwera Overpass przywrócony do 256 MiB (zbyt niski dawał fałszywe „out of memory”), osobny komunikat, gdy serwer odmawia, oraz dłuższy limit czasu w serwerze pośredniczącym integracji
+- **Panorama terenu:** okno na zakładce Mapa pokazuje sylwetkę terenu dookoła bramki (do 60 km) z naniesionymi węzłami: zielone stoją nad grzbietem przed nimi, czerwone są zasłonięte przez teren. Liczy geometrię terenu i krzywiznę Ziemi (współczynnik 4/3) tak jak aplikacja MT_SW_APP. Do wyboru: położenie stacji (domyślnie bramka), wysokości anten, zasięg terenu i węzłów, tylko ulubione, nazwy, kierunek i szerokość widoku; kliknięcie węzła na liście obraca widok w jego stronę. Dane o terenie: Mapterhorn (to samo źródło co w Planerze).
+- **Kalkulator anten:** okno na zakładce Mapa, 13 typów anten (ground plane, dipol, folded, 5/8, J-pole, Slim Jim, collinear, Yagi, Moxon, biquad, helisa, patch, odcinki kabla): wymiary, zysk, impedancja, straty w kablu i złączach, moc wypromieniowana na tle limitów pasm. Matematyka jak w aplikacji MT_SW_APP.
+
+</details>
+
+<a id="pl-health"></a>
+
+### ❤️ Zdrowie sieci
+
+Szybki przegląd, które węzły mają się dobrze, a które nie.
+
+<details>
+<summary><b>Szczegóły</b></summary>
+
+- **Zdrowie sieci:** nowa zakładka z oceną każdego węzła (sygnał SNR, bateria, aktywność, zajętość kanału), pierścieniem kondycji sieci, kafelkami, rankingami (najlepszy i najsłabszy sygnał, najniższa bateria, najdłuższy czas pracy, najbardziej zajęty kanał, najdłuższa cisza), filtrami, wyszukiwaniem i zapisem wyników do CSV, Markdown, HTML i tekstu. Z tej zakładki można też jednym kliknięciem włączyć albo wyłączyć śledzenie w Home Assistancie (encje) dla ulubionych lub pokazanych węzłów, a w szczegółach węzła jest przycisk „Śledź w Home Assistancie”.
+- **Zdrowie sieci jak w aplikacji:** zakładka Zdrowie sieci otwiera się od razu na siedmiu zakładkach (Zasilanie, Sygnał, Eter, Środowisko, Zasoby, Ruch, Sąsiedzi), z listą węzłów z oceną, małym wykresem i wartością, wyszukiwaniem oraz sortowaniem (wg wartości lub ostatnio słyszanych). Po kliknięciu węzła są duże wykresy z zakresem czasu (1 h do wszystkiego) oraz minimum, maksimum i ostatnią wartością. Dotychczasowe podsumowanie (pierścień, rankingi, grupy, eksport) jest ostatnią zakładką „Podsumowanie”. Listy można filtrować: czas aktywności (od 1 h do 30 dni), ulubione (tylko albo bez), odległość w skokach, grupa węzłów, tylko z pozycją, bez MQTT i ukrycie ignorowanych; licznik pokazuje, ile węzłów zostało.
+- **Grupy węzłów i rozkłady:** w zakładce Zdrowie sieci możesz tworzyć własne grupy węzłów (np. z pokazanych po filtrach), dopisywać i usuwać z nich węzły i wybierać grupę jako filtr. Grupy zapisują się w Home Assistancie i działają razem ze zbiorczym śledzeniem. Doszły wykresy rozkładu sygnału, baterii i ostatniej aktywności oraz zapis wyników do PDF (okno drukowania).
+
+</details>
+
+<a id="pl-sniffer"></a>
+
+### 🔍 Sniffer
+
+Ustawienia → Inne → Sniffer: co naprawdę lata w sieci.
+
+<details>
+<summary><b>Szczegóły</b></summary>
+
+- **Dwa źródła:** sniffer radiowy (wymaga MT_SW_FW, opis wyżej) i sniffer MQTT, który subskrybuje ten sam broker co moduł MQTT bramki, więc widzi też ruch z innych bram. Sniffer MQTT działa w całości w Home Assistancie, pamięta swoje ustawienie po restarcie i jest sterowany wyłącznie z panelu
+- **Log wygląda jak Sniffer Log w aplikacji:** karty pakietów z kolorowym paskiem wg rodzaju, nadawca → odbiorca z krótkimi nazwami, czas z milisekundami, najnowsze na górze, szczegóły po kliknięciu, przycisk „Na żywo” (pauza albo przewinięcie w dół zatrzymuje tylko widok, a przycisk pokazuje „N nowych”)
+- **Grupowanie powtórzeń:** ten sam pakiet usłyszany kilka razy — przez własne radio, z różnych bram MQTT albo przez różne przekaźniki — trafia do jednej karty z oznaczeniem „Odebrany N×”. Po rozwinięciu widać każdy odbiór: bramkę, opóźnienie względem pierwszego odbioru, przekaźnik dopasowany do znanych węzłów, liczbę skoków, SNR i RSSI. Grupowanie można wyłączyć
 - Odszyfrowywanie jak w firmware, po hashu kanału: kluczami kanałów bramki, publicznych kanałów domyślnych (każdy preset modemu z domyślnym kluczem) oraz kanałów bez szyfrowania, także o nazwach, których bramka nie zna. Tak samo dla radia i MQTT; pakiety z bram, które wysyłają do MQTT bez szyfrowania, pokazują pełną treść. Karta mówi, dzięki któremu kluczowi pakiet odczytano
 - Pełna treść pakietu, jak w Panelu Debugowania w aplikacji: tekst, pozycja, NodeInfo, telemetria z wartościami, traceroute z trasą w obie strony i SNR, sąsiedzi, routing, admin, waypoint, OnDemand, raport mapy, Paxcounter, Store & Forward
 - Gdy pakietu nie da się odczytać, widać to, co niesie: hash kanału ze znanymi kanałami o tym samym hashu (np. „LongFast — inny klucz”), informację o wiadomości prywatnej PKI (także o prywatnych wiadomościach do innych węzłów, których nie odczyta nikt poza odbiorcą), rozmiar oraz zrzut bajtów w hex i ASCII
 - Filtr źródła (Wszystko / Radio / MQTT), wyszukiwarka przeszukująca także treść, kopiowanie pakietu ze wszystkimi odbiorami, eksport do JSON i CSV oraz ikona kosza przy przycisku „Na żywo”, która po potwierdzeniu czyści całą listę. Log trzyma w pamięci do 25 000 wpisów (rozmiar 5 000 / 10 000 / 25 000 wybierasz w panelu; to samo dla logów Debugowania), lista jest wirtualna i szybka także przy pełnym buforze
+- **Sniffer:** pakiety czytelnie rozpisane jak w aplikacji (sąsiedzi jako lista z SNR, traceroute jako lista skoków w obu kierunkach, pozycja, NodeInfo, telemetria, routing itd. jako tabele), bufor do 25 000 pakietów (do wyboru 5000 / 10 000 / 25 000) z wirtualną listą, taki sam bufor w logach debugowania
+
+</details>
+
+<a id="pl-ha"></a>
+
+### 🏠 Home Assistant
+
+Czujniki, powiadomienia i automatyzacje dla wybranych węzłów.
 
 Encje i usługi (jak w oryginale, z poprawkami poniżej): czujniki telemetrii i statystyk, czujniki binarne (m.in. wyciszony, podpisany XEdDSA, słyszany na bieżącym LoRa), device_tracker, przyciski (restart, pobranie sąsiadów), encje tekstowe, powiadomienia (notify) dla kanałów i węzłów, wpisy w logbooku, wyzwalacze i akcje urządzeń oraz usługi send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute i set_fixed_position.
 
-Opcjonalne, domyślnie wyłączone:
-- Klient webowy MT_SW (domyślnie port 4408) — zbudowany na najnowszej wersji oficjalnego klienta meshtastic/web (wrzesień 2026), w barwach MT_SW (logo, złoto #F5C839 i granat #2C2D3C), z pełnym polskim tłumaczeniem i tłumaczeniami w 22 językach. Nawigacja działa na adresach z `#`, więc odświeżenie strony nie gubi widoku, a bazę węzłów i wiadomości trzyma w przeglądarce. Łączy się z radiem przez integrację, więc nie zrywa połączenia Home Assistanta. Otwiera się z zakładki Radio w panelu; strona z instrukcją połączenia jest po polsku lub angielsku. Uwaga: protokół Meshtastic nie ma uwierzytelniania, więc każdy z dostępem do Home Assistanta może wtedy sterować bramką. Opis budowania i wszystkie nasze zmiany względem oryginału są w `meshtastic_web/MTSW_WEB_CLIENT.md` i `meshtastic_web/mtsw-web-client.patch`.
-- Lokalne proxy TCP (domyślnie port 4403), które pozwala innym klientom współdzielić jedno połączenie z radiem. Radio zwykle obsługuje jednego klienta naraz, więc inne aplikacje łącz przez to proxy, a nie wprost z adresem radia
+<details>
+<summary><b>Dodatkowe czujniki i akcje</b></summary>
 
-Co naprawia względem oryginału:
+- Sensor Noise Floor (localStats.noiseFloor)
+- Sensory Heap Total / Heap Free (port z upstream dev)
+- **state_class:** measurement dla liczników pakietów z localStats
+- reply_id w akcjach send_text / send_direct_message / broadcast_channel_message
+- **Obsługa Neighbor Info:** przycisk pobrania sąsiadów, lista sąsiadów z SNR w atrybutach i w panelu oraz linie topologii na mapie
+- Błędy akcji na węźle (np. „brak odpowiedzi” przy żądaniu pozycji) mają czytelne polskie komunikaty i nie zaśmiecają logu Home Assistanta
+
+</details>
+
+<details>
+<summary><b>Urządzenia, obszary i zbieranie danych</b></summary>
+
+- **Zarządzanie urządzeniami:** Opcje integracji → „Zarządzanie urządzeniami” to jedno okno: na górze lista dodawania (tylko urządzenia, których jeszcze nie zbierasz), niżej lista zbieranych urządzeń i scalanie duplikatów. Po zaznaczeniu zbieranych urządzeń pojawiają się przyciski „Dodaj do obszaru” (okno z listą obszarów albo nazwą nowego, potem potwierdzenie) i „Usuń ze zbierania” (znikają też z bazy radia i z panelu). Zbierane węzły zmienia się tylko tutaj, nie w „Ustawieniach”. Po scaleniu zostaje najświeższy węzeł, stary znika z bazy, z listy urządzeń i z radia, a encje przechodzą na zostające urządzenie, więc zbieranie trwa dalej.
+- **Zarządzanie obszarami:** lista obszarów Home Assistanta (albo wpisanie nazwy nowego); po wybraniu obszaru przyciski: dodaj urządzenia, usuń urządzenia (nadal zbierane), zmień nazwę, usuń obszar. W obszarze są tylko urządzenia, które już zbierasz.
+- **Scalanie urządzeń po zmianie numeru węzła:** ten sam klucz publiczny PKI (a bez klucza – ta sama nazwa i model) oznacza to samo urządzenie; stare urządzenie jest zastępowane, a encje zachowują historię. W opcjach integracji jest menu „Dodane urządzenia” z przejściem do szczegółów urządzenia oraz ręczne scalanie duplikatów: lista znalezionych grup z pytaniem o scalenie, wyborem, które urządzenie zostaje, i opcją usunięcia pozostałych z bazy węzłów radia. Zmiana adresu IP radia nie tworzy duplikatu — wykrywanie zeroconf rozpoznaje radio po identyfikatorze i tylko aktualizuje adres
+- **Zmiana numeru węzła:** jeśli węzeł zmieni tylko numer, a klucz publiczny albo nazwy i model zostaną te same, zbieranie trwa dalej na tym samym urządzeniu, tylko pod nowym numerem. Działa też, gdy stary numer jeszcze siedzi w bazie radia (węzeł bez klucza: dopiero gdy stary numer milczy ponad 30 minut dłużej niż nowy). Scalanie duplikatów w Ustawieniach integracji działa teraz także przy wyłączonym panelu, a zapis ustawień nie kasuje już pozostałych opcji (np. sniffera MQTT).
+- **Zbieranie danych osobno od panelu:** w Ustawieniach → Pamięć ustawiasz, ile dni panel trzyma historię węzłów (do 60) (ustawienie panelu). Usunięcie węzła z radia (ręcznie albo czyszczeniem bazy) kończy jego zbieranie bez błędów, a integracja pamięta taki węzeł stałe 30 dni (bez ustawiania); jeśli wróci w tym czasie, zbieranie wznawia się samo. Przestanie zbierać węzeł (przycisk „Śledź w Home Assistancie” lub grupa) usuwa go też z urządzenia, więc znika z listy w panelu.
+
+</details>
+
+<a id="pl-extras"></a>
+
+### 🔌 Dodatki
+
+Klient webowy i proxy TCP są domyślnie wyłączone.
+
+<details>
+<summary><b>Klient webowy MT_SW i proxy TCP</b></summary>
+
+- Klient webowy MT_SW (domyślnie port 4408) — zbudowany na najnowszej wersji oficjalnego klienta meshtastic/web (wrzesień 2026), w barwach MT_SW (logo, złoto #F5C839 i granat #2C2D3C), z pełnym polskim tłumaczeniem i tłumaczeniami w 22 językach. Nawigacja działa na adresach z `#`, więc odświeżenie strony nie gubi widoku, a bazę węzłów i wiadomości trzyma w przeglądarce. Łączy się z radiem przez integrację, więc nie zrywa połączenia Home Assistanta. Otwiera się z zakładki Radio w panelu; strona z instrukcją połączenia jest po polsku lub angielsku. Uwaga: protokół radia nie ma uwierzytelniania, więc każdy z dostępem do Home Assistanta może wtedy sterować bramką. Opis budowania i wszystkie nasze zmiany względem oryginału są w `meshtastic_web/MTSW_WEB_CLIENT.md` i `meshtastic_web/mtsw-web-client.patch`.
+- Lokalne proxy TCP (domyślnie port 4403), które pozwala innym klientom współdzielić jedno połączenie z radiem. Radio zwykle obsługuje jednego klienta naraz, więc inne aplikacje łącz przez to proxy, a nie wprost z adresem radia
+- **Klient webowy MT_SW:** wbudowany klient webowy przebudowany na najnowszej wersji oryginału (z 19.10.2026) z naszą oprawą (nazwa, logo, kolory, mapa OpenStreetMap) i pełnym polskim tłumaczeniem; nowe teksty (blokada radia, status dostarczenia wiadomości, Mesh Beacon, czujniki, administracja) są przetłumaczone.
+
+</details>
+
+<details>
+<summary><b>Funkcje radia z MT_SW_FW (wersja 2 lub nowsza)</b></summary>
+
+- Diagnostyka na żądanie (OnDemand, port 354) w szczegółach węzła: statystyki węzła (bateria, czas pracy, CPU, pamięć, liczniki), ping także z potwierdzeniem, węzły online, błędy routingu, liczniki portów, aktywność eteru, log wymiany pakietów, historia odbioru i wersja MT_SW Firmware. Nazwy portów i błędów są takie same jak w aplikacji na Androida
+- **Sniffer radiowy (Ustawienia → Inne → Sniffer):** włączanie i wyłączanie przez OnDemand, z ostrzeżeniem przed włączeniem. Stan sniffera jest w pamięci RAM radia, więc po restarcie zawsze jest wyłączony, a włączyć go można tylko na bramce podłączonej do Home Assistanta
+
+</details>
+
+<a id="pl-fixes"></a>
+
+### 🛠️ Poprawki względem oryginału
+
+Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
+
+<details>
+<summary><b>Pełna lista</b></summary>
+
 - Deduplikacja encji po unique_id zamiast entity_id (sensor / binary_sensor / device_tracker), także dla notify między config entries
 - Stabilny entity_id dzięki suggested_object_id
 - model_id przekazywane jako string do rejestru urządzeń
@@ -81,56 +240,71 @@ Co naprawia względem oryginału:
 - Jednostka µg/m³ korzysta z UnitOfDensity na nowym Home Assistancie i ze starszej stałej CONCENTRATION_MICROGRAMS_PER_CUBIC_METER na starszym (dawniej fix-2.11)
 - Encje, urządzenia i filtr węzłów są rozpoznawane po kluczu publicznym PKI, więc przeżywają zmianę numeru węzła (kolizja w sieci, aktualizacja firmware); duplikaty są wykrywane i scalane
 - Zmiana filtra węzłów działa od razu, bez przeładowania integracji; usuwanie nieaktualnych węzłów z urządzenia jest ponawiane, a ręczne usuwanie urządzeń jest zawsze dozwolone
-- Stabilniejsze połączenie: ponowne połączenia pobierają minimalną konfigurację zamiast pełnej synchronizacji, proxy TCP zapamiętuje konfigurację radia, naprawiono ponowne łączenie po USB po zerwaniu oraz podwajanie kanałów po ponownym połączeniu
-- Ponowne łączenie po restarcie radia: TCP keepalive i strażnik oparty na odpowiedziach radia na heartbeat wykrywają radio, które po restarcie po prostu „znika”, a integracja łączy się ponownie co najwyżej co ~20 s. Gdy radio się zrestartowało, pełna baza węzłów jest pobierana ponownie w tle. Naprawiono też pakiet „rebooted”, który wcześniej zatrzymywał połączenie na stałe
-- Strażnik całej integracji: jeśli radio nie wraca przez 10 minut mimo ponawiania (restart, zanik prądu, zawieszony stan), integracja przeładowuje się sama i łączy od zera, a gdy radio dalej jest wyłączone, Home Assistant ponawia start, aż wróci. Utrata połączenia, kolejne próby z adresem radia i przywrócenie połączenia są widoczne w zwykłym logu
+- **Stabilniejsze połączenie:** ponowne połączenia pobierają minimalną konfigurację zamiast pełnej synchronizacji, proxy TCP zapamiętuje konfigurację radia, naprawiono ponowne łączenie po USB po zerwaniu oraz podwajanie kanałów po ponownym połączeniu
+- **Ponowne łączenie po restarcie radia:** TCP keepalive i strażnik oparty na odpowiedziach radia na heartbeat wykrywają radio, które po restarcie po prostu „znika”, a integracja łączy się ponownie co najwyżej co ~20 s. Gdy radio się zrestartowało, pełna baza węzłów jest pobierana ponownie w tle. Naprawiono też pakiet „rebooted”, który wcześniej zatrzymywał połączenie na stałe
+- **Strażnik całej integracji:** jeśli radio nie wraca przez 10 minut mimo ponawiania (restart, zanik prądu, zawieszony stan), integracja przeładowuje się sama i łączy od zera, a gdy radio dalej jest wyłączone, Home Assistant ponawia start, aż wróci. Utrata połączenia, kolejne próby z adresem radia i przywrócenie połączenia są widoczne w zwykłym logu
 - Restart radia podłączonego przez USB (port szeregowy zostaje otwarty, a radio po starcie milczy, dopóki klient nie poprosi o konfigurację) jest wykrywany po komunikatach startowych na porcie albo po kilku minutach bez pakietów — integracja sama odnawia wtedy sesję z radiem
 - Kanał bez własnej nazwy nazywa się w panelu, ustawieniach i encjach tak jak w firmware i aplikacji — nazwą presetu LoRa (np. „MediumFast”)
-- Start po utracie bazy węzłów w radiu (np. po zaniku zasilania): kolizje identyfikatorów w rejestrze urządzeń są rozwiązywane automatycznie, każdy węzeł jest budowany osobno, a nieudany start sprząta po sobie (zamyka połączenie, nie zostawia załadowanych platform)
+- **Start po utracie bazy węzłów w radiu (np. po zaniku zasilania):** kolizje identyfikatorów w rejestrze urządzeń są rozwiązywane automatycznie, każdy węzeł jest budowany osobno, a nieudany start sprząta po sobie (zamyka połączenie, nie zostawia załadowanych platform)
 - Zapis ustawień radia z panelu (LoRa, kanały, użytkownik, moduły, bezpieczeństwo) jest niezawodny: integracja nakłada zmiany na bieżącą sekcję zamiast wysyłać same pola z formularza (firmware podmienia całą sekcję, więc wcześniej zerowało się wszystko, czego formularz nie pokazywał — m.in. klucze PKI przy zapisie sekcji Bezpieczeństwo), zapisuje w transakcji edycji (zmiany zapisują się na dysk radia nawet wtedy, gdy inny klient zostawił otwartą transakcję), po zapisie sekcji restartuje radio, żeby zmiana weszła na każdej wersji firmware, obsługuje pola spoza sekcji (stała pozycja, port MQTT, gotowe wiadomości, ekran dotykowy), a panel pokazuje komunikat o udanym albo nieudanym zapisie
 - Usuwanie węzła z bazy radia działa — wcześniej integracja czekała bez końca na odpowiedź, której firmware nigdy nie wysyła
 - Mapa w panelu nie wysypuje się już błędami Leafleta i rysuje się od nowa tylko wtedy, gdy zmieni się coś, co na niej widać
-- Zapis kanału z panelu nie wyłącza już kanału dodatkowego: rola była wysyłana w złym miejscu i radio ją pomijało. Zapis zachowuje też pola kanału, których panel nie zna
+- **Zapis kanału z panelu nie wyłącza już kanału dodatkowego:** rola była wysyłana w złym miejscu i radio ją pomijało. Zapis zachowuje też pola kanału, których panel nie zna
 - Wendorowane protobufy pochodzą wprost z oficjalnego meshtastic/protobufs, bez własnego forka
-
-Dodane funkcje:
-- Sensor Noise Floor (localStats.noiseFloor)
-- Sensory Heap Total / Heap Free (port z upstream dev)
-- state_class: measurement dla liczników pakietów z localStats
-- reply_id w akcjach send_text / send_direct_message / broadcast_channel_message
-- Obsługa Neighbor Info: przycisk pobrania sąsiadów, lista sąsiadów z SNR w atrybutach i w panelu oraz linie topologii na mapie
-- Panel w pasku bocznym opisany wyżej, z własnym backendem WebSocket i trwałą historią wiadomości oraz danych węzłów
-- Tryb pracy z niezależnym panelem i statystykami, opisany wyżej
-- Sniffer z odszyfrowywaniem, pełnym dekodowaniem i grupowaniem powtórzeń, opisany wyżej
-- Własny branding: ikona i logo MT_SW w Home Assistancie, w panelu i w kliencie webowym MT_SW, razem z kolorystyką marki
 - Przywrócone nagłówki SPDX/MIT w plikach, które miały je w oryginale; nasze własne pliki źródłowe (bez wygenerowanych i cudzych bibliotek) dostały nagłówek SPDX/MIT „2026 MT_SW”
-- Kolory SNR i RSSI jak w aplikacji (dobry – złoty, wystarczający – czerwony, słaby – fioletowy, brak – biały; progi zależne od presetu modemu) w liście węzłów, szczegółach węzła, trasach traceroute, listach sąsiadów i wiadomościach
-- Sniffer: pakiety czytelnie rozpisane jak w aplikacji (sąsiedzi jako lista z SNR, traceroute jako lista skoków w obu kierunkach, pozycja, NodeInfo, telemetria, routing itd. jako tabele), bufor do 25 000 pakietów (do wyboru 5000 / 10 000 / 25 000) z wirtualną listą, taki sam bufor w logach debugowania
-- Scalanie urządzeń po zmianie numeru węzła: ten sam klucz publiczny PKI (a bez klucza – ta sama nazwa i model) oznacza to samo urządzenie; stare urządzenie jest zastępowane, a encje zachowują historię. W opcjach integracji jest menu „Dodane urządzenia” z przejściem do szczegółów urządzenia oraz ręczne scalanie duplikatów: lista znalezionych grup z pytaniem o scalenie, wyborem, które urządzenie zostaje, i opcją usunięcia pozostałych z bazy węzłów radia. Zmiana adresu IP radia nie tworzy duplikatu — wykrywanie zeroconf rozpoznaje radio po identyfikatorze i tylko aktualizuje adres
-- Pozycja własnej bramki jest ustalana z kilku źródeł (baza węzłów radia, własne pakiety pozycji, pozycja stała, ostatnia zapamiętana, a gdy radio nie zna jeszcze swojej pozycji — pozycja domowa Home Assistanta), a komenda diagnostyczna pokazuje, skąd pochodzi. Prośba o pozycję własnej bramki jest obsługiwana lokalnie, bez pytania radia
-- Błędy akcji na węźle (np. „brak odpowiedzi” przy żądaniu pozycji) mają czytelne polskie komunikaty i nie zaśmiecają logu Home Assistanta
-- Planer: pobieranie danych z OpenStreetMap przez POST z zapasowymi serwerami, automatyczne ponowienie z mniejszym promieniem i szczegóły techniczne błędu; zapasowy dostęp przez serwer integracji
-- Planer (2.8.14): duże zasięgi danych o terenie (powyżej 10 km, także 50 i 100 km) są pobierane kawałkami z podziałem ciężkich kawałków, paskiem postępu i cierpliwym czekaniem na zajęty serwer; limit pamięci zapytania po stronie serwera Overpass przywrócony do 256 MiB (zbyt niski dawał fałszywe „out of memory”), osobny komunikat, gdy serwer odmawia, oraz dłuższy limit czasu w serwerze pośredniczącym integracji
-- Czyszczenie bazy węzłów i wysyłka (2.8.15): nowy rodzaj „Tylko z niezgodnym kluczem” (węzły, których klucz publiczny zmienił się od pierwszego zapamiętanego), ponawianie usuwania węzła, gdy radio (np. przez Bluetooth) chwilowo odrzuci polecenie, informacja o pełnej kolejce radia przy wysyłce wiadomości ostrzeżenie przy potwierdzeniu z błędnym dowodem (możliwa podróbka, firmware 2.8+) oraz podgląd czyszczenia, który podaje, ile pasujących węzłów pominięto jako chronione (ulubione, ignorowane); ręczne czyszczenie usuwa też węzły śledzone w Home Assistant i od razu zdejmuje je ze śledzenia, więc encje znikają bez błędów; protobufy zaktualizowane do wersji 2.8.1
-- Kolory SNR/RSSI (2.8.16): jakość sygnału (kolor SNR) jest liczona względem presetu modemu bramki odczytanego z jej konfiguracji LoRa, tak jak w aplikacji (wcześniej bez wykonania traceroute obowiązywały progi LongFast, przez co np. SNR -7 przy presecie Narrow był złoty); RSSI wlicza się do oceny tylko razem z poziomem szumu, jak w aplikacji
-- Odłączenie od radia i OTA (2.8.20): odłączenie na czas działa też wtedy, gdy akurat trwa łączenie (integracja zamyka wtedy łącze zamiast je zostawić), a po upływie czasu sama wraca do radia. OTA kończy się czytelnym błędem, gdy radio nie odpowiada, zamiast wisieć, a każdy etap zapisuje się w logu (wpisy „OTA: …”).
-- Zdrowie sieci (2.8.20): nowa zakładka z oceną każdego węzła (sygnał SNR, bateria, aktywność, zajętość kanału), pierścieniem kondycji sieci, kafelkami, rankingami (najlepszy i najsłabszy sygnał, najniższa bateria, najdłuższy czas pracy, najbardziej zajęty kanał, najdłuższa cisza), filtrami, wyszukiwaniem i zapisem wyników do CSV, Markdown, HTML i tekstu. Z tej zakładki można też jednym kliknięciem włączyć albo wyłączyć śledzenie w Home Assistancie (encje) dla ulubionych lub pokazanych węzłów, a w szczegółach węzła jest przycisk „Śledź w Home Assistancie”.
-- Zdrowie sieci jak w aplikacji (2.8.20): zakładka Zdrowie sieci otwiera się od razu na siedmiu zakładkach (Zasilanie, Sygnał, Eter, Środowisko, Zasoby, Ruch, Sąsiedzi), z listą węzłów z oceną, małym wykresem i wartością, wyszukiwaniem oraz sortowaniem (wg wartości lub ostatnio słyszanych). Po kliknięciu węzła są duże wykresy z zakresem czasu (1 h do wszystkiego) oraz minimum, maksimum i ostatnią wartością. Dotychczasowe podsumowanie (pierścień, rankingi, grupy, eksport) jest ostatnią zakładką „Podsumowanie”. Listy można filtrować: czas aktywności (od 1 h do 30 dni), ulubione (tylko albo bez), odległość w skokach, grupa węzłów, tylko z pozycją, bez MQTT i ukrycie ignorowanych; licznik pokazuje, ile węzłów zostało.
-- Grupy węzłów i rozkłady (2.8.20): w zakładce Zdrowie sieci możesz tworzyć własne grupy węzłów (np. z pokazanych po filtrach), dopisywać i usuwać z nich węzły i wybierać grupę jako filtr. Grupy zapisują się w Home Assistancie i działają razem ze zbiorczym śledzeniem. Doszły wykresy rozkładu sygnału, baterii i ostatniej aktywności oraz zapis wyników do PDF (okno drukowania).
-- Panorama terenu (2.8.20): okno na zakładce Mapa pokazuje sylwetkę terenu dookoła bramki (do 60 km) z naniesionymi węzłami: zielone stoją nad grzbietem przed nimi, czerwone są zasłonięte przez teren. Liczy geometrię terenu i krzywiznę Ziemi (współczynnik 4/3) tak jak aplikacja MT_SW_APP. Do wyboru: położenie stacji (domyślnie bramka), wysokości anten, zasięg terenu i węzłów, tylko ulubione, nazwy, kierunek i szerokość widoku; kliknięcie węzła na liście obraca widok w jego stronę. Dane o terenie: Mapterhorn (to samo źródło co w Planerze).
-- Kalkulator anten (2.8.20): okno na zakładce Mapa, 13 typów anten (ground plane, dipol, folded, 5/8, J-pole, Slim Jim, collinear, Yagi, Moxon, biquad, helisa, patch, odcinki kabla): wymiary, zysk, impedancja, straty w kablu i złączach, moc wypromieniowana na tle limitów pasm. Matematyka jak w aplikacji MT_SW_APP.
-- Funkcje MT_SW (2.8.20): w Ustawieniach jest jedna pozycja „Funkcje MT_SW”, zbudowana jak w aplikacji. Otwiera stronę z sekcjami: Planowanie sieci (Mesh Link Planer, Panorama terenu, Kalkulator anten), Logi, zgłoszenia i wsparcie (zbieranie logów, zgłoszenie błędu przez Discord, WhatsApp lub Signal, Wesprzyj projekt), Skróty (Zdrowie sieci, śledzenie węzłów i szybkie komendy, Sniffer, Firmware OTA, Pamięć, Czat, Debugowanie — ustawienia zostają w swoich zwykłych miejscach, wiersze tylko je otwierają) oraz Pozostałe funkcje (opisy wszystkiego, co dodaliśmy od siebie). W Zdrowiu sieci listy mają przełącznik „Ulubione na górze” (domyślnie włączony) i sortowanie po czasie aktywności.
-- Wsparcie i zgłoszenia (2.8.20): Ustawienia → Inne → Wsparcie i zgłoszenia. „Wesprzyj projekt” to dobrowolna wpłata dla dewelopera (nick: spontanicznemajsterkowanie), integracja zawsze zostaje darmowa. „Zgłoś błąd lub pomysł” działa jak w aplikacji: opcjonalny opis, opcjonalna paczka z logami integracji (zapisuje się jako plik na Twoim komputerze, sam dołączasz go w grupie) i wybór grupy: Discord, WhatsApp albo Signal. Jest tam też przełącznik zbierania logów debugowania (domyślnie wyłączony); pełny podgląd i zapis logów jest w Ustawienia → Inne → Debugowanie. Panel jest też na liście Funkcje MT_SW.
-- Protobufy 2.8.2 (2.8.20): wbudowane definicje protokołu odświeżone do najnowszych oryginalnych (meshtastic/protobufs v2.8.2), tej samej wersji co w aplikacji MT_SW_APP; w ustawieniach modułu serial doszły tryby WS85, VE.Direct, MS config, Log, Log text i Modbus, a lista modeli sprzętu zna nowe urządzenia (np. Nodara, Heltec Mesh Pocket V2).
-- Klient webowy MT_SW (2.8.20): wbudowany klient webowy przebudowany na najnowszej wersji oryginału (z 19.10.2026) z naszą oprawą (nazwa, logo, kolory, mapa OpenStreetMap) i pełnym polskim tłumaczeniem; nowe teksty (blokada radia, status dostarczenia wiadomości, Mesh Beacon, czujniki, administracja) są przetłumaczone.
-- Zbieranie danych osobno od panelu (2.8.20): w Ustawieniach → Pamięć ustawiasz, ile dni panel trzyma historię węzłów (do 60) (ustawienie panelu). Usunięcie węzła z radia (ręcznie albo czyszczeniem bazy) kończy jego zbieranie bez błędów, a integracja pamięta taki węzeł stałe 30 dni (bez ustawiania); jeśli wróci w tym czasie, zbieranie wznawia się samo. Przestanie zbierać węzeł (przycisk „Śledź w Home Assistancie” lub grupa) usuwa go też z urządzenia, więc znika z listy w panelu.
-- Zmiana numeru węzła (2.8.20): jeśli węzeł zmieni tylko numer, a klucz publiczny albo nazwy i model zostaną te same, zbieranie trwa dalej na tym samym urządzeniu, tylko pod nowym numerem. Działa też, gdy stary numer jeszcze siedzi w bazie radia (węzeł bez klucza: dopiero gdy stary numer milczy ponad 30 minut dłużej niż nowy). Scalanie duplikatów w Ustawieniach integracji działa także przy wyłączonym panelu, a zapis ustawień nie kasuje już pozostałych opcji (np. sniffera MQTT).
-- Zarządzanie obszarami (2.8.20): lista obszarów Home Assistanta (albo wpisanie nazwy nowego); po wybraniu obszaru przyciski: dodaj urządzenia, usuń urządzenia (nadal zbierane), zmień nazwę, usuń obszar. W obszarze są tylko urządzenia, które już zbierasz.
-- Zmiana numeru węzła (2.8.20): jeśli węzeł zmieni tylko numer, a klucz publiczny albo nazwy i model zostaną te same, zbieranie trwa dalej na tym samym urządzeniu, tylko pod nowym numerem. Działa też, gdy stary numer jeszcze siedzi w bazie radia (węzeł bez klucza: dopiero gdy stary numer milczy ponad 30 minut dłużej niż nowy). Scalanie duplikatów w Ustawieniach integracji działa teraz także przy wyłączonym panelu, a zapis ustawień nie kasuje już pozostałych opcji (np. sniffera MQTT).
-- Zarządzanie urządzeniami (2.8.20): Opcje integracji → „Zarządzanie urządzeniami” to jedno okno: na górze lista dodawania (tylko urządzenia, których jeszcze nie zbierasz), niżej lista zbieranych urządzeń i scalanie duplikatów. Po zaznaczeniu zbieranych urządzeń pojawiają się przyciski „Dodaj do obszaru” (okno z listą obszarów albo nazwą nowego, potem potwierdzenie) i „Usuń ze zbierania” (znikają też z bazy radia i z panelu). Zbierane węzły zmienia się tylko tutaj, nie w „Ustawieniach”. Po scaleniu zostaje najświeższy węzeł, stary znika z bazy, z listy urządzeń i z radia, a encje przechodzą na zostające urządzenie, więc zbieranie trwa dalej.
-- Szybkie komendy (2.8.20): w administracji zdalnej węzła przyciski /ping, /hello i /test wysyłają zwykłą wiadomość prywatną do tego węzła.
+- Protobufy 2.8.2: wbudowane definicje protokołu odświeżone do najnowszych oryginalnych (meshtastic/protobufs v2.8.2), tej samej wersji co w aplikacji MT_SW_APP; w ustawieniach modułu serial doszły tryby WS85, VE.Direct, MS config, Log, Log text i Modbus, a lista modeli sprzętu zna nowe urządzenia (np. Nodara, Heltec Mesh Pocket V2).
 
-Licencja, nazwa i cudze treści:
+</details>
+
+<a id="pl-install"></a>
+
+## 📦 Instalacja
+
+**Wymagania**
+
+- Home Assistant 2024.11.0 lub nowszy — integracja sama dobiera API rejestru urządzeń i jednostek, więc działa zarówno na starszych wersjach (np. w kontenerze Dockera na OpenMediaVault), jak i na najnowszych
+- **Połączenie z radiem:** TCP (WiFi/Ethernet), USB (port szeregowy) lub Bluetooth
+
+**Przez HACS, krok po kroku**
+
+1. Otwórz **HACS**, kliknij **⋮** w prawym górnym rogu i wybierz **Niestandardowe repozytoria** (Custom repositories).
+2. Wklej adres `https://github.com/MT-SW/MT_SW_INTEGRATION`, jako typ wybierz **Integration** i kliknij **Dodaj**.
+3. Znajdź w HACS **MT_SW_INTEGRATION** i kliknij **Pobierz**.
+4. Uruchom Home Assistanta ponownie.
+5. Wejdź w **Ustawienia → Urządzenia i usługi → Dodaj integrację** i wybierz **MT_SW_INTEGRATION**.
+6. Połącz się z radiem i wybierz tryb pracy.
+7. Gotowe. Panel pojawi się w pasku bocznym (widzą go tylko administratorzy).
+
+> [!WARNING]
+> Domena integracji to nadal `meshtastic`, tak jak w oryginale, więc **nie instaluj jej razem z oryginalną integracją**.
+
+**Tryb pracy** (do wyboru przy dodawaniu, można zmienić później)
+
+- Przy dodawaniu integracji, zaraz po połączeniu z radiem, wybierasz tryb pracy. Przy trybie „Tylko panel” kreator pomija wybór węzłów i encji powiadomień
+
+<details>
+<summary><b>Jak działają tryby</b></summary>
+
+- Integracja składa się z dwóch części, które działają niezależnie od siebie. Panel MT_SW to aplikacja w pasku bocznym i nie tworzy żadnych encji. Statystyki to urządzenia i encje Home Assistanta dla wybranych węzłów (bateria, sygnał, telemetria, pozycja, powiadomienia), z których korzystają historia, wykresy, karty i automatyzacje
+- **Do wyboru są trzy warianty:** „Panel i statystyki” (zalecany), „Tylko panel” i „Tylko statystyki”. Tryb wybiera się przy dodawaniu integracji i zmienia w każdej chwili w Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj; każdy wariant ma na ekranie pełny opis
+- **Błąd w jednej części nigdy nie zatrzymuje drugiej:** start odbywa się warstwami (połączenie z radiem → panel → statystyki), a gdy statystyki nie wstaną (np. po utracie bazy węzłów w radiu), panel działa dalej, a statystyki są ponawiane w tle. Panel pokazuje wtedy dyskretny komunikat
+- Po wyłączeniu statystyk istniejące encje zostają w Home Assistant jako niedostępne i można je usunąć ręcznie; po wyłączeniu panelu historia wiadomości zostaje zachowana
+- **Opcje integracji zawierają tylko ustawienia samej integracji:** tryb pracy, powiadomienia, klient webowy i proxy TCP. Sniffer i konfigurację radia zmienia się w panelu
+
+</details>
+
+<a id="pl-support"></a>
+
+## ❤️ Wesprzyj projekt
+
+MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomóc, możesz dobrowolnie wesprzeć utrzymanie i rozwój aplikacji, MT_SW_FIRMWARE i tej integracji: https://ko-fi.com/spontanicznemajsterkowanie (nick: spontanicznemajsterkowanie). Wpłaty trafiają na konto dewelopera, który rozdziela je na potrzeby całej ekipy. Integracja zawsze zostaje darmowa. Ten sam link jest w panelu: Ustawienia → Inne → Wsparcie i zgłoszenia, gdzie możesz też zgłosić błąd lub pomysł.
+
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-spontanicznemajsterkowanie-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/spontanicznemajsterkowanie)
+
+<a id="pl-license"></a>
+
+## 📄 Licencja, nazwa i cudze treści
+
 - Kod jest otwarty — możesz go używać, zmieniać i udostępniać dalej na zasadach licencji repozytorium (szczegóły w pliku LICENSE). Prosimy o dobre praktyki:
   - zmienioną lub cudzą wersję integracji nazwij inaczej i zaznacz, że nie pochodzi od nas;
   - nie przedstawiaj swojego produktu, strony ani grupy jako oficjalnego projektu MT_SW, jeśli nim nie jest;
@@ -140,76 +314,224 @@ Licencja, nazwa i cudze treści:
 - Pytania i zgłaszanie błędów: przez nasze kanały (lokalne grupy, Discord/WhatsApp/Signal, sieć mesh)
 - Projekt nie jest afiliowany ani wspierany przez Meshtastic LLC. Meshtastic® jest zarejestrowanym znakiem towarowym Meshtastic LLC. Z integracji korzystasz na własne ryzyko, bez żadnej gwarancji
 
-Podziękowania:
+<a id="pl-credits"></a>
+
+## 🙏 Podziękowania
+
 - Meshtastic i Pascal Brogle (@broglep) za oficjalną integrację, na której oparty jest ten fork
 - Daring-Designs/meshtastic-ui-ha (MIT) — z tego projektu pochodzi zakładka Ustawienia; pozostałe zakładki panelu są własne
 
+---
 
-===========================================
-EN — ENGLISH VERSION
-===========================================
+<a id="en"></a>
 
-## MT_SW — Meshtastic integration fork for Home Assistant
+# 🇬🇧 English
 
-A fork of the official meshtastic/home-assistant integration, maintained for the Świętokrzyskie mesh network. On top of the entities and services from the original it has its own sidebar panel in Home Assistant that works like the Meshtastic app on your phone (radio, messages, nodes, map, sniffer and full radio settings), support for MT_SW firmware features and its own MT_SW web client.
+**MT_SW_INTEGRATION** connects a LoRa radio to Home Assistant. It is a fork (modified version) of the [meshtastic/home-assistant](https://github.com/meshtastic/home-assistant) integration, maintained for the Świętokrzyskie mesh network. On top of the entities and services from the original it has its own sidebar panel that works like the MT_SW app on your phone, support for MT_SW firmware features and its own MT_SW web client.
 
-## Support the project
+> [!IMPORTANT]
+> This is an **independent project**. It is not affiliated with or endorsed by the original project or Meshtastic LLC. It uses the original code under the terms of its [licence (MIT)](LICENSE).
 
-MT_SW is free and built by the community in their spare time. If you want to help, you can voluntarily support the upkeep and development of the app, MT_SW_FIRMWARE and this integration: https://ko-fi.com/spontanicznemajsterkowanie (nick: spontanicznemajsterkowanie). Donations go to the developer's account, who shares them among the whole team. The integration always stays free. The same link is in the panel: Settings → Other → Support and reports, where you can also report a bug or an idea.
+**Contents:** [What it does](#en-features) · [Installation](#en-install) · [Support the project](#en-support) · [Licence](#en-license) · [Credits](#en-credits) · [Changelog](CHANGELOG.md)
 
-Requirements and installation:
-- Home Assistant 2024.11.0 or newer — the integration picks the right device-registry and unit APIs by itself, so it runs on older versions (e.g. in a Docker container on OpenMediaVault) as well as on the newest ones
-- Install through HACS as a custom repository (type Integration), then add the integration under Settings → Devices & services
-- Connection to the radio: TCP (WiFi/Ethernet), USB (serial port) or Bluetooth
-- The integration domain is still meshtastic, as in the original, so do not install it next to the official Meshtastic integration
-- The sidebar panel is visible to administrators only
-- When adding the integration, right after connecting to the radio, you choose the mode (described below). With "Panel only" the wizard skips choosing nodes and notify entities
+<a id="en-features"></a>
 
-Mode — two independent parts:
-- The integration consists of two parts that work independently. The MT_SW panel is the sidebar app and creates no entities. Statistics are Home Assistant devices and entities for the selected nodes (battery, signal, telemetry, position, notifications), which history, graphs, cards and automations are built on
-- There are three options: "Panel and statistics" (recommended), "Panel only" and "Statistics only". The mode is chosen when adding the integration and can be changed at any time under Settings → Devices & services → MT_SW_INTEGRATION → Configure; every option is fully described on screen
-- A failure in one part never stops the other: startup runs in layers (radio connection → panel → statistics), and if statistics fail to start (e.g. after the radio lost its node database), the panel keeps working and statistics are retried in the background. The panel then shows an unobtrusive notice
-- After disabling statistics, existing entities stay in Home Assistant as unavailable and can be removed manually; after disabling the panel, the message history is kept
-- The integration options hold only settings of the integration itself: mode, notifications, web client and TCP proxy. The sniffer and the radio configuration are changed in the panel
+## ✨ What it does
 
-MT_SW_INTEGRATION panel (sidebar):
-- Radio: a card for each gateway — connection, model, role, firmware, uptime, battery, voltage, channel utilization and airtime, noise floor, packet counters, nodes online and total, charts and a channel table. The latest statistics are remembered across restarts until the next packet from the node. The launcher for the embedded web client is here too
-- Messages: channels and direct messages, sending, history stored in Home Assistant, delivery status with the same texts as the MT_SW app ("Sending...", "Delivered to mesh", "Relayed, not confirmed by recipient", "Delivered to recipient" and full routing-error descriptions); a message without acknowledgement turns into a "Timeout" error after 5 minutes. Long messages (up to 1400 bytes, byte counter) are split into packets in the same format as the app (`[xx i/n] …`, 2.5 s spacing), and received parts are reassembled into one message. In the bubble of a received message a direct link shows SNR and RSSI, and a relayed one shows the hop count and the relay as "via (short name)". The message details show the route, the relay it came through, the signal level (SNR and RSSI), the XEdDSA signature and, for sent messages, the relays that heard it. Links in messages are clickable, and links to images can show a preview under the text (as in the app). Images load right away in full resolution, as in the app there is a single mode. Automatic loading is on by default and is switched off in Settings → Other → Chat ("Automatically load images from links in chat", a setting shared by all browsers), and then an image loads after you click "Load image". Clicking a thumbnail opens the photo full screen with zoom. The "+" button next to the composer sends a photo: after a confirmation it is uploaded through Home Assistant to the public server catbox.moe (no account or key), and only the link goes into the message, which shows as a preview for the recipient
-- Nodes: a live list, as in the app — changes arrive from the radio connection as they happen, without polling, and adding a favorite, ignoring or removing a node shows immediately on click (if the radio rejects the command, the change is rolled back). Filters: favorites, direct, with position, tracked, hide MQTT, ignored and columns: short name, name, signal, hops, battery, uptime and last heard. Hops are declined in Polish (1 skok, 2 skoki, 5 skoków) and carry a "via (short name)" note with the relay of the latest packet. SNR and RSSI share one column and are shown only for direct links, because with hops they describe the link to the relay, not to the node itself
-- Node details: data is grouped in categories named as in the Android app — Neighbor info, Signal quality (separate charts of SNR and RSSI from packets heard directly, and of the noise floor), Device metrics, Environment metrics, Power metrics, Packets, Resources, Position and Traceroute (with a chart of the hop count in both directions over time). Every category has a "History" button, and those the node can be asked about also have "Request". History is shown on demand, one category at a time, only for the open node. History has a selectable range (1 hour, 1 day, 7 days, 14 days, 30 days, all) and is kept for 30 days: data from other nodes is stored as it arrives, our own gateway at most once every 30 minutes (signal quality every 5 minutes per node). The node details show a minimap with the position and the distance from the gateway, and the position history draws the track on a map; clicking a list entry highlights the point on the route. At the top of the details you see the status message the node broadcasts over the mesh (the Status Message module). There are also actions: message, favorite, ignore, remove the node from the radio's database and on-demand diagnostics
-- Remote administration (in node details, for nodes other than the gateway): everything goes through the gateway radio to the chosen node, and remote changes require the gateway to hold that node's admin key. The panel sets up and renews the admin session by itself (the key is valid for about 5 minutes). It offers favorites, ignoring and adding a contact to that node's node database, GPIO control (Remote Hardware module: set high/low and read a pin) and the node's full settings in the same window as the gateway settings (LoRa, channels, user, device, modules, actions). Settings are read tab by tab (each only when opened, like in the app), so there is no waiting for everything; reading one tab from a distant node can take several minutes. LoRa and Security changes, shutdown and resets ask for confirmation because they can cut a node off from the mesh for good
-- LoRa settings: with a preset on there is a "Coding Rate Override" field like in the app — you can raise the coding rate above the preset's own (e.g. 4/5 → 4/8), and "Preset default" stores 0. Firmware applies only a value higher than the preset's (since 2.7.18), so lower ones are not listed (exception: Narrow and Tiny Slow on MT_SW firmware, which can go down to 4/5)
-- Settings: all time values (position and node info broadcast, telemetry, neighbor info, power, screen, range test, detection sensor, Paxcounter, Meshbeacon, map reporting) are picked from a list ("1 hour", "2 hours"…) with the same values as in the app, for remote nodes too; a value outside the list is shown as "Custom" and left unchanged. The version number (read from manifest.json) is shown at the bottom of the Settings menu. LoRa settings have a "Frequency offset (kHz)" field (−1000…1000) as in the app
-- Last heard: the panel remembers the time of every packet heard from a node, including on a non-primary channel (where the radio often does not update its own database), and uses it in the list and in node database cleanup, so nodes active on a secondary channel are no longer mixed up with truly inactive ones
-- Map: node positions, precision circles, topology lines from NeighborInfo (SNR) and grouping of dense labels, and an "MQTT nodes" filter to hide nodes heard via MQTT. The tile provider is selectable: standard OpenStreetMap (as in the app; darkened in the dark theme), Esri, OpenTopoMap, CARTO, Stadia or a custom URL. Each provider has its own API key, stored in Home Assistant, so it is entered once for every browser and the mobile app
-- Traceroute on the map: a traceroute result in the node details has a "Show on map" button (enabled only when every node on the route has a position). The map shows only the nodes of the route; each hop is a thin line with an arrowhead at its end, coloured by signal quality (thresholds depend on the modem preset) with the SNR in dB along the line. Both directions are drawn separately, symmetrically side by side
-- Mesh Link Planer (by MT_SW) in the Map tab: a link and coverage planner like the one in the MT_SW Android app — points A and B, terrain model and ITM (Longley-Rice) propagation, link budget, terrain profile with the Fresnel zone, coverage as a raster on the map with an opacity slider and a layer list (max 9), optional accurate terrain from OpenStreetMap (data range 5–100 km, 30 km by default; a range above 10 km is downloaded in pieces with a progress bar and can take a few minutes, and when something fails the planner states the reason) and export to CSV, KML, GeoJSON, PNG and PDF
-- Settings: full configuration of the radio connected to Home Assistant, in groups. Radio config: LoRa (with the full list of presets named as in the app and the "OK to MQTT" and "Ignore MQTT" options), channels (with PSK and location sharing with an adjustable accuracy, also precise), user and status message. Device config: device, position (the fixed position is read from the radio, and when the radio does not report it for the moment — from the last remembered gateway position, as in the app), power, network (WiFi, UDP broadcast, NTP, syslog), display, Bluetooth, security and screen. Module config: MQTT (with map reporting), serial, external notification, Store & Forward, range test, telemetry, canned messages, audio, neighbor info, ambient lighting, detection sensor, Paxcounter, traffic management and Meshbeacon (broadcast and listen, offered region, preset and channel, and broadcast targets). Other: the Sniffer (radio and MQTT, described below), device actions (reboot, shutdown, resets), Chat (automatic loading of images from links) and Storage, i.e. management of the data stored by the panel and cleaning of the radio's node database: by inactivity time and node kind (all, known, unknown), with a preview of what will be removed and an automatic option (every N days it removes nodes inactive for longer than M days). Favorite, ignored and tracked nodes and your own gateway are never removed
-- Debugging (Settings → Other → Debugging): two separate logs as in the app — "Device" (firmware logs from the radio; over Bluetooth they work with any firmware, over Wi-Fi and USB only with MT_SW firmware, with a switch for the radio's debug logs) and "Integration" (the integration's own logs). Level filter, search, copy and download to a file
-- Firmware (OTA) (Settings → Other → Firmware (OTA)): updating the firmware of an ESP32 radio straight from the panel, like in the app. The plain firmware-…-version.bin file (not “factory”, exactly for your board) is uploaded from your computer or fetched from an https URL (e.g. a GitHub release) and stored on the HA server. The update goes over Wi-Fi (the radio must have its Wi-Fi network saved; its address is detected automatically or can be typed in) or over Bluetooth (the radio's BLE address; the HA server needs Bluetooth within range of the radio). The panel asks the radio to restart into OTA mode, sends the file with a SHA-256 checksum, shows progress, disconnects the integration from the radio during the update and reconnects by itself afterwards. nRF52 radios (RAK4631, T-Echo etc.) are updated over Bluetooth (Nordic DFU, Legacy/Adafruit bootloader): choose “nRF52 (DFU)”, upload the DFU package (…-ota.zip) and enter the radio's BLE address. The panel enters DFU mode over Bluetooth like the app, sends the firmware with acknowledgements and retries the session if the link drops. Secure DFU bootloaders are recognised but not supported.
-- Disconnect from the radio (same tab): buttons for 5, 10, 15 and 30 minutes. For the chosen time the integration closes its connection and does not reopen it, so the radio is free for another app (e.g. an OTA update from your phone). When the time is up the integration reconnects by itself, and “Reconnect now” ends the disconnection early
+| | Area | In short |
+|---|---|---|
+| 📟 | [**Sidebar panel**](#en-panel) | radio, messages, nodes and radio settings |
+| 🗺️ | [**Map and terrain**](#en-map) | positions, routes, link planner, panorama, antennas |
+| ❤️ | [**Network health**](#en-health) | node ratings, charts, groups, export |
+| 🔍 | [**Sniffer**](#en-sniffer) | packet viewer for radio and MQTT |
+| 🏠 | [**Home Assistant**](#en-ha) | entities, services, automations, areas |
+| 🔌 | [**Extras**](#en-extras) | web client, TCP proxy, MT_SW_FW features |
+| 🛠️ | [**Fixes**](#en-fixes) | what we fixed compared with the original |
+
+The integration has two independent parts: the **panel** and the **statistics** (entities). You can enable both or just one — see [mode](#en-install).
+
+<a id="en-panel"></a>
+
+### 📟 Sidebar panel
+
+Works like the phone app, in Polish and English. Visible to administrators only.
+
+<details>
+<summary><b>Radio and messages</b></summary>
+
+- **Radio:** a card for each gateway — connection, model, role, firmware, uptime, battery, voltage, channel utilization and airtime, noise floor, packet counters, nodes online and total, charts and a channel table. The latest statistics are remembered across restarts until the next packet from the node. The launcher for the embedded web client is here too
+- **Messages:** channels and direct messages, sending, history stored in Home Assistant, delivery status with the same texts as the MT_SW app ("Sending...", "Delivered to mesh", "Relayed, not confirmed by recipient", "Delivered to recipient" and full routing-error descriptions); a message without acknowledgement turns into a "Timeout" error after 5 minutes. Long messages (up to 1400 bytes, byte counter) are split into packets in the same format as the app (`[xx i/n] …`, 2.5 s spacing), and received parts are reassembled into one message. In the bubble of a received message a direct link shows SNR and RSSI, and a relayed one shows the hop count and the relay as "via (short name)". The message details show the route, the relay it came through, the signal level (SNR and RSSI), the XEdDSA signature and, for sent messages, the relays that heard it. Links in messages are clickable, and links to images can show a preview under the text (as in the app). Images load right away in full resolution, as in the app there is a single mode. Automatic loading is on by default and is switched off in Settings → Other → Chat ("Automatically load images from links in chat", a setting shared by all browsers), and then an image loads after you click "Load image". Clicking a thumbnail opens the photo full screen with zoom. The "+" button next to the composer sends a photo: after a confirmation it is uploaded through Home Assistant to the public server catbox.moe (no account or key), and only the link goes into the message, which shows as a preview for the recipient
+
+</details>
+
+<details>
+<summary><b>Nodes and remote administration</b></summary>
+
+- **Nodes:** a live list, as in the app — changes arrive from the radio connection as they happen, without polling, and adding a favorite, ignoring or removing a node shows immediately on click (if the radio rejects the command, the change is rolled back). Filters: favorites, direct, with position, tracked, hide MQTT, ignored and columns: short name, name, signal, hops, battery, uptime and last heard. Hops are declined in Polish (1 skok, 2 skoki, 5 skoków) and carry a "via (short name)" note with the relay of the latest packet. SNR and RSSI share one column and are shown only for direct links, because with hops they describe the link to the relay, not to the node itself
+- **Node details:** data is grouped in categories named as in the Android app — Neighbor info, Signal quality (separate charts of SNR and RSSI from packets heard directly, and of the noise floor), Device metrics, Environment metrics, Power metrics, Packets, Resources, Position and Traceroute (with a chart of the hop count in both directions over time). Every category has a "History" button, and those the node can be asked about also have "Request". History is shown on demand, one category at a time, only for the open node. History has a selectable range (1 hour, 1 day, 7 days, 14 days, 30 days, all) and is kept for 30 days: data from other nodes is stored as it arrives, our own gateway at most once every 30 minutes (signal quality every 5 minutes per node). The node details show a minimap with the position and the distance from the gateway, and the position history draws the track on a map; clicking a list entry highlights the point on the route. At the top of the details you see the status message the node broadcasts over the mesh (the Status Message module). There are also actions: message, favorite, ignore, remove the node from the radio's database and on-demand diagnostics
+- **Last heard:** the panel remembers the time of every packet heard from a node, including on a non-primary channel (where the radio often does not update its own database), and uses it in the list and in node database cleanup, so nodes active on a secondary channel are no longer mixed up with truly inactive ones
+- **Remote administration (in node details, for nodes other than the gateway):** everything goes through the gateway radio to the chosen node, and remote changes require the gateway to hold that node's admin key. The panel sets up and renews the admin session by itself (the key is valid for about 5 minutes). It offers favorites, ignoring and adding a contact to that node's node database, GPIO control (Remote Hardware module: set high/low and read a pin) and the node's full settings in the same window as the gateway settings (LoRa, channels, user, device, modules, actions). Settings are read tab by tab (each only when opened, like in the app), so there is no waiting for everything; reading one tab from a distant node can take several minutes. LoRa and Security changes, shutdown and resets ask for confirmation because they can cut a node off from the mesh for good
+- **Quick commands:** in a node's remote administration the /ping, /hello and /test buttons send a plain direct message to that node.
+- SNR and RSSI colours as in the app (good – gold, fair – red, weak – purple, none – white; thresholds depend on the modem preset) in the node list, node details, traceroutes, neighbour lists and messages
+
+</details>
+
+<details>
+<summary><b>Radio settings</b></summary>
+
+- **Settings:** full configuration of the radio connected to Home Assistant, in groups. Radio config: LoRa (with the full list of presets named as in the app and the "OK to MQTT" and "Ignore MQTT" options), channels (with PSK and location sharing with an adjustable accuracy, also precise), user and status message. Device config: device, position (the fixed position is read from the radio, and when the radio does not report it for the moment — from the last remembered gateway position, as in the app), power, network (WiFi, UDP broadcast, NTP, syslog), display, Bluetooth, security and screen. Module config: MQTT (with map reporting), serial, external notification, Store & Forward, range test, telemetry, canned messages, audio, neighbor info, ambient lighting, detection sensor, Paxcounter, traffic management and Meshbeacon (broadcast and listen, offered region, preset and channel, and broadcast targets). Other: the Sniffer (radio and MQTT, described below), device actions (reboot, shutdown, resets), Chat (automatic loading of images from links) and Storage, i.e. management of the data stored by the panel and cleaning of the radio's node database: by inactivity time and node kind (all, known, unknown), with a preview of what will be removed and an automatic option (every N days it removes nodes inactive for longer than M days). Favorite, ignored and tracked nodes and your own gateway are never removed
+- **LoRa settings:** with a preset on there is a "Coding Rate Override" field like in the app — you can raise the coding rate above the preset's own (e.g. 4/5 → 4/8), and "Preset default" stores 0. Firmware applies only a value higher than the preset's (since 2.7.18), so lower ones are not listed (exception: Narrow and Tiny Slow on MT_SW firmware, which can go down to 4/5)
+- **Settings:** all time values (position and node info broadcast, telemetry, neighbor info, power, screen, range test, detection sensor, Paxcounter, Meshbeacon, map reporting) are picked from a list ("1 hour", "2 hours"…) with the same values as in the app, for remote nodes too; a value outside the list is shown as "Custom" and left unchanged. The version number (read from manifest.json) is shown at the bottom of the Settings menu. LoRa settings have a "Frequency offset (kHz)" field (−1000…1000) as in the app
+- **Node DB cleanup and sending:** a new kind "Only mismatched key" (nodes whose public key changed since first seen), retrying node removal when the radio (e.g. over Bluetooth) briefly refuses the command, a clear message when the radio queue is full while sending, a warning for an acknowledgement with an invalid proof (possibly forged, firmware 2.8+) and a cleanup preview that says how many matching nodes were skipped as protected (favorite, ignored); manual cleanup also removes nodes tracked in Home Assistant and immediately stops tracking them, so their entities disappear without errors
+
+</details>
+
+<details>
+<summary><b>Radio updates, disconnecting and logs</b></summary>
+
+- **Firmware (OTA) (Settings → Other → Firmware (OTA)):** updating the firmware of an ESP32 radio straight from the panel, like in the app. The plain firmware-…-version.bin file (not “factory”, exactly for your board) is uploaded from your computer or fetched from an https URL (e.g. a GitHub release) and stored on the HA server. The update goes over Wi-Fi (the radio must have its Wi-Fi network saved; its address is detected automatically or can be typed in) or over Bluetooth (the radio's BLE address; the HA server needs Bluetooth within range of the radio). The panel asks the radio to restart into OTA mode, sends the file with a SHA-256 checksum, shows progress, disconnects the integration from the radio during the update and reconnects by itself afterwards. nRF52 radios (RAK4631, T-Echo etc.) are updated over Bluetooth (Nordic DFU, Legacy/Adafruit bootloader): choose “nRF52 (DFU)”, upload the DFU package (…-ota.zip) and enter the radio's BLE address. The panel enters DFU mode over Bluetooth like the app, sends the firmware with acknowledgements and retries the session if the link drops. Secure DFU bootloaders are recognised but not supported.
+- **Disconnect from the radio (same tab):** buttons for 5, 10, 15 and 30 minutes. For the chosen time the integration closes its connection and does not reopen it, so the radio is free for another app (e.g. an OTA update from your phone). When the time is up the integration reconnects by itself, and “Reconnect now” ends the disconnection early
+- **Disconnect and OTA:** the timed disconnect also works when a reconnect is in progress (the link is closed instead of being left open) and the integration returns to the radio on its own when the time is up. OTA now ends with a clear error when the radio does not answer instead of hanging, and every stage is written to the log ("OTA: …" entries).
+- **Debugging (Settings → Other → Debugging):** two separate logs as in the app — "Device" (firmware logs from the radio; over Bluetooth they work with any firmware, over Wi-Fi and USB only with MT_SW firmware, with a switch for the radio's debug logs) and "Integration" (the integration's own logs). Level filter, search, copy and download to a file
+
+</details>
+
+<details>
+<summary><b>Other: language, “MT_SW functions”, support</b></summary>
+
 - All texts are in Polish (English as a fallback), and the names in Settings match the MT_SW Android app
+- The panel has its own WebSocket backend and persistent history of messages and node data
+- **MT_SW functions:** Settings has a single "MT_SW functions" item, built like in the app. It opens a page with sections: Network planning (Mesh Link Planner, Terrain horizon, Antenna calculator), Logs, reports and support (log collection, bug report via Discord, WhatsApp or Signal, Support the project), Shortcuts (Network health, node tracking and quick commands, Sniffer, Firmware OTA, Storage, Chat, Debug — the settings stay in their usual places, the rows only open them) and Other functions (descriptions of everything we added ourselves). In Network health the lists have a "Favorites on top" switch (on by default) and sorting by activity time.
+- **Support and reports:** Settings → Other → Support and reports. "Support the project" is a voluntary donation to the developer (nick: spontanicznemajsterkowanie); the integration always stays free. "Report a bug or idea" works like the app: an optional note, an optional package with the integration logs (saved as a file on your computer, you attach it yourself in the group) and a choice of group: Discord, WhatsApp or Signal. It also has a switch for debug log collection (off by default); the full viewer and export are in Settings → Other → Debug. It is also listed in MT_SW functions.
+- **Custom branding:** the MT_SW icon and logo in Home Assistant, in the panel and in the MT_SW web client, together with the brand colours
 
-MT_SW_FW firmware features (require a radio running MT_SW_FW firmware version 2 or newer; all of them are available from that version on, and the panel shows them only then):
-- On-demand diagnostics (OnDemand, port 354) in the node details: node stats (battery, uptime, CPU, memory, counters), ping including the acknowledged variant, nodes online, routing errors, port counters, air activity, packet exchange log, RX history and MT_SW Firmware version. Port and error names are the same as in the Android app
-- Radio sniffer (Settings → Other → Sniffer): enabled and disabled through OnDemand, with a warning before enabling. The sniffer state lives in the radio's RAM, so it is always off after a reboot, and it can only be enabled on the gateway connected to Home Assistant
+</details>
 
-Sniffer (Settings → Other → Sniffer):
-- Two sources: the radio sniffer (requires MT_SW_FW, see above) and the MQTT sniffer, which subscribes to the same broker as the gateway's MQTT module and therefore also sees traffic from other gateways. The MQTT sniffer runs entirely in Home Assistant, keeps its setting across restarts and is controlled only from the panel
-- The log looks like the Sniffer Log in the app: packet cards with a coloured stripe by type, sender → recipient with short names, time with milliseconds, newest on top, details on click and a "Live" button (pausing or scrolling down only freezes the view, and the button then shows "N new")
-- Duplicate grouping: the same packet heard several times — by your own radio, from different MQTT gateways or via different relays — goes into one card marked "Heard N×". Expanding it shows every reception: gateway, delay relative to the first reception, relay matched to known nodes, hop count, SNR and RSSI. Grouping can be turned off
+<a id="en-map"></a>
+
+### 🗺️ Map and terrain
+
+Nodes on a map and tools for planning links.
+
+<details>
+<summary><b>Map and routes</b></summary>
+
+- **Map:** node positions, precision circles, topology lines from NeighborInfo (SNR) and grouping of dense labels, and an "MQTT nodes" filter to hide nodes heard via MQTT. The tile provider is selectable: standard OpenStreetMap (as in the app; darkened in the dark theme), Esri, OpenTopoMap, CARTO, Stadia or a custom URL. Each provider has its own API key, stored in Home Assistant, so it is entered once for every browser and the mobile app
+- **Traceroute on the map:** a traceroute result in the node details has a "Show on map" button (enabled only when every node on the route has a position). The map shows only the nodes of the route; each hop is a thin line with an arrowhead at its end, coloured by signal quality (thresholds depend on the modem preset) with the SNR in dB along the line. Both directions are drawn separately, symmetrically side by side
+- **SNR/RSSI colours:** signal quality (SNR colour) is rated against the gateway's modem preset read from its LoRa config, as in the app (before, without a traceroute the LongFast thresholds applied, so e.g. SNR -7 on the Narrow preset showed gold); RSSI joins the rating only together with the noise floor, as in the app
+- The position of the gateway itself is resolved from several sources (the radio's node DB, its own position packets, fixed position, the last remembered one, and — when the radio doesn't know its position yet — the Home Assistant home position), and a diagnostic command shows where it came from. A position request for the gateway itself is answered locally, without asking the radio
+
+</details>
+
+<details>
+<summary><b>Link planner, terrain panorama, antenna calculator</b></summary>
+
+- **Mesh Link Planer (by MT_SW) in the Map tab:** a link and coverage planner like the one in the MT_SW Android app — points A and B, terrain model and ITM (Longley-Rice) propagation, link budget, terrain profile with the Fresnel zone, coverage as a raster on the map with an opacity slider and a layer list (max 9), optional accurate terrain from OpenStreetMap (data range 5–100 km, 30 km by default; a range above 10 km is downloaded in pieces with a progress bar and can take a few minutes, and when something fails the planner states the reason) and export to CSV, KML, GeoJSON, PNG and PDF
+- **Planner:** OpenStreetMap downloads by POST with fallback servers, an automatic retry with a smaller radius and technical details of the error; fallback access through the integration's server
+- **Planner:** large terrain data ranges (above 10 km, including 50 and 100 km) are downloaded in pieces, with heavy pieces split, a progress bar and patient waiting for a busy server; the query memory limit on the Overpass server is restored to 256 MiB (a too low one gave false "out of memory"), a separate message when the server refuses, and a longer timeout in the integration's proxy
+- **Terrain panorama:** a window on the Map tab shows the terrain skyline around the gateway (up to 60 km) with nodes placed on it: green ones stand above the ridge in front of them, red ones are hidden by terrain. It uses terrain geometry and Earth curvature (4/3 factor) like the MT_SW_APP app. Options: station position (gateway by default), antenna heights, terrain and node range, favorites only, names, heading and view width; clicking a node in the list turns the view toward it. Terrain data: Mapterhorn (same source as the Planner).
+- **Antenna calculator:** a window on the Map tab, 13 antenna types (ground plane, dipole, folded, 5/8, J-pole, Slim Jim, collinear, Yagi, Moxon, biquad, helix, patch, coax sections): dimensions, gain, impedance, cable and connector losses, radiated power against band limits. Same maths as the MT_SW_APP app.
+
+</details>
+
+<a id="en-health"></a>
+
+### ❤️ Network health
+
+A quick view of which nodes are doing well and which are not.
+
+<details>
+<summary><b>Details</b></summary>
+
+- **Network health:** a new tab rating every node (SNR, battery, activity, channel utilization) with a health ring, tiles, rankings (best and weakest signal, lowest battery, longest uptime, busiest channel, silent the longest), filters, search and export to CSV, Markdown, HTML and text. From this tab you can also switch Home Assistant tracking (entities) on or off for the favorites or the shown nodes in one click, and the node details have a "Track in Home Assistant" button.
+- **Network health like the app:** the Network health tab opens straight on seven tabs (Power, Signal, Airtime, Environment, Resources, Traffic, Neighbors), with a node list with rating, small chart and value, search and sorting (by value or last heard). Clicking a node opens large charts with a time range (1 h to all) and min, max and latest values. The earlier summary (ring, rankings, groups, export) is the last tab, "Summary". The lists can be filtered: activity time (1 h to 30 days), favorites (only or without), distance in hops, node group, with position only, hide MQTT and hide ignored; a counter shows how many nodes are left.
+- **Node groups and distributions:** in the Network health tab you can create your own node groups (e.g. from the filtered view), add and remove nodes and pick a group as a filter. Groups are stored in Home Assistant and work together with bulk tracking. Distribution charts for signal, battery and last activity and a PDF export (print dialog) were added.
+
+</details>
+
+<a id="en-sniffer"></a>
+
+### 🔍 Sniffer
+
+Settings → Other → Sniffer: what is really on the air.
+
+<details>
+<summary><b>Details</b></summary>
+
+- **Two sources:** the radio sniffer (requires MT_SW_FW, see above) and the MQTT sniffer, which subscribes to the same broker as the gateway's MQTT module and therefore also sees traffic from other gateways. The MQTT sniffer runs entirely in Home Assistant, keeps its setting across restarts and is controlled only from the panel
+- **The log looks like the Sniffer Log in the app:** packet cards with a coloured stripe by type, sender → recipient with short names, time with milliseconds, newest on top, details on click and a "Live" button (pausing or scrolling down only freezes the view, and the button then shows "N new")
+- **Duplicate grouping:** the same packet heard several times — by your own radio, from different MQTT gateways or via different relays — goes into one card marked "Heard N×". Expanding it shows every reception: gateway, delay relative to the first reception, relay matched to known nodes, hop count, SNR and RSSI. Grouping can be turned off
 - Decryption the way the firmware does it, by channel hash: with the gateway's channel keys, the public default channels (every modem preset with the default key) and unencrypted channels, including ones whose names the gateway doesn't know. It works the same for the radio and MQTT; packets from gateways that publish to MQTT unencrypted show their full content. The card says which key the packet was read with
 - Full packet content, as in the Debug Panel in the app: text, position, NodeInfo, telemetry with values, traceroute with the route both ways and SNR, neighbours, routing, admin, waypoint, OnDemand, map report, Paxcounter, Store & Forward
 - When a packet can't be read, you see what it carries: the channel hash with the known channels sharing it (e.g. "LongFast — different key"), a note about private PKI messages (including direct messages to other nodes, which only the recipient can read), the size and a hex and ASCII dump
 - Source filter (All / Radio / MQTT), search that also covers the content, copying a packet with all its receptions, export to JSON and CSV, and a trash icon next to the "Live" button that clears the whole list after confirmation. The log keeps up to 25,000 entries in memory (5,000 / 10,000 / 25,000, selectable in the panel; the same for the Debugging logs), and the list is virtualised, so it stays fast with a full buffer
+- **Sniffer:** packets laid out readably as in the app (neighbours as a list with SNR, traceroute as a hop list in both directions, position, NodeInfo, telemetry, routing etc. as tables), a buffer of up to 25,000 packets (5000 / 10,000 / 25,000 selectable) with a virtual list, the same buffer size in the debug logs
+
+</details>
+
+<a id="en-ha"></a>
+
+### 🏠 Home Assistant
+
+Sensors, notifications and automations for the selected nodes.
 
 Entities and services (as in the original, with the fixes below): telemetry and statistics sensors, binary sensors (e.g. muted, XEdDSA signed, heard on the current LoRa), device_tracker, buttons (reboot, request neighbors), text entities, notify entities for channels and nodes, logbook entries, device triggers and actions, and the services send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute and set_fixed_position.
 
-Optional, disabled by default:
-- MT_SW web client (port 4408 by default) — built on the latest official meshtastic/web client (September 2026), in MT_SW colours (logo, gold #F5C839 and navy #2C2D3C), with a full Polish translation and translations in 22 languages. Navigation uses `#` addresses, so reloading the page keeps the view, and the node and message database is kept in the browser. It talks to the radio through the integration, so Home Assistant's own connection is not dropped. It opens from the Radio tab of the panel; the connection instructions page is in Polish or English. Note: the Meshtastic protocol has no authentication, so anyone with access to Home Assistant can then control the gateway. How it is built and all our changes relative to the original are in `meshtastic_web/MTSW_WEB_CLIENT.md` and `meshtastic_web/mtsw-web-client.patch`.
-- Local TCP proxy (port 4403 by default) that lets other clients share the single connection to the radio. The radio usually serves one client at a time, so connect other apps through this proxy rather than straight to the radio's address
+<details>
+<summary><b>Additional sensors and actions</b></summary>
 
-Fixes over upstream:
+- Noise Floor sensor (localStats.noiseFloor)
+- Heap Total / Heap Free sensors (ported from upstream dev)
+- **state_class:** measurement for the localStats packet counters
+- reply_id support in the send_text / send_direct_message / broadcast_channel_message actions
+- **Neighbor Info support:** a request-neighbors button, a neighbor list with SNR in attributes and in the panel, and topology lines on the map
+- Node action errors (e.g. "no response" to a position request) have readable Polish messages and no longer clutter the Home Assistant log
+
+</details>
+
+<details>
+<summary><b>Devices, areas and data collection</b></summary>
+
+- **Device management:** integration Options → "Device management" is one window: at the top the add list (only devices you are not collecting yet), below it the list of collected devices and merging duplicates. After ticking collected devices, buttons appear: "Add to area" (a window with the list of areas or a new name, then confirmation) and "Remove from collection" (also removed from the radio database and the panel). Collected nodes are changed only here, not in "Settings". After a merge the freshest node stays, the old one disappears from the database, the device list and the radio, and entities move to the remaining device so collection continues.
+- **Area management:** the list of Home Assistant areas (or type a new name); after picking an area, buttons: add devices, remove devices (still collected), rename, delete the area. An area holds only devices you already collect.
+- **Device merging after a node number change:** the same PKI public key (without a key – the same name and model) means the same device; the old device is replaced and its entities keep their history. The integration options have an "Added devices" menu that opens the device details, and a manual duplicate merge: a list of the groups found, a question whether to merge, a choice of which device stays, and an option to remove the others from the radio's node database. An IP address change of the radio does not create a duplicate — zeroconf discovery recognises the radio by its identifier and only updates the address
+- **Node number change:** if a node changes only its number while its public key (or names and model) stay the same, collection continues on the same device under the new number. This also works while the old number still sits in the radio database (keyless node: only once the old number is silent more than 30 minutes longer than the new one). Merging duplicates in the integration settings now works with the panel turned off too, and saving settings no longer wipes the other options (e.g. the MQTT sniffer).
+- **Data collection separate from the panel:** in Settings → Storage you set how many days the panel keeps node history (up to 60) (a panel setting). Removing a node from the radio (by hand or by cleaning the database) ends its collection without errors, and the integration remembers such a node for a fixed 30 days (not configurable); if it comes back in that time, collection resumes by itself. Stopping collection for a node (the "Track in Home Assistant" button or a group) also removes it from the device, so it disappears from the panel list.
+
+</details>
+
+<a id="en-extras"></a>
+
+### 🔌 Extras
+
+The web client and the TCP proxy are disabled by default.
+
+<details>
+<summary><b>MT_SW web client and TCP proxy</b></summary>
+
+- MT_SW web client (port 4408 by default) — built on the latest official meshtastic/web client (September 2026), in MT_SW colours (logo, gold #F5C839 and navy #2C2D3C), with a full Polish translation and translations in 22 languages. Navigation uses `#` addresses, so reloading the page keeps the view, and the node and message database is kept in the browser. It talks to the radio through the integration, so Home Assistant's own connection is not dropped. It opens from the Radio tab of the panel; the connection instructions page is in Polish or English. Note: the radio protocol has no authentication, so anyone with access to Home Assistant can then control the gateway. How it is built and all our changes relative to the original are in `meshtastic_web/MTSW_WEB_CLIENT.md` and `meshtastic_web/mtsw-web-client.patch`.
+- Local TCP proxy (port 4403 by default) that lets other clients share the single connection to the radio. The radio usually serves one client at a time, so connect other apps through this proxy rather than straight to the radio's address
+- **MT_SW web client:** the built-in web client was rebuilt on the latest upstream version (from 2026-10-19) with our branding (name, logo, colours, OpenStreetMap map) and a full Polish translation; the new texts (radio lockdown, message delivery status, Mesh Beacon, sensors, administration) are translated.
+
+</details>
+
+<details>
+<summary><b>Features for radios with MT_SW_FW (version 2 or newer)</b></summary>
+
+- On-demand diagnostics (OnDemand, port 354) in the node details: node stats (battery, uptime, CPU, memory, counters), ping including the acknowledged variant, nodes online, routing errors, port counters, air activity, packet exchange log, RX history and MT_SW Firmware version. Port and error names are the same as in the Android app
+- **Radio sniffer (Settings → Other → Sniffer):** enabled and disabled through OnDemand, with a warning before enabling. The sniffer state lives in the radio's RAM, so it is always off after a reboot, and it can only be enabled on the gateway connected to Home Assistant
+
+</details>
+
+<a id="en-fixes"></a>
+
+### 🛠️ Fixes over the original
+
+A steadier connection, tidy devices and reliable settings saving.
+
+<details>
+<summary><b>Full list</b></summary>
+
 - Deduplicates entities by unique_id instead of entity_id (sensor / binary_sensor / device_tracker), including notify entities across config entries
 - Stable entity_id via suggested_object_id
 - model_id passed as a string to the device registry
@@ -223,56 +545,71 @@ Fixes over upstream:
 - The µg/m³ unit uses UnitOfDensity on newer Home Assistant and the older CONCENTRATION_MICROGRAMS_PER_CUBIC_METER constant on older ones (formerly fix-2.11)
 - Entities, devices and the node filter are recognized by the PKI public key, so they survive a node number change (mesh collision, firmware update); duplicates are detected and merged
 - A node filter change applies immediately without reloading the integration; removal of stale nodes from the device is retried, and manual device removal is always allowed
-- A steadier connection: reconnects fetch a minimal config instead of a full sync, the TCP proxy caches the radio configuration, and USB reconnecting after a drop and channel doubling after a reconnect are fixed
-- Reconnecting after a radio restart: TCP keepalive and a watchdog based on the radio's heartbeat replies detect a radio that simply "vanishes" on restart, and the integration reconnects at most every ~20 s. When the radio has restarted, the full node database is re-fetched in the background. The "rebooted" packet, which used to stop the connection for good, is fixed too
-- An integration-level supervisor: if the radio doesn't come back for 10 minutes despite retrying (restart, power loss, a stalled state), the integration reloads itself and connects from scratch, and if the radio is still off, Home Assistant keeps retrying the startup until it returns. Connection loss, retry attempts with the radio's address and the restored connection are visible in the regular log
+- **A steadier connection:** reconnects fetch a minimal config instead of a full sync, the TCP proxy caches the radio configuration, and USB reconnecting after a drop and channel doubling after a reconnect are fixed
+- **Reconnecting after a radio restart:** TCP keepalive and a watchdog based on the radio's heartbeat replies detect a radio that simply "vanishes" on restart, and the integration reconnects at most every ~20 s. When the radio has restarted, the full node database is re-fetched in the background. The "rebooted" packet, which used to stop the connection for good, is fixed too
+- **An integration-level supervisor:** if the radio doesn't come back for 10 minutes despite retrying (restart, power loss, a stalled state), the integration reloads itself and connects from scratch, and if the radio is still off, Home Assistant keeps retrying the startup until it returns. Connection loss, retry attempts with the radio's address and the restored connection are visible in the regular log
 - A restart of a radio connected over USB (the serial port stays open and the radio stays silent after boot until the client asks for its configuration) is detected from the boot messages on the port or after a few minutes without packets — the integration then renews the session with the radio by itself
 - A channel without its own name is named in the panel, settings and entities the same way as in the firmware and the app — after the LoRa preset (e.g. "MediumFast")
-- Startup after the radio loses its node database (e.g. after a power cut): identifier collisions in the device registry are resolved automatically, every node is built on its own, and a failed startup cleans up after itself (closes the connection, leaves no platforms loaded)
+- **Startup after the radio loses its node database (e.g. after a power cut):** identifier collisions in the device registry are resolved automatically, every node is built on its own, and a failed startup cleans up after itself (closes the connection, leaves no platforms loaded)
 - Saving radio settings from the panel (LoRa, channels, user, modules, security) is reliable: the integration applies changes on top of the current section instead of sending only the form's fields (the firmware replaces the whole section, so everything the form didn't show used to be wiped — including the PKI keys when saving the Security section), writes inside an edit transaction (changes reach the radio's storage even if another client left a transaction open), reboots the radio after saving a section so the change applies on every firmware version, handles fields outside the section (fixed position, MQTT port, canned messages, touchscreen), and the panel shows a message on success or failure
 - Removing a node from the radio's database works — previously the integration waited forever for a reply the firmware never sends
 - The panel map no longer floods the log with Leaflet errors and is only redrawn when something visible on it changes
 - Saving a channel from the panel no longer disables a secondary channel: the role was sent in the wrong place and the radio ignored it. Saving also keeps the channel fields the panel does not know
 - Vendored protobufs come straight from the official meshtastic/protobufs, without a custom fork
-
-Added features:
-- Noise Floor sensor (localStats.noiseFloor)
-- Heap Total / Heap Free sensors (ported from upstream dev)
-- state_class: measurement for the localStats packet counters
-- reply_id support in the send_text / send_direct_message / broadcast_channel_message actions
-- Neighbor Info support: a request-neighbors button, a neighbor list with SNR in attributes and in the panel, and topology lines on the map
-- The sidebar panel described above, with its own WebSocket backend and persistent history of messages and node data
-- The mode with an independent panel and statistics, described above
-- The sniffer with decryption, full decoding and duplicate grouping, described above
-- Custom branding: the MT_SW icon and logo in Home Assistant, in the panel and in the MT_SW web client, together with the brand colours
 - SPDX/MIT license headers restored in the files that had them in the original; our own source files (excluding generated and third-party bundles) now carry an SPDX/MIT "2026 MT_SW" header
-- SNR and RSSI colours as in the app (good – gold, fair – red, weak – purple, none – white; thresholds depend on the modem preset) in the node list, node details, traceroutes, neighbour lists and messages
-- Sniffer: packets laid out readably as in the app (neighbours as a list with SNR, traceroute as a hop list in both directions, position, NodeInfo, telemetry, routing etc. as tables), a buffer of up to 25,000 packets (5000 / 10,000 / 25,000 selectable) with a virtual list, the same buffer size in the debug logs
-- Device merging after a node number change: the same PKI public key (without a key – the same name and model) means the same device; the old device is replaced and its entities keep their history. The integration options have an "Added devices" menu that opens the device details, and a manual duplicate merge: a list of the groups found, a question whether to merge, a choice of which device stays, and an option to remove the others from the radio's node database. An IP address change of the radio does not create a duplicate — zeroconf discovery recognises the radio by its identifier and only updates the address
-- The position of the gateway itself is resolved from several sources (the radio's node DB, its own position packets, fixed position, the last remembered one, and — when the radio doesn't know its position yet — the Home Assistant home position), and a diagnostic command shows where it came from. A position request for the gateway itself is answered locally, without asking the radio
-- Node action errors (e.g. "no response" to a position request) have readable Polish messages and no longer clutter the Home Assistant log
-- Planner: OpenStreetMap downloads by POST with fallback servers, an automatic retry with a smaller radius and technical details of the error; fallback access through the integration's server
-- Planner (2.8.14): large terrain data ranges (above 10 km, including 50 and 100 km) are downloaded in pieces, with heavy pieces split, a progress bar and patient waiting for a busy server; the query memory limit on the Overpass server is restored to 256 MiB (a too low one gave false "out of memory"), a separate message when the server refuses, and a longer timeout in the integration's proxy
-- Node DB cleanup and sending (2.8.15): a new kind "Only mismatched key" (nodes whose public key changed since first seen), retrying node removal when the radio (e.g. over Bluetooth) briefly refuses the command, a clear message when the radio queue is full while sending, a warning for an acknowledgement with an invalid proof (possibly forged, firmware 2.8+) and a cleanup preview that says how many matching nodes were skipped as protected (favorite, ignored); manual cleanup also removes nodes tracked in Home Assistant and immediately stops tracking them, so their entities disappear without errors; protobufs updated to version 2.8.1
-- SNR/RSSI colours (2.8.16): signal quality (SNR colour) is rated against the gateway's modem preset read from its LoRa config, as in the app (before, without a traceroute the LongFast thresholds applied, so e.g. SNR -7 on the Narrow preset showed gold); RSSI joins the rating only together with the noise floor, as in the app
-- Disconnect and OTA (2.8.20): the timed disconnect also works when a reconnect is in progress (the link is closed instead of being left open) and the integration returns to the radio on its own when the time is up. OTA now ends with a clear error when the radio does not answer instead of hanging, and every stage is written to the log ("OTA: …" entries).
-- Network health (2.8.20): a new tab rating every node (SNR, battery, activity, channel utilization) with a health ring, tiles, rankings (best and weakest signal, lowest battery, longest uptime, busiest channel, silent the longest), filters, search and export to CSV, Markdown, HTML and text. From this tab you can also switch Home Assistant tracking (entities) on or off for the favorites or the shown nodes in one click, and the node details have a "Track in Home Assistant" button.
-- Network health like the app (2.8.20): the Network health tab opens straight on seven tabs (Power, Signal, Airtime, Environment, Resources, Traffic, Neighbors), with a node list with rating, small chart and value, search and sorting (by value or last heard). Clicking a node opens large charts with a time range (1 h to all) and min, max and latest values. The earlier summary (ring, rankings, groups, export) is the last tab, "Summary". The lists can be filtered: activity time (1 h to 30 days), favorites (only or without), distance in hops, node group, with position only, hide MQTT and hide ignored; a counter shows how many nodes are left.
-- Node groups and distributions (2.8.20): in the Network health tab you can create your own node groups (e.g. from the filtered view), add and remove nodes and pick a group as a filter. Groups are stored in Home Assistant and work together with bulk tracking. Distribution charts for signal, battery and last activity and a PDF export (print dialog) were added.
-- Terrain panorama (2.8.20): a window on the Map tab shows the terrain skyline around the gateway (up to 60 km) with nodes placed on it: green ones stand above the ridge in front of them, red ones are hidden by terrain. It uses terrain geometry and Earth curvature (4/3 factor) like the MT_SW_APP app. Options: station position (gateway by default), antenna heights, terrain and node range, favorites only, names, heading and view width; clicking a node in the list turns the view toward it. Terrain data: Mapterhorn (same source as the Planner).
-- Antenna calculator (2.8.20): a window on the Map tab, 13 antenna types (ground plane, dipole, folded, 5/8, J-pole, Slim Jim, collinear, Yagi, Moxon, biquad, helix, patch, coax sections): dimensions, gain, impedance, cable and connector losses, radiated power against band limits. Same maths as the MT_SW_APP app.
-- MT_SW functions (2.8.20): Settings has a single "MT_SW functions" item, built like in the app. It opens a page with sections: Network planning (Mesh Link Planner, Terrain horizon, Antenna calculator), Logs, reports and support (log collection, bug report via Discord, WhatsApp or Signal, Support the project), Shortcuts (Network health, node tracking and quick commands, Sniffer, Firmware OTA, Storage, Chat, Debug — the settings stay in their usual places, the rows only open them) and Other functions (descriptions of everything we added ourselves). In Network health the lists have a "Favorites on top" switch (on by default) and sorting by activity time.
-- Support and reports (2.8.20): Settings → Other → Support and reports. "Support the project" is a voluntary donation to the developer (nick: spontanicznemajsterkowanie); the integration always stays free. "Report a bug or idea" works like the app: an optional note, an optional package with the integration logs (saved as a file on your computer, you attach it yourself in the group) and a choice of group: Discord, WhatsApp or Signal. It also has a switch for debug log collection (off by default); the full viewer and export are in Settings → Other → Debug. It is also listed in MT_SW functions.
-- Protobufs 2.8.2 (2.8.20): the built-in protocol definitions were refreshed to the latest original ones (meshtastic/protobufs v2.8.2), the same version as in the MT_SW_APP app; the serial module settings gained the WS85, VE.Direct, MS config, Log, Log text and Modbus modes, and the hardware model list knows the new devices (e.g. Nodara, Heltec Mesh Pocket V2).
-- MT_SW web client (2.8.20): the built-in web client was rebuilt on the latest upstream version (from 2026-10-19) with our branding (name, logo, colours, OpenStreetMap map) and a full Polish translation; the new texts (radio lockdown, message delivery status, Mesh Beacon, sensors, administration) are translated.
-- Data collection separate from the panel (2.8.20): in Settings → Storage you set how many days the panel keeps node history (up to 60) (a panel setting). Removing a node from the radio (by hand or by cleaning the database) ends its collection without errors, and the integration remembers such a node for a fixed 30 days (not configurable); if it comes back in that time, collection resumes by itself. Stopping collection for a node (the "Track in Home Assistant" button or a group) also removes it from the device, so it disappears from the panel list.
-- Node number change (2.8.20): if a node changes only its number while its public key (or names and model) stay the same, collection continues on the same device under the new number. This also works while the old number still sits in the radio database (keyless node: only once the old number is silent more than 30 minutes longer than the new one). Merging duplicates in the integration settings also works with the panel turned off, and saving settings no longer wipes the other options (e.g. the MQTT sniffer).
-- Area management (2.8.20): the list of Home Assistant areas (or type a new name); after picking an area, buttons: add devices, remove devices (still collected), rename, delete the area. An area holds only devices you already collect.
-- Node number change (2.8.20): if a node changes only its number while its public key (or names and model) stay the same, collection continues on the same device under the new number. This also works while the old number still sits in the radio database (keyless node: only once the old number is silent more than 30 minutes longer than the new one). Merging duplicates in the integration settings now works with the panel turned off too, and saving settings no longer wipes the other options (e.g. the MQTT sniffer).
-- Device management (2.8.20): integration Options → "Device management" is one window: at the top the add list (only devices you are not collecting yet), below it the list of collected devices and merging duplicates. After ticking collected devices, buttons appear: "Add to area" (a window with the list of areas or a new name, then confirmation) and "Remove from collection" (also removed from the radio database and the panel). Collected nodes are changed only here, not in "Settings". After a merge the freshest node stays, the old one disappears from the database, the device list and the radio, and entities move to the remaining device so collection continues.
-- Quick commands (2.8.20): in a node's remote administration the /ping, /hello and /test buttons send a plain direct message to that node.
+- Protobufs 2.8.2: the built-in protocol definitions were refreshed to the latest original ones (meshtastic/protobufs v2.8.2), the same version as in the MT_SW_APP app; the serial module settings gained the WS85, VE.Direct, MS config, Log, Log text and Modbus modes, and the hardware model list knows the new devices (e.g. Nodara, Heltec Mesh Pocket V2).
 
-Licence, name and third-party content:
+</details>
+
+<a id="en-install"></a>
+
+## 📦 Installation
+
+**Requirements**
+
+- Home Assistant 2024.11.0 or newer — the integration picks the right device-registry and unit APIs by itself, so it runs on older versions (e.g. in a Docker container on OpenMediaVault) as well as on the newest ones
+- **Connection to the radio:** TCP (WiFi/Ethernet), USB (serial port) or Bluetooth
+
+**Through HACS, step by step**
+
+1. Open **HACS**, click **⋮** in the top right corner and choose **Custom repositories**.
+2. Paste `https://github.com/MT-SW/MT_SW_INTEGRATION`, choose the type **Integration** and click **Add**.
+3. Find **MT_SW_INTEGRATION** in HACS and click **Download**.
+4. Restart Home Assistant.
+5. Go to **Settings → Devices & services → Add integration** and pick **MT_SW_INTEGRATION**.
+6. Connect to the radio and choose the mode.
+7. Done. The panel appears in the sidebar (administrators only).
+
+> [!WARNING]
+> The integration domain is still `meshtastic`, as in the original, so **do not install it next to the original integration**.
+
+**Mode** (chosen when adding, can be changed later)
+
+- When adding the integration, right after connecting to the radio, you choose the mode. With "Panel only" the wizard skips choosing nodes and notify entities
+
+<details>
+<summary><b>How the modes work</b></summary>
+
+- The integration consists of two parts that work independently. The MT_SW panel is the sidebar app and creates no entities. Statistics are Home Assistant devices and entities for the selected nodes (battery, signal, telemetry, position, notifications), which history, graphs, cards and automations are built on
+- **There are three options:** "Panel and statistics" (recommended), "Panel only" and "Statistics only". The mode is chosen when adding the integration and can be changed at any time under Settings → Devices & services → MT_SW_INTEGRATION → Configure; every option is fully described on screen
+- **A failure in one part never stops the other:** startup runs in layers (radio connection → panel → statistics), and if statistics fail to start (e.g. after the radio lost its node database), the panel keeps working and statistics are retried in the background. The panel then shows an unobtrusive notice
+- After disabling statistics, existing entities stay in Home Assistant as unavailable and can be removed manually; after disabling the panel, the message history is kept
+- The integration options hold only settings of the integration itself: mode, notifications, web client and TCP proxy. The sniffer and the radio configuration are changed in the panel
+
+</details>
+
+<a id="en-support"></a>
+
+## ❤️ Support the project
+
+MT_SW is free and built by the community in their spare time. If you want to help, you can voluntarily support the upkeep and development of the app, MT_SW_FIRMWARE and this integration: https://ko-fi.com/spontanicznemajsterkowanie (nick: spontanicznemajsterkowanie). Donations go to the developer's account, who shares them among the whole team. The integration always stays free. The same link is in the panel: Settings → Other → Support and reports, where you can also report a bug or an idea.
+
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-spontanicznemajsterkowanie-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/spontanicznemajsterkowanie)
+
+<a id="en-license"></a>
+
+## 📄 Licence, name and third-party content
+
 - The code is open — you may use, modify and redistribute it under the repository's licence (see the LICENSE file). We kindly ask for good practice:
   - please give a modified or third-party version of the integration a different name and state that it does not come from us;
   - please do not present your product, website or group as an official MT_SW project if it is not;
@@ -282,6 +619,9 @@ Licence, name and third-party content:
 - Questions and bug reports: through our channels (local groups, Discord/WhatsApp/Signal, the mesh network)
 - This project is not affiliated with or endorsed by Meshtastic LLC. Meshtastic® is a registered trademark of Meshtastic LLC. You use the integration at your own risk, with no warranty
 
-Credits:
+<a id="en-credits"></a>
+
+## 🙏 Credits
+
 - Meshtastic and Pascal Brogle (@broglep) for the official integration this fork is based on
 - Daring-Designs/meshtastic-ui-ha (MIT) — the Settings tab comes from that project; the other panel tabs are our own
