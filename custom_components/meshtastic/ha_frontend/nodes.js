@@ -1393,7 +1393,7 @@ class MeshNodesTab extends LitElement {
           font-size: 12px;
           color: var(--secondary-text-color);
           font-family: var(--code-font-family, monospace);
-          overflow-wrap: anywhere;
+          white-space: nowrap;
         }
 
         .tag {
