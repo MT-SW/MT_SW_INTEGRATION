@@ -884,7 +884,6 @@ class PanelStore:
         sender = packet.get("from")
         if not isinstance(sender, int) or not sender or sender == local_node:
             return
-        now_s = int(time.time())
         rx_time = packet.get("rxTime")
         # bez zaufanego zegara radio podaje 0 albo czas od swojego startu - heard_time bierze wtedy "teraz"
         seen = heard_time(rx_time)
