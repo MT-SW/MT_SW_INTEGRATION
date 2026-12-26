@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.21.test.6
 
 ### Ulepszenia
 - W ustawieniach integracji jest nowa pozycja „Scalanie urządzeń”: proponowane pary z wyborem „scal / nie scalaj” i ręczny wybór urządzeń. Zastępuje „Scal duplikaty”.
@@ -167,7 +167,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
+## 2.8.21.test.6
 
 ### Improvements
 - The integration settings have a new item, "Merge devices": suggested pairs with "merge / do not merge" and choosing devices by hand. It replaces "Merge duplicates".
