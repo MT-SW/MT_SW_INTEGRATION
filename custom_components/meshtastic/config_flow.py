@@ -360,8 +360,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, errors: dict[str, str], user_input: dict[str, Any] | None = None, *, no_full_load: bool = False
     ) -> ConfigFlowResult | None:
         try:
+            # Wpisane dane zostają w formularzu także po nieudanym połączeniu.
+            self.data.update(user_input)
             data = dict(self.data)
-            data.update(user_input)
             gateway_node, nodes = await validate_input_for_connection(self.hass, data, no_nodes=no_full_load)
         except CannotConnectError:
             errors["base"] = "cannot_connect"
@@ -375,7 +376,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             self.gateway_node = gateway_node
             self.nodes = nodes
-            self.data.update(user_input)
             self.options = {CONF_OPTION_FILTER_NODES: []}
             self._load_nodes_on_node_step = no_full_load
 
@@ -576,6 +576,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 port=self.data.get(CONF_CONNECTION_TCP_PORT, None),
             ),
             description_placeholders=self.context["title_placeholders"],
+            errors=errors,
         )
 
     async def async_step_usb(self, discovery_info: UsbServiceInfo) -> ConfigFlowResult:
@@ -629,6 +630,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 device=self.data.get(CONF_CONNECTION_SERIAL_PORT, ""),
             ),
             description_placeholders=self.context["title_placeholders"],
+            errors=errors,
         )
 
     async def async_step_features(self, user_input: dict[str, Any] | None = None) -> FlowResult:

@@ -29,6 +29,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Dwie bramki uruchamiane jednocześnie nie powodują błędu przy dodawaniu panelu.
 - Przerwane zapytanie do radia nie zostawia zadań działających w tle.
 - Uporządkowana lista rozpoznawanych urządzeń USB (bez powtórzeń).
+- Formularz dodawania radia pamięta wpisany adres po błędzie i pokazuje błąd także dla radia wykrytego automatycznie.
 
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
@@ -146,6 +147,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - Two gateways starting at once no longer cause an error when the panel is added.
 - A cancelled request to the radio no longer leaves tasks running.
 - The list of recognised USB devices no longer has duplicates.
+- The setup form keeps the entered address after an error and shows the error for discovered radios too.
 
 ## 2.8.21.test.2
 
