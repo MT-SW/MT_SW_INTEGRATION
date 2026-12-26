@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Po wyjściu z zakładki Firmware (OTA) panel przestaje w tle odpytywać integrację.
 - Czyszczenie bazy węzłów: zamiast „brak połączenia z radiem” widać, że czyszczenie już trwa albo że nie wybrano kryteriów.
 - Sniffer: eksport do CSV i JSON działa (wcześniej integracja odrzucała zapytanie).
 - Kalkulator anten i panorama terenu nie chowają się już pod otwartym planerem.
@@ -118,6 +119,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Fixes
+- Leaving the Firmware (OTA) view now stops its background polling.
 - Node database cleanup now says that a cleanup is already running or that no criteria were picked, instead of "radio unreachable".
 - Sniffer: CSV and JSON export works (the integration used to reject the request).
 - The antenna calculator and terrain panorama no longer hide behind an open planner.

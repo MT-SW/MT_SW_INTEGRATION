@@ -136,6 +136,10 @@ class MeshSettingsOta extends LitElement {
 
   _schedule() {
     clearTimeout(this._timer);
+    // po zamknięciu zakładki trwające odświeżenie nie może uruchomić zegara od nowa
+    if (!this.isConnected) {
+      return;
+    }
     const running = this._status?.job?.running;
     const paused = this._status?.link?.paused;
     this._timer = setTimeout(async () => {
