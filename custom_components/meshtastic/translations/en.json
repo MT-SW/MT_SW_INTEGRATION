@@ -67,25 +67,25 @@
         }
       },
       "notify_platform": {
-        "description": "Home Assistant Notification is the recommended way to send messages to Meshtastic mesh. Configure which parts of the mesh network should be represented in Home Assistant in order to facilitate sending messages.",
+        "description": "Home Assistant Notification is the recommended way to send messages to the mesh network. Configure which parts of the mesh network should be represented in Home Assistant in order to facilitate sending messages.",
         "data": {
           "channels": "Create Notification Targets for all Channels",
           "nodes": "Create Direct Messages Notification Targets for"
         },
         "data_description": {
           "channels": "Create a target / entity for each channel",
-          "nodes": "Note that selecting all nodes can create tens or hundreds of entities in Home Assistant depending on the Meshtastic network size"
+          "nodes": "Note that selecting all nodes can create tens or hundreds of entities in Home Assistant depending on the mesh network size"
         }
       },
       "web_client": {
-        "description": "Experimental: You can enable MT_SW web client if you like to interact with your gateway manually as well. Note that meshtastic devices only allow one single connection, so this integration will pose as a meshtasic device and the web client will connect to home assistant rather directly to the device. Connecting directly to the meshtastic device will interrupt the home assistant connection. You can open the web client from the meshtastic sidebar.",
+        "description": "Experimental: You can enable MT_SW web client if you like to interact with your gateway manually as well. Note that LoRa radios only allow one single connection, so this integration will pose as a radio and the web client will connect to home assistant rather directly to the device. Connecting directly to the radio will interrupt the home assistant connection. You can open the web client from the Radio tab of the panel.",
         "data": {
           "enable": "Enable Web Client",
           "port": "Web Client Port"
         }
       },
       "tcp_proxy": {
-        "description": "Experimental: You can enable MT_SW tcp proxy if you like to interact with your gateway manually as well. Note that meshtastic devices only allow one single connection, so this integration will pose as a meshtastic device and the tcp client will connect to home assistant rather directly to the device. Connecting directly to the meshtastic device will interrupt the home assistant connection. Using python cli, use 'meshtastic --host homeassistant:port'",
+        "description": "Experimental: You can enable MT_SW tcp proxy if you like to interact with your gateway manually as well. Note that LoRa radios only allow one single connection, so this integration will pose as a radio and the tcp client will connect to home assistant rather directly to the device. Connecting directly to the radio will interrupt the home assistant connection. Using python cli, use 'meshtastic --host homeassistant:port'",
         "data": {
           "enable": "Enable TCP Proxy",
           "port": "TCP Port"
@@ -93,7 +93,7 @@
       },
       "features": {
         "title": "Integration mode",
-        "description": "The integration consists of two parts that work independently — you can use both or just one. A failure in one part never stops the other.\n\n**MT_SW panel** — an app in the Home Assistant sidebar that works like the Meshtastic app on your phone: channel and direct messages, a list of all nodes with favourites, map, neighbours, radio settings, sniffer and OnDemand diagnostics. It creates no entities.\n\n**Data collection** — Home Assistant devices and entities for the selected nodes: battery, voltage, signal (SNR/RSSI), channel utilisation, environment telemetry, position on the HA map and notify entities for sending messages. History, graphs, dashboard cards and automations are built on them.\n\nYou can change the mode at any time later: **Settings → Devices & services → MT_SW_INTEGRATION → Configure**.",
+        "description": "The integration consists of two parts that work independently — you can use both or just one. A failure in one part never stops the other.\n\n**MT_SW panel** — an app in the Home Assistant sidebar that works like the MT_SW app on your phone: channel and direct messages, a list of all nodes with favourites, map, neighbours, radio settings, sniffer and OnDemand diagnostics. It creates no entities.\n\n**Data collection** — Home Assistant devices and entities for the selected nodes: battery, voltage, signal (SNR/RSSI), channel utilisation, environment telemetry, position on the HA map and notify entities for sending messages. History, graphs, dashboard cards and automations are built on them.\n\nYou can change the mode at any time later: **Settings → Devices & services → MT_SW_INTEGRATION → Configure**.",
         "data": {
           "mode": "Mode"
         },
@@ -105,14 +105,14 @@
     "error": {
       "cannot_connect": "Unable to connect to the device.",
       "unknown": "Unknown error occurred.",
-      "not_meshtastic_device": "Not a Meshtastic device",
+      "not_meshtastic_device": "Not a radio supported by MT_SW",
       "invalid_node": "Invalid node",
       "invalid_connection_type": "Invalid connection type",
       "reconfigure_not_possible": "Reconfiguration currently not possible",
       "port_in_use": "Port already in use"
     },
     "abort": {
-      "already_configured": "Meshtastic device is already configured"
+      "already_configured": "This radio is already configured"
     }
   },
   "options": {
@@ -380,15 +380,15 @@
         },
         "from": {
           "name": "From",
-          "description": "Select the gateway node to send the message from. If not provided, the best gateway node is chosen automatically. Can be a home assistant device, meshtastic node number or meshtastic user id."
+          "description": "Select the gateway node to send the message from. If not provided, the best gateway node is chosen automatically. Can be a home assistant device, mesh node number or mesh user id."
         },
         "to": {
           "name": "To",
-          "description": "Can be a home assistant device, meshtastic node number or meshtastic user id"
+          "description": "Can be a home assistant device, mesh node number or mesh user id"
         },
         "channel": {
           "name": "Channel",
-          "description": "Can be a home assistant channel entity or meshtastic channel index. IMPORTANT: channel index is node specific, consider setting From in case channel index differ between your gateway nodes."
+          "description": "Can be a home assistant channel entity or radio channel index. IMPORTANT: channel index is node specific, consider setting From in case channel index differ between your gateway nodes."
         },
         "ack": {
           "name": "Acknowledgement",
@@ -406,7 +406,7 @@
     },
     "send_direct_message": {
       "name": "Send Direct Message",
-      "description": "Send a direct message to a meshtastic device. If you have not configured your desired node, you can use \"Notifications: Send a notification message\" action instead.",
+      "description": "Send a direct message to a mesh device. If you have not configured your desired node, you can use \"Notifications: Send a notification message\" action instead.",
       "fields": {
         "message": {
           "name": "Text Message",
@@ -482,7 +482,7 @@
     },
     "request_traceroute": {
       "name": "Request Traceroute",
-      "description": "NOTE: Traceroute is rate limited by meshtastic firmware, only send at most once every minute. In case you are rate limited, you will get no feedback.",
+      "description": "NOTE: Traceroute is rate limited by the radio firmware, only send at most once every minute. In case you are rate limited, you will get no feedback.",
       "fields": {
         "from": {
           "name": "From",
@@ -500,7 +500,7 @@
       "fields": {
         "from": {
           "name": "From",
-          "description": "Select the gateway node to set the position on. If not provided, the best gateway node is chosen automatically. Can be a home assistant device, meshtastic node number or meshtastic user id."
+          "description": "Select the gateway node to set the position on. If not provided, the best gateway node is chosen automatically. Can be a home assistant device, mesh node number or mesh user id."
         },
         "latitude": {
           "name": "Latitude",

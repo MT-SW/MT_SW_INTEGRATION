@@ -228,7 +228,7 @@ const PL_STRINGS = {
   "Proxy MQTT traffic through connected client":
     "Przekazuj ruch MQTT przez podłączonego klienta",
   "Map Reporting Enabled": "Raportowanie map",
-  "Report position to the Meshtastic map": "Zgłaszaj pozycję na mapę publiczną",
+  "Report position to the public map": "Zgłaszaj pozycję na mapę publiczną",
 
   /* ── port szeregowy ── */
   "Enable serial module": "Włącz moduł portu szeregowego",
@@ -571,7 +571,7 @@ const PL_STRINGS = {
   "Reset config and clear all data": "Przywróć konfigurację i usuń wszystkie dane",
   "Reboot to OTA": "Restart do trybu OTA",
   "Reboot into OTA update mode": "Uruchom ponownie w trybie aktualizacji OTA",
-  "Manage and control your Meshtastic radio device. Destructive actions require confirmation.": "Zarządzaj swoim radiem Meshtastic. Operacje destrukcyjne wymagają potwierdzenia.",
+  "Manage and control your LoRa radio. Destructive actions require confirmation.": "Zarządzaj swoim radiem LoRa. Operacje destrukcyjne wymagają potwierdzenia.",
   "Are you sure you want to run this action?": "Czy na pewno wykonać tę akcję?",
   "This action cannot be undone.": "Tej operacji nie można cofnąć.",
   "command sent": "polecenie wysłane",

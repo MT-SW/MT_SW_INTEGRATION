@@ -133,7 +133,7 @@ def parse_dfu_zip(data: bytes) -> tuple[bytes, bytes]:
     if len(init) > MAX_INIT_SIZE:
         msg = (
             f"Pakiet init ma {len(init)} B — za duży na Legacy DFU. To wygląda na paczkę Secure DFU, "
-            "a radia Meshtastic nRF52 używają bootloadera Legacy."
+            "a radia nRF52 używają bootloadera Legacy."
         )
         raise DfuError(msg)
     if not MIN_FIRMWARE_BYTES <= len(firmware) <= MAX_FIRMWARE_BYTES:
@@ -464,7 +464,7 @@ async def run_dfu(
     if kind == "secure":
         msg = (
             "Radio ma bootloader Secure DFU, którego ta wersja integracji jeszcze nie obsługuje "
-            "(radia Meshtastic nRF52 zwykle mają Legacy). Użyj aplikacji na telefon — integracja jest na ten czas odłączona."
+            "(radia nRF52 zwykle mają Legacy). Użyj aplikacji na telefon — integracja jest na ten czas odłączona."
         )
         raise DfuError(msg)
     await flash_legacy(device, init, firmware, set_status, set_progress)

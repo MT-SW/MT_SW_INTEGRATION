@@ -10,6 +10,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 ## Następna wersja
 
+### Nazwy
+- W ustawieniach integracji, opisach akcji, panelu i komunikatach aktualizacji radia zamiast „Meshtastic” jest teraz MT_SW, LoRa lub mesh.
+
 ### Poprawione błędy
 - Ustawienia integracji: okna urządzenia i obszaru nie zgłaszają już błędu w logu; nazwa jest widoczna w treści okna.
 - Po wyjściu z zakładki Firmware (OTA) panel przestaje w tle odpytywać integrację.
@@ -140,6 +143,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant integration. Features: [README.md](README.md).
 
 ## Next version
+
+### Names
+- Integration settings, action descriptions, the panel and radio update messages now say MT_SW, LoRa or mesh instead of "Meshtastic".
 
 ### Fixes
 - Leaving the Firmware (OTA) view now stops its background polling.

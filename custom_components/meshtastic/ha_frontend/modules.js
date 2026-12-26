@@ -283,7 +283,7 @@ class MeshSettingsMqtt extends ModuleConfigPanel {
               <mesh-toggle .label=${PL("Proxy to Client Enabled")} .description=${PL("Proxy MQTT traffic through connected client")}
                 .checked=${d.proxy_to_client_enabled === true}
                 @change=${(e) => this._updateField("proxy_to_client_enabled", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Map Reporting Enabled")} .description=${PL("Report position to the Meshtastic map")}
+              <mesh-toggle .label=${PL("Map Reporting Enabled")} .description=${PL("Report position to the public map")}
                 .checked=${d.map_reporting_enabled === true}
                 @change=${(e) => this._updateField("map_reporting_enabled", e.detail.checked)}></mesh-toggle>
             </div>

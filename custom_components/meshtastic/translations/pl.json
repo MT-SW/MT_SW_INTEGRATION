@@ -67,25 +67,25 @@
         }
       },
       "notify_platform": {
-        "description": "Powiadomienie Home Assistant to zalecany sposób wysyłania wiadomości do sieci Meshtastic. Skonfiguruj, które części sieci mesh mają być reprezentowane w Home Assistant, aby ułatwić wysyłanie wiadomości.",
+        "description": "Powiadomienie Home Assistant to zalecany sposób wysyłania wiadomości do sieci mesh. Skonfiguruj, które części sieci mesh mają być reprezentowane w Home Assistant, aby ułatwić wysyłanie wiadomości.",
         "data": {
           "channels": "Utwórz cele powiadomień dla wszystkich kanałów",
           "nodes": "Utwórz cele powiadomień wiadomości bezpośrednich dla"
         },
         "data_description": {
           "channels": "Utwórz cel/encję dla każdego kanału",
-          "nodes": "Uwaga: wybranie wszystkich węzłów może utworzyć dziesiątki lub setki encji w Home Assistant, w zależności od wielkości sieci Meshtastic"
+          "nodes": "Uwaga: wybranie wszystkich węzłów może utworzyć dziesiątki lub setki encji w Home Assistant, w zależności od wielkości sieci mesh"
         }
       },
       "web_client": {
-        "description": "Eksperymentalne: możesz włączyć klienta webowego MT_SW, jeśli chcesz też ręcznie wchodzić w interakcję z bramą. Pamiętaj, że urządzenia Meshtastic pozwalają tylko na jedno połączenie, więc ta integracja będzie udawać urządzenie Meshtastic, a klient webowy połączy się z Home Assistant zamiast bezpośrednio z urządzeniem. Bezpośrednie połączenie z urządzeniem Meshtastic przerwie połączenie Home Assistant. Klienta webowego możesz otworzyć z paska bocznego Meshtastic.",
+        "description": "Eksperymentalne: możesz włączyć klienta webowego MT_SW, jeśli chcesz też ręcznie wchodzić w interakcję z bramą. Pamiętaj, że radia LoRa pozwalają tylko na jedno połączenie, więc ta integracja będzie udawać radio, a klient webowy połączy się z Home Assistant zamiast bezpośrednio z urządzeniem. Bezpośrednie połączenie z radiem przerwie połączenie Home Assistant. Klienta webowego możesz otworzyć z zakładki Radio w panelu.",
         "data": {
           "enable": "Włącz klienta webowego",
           "port": "Port klienta webowego"
         }
       },
       "tcp_proxy": {
-        "description": "Eksperymentalne: możesz włączyć proxy TCP MT_SW, jeśli chcesz też ręcznie wchodzić w interakcję z bramą. Pamiętaj, że urządzenia Meshtastic pozwalają tylko na jedno połączenie, więc ta integracja będzie udawać urządzenie Meshtastic, a klient TCP połączy się z Home Assistant zamiast bezpośrednio z urządzeniem. Bezpośrednie połączenie z urządzeniem Meshtastic przerwie połączenie Home Assistant. W kliencie CLI Pythona użyj 'meshtastic --host homeassistant:port'",
+        "description": "Eksperymentalne: możesz włączyć proxy TCP MT_SW, jeśli chcesz też ręcznie wchodzić w interakcję z bramą. Pamiętaj, że radia LoRa pozwalają tylko na jedno połączenie, więc ta integracja będzie udawać radio, a klient TCP połączy się z Home Assistant zamiast bezpośrednio z urządzeniem. Bezpośrednie połączenie z radiem przerwie połączenie Home Assistant. W kliencie CLI Pythona użyj 'meshtastic --host homeassistant:port'",
         "data": {
           "enable": "Włącz proxy TCP",
           "port": "Port TCP"
@@ -93,7 +93,7 @@
       },
       "features": {
         "title": "Tryb pracy integracji",
-        "description": "Integracja składa się z dwóch części, które działają niezależnie od siebie — możesz używać obu albo tylko jednej. Błąd w jednej części nigdy nie zatrzymuje drugiej.\n\n**Panel MT_SW** — aplikacja w pasku bocznym Home Assistanta, działająca jak aplikacja Meshtastic na telefonie: wiadomości na kanałach i prywatne, lista wszystkich węzłów z ulubionymi, mapa, sąsiedzi, ustawienia radia, sniffer i diagnostyka OnDemand. Nie tworzy żadnych encji.\n\n**Zbieranie danych** — urządzenia i encje Home Assistanta dla wybranych węzłów: bateria, napięcie, sygnał (SNR/RSSI), obciążenie kanału, telemetria środowiskowa, pozycja na mapie HA i encje powiadomień do wysyłania wiadomości. Z nich korzystają historia, wykresy, karty na pulpitach i automatyzacje.\n\nTryb możesz później zmienić w dowolnej chwili: **Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj**.",
+        "description": "Integracja składa się z dwóch części, które działają niezależnie od siebie — możesz używać obu albo tylko jednej. Błąd w jednej części nigdy nie zatrzymuje drugiej.\n\n**Panel MT_SW** — aplikacja w pasku bocznym Home Assistanta, działająca jak aplikacja MT_SW na telefonie: wiadomości na kanałach i prywatne, lista wszystkich węzłów z ulubionymi, mapa, sąsiedzi, ustawienia radia, sniffer i diagnostyka OnDemand. Nie tworzy żadnych encji.\n\n**Zbieranie danych** — urządzenia i encje Home Assistanta dla wybranych węzłów: bateria, napięcie, sygnał (SNR/RSSI), obciążenie kanału, telemetria środowiskowa, pozycja na mapie HA i encje powiadomień do wysyłania wiadomości. Z nich korzystają historia, wykresy, karty na pulpitach i automatyzacje.\n\nTryb możesz później zmienić w dowolnej chwili: **Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj**.",
         "data": {
           "mode": "Tryb pracy"
         },
@@ -105,14 +105,14 @@
     "error": {
       "cannot_connect": "Nie można połączyć się z urządzeniem.",
       "unknown": "Wystąpił nieznany błąd.",
-      "not_meshtastic_device": "To nie jest urządzenie Meshtastic",
+      "not_meshtastic_device": "To nie jest radio obsługiwane przez MT_SW",
       "invalid_node": "Nieprawidłowy węzeł",
       "invalid_connection_type": "Nieprawidłowy typ połączenia",
       "reconfigure_not_possible": "Rekonfiguracja obecnie niemożliwa",
       "port_in_use": "Port jest już zajęty"
     },
     "abort": {
-      "already_configured": "Urządzenie Meshtastic jest już skonfigurowane"
+      "already_configured": "To radio jest już skonfigurowane"
     }
   },
   "options": {
@@ -380,15 +380,15 @@
         },
         "from": {
           "name": "Od",
-          "description": "Wybierz węzeł bramy, z którego ma zostać wysłana wiadomość. Jeśli nie podano, najlepszy węzeł bramy zostanie wybrany automatycznie. Może to być urządzenie Home Assistant, numer węzła Meshtastic lub identyfikator użytkownika Meshtastic."
+          "description": "Wybierz węzeł bramy, z którego ma zostać wysłana wiadomość. Jeśli nie podano, najlepszy węzeł bramy zostanie wybrany automatycznie. Może to być urządzenie Home Assistant, numer węzła mesh lub identyfikator użytkownika mesh."
         },
         "to": {
           "name": "Do",
-          "description": "Może to być urządzenie Home Assistant, numer węzła Meshtastic lub identyfikator użytkownika Meshtastic"
+          "description": "Może to być urządzenie Home Assistant, numer węzła mesh lub identyfikator użytkownika mesh"
         },
         "channel": {
           "name": "Kanał",
-          "description": "Może to być encja kanału Home Assistant lub indeks kanału Meshtastic. WAŻNE: indeks kanału jest specyficzny dla węzła — jeśli różni się między Twoimi węzłami bramy, rozważ ustawienie pola Od."
+          "description": "Może to być encja kanału Home Assistant lub indeks kanału radia. WAŻNE: indeks kanału jest specyficzny dla węzła — jeśli różni się między Twoimi węzłami bramy, rozważ ustawienie pola Od."
         },
         "ack": {
           "name": "Potwierdzenie",
@@ -406,7 +406,7 @@
     },
     "send_direct_message": {
       "name": "Wyślij wiadomość bezpośrednią",
-      "description": "Wyślij wiadomość bezpośrednią do urządzenia Meshtastic. Jeśli nie skonfigurowałeś żądanego węzła, możesz zamiast tego użyć akcji \"Powiadomienia: wyślij wiadomość powiadomienia\".",
+      "description": "Wyślij wiadomość bezpośrednią do urządzenia w sieci mesh. Jeśli nie skonfigurowałeś żądanego węzła, możesz zamiast tego użyć akcji \"Powiadomienia: wyślij wiadomość powiadomienia\".",
       "fields": {
         "message": {
           "name": "Wiadomość tekstowa",
@@ -490,7 +490,7 @@
     },
     "request_traceroute": {
       "name": "Zapytaj o traceroute",
-      "description": "UWAGA: Traceroute jest ograniczany przez firmware Meshtastic — wysyłaj co najwyżej raz na minutę. Jeśli limit zostanie przekroczony, nie dostaniesz żadnej informacji zwrotnej.",
+      "description": "UWAGA: Traceroute jest ograniczany przez firmware radia — wysyłaj co najwyżej raz na minutę. Jeśli limit zostanie przekroczony, nie dostaniesz żadnej informacji zwrotnej.",
       "fields": {
         "from": {
           "name": "Od",
@@ -508,7 +508,7 @@
       "fields": {
         "from": {
           "name": "Od",
-          "description": "Wybierz węzeł bramy, na którym ma zostać ustawiona pozycja. Jeśli nie podano, najlepszy węzeł bramy zostanie wybrany automatycznie. Może to być urządzenie Home Assistant, numer węzła Meshtastic lub identyfikator użytkownika Meshtastic."
+          "description": "Wybierz węzeł bramy, na którym ma zostać ustawiona pozycja. Jeśli nie podano, najlepszy węzeł bramy zostanie wybrany automatycznie. Może to być urządzenie Home Assistant, numer węzła mesh lub identyfikator użytkownika mesh."
         },
         "latitude": {
           "name": "Szerokość geograficzna",

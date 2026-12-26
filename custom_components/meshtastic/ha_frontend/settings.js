@@ -1412,7 +1412,7 @@ class MeshSettingsUser extends LitElement {
               .description=${PL("Your radio's display name on the mesh (max 39 chars)")}
               .value=${d.longName || ""}
               .maxlength=${39}
-              placeholder="My Meshtastic Radio"
+              placeholder="My MT_SW Radio"
               @change=${(e) => this._updateField("longName", e.detail.value)}
             ></mesh-text-input>
 
@@ -1557,7 +1557,7 @@ class MeshSettingsActions extends LitElement {
       <div class="settings-panel">
         <div class="settings-panel-header">
           <h3>${PL("Device Actions")}</h3>
-          <p>${PL("Manage and control your Meshtastic radio device. Destructive actions require confirmation.")}</p>
+          <p>${PL("Manage and control your LoRa radio. Destructive actions require confirmation.")}</p>
         </div>
         <div class="settings-panel-body">
           <div class="device-actions-grid">
