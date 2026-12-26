@@ -42,7 +42,7 @@ from .api import (
 )
 from .aiomeshtastic.packet import EARLIEST_VALID_TIME, heard_time, is_placeholder_user
 from .aiomeshtastic.gateway_position import normalize_position, position_from_packet_dict
-from .aiomeshtastic.protobuf import mesh_pb2
+from .aiomeshtastic.protobuf import mesh_pb2, storeforward_pb2
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, EVENT_MESHTASTIC_MESSAGE_ACK, LOGGER, CONF_OPTION_MQTT_SNIFFER, CONF_OPTION_MQTT_SNIFFER_ENABLE, CONF_OPTION_MQTT_SNIFFER_ENABLE_DEFAULT
 from .nodedb_cleanup import DAY_SECONDS, CleanupJob, normalize_auto, select_candidates
 from . import debug_logs
@@ -553,6 +553,55 @@ class PanelStore:
         self._schedule_save()
         self._notify("message", message)
 
+    def _has_message(self, new: dict[str, Any], *, replayed_only: bool = False) -> bool:
+        return new.get("id") is not None and any(
+            old.get("id") == new["id"]
+            and old.get("from") == new.get("from")
+            and old.get("text") == new.get("text")
+            and (old.get("replayed") or not replayed_only)
+            for old in self._messages
+        )
+
+    def _remember_replay(self, packet: dict[str, Any], local_node: int | None) -> None:
+        """
+        Wiadomość zaległa, odesłana przez węzeł Store & Forward — tylko do panelu.
+
+        Świadomie nie idzie przez zdarzenie wiadomości, żeby automatyzacje nie reagowały na historię.
+        Sposób dekodowania wg oryginału meshtastic/home-assistant (#319, MIT).
+        """
+        decoded = packet.get("decoded")
+        if not isinstance(decoded, dict) or decoded.get("portnum") != "STORE_FORWARD_APP" or local_node is None:
+            return
+        try:
+            replay = storeforward_pb2.StoreAndForward()
+            replay.ParseFromString(base64.b64decode(decoded.get("payload") or ""))
+            broadcast = replay.rr == storeforward_pb2.StoreAndForward.ROUTER_TEXT_BROADCAST
+            if not broadcast and replay.rr != storeforward_pb2.StoreAndForward.ROUTER_TEXT_DIRECT:
+                return
+            text = replay.text.decode()
+        except Exception:  # noqa: BLE001 - uszkodzony pakiet nie może zatrzymać reszty
+            LOGGER.debug("Could not read a Store & Forward replay", exc_info=True)
+            return
+        sender, to = packet.get("from"), packet.get("to")
+        if not text or sender == local_node or (to != local_node and not (broadcast and to == 0xFFFFFFFF)):
+            return
+        message = {
+            "id": getattr(replay, "original_id", 0) or packet.get("id"),
+            "ts": _now_ms(),
+            "direction": "in",
+            "from": sender,
+            "from_name": None,
+            "to_node": None if broadcast else local_node,
+            "to_channel": packet.get("channel", 0) if broadcast else None,
+            "text": text,
+            "reply_id": decoded.get("replyId") or 0,
+            "emoji": decoded.get("emoji") or 0,
+            "ack": None,
+            "replayed": True,
+        }
+        if not self._has_message(message):
+            self._append_message(message)
+
     def _build_message(self, event: Event, direction: str) -> dict[str, Any] | None:
         data = event.data.get(ATTR_EVENT_MESHTASTIC_API_DATA) or {}
         text = data.get("message")
@@ -587,7 +636,9 @@ class PanelStore:
             return
         message = self._build_message(event, "in")
         if message is not None:
-            self._append_message(message)
+            # Ta sama wiadomość mogła już przyjść jako zaległa ze Store & Forward.
+            if not self._has_message(message, replayed_only=True):
+                self._append_message(message)
             if "xeddsa_signed" in message:
                 self._remember_signed(message.get("from"), message["xeddsa_signed"])
 
@@ -675,6 +726,7 @@ class PanelStore:
         self._remember_seen(packet, local_node)
         self._remember_via(packet, local_node)
         self._remember_status(packet, local_node)
+        self._remember_replay(packet, local_node)
         self._remember_key(packet, local_node)
         self._spot_own_position(packet, local_node)
         if self.sniffer.enabled:

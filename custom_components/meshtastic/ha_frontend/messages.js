@@ -455,6 +455,9 @@ class MeshMessagesTab extends LitElement {
               ${formatRelative(this.hass, message.ts)}
             </span>
             ${meta.length ? html`<span class="dot">·</span><span>${meta.map((m, i) => (i ? html` · ${m}` : m))}</span>` : ""}
+            ${message.replayed
+              ? html`<span class="dot">·</span><span>${t(this.hass, "messages.replayed")}</span>`
+              : ""}
             ${message.xeddsa_signed
               ? html`<ha-icon class="signed-icon" icon="mdi:shield-check" title=${t(this.hass, "messages.signed")}></ha-icon>`
               : ""}

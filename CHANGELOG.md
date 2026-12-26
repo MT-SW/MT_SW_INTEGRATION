@@ -28,6 +28,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ### Bezpieczeństwo
 - Hasła i klucze radia nie trafiają już do logów, zdarzeń Home Assistanta ani dziennika snifera.
 
+### Nowe funkcje
+- Panel pokazuje wiadomości zaległe odesłane przez węzeł Store & Forward (oznaczone „zaległa”); automatyzacje na nie nie reagują.
+
 ## 2.8.21
 
 ### Ulepszenia
@@ -107,6 +110,9 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 
 ### Security
 - Radio passwords and keys no longer reach logs, Home Assistant events or the sniffer log.
+
+### New features
+- The panel shows messages replayed by a Store & Forward node (marked “replayed”); automations do not react to them.
 
 ## 2.8.21
 
