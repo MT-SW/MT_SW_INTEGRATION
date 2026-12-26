@@ -37,6 +37,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Przerywanie zadań (np. po przekroczeniu czasu) działa poprawnie i nie zostawia wiszących operacji.
 - Serwer TCP: program, który nie nadąża odbierać, jest rozłączany i nie wstrzymuje pozostałych.
 - Przerwane pobieranie ustawień przy starcie nie jest uznawane za udane.
+- Żadne pytanie o dane radia nie czeka bez końca, gdy radio nie odpowiada.
 
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
@@ -162,6 +163,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - Cancelling work (e.g. after a timeout) now works and leaves no hanging operations.
 - TCP server: a program that does not keep up is disconnected and no longer stalls the others.
 - A settings download interrupted at startup is no longer treated as successful.
+- No request for radio data waits forever when the radio does not answer.
 
 ## 2.8.21.test.2
 

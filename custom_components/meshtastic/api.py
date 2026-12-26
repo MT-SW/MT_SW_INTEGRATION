@@ -229,29 +229,37 @@ class MeshtasticApiClient:
             t.cancel()
             await t
 
+    async def _node_ready(self) -> bool:
+        """Poczekaj na radio, ale nie w nieskończoność."""
+        try:
+            return await asyncio.wait_for(self._interface.connected_node_ready(), timeout=30)
+        except TimeoutError as err:
+            msg = "Radio did not become ready in time"
+            raise MeshtasticApiClientError(msg) from err
+
     async def async_get_channels(self) -> list[Mapping[str, Any]]:
-        if not await self._interface.connected_node_ready():
+        if not await self._node_ready():
             return []
         return [self._message_to_dict(c) for c in self._interface.connected_node_channels()]
 
     async def async_get_node_local_config(self) -> dict:
-        if not await self._interface.connected_node_ready():
+        if not await self._node_ready():
             return {}
         return self._message_to_dict(self._interface.connected_node_local_config())
 
     async def async_get_node_module_config(self) -> dict:
-        if not await self._interface.connected_node_ready():
+        if not await self._node_ready():
             return {}
         return self._message_to_dict(self._interface.connected_node_module_config())
 
     async def async_get_own_node(self) -> Mapping[str, Any]:
-        if not await self._interface.connected_node_ready():
+        if not await self._node_ready():
             return {}
         return self.get_own_node()
 
     async def async_remove_node(self, node_num: int) -> bool:
         """Ask the connected gateway to drop a stale node from its own on-device node database."""
-        if not await self._interface.connected_node_ready():
+        if not await self._node_ready():
             return False
         return await self._interface.remove_node_from_database(node_num)
 
@@ -289,11 +297,7 @@ class MeshtasticApiClient:
         return self._interface.find_node(node_id=node_id)
 
     async def async_get_all_nodes(self) -> Mapping[int, Mapping[str, Any]]:
-        try:
-            await asyncio.wait_for(self._interface.connected_node_ready(), timeout=30)
-        except TimeoutError as err:
-            msg = "Radio did not become ready in time"
-            raise MeshtasticApiClientError(msg) from err
+        await self._node_ready()
         return {node_id: self._transform_node_info(node_info) for node_id, node_info in self._interface.nodes().items()}
 
     def _transform_node_info(self, node_info: Mapping[str, Any]) -> Mapping[str, Any]:
