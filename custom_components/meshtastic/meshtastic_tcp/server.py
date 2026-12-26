@@ -132,8 +132,9 @@ class MeshtasticTcpProxy:
                         continue
                     packet_bytes, to_radio = packet
 
-                    # skip disconnect request
-                    if to_radio.disconnect:
+                    # Prośba o rozłączenie dotyczy tylko tego klienta. Radio reaguje na samo pole,
+                    # także z wartością false, więc nigdy nie przekazujemy go dalej.
+                    if to_radio.WhichOneof("payload_variant") == "disconnect":
                         disconnect_event.set()
                         await client_connection.disconnect()
                         continue
