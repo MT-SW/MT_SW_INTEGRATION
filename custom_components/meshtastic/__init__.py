@@ -969,6 +969,7 @@ async def _setup_meshtastic_entities(
         labels=channel_labels,
     )
 
+    gateway_node_entity.client = client
     await _add_entities_for_entry(hass, [gateway_node_entity, gateway_direct_message], entry)
     channels = await client.async_get_channels()
     channel_entities = [

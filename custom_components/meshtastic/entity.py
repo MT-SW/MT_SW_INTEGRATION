@@ -19,6 +19,7 @@ from .coordinator import MeshtasticDataUpdateCoordinator
 from .helpers import node_identity_key
 
 if typing.TYPE_CHECKING:
+    from .api import MeshtasticApiClient
     from homeassistant.helpers.entity import EntityDescription
     from homeassistant.helpers.typing import UndefinedType
 
@@ -105,10 +106,22 @@ class GatewayEntity(MeshtasticEntity):
         attributes = {"config": local_config, "module": module_config}
 
         self._attr_extra_state_attributes = flatten(attributes)
-        if self._attr_available:
-            self._attr_state = "Connected"
-        else:
-            self._attr_state = "Disconnected"
+        self._attr_should_poll = False
+        self._attr_state = "Connected"
+        # ustawiany przez integrację; bez niego stan zostaje „Connected”
+        self.client: MeshtasticApiClient | None = None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self.client is None:
+            return
+        self.async_on_remove(self.client.add_connection_state_listener(self._on_link_state))
+        self._attr_state = "Connected" if self.client.is_connected else "Disconnected"
+
+    @callback
+    def _on_link_state(self, state: str) -> None:
+        self._attr_state = "Connected" if state == "connected" else "Disconnected"
+        self.async_write_ha_state()
 
     @property
     def suggested_object_id(self) -> str | None:
