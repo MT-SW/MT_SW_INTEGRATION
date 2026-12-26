@@ -306,6 +306,7 @@ class ClientApiConnection:
         out_callback: Callable[[Packet], Awaitable[None]] | None = None,
         ack_callback: Callable[[Packet[mesh_pb2.Routing]], Awaitable[None]] | None = None,
         response_callback: Callable[[Packet], Awaitable[None]] | None = None,
+        wait_ack: bool = True,
     ) -> None | Packet:
         mesh_packet = mesh_pb2.MeshPacket()
         if channel_index is not None:
@@ -334,7 +335,7 @@ class ClientApiConnection:
         to_radio = mesh_pb2.ToRadio()
         to_radio.packet.CopyFrom(mesh_packet)
 
-        if not ack and not want_response:
+        if not want_response and (not ack or not wait_ack):
             await self.send_packet(to_radio)
             if out_callback is not None:
                 try:

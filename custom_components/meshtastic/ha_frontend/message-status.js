@@ -39,6 +39,11 @@ function baseStatus(hass, message, now) {
   const isDm = message.to_node !== null && message.to_node !== undefined;
   const ack = message.ack;
 
+  // Wysłana bez prośby o potwierdzenie (np. z automatyzacji) — radio nic o niej nie odpowie.
+  if (!ack && message.want_ack === false) {
+    return { kind: "sent", icon: "✓", text: t(hass, "msgstatus.noack"), detail: "", retryable: false };
+  }
+
   if (!ack) {
     if (typeof message.ts === "number" && now - message.ts >= ACK_TIMEOUT_MS) {
       return errorStatus(hass, "TIMEOUT");

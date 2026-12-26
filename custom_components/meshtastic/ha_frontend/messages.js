@@ -240,7 +240,12 @@ class MeshMessagesTab extends LitElement {
     }
 
     try {
-      await this.hass.callWS(payload);
+      const result = await this.hass.callWS(payload);
+      // sent=false: radio nie przyjęło wiadomości w czasie — tekst zostaje w polu.
+      if (result && result.sent === false) {
+        this._error = t(this.hass, "messages.send_failed");
+        return false;
+      }
       return true;
     } catch (err) {
       console.error("MT_SW: wysyłka nie powiodła się", err);

@@ -1056,6 +1056,9 @@ async def _async_teardown(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> 
 
 _filter_lock = asyncio.Lock()
 
+# Opcje części, które da się włączyć, wyłączyć lub zmienić bez rozłączania radia i bez ruszania pozostałych.
+_LIVE_OPTIONS = {CONF_OPTION_FEATURES, CONF_OPTION_WEB_CLIENT, CONF_OPTION_TCP_PROXY, CONF_OPTION_NOTIFY_PLATFORM}
+
 
 def _non_filter_options(entry: MeshtasticConfigEntry) -> dict[str, Any]:
     return {k: v for k, v in entry.options.items() if k != CONF_OPTION_FILTER_NODES}
@@ -1083,12 +1086,81 @@ async def _async_apply_node_filter_change(hass: HomeAssistant, entry: Meshtastic
         await async_prune_stale_node_entities(hass, entry)
 
 
+async def _async_stop_stats_layer(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> None:
+    """Zatrzymaj tylko zbieranie danych (urządzenia i encje zostają w rejestrze jako niedostępne)."""
+    data = entry.runtime_data
+    stats = data.stats
+    if stats.cancel_retry is not None:
+        stats.cancel_retry()
+        stats.cancel_retry = None
+    for unsubscribe in stats.unsubscribers:
+        with contextlib.suppress(Exception):
+            unsubscribe()
+    stats.unsubscribers.clear()
+    if stats.platforms_forwarded and not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        msg = "Could not unload entity platforms"
+        raise RuntimeError(msg)
+    await _async_remove_own_entities(hass, entry)
+    data.stats = StatsLayerState(enabled=False)
+
+
+async def _async_remove_own_entities(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> None:
+    """Zdejmij encje bramki i kanałów dodane przez nasz własny EntityComponent."""
+    component = hass.data.get(DATA_COMPONENT)
+    if component is None:
+        return
+    for entity in list(component.entities):
+        registry_entry = getattr(entity, "registry_entry", None)
+        if registry_entry is not None and registry_entry.config_entry_id == entry.entry_id:
+            with contextlib.suppress(Exception):
+                await component.async_remove_entity(entity.entity_id)
+
+
+async def _async_apply_parts(hass: HomeAssistant, entry: MeshtasticConfigEntry, changed: set[str]) -> None:
+    """Zastosuj zmianę włączonych części: każda startuje i zatrzymuje się sama."""
+    if CONF_OPTION_TCP_PROXY in changed:
+        await _async_run_step(entry, "tcp proxy stop", async_unload_tcp_proxy(hass, entry))
+        if entry.options.get(CONF_OPTION_TCP_PROXY, {}).get(
+            CONF_OPTION_TCP_PROXY_ENABLE, CONF_OPTION_TCP_PROXY_ENABLE_DEFAULT
+        ):
+            await _async_run_step(entry, "tcp proxy", async_setup_tcp_proxy(hass, entry))
+
+    if CONF_OPTION_WEB_CLIENT in changed:
+        await _async_run_step(
+            entry, "web client proxy stop", meshtastic_web.async_unload_web_proxy_server(hass, entry)
+        )
+        if entry.options.get(CONF_OPTION_WEB_CLIENT, {}).get(
+            CONF_OPTION_WEB_CLIENT_ENABLE, CONF_OPTION_WEB_CLIENT_ENABLE_DEFAULT
+        ):
+            await _async_run_step(entry, "web client views", async_setup_meshtastic_web(hass))
+            await _async_run_step(entry, "web client proxy", meshtastic_web.async_setup_web_proxy_server(hass, entry))
+
+    if CONF_OPTION_FEATURES in changed:
+        if panel_enabled(entry):
+            if get_store(entry.entry_id) is None:
+                await _async_run_step(entry, "panel store", async_setup_store(hass, entry))
+            await _async_run_step(entry, "panel", async_setup_panel(hass))
+        else:
+            await _async_run_step(entry, "panel store stop", async_unload_store(entry.entry_id))
+            if not any(panel_enabled(e) for e in hass.config_entries.async_loaded_entries(DOMAIN)):
+                await _async_run_step(entry, "panel stop", async_unload_panel(hass))
+
+    stats = entry.runtime_data.stats
+    want_stats = stats_enabled(entry)
+    # encje powiadomień należą do zbierania danych — ich zmiana przebudowuje tylko tę część
+    if stats.enabled and (not want_stats or CONF_OPTION_NOTIFY_PLATFORM in changed):
+        await _async_stop_stats_layer(hass, entry)
+    if want_stats and not entry.runtime_data.stats.enabled:
+        entry.runtime_data.stats.enabled = True
+        await _async_run_step(entry, "data collection", _async_setup_stats_layer(hass, entry))
+
+
 async def _async_options_updated(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> None:
     """
     Update listener for the config entry's options.
 
-    Zmiana samej listy śledzonych węzłów jest stosowana na żywo (bez
-    rozłączania z radiem). Każda inna zmiana opcji to pełne przeładowanie —
+    Zmiana listy śledzonych węzłów i włączanie lub ustawianie części integracji
+    są stosowane na żywo (bez rozłączania z radiem). Każda inna zmiana opcji to pełne przeładowanie —
     ale przez mechanizm Home Assistanta (async_schedule_reload), a nie przez
     własne unload+setup, które omijało maszynę stanów HA i przy nakładających
     się przeładowaniach dawało "Config entry was never loaded!" / "has
@@ -1098,12 +1170,18 @@ async def _async_options_updated(hass: HomeAssistant, entry: MeshtasticConfigEnt
     previous = _last_non_filter_options.get(entry.entry_id)
     _last_non_filter_options[entry.entry_id] = non_filter_options
 
-    if previous is not None and previous == non_filter_options:
+    changed = (
+        None
+        if previous is None
+        else {k for k in previous.keys() | non_filter_options.keys() if previous.get(k) != non_filter_options.get(k)}
+    )
+
+    if changed is not None and changed <= _LIVE_OPTIONS:
         if entry.state is not ConfigEntryState.LOADED:
             # start jeszcze trwa (np. koordynator sam poprawił numer węzła
             # w opcjach) — start i tak zbuduje stan z aktualnych opcji
             return
-        if entry.entry_id in _filter_apply_in_progress:
+        if not changed and entry.entry_id in _filter_apply_in_progress:
             # A filter-apply is already running for this entry — most likely
             # its own coordinator refresh self-healing a migrated node number
             # back into options. That run already picks up the resolved state.

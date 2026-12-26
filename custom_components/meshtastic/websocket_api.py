@@ -660,8 +660,8 @@ async def ws_send_message(
 
     async def _send(chunk: str) -> Any:
         if node_id is not None:
-            return await client.send_text(chunk, destination_id=node_id, want_ack=True)
-        return await client.send_text(chunk, channel_index=channel_index, want_ack=True)
+            return await client.send_text(chunk, destination_id=node_id, want_ack=True, wait_ack=False)
+        return await client.send_text(chunk, channel_index=channel_index, want_ack=True, wait_ack=False)
 
     try:
         sent = await _send(chunks[0])

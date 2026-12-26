@@ -16,6 +16,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Węzeł nie jest już pokazywany jako słyszany „bardzo dawno”, gdy radio nie zna godziny.
 - Węzeł, który jeszcze się nie przedstawił (np. słyszany tylko na innym kanale niż główny), pojawia się od razu, a nie dopiero po ponownym połączeniu.
 - Zmiana nazwy węzła jest widoczna od razu.
+- Potwierdzenia wiadomości w panelu nie giną i pojawiają się od razu; pole wiadomości nie czeka już na odpowiedź adresata, a wiadomość wysłana bez prośby o potwierdzenie nie pokazuje fałszywego błędu.
 
 ### Bezpieczeństwo
 - Hasła i klucze radia nie trafiają już do logów, zdarzeń Home Assistanta ani dziennika snifera.
@@ -88,6 +89,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - A node is no longer shown as heard “very long ago” when the radio does not know the time.
 - A node that has not introduced itself yet (e.g. heard only on a secondary channel) appears at once instead of after the next reconnect.
 - A node name change is visible right away.
+- Message confirmations in the panel no longer get lost and show up at once; the message box no longer waits for the recipient, and a message sent without asking for confirmation no longer shows a false error.
 
 ### Security
 - Radio passwords and keys no longer reach logs, Home Assistant events or the sniffer log.

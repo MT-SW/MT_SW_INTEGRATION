@@ -22,6 +22,7 @@ import time
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
@@ -573,12 +574,14 @@ class PanelStore:
             "reply_id": data.get("reply_id") or 0,
             "emoji": data.get("emoji") or 0,
             "ack": None,
+            "want_ack": data.get("want_ack", True),
         }
         for key in ("rx_snr", "rx_rssi", "hops_away", "xeddsa_signed", "relay_node"):
             if key in event.data:
                 message[key] = event.data[key]
         return message
 
+    @callback
     def _handle_message_in(self, event: Event) -> None:
         if not self._belongs_to_entry(event):
             return
@@ -588,6 +591,7 @@ class PanelStore:
             if "xeddsa_signed" in message:
                 self._remember_signed(message.get("from"), message["xeddsa_signed"])
 
+    @callback
     def _handle_message_out(self, event: Event) -> None:
         if not self._belongs_to_entry(event):
             return
@@ -595,6 +599,7 @@ class PanelStore:
         if message is not None:
             self._append_message(message)
 
+    @callback
     def _handle_ack(self, event: Event) -> None:
         """Dopnij potwierdzenie do wysłanej wcześniej wiadomości.
 
@@ -618,6 +623,7 @@ class PanelStore:
     def node_state(self, node_id: int) -> dict[str, Any]:
         return dict(self._node_state.get(str(node_id), {}))
 
+    @callback
     def _handle_neighbor_info(self, event: Event) -> None:
         node_id = event.data.get(ATTR_EVENT_MESHTASTIC_API_NODE)
         data = event.data.get(ATTR_EVENT_MESHTASTIC_API_DATA)
@@ -628,6 +634,7 @@ class PanelStore:
         self._schedule_save()
         self._record_node_point(node_id, "neighbor_count", {"count": len(data.get("neighbors") or [])})
 
+    @callback
     def _handle_telemetry(self, event: Event) -> None:
         node_id = event.data.get(ATTR_EVENT_MESHTASTIC_API_NODE)
         data = event.data.get(ATTR_EVENT_MESHTASTIC_API_DATA)
@@ -655,6 +662,7 @@ class PanelStore:
             return
         self._record_node_point(node_id, telemetry_type.value, dict(data))
 
+    @callback
     def _handle_packet(self, event: Event) -> None:
         """Każdy pakiet: zapamiętaj, którędy dotarł; a gdy sniffer włączony — dołóż do jego logu."""
         if not self._belongs_to_entry(event):
@@ -1019,6 +1027,7 @@ class PanelStore:
         except Exception:  # noqa: BLE001 - best-effort
             LOGGER.debug("Nie udało się zapisać pustej pozycji w historii", exc_info=True)
 
+    @callback
     def _handle_position(self, event: Event) -> None:
         node_id = event.data.get(ATTR_EVENT_MESHTASTIC_API_NODE)
         data = event.data.get(ATTR_EVENT_MESHTASTIC_API_DATA)
@@ -1142,6 +1151,7 @@ class PanelStore:
 
     # ── szeregi czasowe ─────────────────────────────────────────────────
 
+    @callback
     def _sample_gateway(self, _now: Any = None) -> None:
         """Dopisz próbkę telemetrii bramki z danych koordynatora."""
         self._sync_gateway_position()

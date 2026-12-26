@@ -307,6 +307,7 @@ class MeshtasticApiClient:
         *,
         reply_id: int = 0,
         emoji: int = 0,
+        want_ack: bool = False,
     ) -> None:
         if destination_id == MeshInterface.BROADCAST_NUM or channel_index is not None:
             to_channel = channel_index
@@ -325,6 +326,7 @@ class MeshtasticApiClient:
                 "message": text,
                 "reply_id": reply_id,
                 "emoji": emoji,
+                "want_ack": want_ack,
             },
         )
 
@@ -340,6 +342,7 @@ class MeshtasticApiClient:
         channel_index: int | None = None,
         reply_id: int | None = None,
         emoji: int | None = None,
+        wait_ack: bool = True,
     ) -> bool:
         async def _on_message_sent(packet: Packet) -> None:
             # publish event so that outgoing messages are recorded to logbook
@@ -350,6 +353,7 @@ class MeshtasticApiClient:
                 channel_index=channel_index,
                 reply_id=reply_id or 0,
                 emoji=emoji or 0,
+                want_ack=want_ack,
             )
 
         try:
@@ -362,6 +366,7 @@ class MeshtasticApiClient:
                     reply_id=reply_id,
                     emoji=emoji,
                     on_message_sent=_on_message_sent,
+                    wait_ack=wait_ack,
                 ),
                 timeout=30,
             )

@@ -2489,6 +2489,7 @@ class MeshInterface:
         reply_id: int | None = None,
         emoji: int | None = None,
         on_message_sent: Callable[[Packet], Awaitable[None]] | None = None,
+        wait_ack: bool = True,
     ) -> None:
         if isinstance(destination, MeshNode):
             to_node = destination.id
@@ -2538,6 +2539,7 @@ class MeshInterface:
             reply_id=reply_id,
             emoji=emoji,
             out_callback=out_callback,
+            wait_ack=wait_ack,
         )
 
     async def _notify_node_update(self, node_id: int) -> None:
