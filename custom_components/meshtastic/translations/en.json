@@ -202,8 +202,8 @@
         }
       },
       "device": {
-        "title": "{name}",
-        "description": "Area: {area}",
+        "title": "Device",
+        "description": "**{name}**\n\nArea: {area}",
         "menu_options": {
           "device_rename": "Rename",
           "device_data": "Data to collect",
@@ -327,8 +327,8 @@
         }
       },
       "area": {
-        "title": "Area: {area}",
-        "description": "Collected devices: {count}.",
+        "title": "Area",
+        "description": "**{area}**\n\nCollected devices: {count}.",
         "menu_options": {
           "area_devices": "Devices in the area",
           "area_rename": "Rename",

@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Ustawienia integracji: okna urządzenia i obszaru nie zgłaszają już błędu w logu; nazwa jest widoczna w treści okna.
 - Po wyjściu z zakładki Firmware (OTA) panel przestaje w tle odpytywać integrację.
 - Czyszczenie bazy węzłów: zamiast „brak połączenia z radiem” widać, że czyszczenie już trwa albo że nie wybrano kryteriów.
 - Sniffer: eksport do CSV i JSON działa (wcześniej integracja odrzucała zapytanie).
@@ -139,6 +140,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## 2.8.21.test.2
 
 ### Bug fixes
+- Integration settings: the device and area windows no longer log an error; the name is shown in the window text.
 - After installing a new build (including a test build with the same number) phones and browsers load the new panel right away.
 - Phone: the version number in the panel settings no longer stretches the sub-tab bar.
 - iPhone: the empty strip above the panel header is gone, and the message field and Send button are no longer cut off at the bottom.

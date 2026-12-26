@@ -202,8 +202,8 @@
         }
       },
       "device": {
-        "title": "{name}",
-        "description": "Obszar: {area}",
+        "title": "Urządzenie",
+        "description": "**{name}**\n\nObszar: {area}",
         "menu_options": {
           "device_rename": "Zmień nazwę",
           "device_data": "Dane do zbierania",
@@ -327,8 +327,8 @@
         }
       },
       "area": {
-        "title": "Obszar: {area}",
-        "description": "Zbieranych urządzeń: {count}.",
+        "title": "Obszar",
+        "description": "**{area}**\n\nZbieranych urządzeń: {count}.",
         "menu_options": {
           "area_devices": "Urządzenia w obszarze",
           "area_rename": "Zmień nazwę",
