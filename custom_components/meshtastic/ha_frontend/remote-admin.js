@@ -274,7 +274,7 @@ class MeshRemoteAdmin extends LitElement {
       );
     } catch (err) {
       console.error("MT_SW: polecenie zdalne nie powiodło się", type, err);
-      this._error = (err && err.message) || this._tr("failed");
+      this._error = this._tr("failed");
       return null;
     } finally {
       this._busy = "";
@@ -297,7 +297,8 @@ class MeshRemoteAdmin extends LitElement {
       });
       this._notice = this._tr("quick_sent", { c: text });
     } catch (err) {
-      this._error = (err && err.message) || this._tr("failed");
+      console.error("MT_SW: wiadomość predefiniowana", err);
+      this._error = this._tr("failed");
     } finally {
       this._busy = "";
     }
@@ -412,7 +413,8 @@ class MeshRemoteAdmin extends LitElement {
             });
           } catch (err) {
             // Cała prośba padła (np. brak sesji administratora) — oddajemy przyczynę, żeby panel ją pokazał.
-            const reason = (err && err.message) || String(err);
+            console.error("MT_SW: odczyt ustawień zdalnych", err);
+            const reason = this._tr("failed");
             return { fetched: [], errors: { session: reason }, local_config: {}, module_config: {}, channels: [], owner: null, missing: [] };
           }
           result = unwrapNodeResult(result) || {};
@@ -514,7 +516,7 @@ class MeshRemoteAdmin extends LitElement {
       }
     } catch (err) {
       console.error("MT_SW: zdalne ustawienia", name, err);
-      this._error = (err && err.message) || this._tr("failed");
+      this._error = this._tr("failed");
       return null;
     }
   }

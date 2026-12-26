@@ -660,7 +660,7 @@ class MeshtasticPanel extends LitElement {
       // Wcześniej błąd znikał po cichu — przycisk „Zapisz” po prostu przestawał
       // się kręcić i nie było wiadomo, że radio niczego nie przyjęło.
       if (name.startsWith("set_") || name === "device_action") {
-        this._toast(`${t(this.hass, "settings.save_failed")}: ${(err && err.message) || err}`);
+        this._toast(t(this.hass, "settings.save_failed"));
       }
       return { success: false, error: (err && err.message) || String(err) };
     }

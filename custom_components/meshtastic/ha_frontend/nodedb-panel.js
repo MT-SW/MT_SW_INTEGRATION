@@ -93,7 +93,8 @@ class MeshNodeDbCleanup extends LitElement {
     if (code === "nodes_failed" || !code) {
       return PL("Could not reach the radio.");
     }
-    return code;
+    console.error("MT_SW: czyszczenie bazy węzłów", code);
+    return PL("Could not reach the radio.");
   }
 
   _say(text) {

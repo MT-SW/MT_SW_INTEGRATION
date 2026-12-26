@@ -44,6 +44,7 @@ const TEXT = {
     running: "Trwa aktualizacja",
     done: "Zakończono",
     failed: "Błąd",
+    op_failed: "Nie udało się. Szczegóły są w logu.",
     state_idle: "",
     uploading_file: "Wysyłam plik na serwer…",
     saved: "Zapisano plik {f}.",
@@ -83,6 +84,7 @@ const TEXT = {
     running: "Update in progress",
     done: "Finished",
     failed: "Error",
+    op_failed: "It did not work. Details are in the log.",
     state_idle: "",
     uploading_file: "Uploading the file to the server…",
     saved: "Saved file {f}.",
@@ -187,7 +189,8 @@ class MeshSettingsOta extends LitElement {
     try {
       await fn();
     } catch (err) {
-      this._error = (err && err.message) || String(err);
+      console.error("MT_SW: aktualizacja radia", err);
+      this._error = this._tr("op_failed");
     } finally {
       this._busy = "";
       await this._refresh();

@@ -32,7 +32,7 @@ const TEXT = {
     compute: "Policz panoramę",
     loading: "Pobieram teren i liczę…",
     need_pos: "Podaj położenie stacji albo wybierz bramkę z pozycją.",
-    failed: "Nie udało się pobrać terenu: {e}",
+    failed: "Nie udało się pobrać terenu.",
     visible: "widoczny",
     hidden: "zasłonięty",
     clearance: "nad grzbietem",
@@ -61,7 +61,7 @@ const TEXT = {
     compute: "Compute panorama",
     loading: "Loading terrain and computing…",
     need_pos: "Enter the station position or pick a gateway with a position.",
-    failed: "Could not load terrain: {e}",
+    failed: "Could not load terrain.",
     visible: "visible",
     hidden: "hidden",
     clearance: "above ridge",
@@ -232,7 +232,8 @@ class MeshHorizonTab extends LitElement {
       const targets = placeNodes(profile, this._ground, list, this._targetAntenna, this._nodesTo * 1000);
       this._result = { profile, targets };
     } catch (err) {
-      this._error = this._tr("failed", { e: (err && err.message) || String(err) });
+      console.error("MT_SW: panorama terenu", err);
+      this._error = this._tr("failed");
     } finally {
       this._busy = false;
     }

@@ -94,7 +94,8 @@ class MeshNodeOnDemand extends LitElement {
     if (code.startsWith("routing:")) {
       return t(this.hass, "ondemand.error.routing", { error: code.slice("routing:".length) });
     }
-    return code;
+    console.error("MT_SW: zapytanie do węzła", err);
+    return t(this.hass, "nodes.action.failed");
   }
 
   /* ── formatowanie ────────────────────────────────────────── */

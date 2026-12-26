@@ -247,7 +247,7 @@ class MeshMessagesTab extends LitElement {
       this._error =
         err && err.code === "queue_full"
           ? t(this.hass, "messages.queue_full")
-          : (err && err.message) || t(this.hass, "messages.send_failed");
+          : t(this.hass, "messages.send_failed");
       return false;
     } finally {
       this._sending = false;
@@ -314,7 +314,7 @@ class MeshMessagesTab extends LitElement {
       await this._sendText(conversation, data.url);
     } catch (err) {
       console.error("MT_SW: wysyłanie zdjęcia nie powiodło się", err);
-      this._error = (err && err.message) || t(this.hass, "messages.photo_failed");
+      this._error = t(this.hass, "messages.photo_failed");
     } finally {
       this._uploading = false;
     }
@@ -334,7 +334,7 @@ class MeshMessagesTab extends LitElement {
       });
     } catch (err) {
       console.error("MT_SW: nie udało się usunąć wiadomości", err);
-      this._error = (err && err.message) || t(this.hass, "messages.delete_failed");
+      this._error = t(this.hass, "messages.delete_failed");
     } finally {
       this._deleting = false;
     }
@@ -358,7 +358,7 @@ class MeshMessagesTab extends LitElement {
       }
     } catch (err) {
       console.error("MT_SW: nie udało się usunąć rozmowy", err);
-      this._error = (err && err.message) || t(this.hass, "messages.delete_failed");
+      this._error = t(this.hass, "messages.delete_failed");
     } finally {
       this._deleting = false;
     }

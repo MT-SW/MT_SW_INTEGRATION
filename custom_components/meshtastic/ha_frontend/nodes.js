@@ -252,7 +252,7 @@ class MeshNodesTab extends LitElement {
       return result && result.result !== undefined ? result.result || true : true;
     } catch (err) {
       console.error("MT_SW: akcja nie powiodła się", kind, err);
-      this._error = (err && err.message) || t(this.hass, "nodes.action.failed");
+      this._error = t(this.hass, "nodes.action.failed");
       return false;
     } finally {
       this._busy = null;
@@ -294,7 +294,8 @@ class MeshNodesTab extends LitElement {
     } catch (err) {
       console.error("MT_SW: akcja nie powiodła się", kind, err);
       this._patchNode(node.node_id, revert);
-      this._error = (err && err.message) || t(this.hass, "nodes.action.failed");
+      const unconfirmed = t(this.hass, "nodes.action.unconfirmed");
+      this._error = err && err.message === unconfirmed ? unconfirmed : t(this.hass, "nodes.action.failed");
     }
   }
 

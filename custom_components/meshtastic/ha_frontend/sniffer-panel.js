@@ -421,7 +421,8 @@ class MeshSettingsSniffer extends LitElement {
     if (code === "unsupported") {
       return PL("Sniffer is not supported by this firmware.");
     }
-    return code;
+    console.error("MT_SW: sniffer", code);
+    return PL("Could not reach the radio.");
   }
 
   /* ── tryb na żywo ─────────────────────────────────────────── */
