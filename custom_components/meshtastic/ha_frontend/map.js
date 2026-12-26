@@ -246,9 +246,9 @@ const SPREAD_PX = 16;
 /* Powyżej tylu węzłów w jednym miejscu pojedyncze etykiety i tak nie dadzą
    się przeczytać — zwijamy je w jeden znacznik z liczbą, tak jak w apce. */
 const CLUSTER_COLLAPSE_MIN = 5;
-/* Startowy widok na telefonie: nie dalej niż to powiększenie (okolica ok. 30 km na ekranie). */
+/* Startowy widok na telefonie: węzły dalej niż tyle od bramki nie oddalają mapy. */
 const PHONE_MAX_WIDTH = 600;
-const PHONE_MIN_ZOOM = 11;
+const PHONE_NETWORK_RADIUS_M = 150000;
 
 /* Poniżej tego powiększenia markery zostają na prawdziwych pozycjach.
    Wcześniej rozsuwanie działało na każdym poziomie, więc z oddali grupa
@@ -724,23 +724,23 @@ class MeshMapTab extends LitElement {
     }
   }
 
-  /* Na wąskim ekranie kadr obejmujący wszystkie węzły bywa tak oddalony, że nic
-     nie widać. Wtedy zamiast niego pokazujemy bliżej okolicę bramki (bez bramki
-     z pozycją: środek węzłów). Na komputerze zawsze mieszczą się wszystkie. */
+  /* Kadr obejmuje całą naszą sieć. Na wąskim ekranie pomijane są tylko węzły
+     bardzo daleko od bramki (bez bramki z pozycją: od środka węzłów), bo
+     pojedynczy odległy węzeł oddalał mapę tak, że sieci nie było widać. */
   _fitNodes(nodes) {
-    const points = nodes.map((node) => [node.latitude, node.longitude]);
+    let points = nodes.map((node) => [node.latitude, node.longitude]);
     const options = { padding: [40, 40], maxZoom: 13 };
     if (this._map.getSize().x < PHONE_MAX_WIDTH) {
-      const bounds = window.L.latLngBounds(points);
-      if (this._map.getBoundsZoom(bounds, false, window.L.point(80, 80)) < PHONE_MIN_ZOOM) {
-        const gateway = nodes.find((node) => node.is_gateway);
-        const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
-        const center = gateway
-          ? [gateway.latitude, gateway.longitude]
-          : [median(points.map((p) => p[0])), median(points.map((p) => p[1]))];
-        this._map.setView(center, PHONE_MIN_ZOOM);
-        return;
+      const gateway = nodes.find((node) => node.is_gateway);
+      const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+      const center = gateway
+        ? [gateway.latitude, gateway.longitude]
+        : [median(points.map((p) => p[0])), median(points.map((p) => p[1]))];
+      const near = points.filter((p) => this._map.distance(center, p) <= PHONE_NETWORK_RADIUS_M);
+      if (near.length) {
+        points = near;
       }
+      options.padding = [20, 20];
     }
     this._map.fitBounds(points, options);
   }
