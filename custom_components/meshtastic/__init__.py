@@ -34,7 +34,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceConnectionCollisionError
 from homeassistant.helpers.entity_component import EntityComponent
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.typing import UNDEFINED, ConfigType
 from homeassistant.loader import async_get_loaded_integration
@@ -68,6 +68,7 @@ from .const import (
     ConnectionType,
 )
 from .coordinator import MeshtasticDataUpdateCoordinator
+from .entity_selection import purge_expired
 from .data import DATA_COMPONENT, MeshtasticConfigEntry, MeshtasticData, StatsLayerState
 from .entity import (
     GatewayChannelEntity,
@@ -456,6 +457,16 @@ async def _async_setup_stats_layer(hass: HomeAssistant, entry: MeshtasticConfigE
         stats.unsubscribers.append(_setup_device_name_sync(hass, entry))
     except Exception:  # noqa: BLE001
         LOGGER.warning("Device name sync setup failed", exc_info=True)
+
+    @callback
+    def _purge(_now: Any = None) -> None:
+        try:
+            purge_expired(hass, entry)
+        except Exception:  # noqa: BLE001
+            LOGGER.warning("Removing unticked entities failed", exc_info=True)
+
+    _purge()
+    stats.unsubscribers.append(async_track_time_interval(hass, _purge, datetime.timedelta(days=1)))
 
 
 _STATS_RETRY_MIN_SECONDS = 60

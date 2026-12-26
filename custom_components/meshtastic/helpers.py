@@ -171,9 +171,12 @@ async def setup_platform_entry(
     async_add_entities: AddEntitiesCallback,
     entity_factory: Callable[[typing.Mapping[int, typing.Mapping[str, Any]], MeshtasticData], Iterable[Entity]],
 ) -> None:
-    entities = list(entity_factory(get_nodes(entry), entry.runtime_data))
-    async_add_entities(entities)
+    from .entity_selection import removed_unique_ids  # noqa: PLC0415
+
     platform = entity_platform.async_get_current_platform()
+    removed = removed_unique_ids(entry, platform.domain)
+    entities = [e for e in entity_factory(get_nodes(entry), entry.runtime_data) if e.unique_id not in removed]
+    async_add_entities(entities)
 
     known_unique_ids = _known_unique_ids[platform.domain][entry.entry_id]
     known_unique_ids.clear()
@@ -204,7 +207,10 @@ async def setup_platform_entry(
 
     def on_coordinator_data_update() -> None:
         entities = entity_factory(get_nodes(entry), entry.runtime_data)
-        new_entities = [s for s in entities if s.unique_id not in known_unique_ids]
+        removed = removed_unique_ids(entry, platform.domain)
+        # usunięte zapominamy, żeby po ponownym zaznaczeniu powstały od nowa
+        known_unique_ids.difference_update(removed)
+        new_entities = [s for s in entities if s.unique_id not in known_unique_ids and s.unique_id not in removed]
         if new_entities:
             known_unique_ids.update(e.unique_id for e in new_entities)
             async_add_entities(new_entities)
