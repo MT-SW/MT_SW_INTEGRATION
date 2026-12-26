@@ -1110,7 +1110,13 @@ async def _async_options_updated(hass: HomeAssistant, entry: MeshtasticConfigEnt
             return
         _filter_apply_in_progress.add(entry.entry_id)
         try:
-            await _async_apply_node_filter_change(hass, entry)
+            # Lista mogła się zmienić w trakcie (np. dwa usunięcia z panelu jedno po drugim) —
+            # wtedy stosujemy ją jeszcze raz, zamiast gubić drugą zmianę.
+            for _ in range(5):
+                applied = list(entry.options.get(CONF_OPTION_FILTER_NODES, []))
+                await _async_apply_node_filter_change(hass, entry)
+                if applied == list(entry.options.get(CONF_OPTION_FILTER_NODES, [])):
+                    break
             return
         except Exception:  # noqa: BLE001
             LOGGER.warning("Failed to apply node filter change live, falling back to a full reload", exc_info=True)

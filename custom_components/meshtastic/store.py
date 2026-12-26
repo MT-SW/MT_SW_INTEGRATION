@@ -779,6 +779,7 @@ class PanelStore:
         tracked = list(self._entry.options.get(CONF_OPTION_FILTER_NODES, []))
         remaining = [el for el in tracked if el.get("id") not in removed]
         if len(remaining) == len(tracked):
+            self._remove_devices(removed)
             return
         # Zapamiętaj je na czas oczekiwania: jeśli węzeł wróci, zbieranie danych wznowi się samo.
         for el in tracked:
@@ -789,6 +790,16 @@ class PanelStore:
         self._hass.config_entries.async_update_entry(
             self._entry, options={**self._entry.options, CONF_OPTION_FILTER_NODES: remaining}
         )
+        self._remove_devices(removed)
+
+    def _remove_devices(self, node_ids: set[int]) -> None:
+        """Urządzenia i encje zbierania danych znikają razem z węzłem; błąd nie może zatrzymać panelu."""
+        from .node_merge import remove_node_devices  # noqa: PLC0415
+
+        try:
+            remove_node_devices(self._hass, self._entry, node_ids)
+        except Exception:  # noqa: BLE001
+            LOGGER.warning("Nie udało się usunąć urządzeń usuniętych węzłów", exc_info=True)
 
     def node_removed_from_radio(self, node_ids: Iterable[int]) -> None:
         """Węzły usunięte z radia (czyszczenie albo ręcznie z panelu): przestań je zbierać bez błędów."""

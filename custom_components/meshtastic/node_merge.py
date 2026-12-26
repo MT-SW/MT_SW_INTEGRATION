@@ -208,3 +208,28 @@ async def async_reconcile_nodes(
     except Exception:  # noqa: BLE001
         LOGGER.warning("Node identity reconciliation failed — continuing without it", exc_info=True)
     return changed_entities
+
+
+def remove_node_devices(hass: Any, entry: Any, node_ids: set[int]) -> None:
+    """
+    Usuń z HA urządzenia (a z nimi encje) węzłów usuniętych w panelu lub czyszczeniem.
+
+    Także takich, których nie było już na liście śledzonych. Zostaje urządzenie, które należy
+    do węzła nadal śledzonego (np. ten sam węzeł pod nowym numerem), i sama bramka.
+    """
+    gateway = (getattr(entry.runtime_data, "gateway_node", None) or {}).get("num")
+    tracked = entry.options.get(CONF_OPTION_FILTER_NODES, [])
+    tracked_ids = {str(el["id"]) for el in tracked} | {el.get("identity_key") for el in tracked}
+    removed_ids = {str(node_id) for node_id in node_ids if node_id != gateway}
+    device_registry = dr.async_get(hass)
+    for device in list(dr.async_entries_for_config_entry(device_registry, entry.entry_id)):
+        own = {identifier for domain, identifier in device.identifiers if domain == DOMAIN}
+        if own.isdisjoint(removed_ids) or not own.isdisjoint(tracked_ids) or str(gateway) in own:
+            continue
+        try:
+            if device_config_entry_ids(device) == {entry.entry_id}:
+                device_registry.async_remove_device(device.id)
+            else:
+                device_registry.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+        except Exception:  # noqa: BLE001
+            LOGGER.warning("Nie udało się usunąć urządzenia usuniętego węzła", exc_info=True)
