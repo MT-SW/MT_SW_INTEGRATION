@@ -13,6 +13,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ### Ulepszenia
 - Mapa w ciemnym motywie: standardowa OpenStreetMap jest przyciemniona.
 - Komunikaty o błędach w panelu są krótkie, a szczegóły techniczne trafiają do logu.
+- Dopracowane okna zarządzania urządzeniami i obszarami w opcjach integracji (listy i przyciski).
 
 ### Bezpieczeństwo
 - W eksporcie CSV (zdrowie sieci, sniffer, planer) nazwy i wiadomości z radia nie są już traktowane przez arkusz jak formuły.
@@ -72,6 +73,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ### Improvements
 - Map in the dark theme: the standard OpenStreetMap is darkened.
 - Error messages in the panel are short; technical details go to the log.
+- Polished device and area management windows in the integration options (lists and buttons).
 
 ### Security
 - In CSV exports (network health, sniffer, planner) names and messages from the radio are no longer treated as formulas by spreadsheets.
