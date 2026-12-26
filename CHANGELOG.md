@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.21.test.4
 
 ### Poprawione błędy
 - Klient web znowu łączy się z radiem przez integrację (wcześniej ciągle ponawiał próbę).
@@ -152,7 +152,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 
-## Next version
+## 2.8.21.test.4
 
 ### Bug fixes
 - The web client connects to the radio through the integration again (it kept retrying before).
