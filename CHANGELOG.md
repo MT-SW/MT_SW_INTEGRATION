@@ -2,13 +2,16 @@
 
 Najpierw część polska, niżej angielska. The Polish part comes first, the English one below.
 
-Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assistant. Opis funkcji: [README.md](README.md).
+Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ---
 
 # Polski
 
 ## Następna wersja
+
+### Licencje
+- Dopisana nota o prawach MT_SW i pełne noty licencji dołączonego kodu (plik THIRD_PARTY_NOTICES.md).
 
 ### Nazwy
 - Formularze zgłoszeń i pomysłów na GitHubie są po polsku i angielsku i prowadzą do naszego repozytorium; plik ZIP w wydaniu nazywa się `MT_SW_INTEGRATION.zip`.
@@ -141,9 +144,12 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 # English
 
-Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant integration. Features: [README.md](README.md).
+Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
 
 ## Next version
+
+### Licences
+- Added the MT_SW copyright line and the full notices of bundled code (THIRD_PARTY_NOTICES.md).
 
 ### Names
 - The bug and idea forms on GitHub are in Polish and English and link to our repository; the release ZIP is now called `MT_SW_INTEGRATION.zip`.

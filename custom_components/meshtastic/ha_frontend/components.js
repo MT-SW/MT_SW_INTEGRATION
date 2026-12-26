@@ -1,4 +1,5 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Daring Designs
  * SPDX-FileCopyrightText: 2026 MT_SW
  *
  * SPDX-License-Identifier: MIT

@@ -1,5 +1,7 @@
 # Klient webowy MT_SW / MT_SW web client
 
+Licencja / License: GPL-3.0 ([tekst / text](../LICENSES/GPL-3.0.txt)).
+
 ## 🇵🇱 Polski
 
 Folder `static/` to zbudowany klient [meshtastic/web](https://github.com/meshtastic/web)
