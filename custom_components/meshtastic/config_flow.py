@@ -272,7 +272,7 @@ async def validate_web_client_port(hass: HomeAssistant, config_entry: ConfigEntr
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 if s.connect_ex(("localhost", port)) == 0:
                     return False
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             _LOGGER.debug("Failed to validate web client port", exc_info=True)
 
     return True
@@ -333,7 +333,7 @@ async def validate_tcp_proxy_port(hass: HomeAssistant, config_entry: ConfigEntry
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 if s.connect_ex(("localhost", port)) == 0:
                     return False
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             _LOGGER.debug("Failed to validate tcp proxy port", exc_info=True)
             return False
 
@@ -366,7 +366,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             gateway_node, nodes = await validate_input_for_connection(self.hass, data, no_nodes=no_full_load)
         except CannotConnectError:
             errors["base"] = "cannot_connect"
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             _LOGGER.warning("Unexpected exception", exc_info=True)
             errors["base"] = "unknown"
         else:

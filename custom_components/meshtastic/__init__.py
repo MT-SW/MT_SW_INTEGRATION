@@ -148,7 +148,7 @@ async def async_setup_meshtastic_web(hass: HomeAssistant) -> bool:
         if not hass.data[DOMAIN].config.get("meshtastic_web_views_registered", False):
             await meshtastic_web.async_setup(hass)
             hass.data[DOMAIN].config["meshtastic_web_views_registered"] = True
-    except:  # noqa: E722
+    except Exception:  # noqa: BLE001
         LOGGER.warning("Failed to setup web client views", exc_info=True)
         return False
     else:
@@ -162,7 +162,7 @@ async def async_setup_panel(hass: HomeAssistant) -> bool:
     try:
         await frontend.async_register_frontend(hass)
         hass.data[DOMAIN].config["meshtastic_web_loaded"] = True
-    except:  # noqa: E722
+    except Exception:  # noqa: BLE001
         LOGGER.warning("Failed to setup frontend", exc_info=True)
         return False
     else:
@@ -176,7 +176,7 @@ async def async_unload_panel(hass: HomeAssistant) -> bool:
     try:
         await frontend.async_unregister_frontend(hass)
         hass.data[DOMAIN].config["meshtastic_web_loaded"] = False
-    except:  # noqa: E722
+    except Exception:  # noqa: BLE001
         LOGGER.warning("Failed to unload frontend", exc_info=True)
         return False
     else:
@@ -1276,5 +1276,5 @@ async def _add_entities_for_entry(hass: HomeAssistant, entities: list[Entity], e
                 device_kwargs["device_id"] = device.id
         try:
             entity_registry.async_update_entity(e.entity_id, config_entry_id=entry.entry_id, **device_kwargs)
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             LOGGER.warning("Failed to update entity %s", e, exc_info=True)

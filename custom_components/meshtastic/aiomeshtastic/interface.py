@@ -118,7 +118,7 @@ def process_while_running(f):  # noqa: ANN001, ANN201
             except asyncio.CancelledError:
                 self._logger.debug("Processing while running, aborting, function: %s", f.__name__)
                 raise
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 self._logger.debug(
                     "Processing while running failed, restarting soon, function: %s", f.__name__, exc_info=True
                 )
@@ -1241,7 +1241,7 @@ class MeshInterface:
                         listener(node, node_info_packet), name=f"app-listener-{portnums_pb2.PortNum.NODEINFO_APP}"
                     )
 
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 self._logger.warning("Failed to process node info", exc_info=True)
 
         if p.mesh_packet is not None and p.from_id and p.from_id != self.BROADCAST_NUM:
@@ -1437,7 +1437,7 @@ class MeshInterface:
             except asyncio.CancelledError:
                 self._logger.debug("Reconnecting cancelled", exc_info=True)
                 break
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 self._logger.debug("Reconnecting failed, retrying in %.0f seconds", reconnect_delay)
                 await asyncio.sleep(reconnect_delay)
 
@@ -1947,7 +1947,7 @@ class MeshInterface:
             with zoneinfo_file.open("rb") as file:
                 data = file.read().split(b"\n")[-2]
                 return data.decode("utf-8")
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             return None
 
     async def request_connection_status(self, node: int | None = None) -> connection_status_pb2.DeviceConnectionStatus:

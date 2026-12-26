@@ -34,6 +34,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Niepełne dane węzła (brak nazwy lub identyfikatora) nie przerywają działania.
 - Stare odczyty środowiskowe znikają, gdy węzeł przestaje je podawać.
 - Odświeżanie i opcje nie wiszą bez końca, gdy radio nie odpowiada.
+- Przerywanie zadań (np. po przekroczeniu czasu) działa poprawnie i nie zostawia wiszących operacji.
 
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
@@ -156,6 +157,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - Incomplete node data (no name or ID) no longer breaks the integration.
 - Stale environment readings are cleared when a node stops reporting them.
 - Refreshing and options no longer hang forever when the radio does not answer.
+- Cancelling work (e.g. after a timeout) now works and leaves no hanging operations.
 
 ## 2.8.21.test.2
 

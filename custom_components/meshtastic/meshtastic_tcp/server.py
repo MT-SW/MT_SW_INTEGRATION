@@ -218,7 +218,7 @@ class MeshtasticTcpProxy:
                 task_write.cancel()
                 task_wait_disconnect.cancel()
             _LOGGER.debug("Closed proxy connection %s", peer_name)
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             _LOGGER.warning("Failed handling proxy connection")
         finally:
             self._client_queues.remove(queue)
@@ -232,7 +232,7 @@ class MeshtasticTcpProxy:
                         await queue.put(packet)
             except asyncio.CancelledError:
                 return
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 _LOGGER.warning(
                     "Failure while forwarding from gateway, waiting for reconnect before retrying", exc_info=True
                 )

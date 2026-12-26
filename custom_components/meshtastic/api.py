@@ -204,7 +204,7 @@ class MeshtasticApiClient:
             try:
                 await self._interface.send_time()
                 await self._interface.write_timezone_if_needed()
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 self._logger.debug("Send time failed", exc_info=True)
 
         self._add_background_task(send_time())
@@ -573,7 +573,7 @@ class MeshtasticApiClient:
                 packet_clone = google.protobuf.json_format.MessageToDict(without_secrets(packet))
                 node_id = packet_clone["from"]
                 self._hass.bus.async_fire(EVENT_MESHTASTIC_API_PACKET, self._build_event_data(node_id, packet_clone))
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 self._logger.warning("Failed to process packet %s", safe_repr(packet), exc_info=True)
 
     def _add_background_task(self, coro: Coroutine[Any, Any, None], name: str | None = None) -> asyncio.Task:

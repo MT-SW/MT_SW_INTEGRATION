@@ -275,7 +275,7 @@ class ClientApiConnection:
                     and packet.config_complete_id == start_config_packet.want_config_id
                 ):
                     return True
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 self._logger.warning("Failed to check request config", exc_info=True)
         return False
 
@@ -344,7 +344,7 @@ class ClientApiConnection:
             if out_callback is not None:
                 try:
                     await out_callback(Packet(to_radio))
-                except:  # noqa: E722
+                except Exception:  # noqa: BLE001
                     self._logger.debug("Out callback failed", exc_info=True)
             return None
 
@@ -373,7 +373,7 @@ class ClientApiConnection:
             if out_callback is not None:
                 try:
                     await out_callback(Packet(to_radio))
-                except:  # noqa: E722
+                except Exception:  # noqa: BLE001
                     self._logger.debug("Out callback failed", exc_info=True)
 
         async for from_radio in self.listen(on_start=on_start()):
@@ -390,7 +390,7 @@ class ClientApiConnection:
                 if ack_callback is not None:
                     try:
                         await ack_callback(ack_packet)
-                    except:  # noqa: E722
+                    except Exception:  # noqa: BLE001
                         self._logger.debug("Ack callback failed", exc_info=True)
             else:
                 self._logger.debug("Received response")
@@ -398,7 +398,7 @@ class ClientApiConnection:
                 if response_callback is not None:
                     try:
                         await response_callback(response_packet)
-                    except:  # noqa: E722
+                    except Exception:  # noqa: BLE001
                         self._logger.debug("Response callback failed", exc_info=True)
 
             if want_response and response_packet is None:
@@ -520,7 +520,7 @@ class ClientApiConnection:
                                     await asyncio.sleep(5)
                         except asyncio.CancelledError:
                             raise
-                        except:  # noqa: E722
+                        except Exception:  # noqa: BLE001
                             self._logger.warning("On demand processing failed with unexpected error", exc_info=True)
                             await asyncio.sleep(10)
 

@@ -84,7 +84,7 @@ def meshtastic_api_event_callback(f):  # noqa: ANN001, ANN201
             }
 
             return await f(self, node_id, data, **additional_event_data)
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             self._logger.warning("Failed to handle meshtastic api event", exc_info=True)
 
     return wrapper
@@ -128,7 +128,7 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         for remove_listener in self._remove_event_listeners:
             try:
                 remove_listener()
-            except:  # noqa: E722
+            except Exception:  # noqa: BLE001
                 self._logger.debug("Could not remove event listeners", exc_info=True)
 
     async def _try_recover_tracked_node(self, node_id: int) -> None:

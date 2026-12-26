@@ -174,7 +174,7 @@ class BluetoothConnection(ClientApiConnection):
     async def _disconnect(self) -> None:
         try:
             await self._bleak_client.disconnect()
-        except:  # noqa: E722
+        except Exception:  # noqa: BLE001
             self._logger.debug("Disconnecting failed", exc_info=True)
 
     @property
@@ -265,7 +265,7 @@ class BluetoothConnection(ClientApiConnection):
                     with suppress(Exception):
                         await stop_notify()
                     await start_notify()
-                except:  # noqa: E722
+                except Exception:  # noqa: BLE001
                     self._logger.debug("Restart notify failed", exc_info=True)
 
             await start_notify()
