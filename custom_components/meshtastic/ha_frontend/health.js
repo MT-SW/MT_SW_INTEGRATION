@@ -11,6 +11,7 @@
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { signalInfo } from "./hops.js";
 import { METRICS } from "./health-metrics.js";
+import { csvSafe } from "./planner/planner-format.js";
 
 const TEXT = {
   pl: {
@@ -399,7 +400,7 @@ class MeshHealthTab extends LitElement {
     const cells = rows.map((r) => [r.name, r.id, r.rating, r.snr, r.battery, r.last_heard, r.channel, r.uptime]);
     const stamp = new Date().toISOString().slice(0, 10);
     const base = `mtsw-zdrowie-sieci-${stamp}`;
-    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const esc = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`;
     if (kind === "csv") {
       const text = [head, ...cells].map((r) => r.map(esc).join(";")).join("\n");
       this._download(`${base}.csv`, "text/csv", `﻿${text}`);

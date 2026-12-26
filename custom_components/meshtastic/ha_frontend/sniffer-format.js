@@ -20,6 +20,7 @@
 import { portLabel, routingErrorLabel } from "./port-names.js";
 import { enumLabel } from "./enum-labels.js";
 import { signalStyle } from "./signal-quality.js";
+import { csvSafe } from "./planner/planner-format.js";
 
 export const BROADCAST = 0xffffffff;
 
@@ -35,7 +36,7 @@ export function csvCell(value) {
   if (value === null || value === undefined) {
     return "";
   }
-  const text = String(value);
+  const text = csvSafe(value);
   return /[",\n\r;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

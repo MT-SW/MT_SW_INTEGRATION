@@ -322,6 +322,15 @@ export function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/**
+ * Tekst do komórki CSV, którego arkusz nie weźmie za formułę (nazwy i wiadomości przychodzą z eteru).
+ * Liczby i wartości typu „-95 dBm” zostają bez zmian.
+ */
+export function csvSafe(value) {
+  const s = String(value);
+  return /^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && !/^[+-]\d[^(|!]*$/.test(s)) ? `'${s}` : s;
+}
+
 /** Znacznik czasu do nazwy pliku: yyyyMMdd_HHmmss (UTC). */
 export function fileStamp(ms) {
   const d = new Date(ms);

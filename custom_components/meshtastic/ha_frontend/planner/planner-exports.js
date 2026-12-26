@@ -8,7 +8,7 @@
 // PlannerCsv, PlannerKml, PlannerGeoJson, PlannerProfileImage z aplikacji na Androida). PDF jest w planner-pdf.js.
 // Czyste funkcje, bez DOM (poza `profileToPngBlob`, które potrzebuje canvasu — rysowanie jest wydzielone
 // do `drawProfileImage(ctx, ...)`, więc da się je testować na atrapie kontekstu).
-import { fmt, fmtTrim, niceTicks, decimalsFor } from './planner-format.js';
+import { fmt, fmtTrim, niceTicks, decimalsFor, csvSafe } from './planner-format.js';
 import { feederLossOf, computeFeeder, destination, sensitivityDbm } from './index.js';
 
 /** Pola napisów raportu -> klucze zasobów (planner_report_*). */
@@ -261,7 +261,8 @@ export function buildReport(st, s) {
 const SEP = ';';
 const EOL = '\r\n';
 
-export function csvQuote(s) {
+export function csvQuote(value) {
+  const s = csvSafe(value);
   const need = /[;"\n\r]/.test(s) || s.startsWith(' ') || s.endsWith(' ');
   return need ? `"${s.replace(/"/g, '""')}"` : s;
 }
