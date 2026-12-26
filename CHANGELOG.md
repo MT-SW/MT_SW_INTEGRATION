@@ -1,0 +1,109 @@
+# Changelog / Lista zmian
+
+Najpierw część polska, niżej angielska. The Polish part comes first, the English one below.
+
+Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assistant. Opis funkcji: [README.md](README.md).
+
+---
+
+# Polski
+
+## Jeszcze niewydane
+
+### Ulepszenia
+- Mapa w ciemnym motywie: standardowa OpenStreetMap jest przyciemniona.
+- Komunikaty o błędach w panelu są krótkie, a szczegóły techniczne trafiają do logu.
+
+## 2.8.20
+
+### Nowe funkcje
+- Zakładka „Zdrowie sieci” z zakładkami wskaźników, rankingami, grupami węzłów i rozkładami.
+- Panorama terenu i kalkulator anten w zakładce Mapa.
+- „Funkcje MT_SW” w Ustawieniach, „Wesprzyj projekt”, zbieranie logów i zgłaszanie błędów.
+- Okna „Zarządzanie urządzeniami” i „Zarządzanie obszarami” w opcjach integracji.
+- Szybkie komendy /ping, /hello i /test w administracji zdalnej.
+
+### Ulepszenia
+- Zbieranie danych działa osobno od panelu; liczbę dni historii ustawiasz w panelu (do 60).
+- Węzeł po zmianie numeru zbiera dalej na tym samym urządzeniu.
+- Klient webowy MT_SW na nowszej wersji oryginału, z pełnym polskim tłumaczeniem.
+- Protobufy 2.8.2.
+
+### Poprawione błędy
+- Odłączenie od radia na czas i aktualizacja przez sieć (OTA).
+
+## Wcześniejsze wersje
+
+### Nowe funkcje
+- Własny panel w pasku bocznym: radio, wiadomości, węzły, mapa, sąsiedzi, sniffer i ustawienia radia.
+- Mesh Link Planer w zakładce Mapa.
+- Sniffer z odszyfrowywaniem i pełnym dekodowaniem pakietów.
+- Czujniki szumu tła i pamięci urządzenia, obsługa informacji o sąsiadach.
+- Czyszczenie bazy węzłów radia i scalanie urządzeń po zmianie numeru.
+- Własna ikona, logo i kolory MT_SW.
+
+### Ulepszenia
+- Węzły i encje rozpoznawane po kluczu publicznym.
+- Zmiana filtra węzłów działa bez przeładowania integracji.
+- Planer pobiera duże obszary kawałkami.
+
+### Poprawione błędy
+- Ponowne łączenie po restarcie radia i po zerwaniu USB.
+- Zapis ustawień radia i kanałów nie zeruje już pozostałych pól.
+- Usuwanie węzła z bazy radia.
+- Zdublowane encje, osierocone urządzenia i wolny start Home Assistanta.
+
+---
+
+# English
+
+Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant integration. Features: [README.md](README.md).
+
+## Unreleased
+
+### Improvements
+- Map in the dark theme: the standard OpenStreetMap is darkened.
+- Error messages in the panel are short; technical details go to the log.
+
+## 2.8.20
+
+### New features
+- "Network health" tab with metric tabs, rankings, node groups and distributions.
+- Terrain panorama and antenna calculator in the Map tab.
+- "MT_SW features" in Settings, "Support the project", log collection and bug reports.
+- "Manage devices" and "Manage areas" windows in the integration options.
+- Quick commands /ping, /hello and /test in remote administration.
+
+### Improvements
+- Data collection works independently of the panel; the number of history days is set in the panel (up to 60).
+- A node that changes its number keeps collecting on the same device.
+- MT_SW web client on a newer upstream version, fully translated into Polish.
+- Protobufs 2.8.2.
+
+### Fixes
+- Timed disconnect from the radio and over-the-air (OTA) update.
+
+## Earlier versions
+
+### New features
+- Own sidebar panel: radio, messages, nodes, map, neighbors, sniffer and radio settings.
+- Mesh Link Planer in the Map tab.
+- Sniffer with decryption and full packet decoding.
+- Noise floor and device memory sensors, neighbor info support.
+- Radio node database cleanup and merging of devices after a number change.
+- Own MT_SW icon, logo and colours.
+
+### Improvements
+- Nodes and entities are identified by public key.
+- Node filter changes apply without reloading the integration.
+- The planner downloads large areas in pieces.
+
+### Fixes
+- Reconnecting after a radio restart and after a USB drop.
+- Saving radio and channel settings no longer resets other fields.
+- Removing a node from the radio's database.
+- Duplicate entities, orphaned devices and slow Home Assistant startup.
+
+---
+
+Meshtastic® is a registered trademark of Meshtastic LLC. This project is not affiliated with or endorsed by Meshtastic LLC.
