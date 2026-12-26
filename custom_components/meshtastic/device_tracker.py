@@ -98,9 +98,10 @@ class MeshtasticDeviceTracker(MeshtasticNodeEntity, TrackerEntity):
         node_id: int,
     ) -> None:
         super().__init__(coordinator, gateway, node_id, DEVICE_TRACKER_DOMAIN, entity_description)
-        self._attr_name = self.coordinator.data[self.node_id].get("user", {}).get("longName", None)
         self._attr_name = None
         self._attr_has_entity_name = True
+        # pozycja jest już znana; bez tego tracker nie ma jej do następnego odświeżenia danych
+        self._async_update_attrs()
 
     def _async_update_attrs(self) -> None:
         self._attr_available = (

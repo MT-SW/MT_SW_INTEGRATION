@@ -30,6 +30,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Przerwane zapytanie do radia nie zostawia zadań działających w tle.
 - Uporządkowana lista rozpoznawanych urządzeń USB (bez powtórzeń).
 - Formularz dodawania radia pamięta wpisany adres po błędzie i pokazuje błąd także dla radia wykrytego automatycznie.
+- Pozycja węzła jest widoczna od razu po dodaniu.
 
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
@@ -148,6 +149,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - A cancelled request to the radio no longer leaves tasks running.
 - The list of recognised USB devices no longer has duplicates.
 - The setup form keeps the entered address after an error and shows the error for discovered radios too.
+- A node's position is visible as soon as it is added.
 
 ## 2.8.21.test.2
 
