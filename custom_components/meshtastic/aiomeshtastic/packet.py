@@ -15,7 +15,7 @@ from .protobuf import admin_pb2, mesh_pb2, portnums_pb2, telemetry_pb2
 T = TypeVar("T", None, mesh_pb2.Routing, telemetry_pb2.Telemetry, admin_pb2.AdminMessage, str)
 
 # 2020-01-01: nothing smaller can be a real reception time
-_EARLIEST_VALID_TIME = 1_577_836_800
+EARLIEST_VALID_TIME = 1_577_836_800
 
 
 def is_placeholder_user(node_num: int, user: Mapping[str, Any]) -> bool:
@@ -32,7 +32,7 @@ def heard_time(rx_time: float | None) -> int:
     cases the packet has just reached us, so use the current time.
     """
     now = int(time.time())
-    if isinstance(rx_time, int | float) and _EARLIEST_VALID_TIME <= rx_time <= now:
+    if isinstance(rx_time, int | float) and EARLIEST_VALID_TIME <= rx_time <= now:
         return int(rx_time)
     return now
 

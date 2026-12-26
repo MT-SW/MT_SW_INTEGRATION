@@ -39,7 +39,7 @@ from .api import (
     EVENT_MESHTASTIC_API_TEXT_MESSAGE_OUT,
     EventMeshtasticApiTelemetryType,
 )
-from .aiomeshtastic.packet import heard_time
+from .aiomeshtastic.packet import EARLIEST_VALID_TIME, heard_time
 from .aiomeshtastic.gateway_position import normalize_position, position_from_packet_dict
 from .aiomeshtastic.protobuf import mesh_pb2
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, EVENT_MESHTASTIC_MESSAGE_ACK, LOGGER, CONF_OPTION_MQTT_SNIFFER, CONF_OPTION_MQTT_SNIFFER_ENABLE, CONF_OPTION_MQTT_SNIFFER_ENABLE_DEFAULT
@@ -230,6 +230,8 @@ class PanelStore:
         # automatyki (na dysku), patrz nodedb_cleanup.py
         self.cleanup = CleanupJob()
         self.auto_clean: dict[str, Any] = normalize_auto(None)
+        # od kiedy sami notujemy czasy pakietów — brak czasu węzła coś znaczy dopiero po tym okresie
+        self.watch_since = time.time()
         # tylko w pamięci: ostatni pakiet zapisany w historii sygnału (na węzeł) i czas zapisu na dysk
         self._signal_last_id: dict[int, int] = {}
         self._signal_saved_at = 0
@@ -248,6 +250,11 @@ class PanelStore:
         saved_position = data.get("gateway_position")
         self.gateway_position = saved_position if isinstance(saved_position, dict) else None
         self.auto_clean = normalize_auto(data.get("auto_clean"))
+        saved_watch = data.get("watch_since")
+        if isinstance(saved_watch, int | float):
+            self.watch_since = saved_watch
+        else:
+            self._schedule_save()
         self.retention_days = _clamp_days(data.get("retention_days"), DEFAULT_RETENTION_DAYS)
         saved_removed = data.get("removed_tracked")
         self.removed_tracked = saved_removed if isinstance(saved_removed, dict) else {}
@@ -318,6 +325,7 @@ class PanelStore:
             "node_history": self._node_history,
             "gateway_position": self.gateway_position,
             "auto_clean": self.auto_clean,
+            "watch_since": self.watch_since,
             "retention_days": self.retention_days,
             "removed_tracked": self.removed_tracked,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,
@@ -406,10 +414,11 @@ class PanelStore:
         was_enabled = self.auto_clean["enabled"]
         self.auto_clean.update(
             normalize_auto({"enabled": enabled, "inactivity_days": inactivity_days, "interval_days": interval_days})
-            | {"last_run": self.auto_clean["last_run"], "last_removed": self.auto_clean["last_removed"]}
+            | {key: self.auto_clean[key] for key in ("since", "last_run", "last_removed")}
         )
         if enabled and not was_enabled:
-            self.auto_clean["last_run"] = time.time()
+            # odliczanie rusza od włączenia; "ostatnie sprawdzenie" pokazujemy dopiero po prawdziwym
+            self.auto_clean.update(since=time.time(), last_run=None, last_removed=0)
         self._schedule_save()
         return dict(self.auto_clean)
 
@@ -446,8 +455,8 @@ class PanelStore:
         settings = self.auto_clean
         if not settings["enabled"] or self.cleanup.running:
             return
-        last_run = settings["last_run"]
-        if last_run is not None and time.time() - last_run < settings["interval_days"] * DAY_SECONDS:
+        previous = settings["last_run"] or settings["since"]
+        if previous is not None and time.time() - previous < settings["interval_days"] * DAY_SECONDS:
             return
         runtime = getattr(self._entry, "runtime_data", None)
         if runtime is None:
@@ -457,12 +466,20 @@ class PanelStore:
         except Exception:  # noqa: BLE001 - radio niedostępne: spróbujemy przy następnym sprawdzeniu
             LOGGER.debug("Automatyczne czyszczenie: nie udało się pobrać bazy węzłów", exc_info=True)
             return
+        own_node = (runtime.gateway_node or {}).get("num")
+        if own_node is None:
+            return
+        tracked = {el.get("id") for el in self._entry.options.get(CONF_OPTION_FILTER_NODES, [])}
         candidates = select_candidates(
             self.overlay_last_heard(nodes),
-            own_node=(runtime.gateway_node or {}).get("num"),
-            protected=set(runtime.coordinator.data or {}),
+            own_node=own_node,
+            protected=tracked | set(runtime.coordinator.data or {}),
             inactive_days=settings["inactivity_days"],
         )
+        # Bez nadzoru nie usuwamy węzła bez żadnego czasu, dopóki sami nie nasłuchujemy dość długo:
+        # radio bez zegara nie zapisuje czasu także węzłom, które właśnie nadają.
+        if time.time() - self.watch_since < settings["inactivity_days"] * DAY_SECONDS:
+            candidates = [item for item in candidates if item["last_heard"] is not None]
         settings["last_run"] = time.time()
         settings["last_removed"] = 0
         self._schedule_save()
@@ -514,6 +531,7 @@ class PanelStore:
         self._traceroutes = {}
         self._node_history = {}
         self._node_state = {}
+        self.watch_since = time.time()
         self._schedule_save()
 
     def clear_all(self) -> None:
@@ -883,14 +901,16 @@ class PanelStore:
     def seen_at(self, node_id: int) -> int | None:
         """Czas (sekundy epoki) ostatniego pakietu od węzła, jaki widziała integracja."""
         value = (self._node_state.get(str(node_id)) or {}).get("seen")
-        return int(value) if isinstance(value, int | float) and value > 0 else None
+        # starsze wersje potrafiły zapisać czas od startu radia zamiast daty — to nie jest informacja
+        return int(value) if isinstance(value, int | float) and value >= EARLIEST_VALID_TIME else None
 
     def last_heard(self, node_id: int, db_value: Any) -> Any:
         """Późniejszy z dwóch czasów: z bazy węzłów radia i z własnej obserwacji pakietów."""
         seen = self.seen_at(node_id)
+        valid = isinstance(db_value, int | float) and db_value >= EARLIEST_VALID_TIME
         if seen is None:
-            return db_value
-        return max(seen, int(db_value)) if isinstance(db_value, int | float) and db_value > 0 else seen
+            return db_value if valid else None
+        return max(seen, int(db_value)) if valid else seen
 
     def overlay_last_heard(self, nodes: Mapping[int, Mapping[str, Any]]) -> dict[int, Mapping[str, Any]]:
         """Baza węzłów z lastHeard podniesionym do ostatniego widzianego pakietu (do czyszczenia bazy)."""

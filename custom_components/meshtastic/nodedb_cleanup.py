@@ -22,7 +22,7 @@ import asyncio
 import time
 from typing import TYPE_CHECKING, Any
 
-from .aiomeshtastic.packet import is_placeholder_user
+from .aiomeshtastic.packet import EARLIEST_VALID_TIME, is_placeholder_user
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -38,6 +38,7 @@ AUTO_DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "inactivity_days": 30,
     "interval_days": 7,
+    "since": None,  # sekundy epoki, kiedy włączono — od tego liczy się pierwszy interwał
     "last_run": None,  # sekundy epoki, kiedy ostatnio sprawdzono
     "last_removed": 0,  # ile węzłów usunęło ostatnie automatyczne czyszczenie
 }
@@ -59,7 +60,7 @@ def node_is_unknown(node: Mapping[str, Any]) -> bool:
 
 def _last_heard(node: Mapping[str, Any]) -> int | None:
     value = node.get("lastHeard")
-    return int(value) if isinstance(value, int | float) and value > 0 else None
+    return int(value) if isinstance(value, int | float) and value >= EARLIEST_VALID_TIME else None
 
 
 def select_candidates(  # noqa: PLR0913
@@ -169,6 +170,8 @@ def normalize_auto(raw: Mapping[str, Any] | None) -> dict[str, Any]:
         value = raw.get(key)
         if isinstance(value, int) and not isinstance(value, bool):
             settings[key] = max(low, min(high, value))
+    since = raw.get("since")
+    settings["since"] = since if isinstance(since, int | float) else None
     last_run = raw.get("last_run")
     settings["last_run"] = last_run if isinstance(last_run, int | float) else None
     removed = raw.get("last_removed")
