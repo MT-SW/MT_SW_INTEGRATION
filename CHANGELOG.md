@@ -26,6 +26,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Gdy radio nie wraca przez 10 minut, integracja naprawdę przeładowuje się i łączy od nowa (wcześniej kończyło się to błędem).
 - Na telefonie mapa otwiera się bliżej (na okolicy bramki), a nie oddalona tak, żeby zmieścić wszystkie węzły.
 - Numer kanału spoza listy daje czytelny błąd zamiast awarii.
+- Dwie bramki uruchamiane jednocześnie nie powodują błędu przy dodawaniu panelu.
 
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
@@ -140,6 +141,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 
 ### Bug fixes
 - A channel number outside the list gives a clear error instead of a crash.
+- Two gateways starting at once no longer cause an error when the panel is added.
 
 ## 2.8.21.test.2
 
