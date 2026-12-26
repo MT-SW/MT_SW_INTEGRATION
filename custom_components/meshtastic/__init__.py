@@ -40,6 +40,7 @@ from homeassistant.helpers.typing import UNDEFINED, ConfigType
 from homeassistant.loader import async_get_loaded_integration
 
 from . import debug_logs, frontend, meshtastic_web, services
+from .aiomeshtastic.packet import is_placeholder_user
 from .api import (
     ATTR_EVENT_MESHTASTIC_API_CONFIG_ENTRY_ID,
     ATTR_EVENT_MESHTASTIC_API_DATA,
@@ -681,7 +682,7 @@ def _setup_device_name_sync(hass: HomeAssistant, entry: MeshtasticConfigEntry) -
         node_id = event_data.get(ATTR_EVENT_MESHTASTIC_API_NODE)
         node_info = event_data.get(ATTR_EVENT_MESHTASTIC_API_DATA) or {}
         new_name = node_info.get("user", {}).get("longName")
-        if node_id is None or not new_name:
+        if node_id is None or not new_name or is_placeholder_user(node_id, node_info["user"]):
             return
 
         device_registry = dr.async_get(hass)

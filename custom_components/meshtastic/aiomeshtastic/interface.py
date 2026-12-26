@@ -43,7 +43,7 @@ from .connection import (
 from .const import LOGGER, UNDEFINED
 from .errors import MeshInterfaceRequestError, MeshRoutingError, MeshtasticError
 from . import gateway_position as gwpos
-from .packet import DatabaseNodeInfoPacket, FullNodeInfoPacket, Packet
+from .packet import DatabaseNodeInfoPacket, FullNodeInfoPacket, Packet, heard_time
 from .protobuf import (
     admin_pb2,
     channel_pb2,
@@ -1177,15 +1177,13 @@ class MeshInterface:
             if node_id in self._node_database:
                 await self._node_database_update(node_id, position=position_info)
         elif packet.port_num == portnums_pb2.PortNum.NODEINFO_APP:
-            node_info = packet.app_payload
-            node_info_dict = google.protobuf.json_format.MessageToDict(node_info)
-            if "user" in node_info_dict:
-                _normalize_user_dict(node_info_dict["user"], node_info.num)
+            # the payload is a User message: it belongs under "user" in the database entry
+            user_dict = google.protobuf.json_format.MessageToDict(packet.app_payload)
             if node_id in self._node_database:
-                await self._node_database_update(node_id, **node_info_dict)
-            else:
-                self._create_db_node(node_info.num, node_info_dict)
-                await self._notify_node_update(node_id)
+                # normalise after merging, so a partial announcement keeps the known names
+                user = {**self._node_database[node_id].get("user", {}), **user_dict}
+                _normalize_user_dict(user, node_id)
+                await self._node_database_update(node_id, user=user)
         elif packet.port_num == portnums_pb2.PortNum.TRACEROUTE_APP:
             pass
         elif packet.port_num == portnums_pb2.PortNum.NEIGHBORINFO_APP:
@@ -1225,6 +1223,10 @@ class MeshInterface:
                     )
                 if "position" in node_info_dict:
                     node_info_dict["position"] = gwpos.merge_position(db_node.get("position"), node_info_dict["position"])
+                # the radio only stores times taken from a trusted clock, so its value can be
+                # older than what we have already seen ourselves - never move backwards
+                if db_node.get("lastHeard", 0) > node_info_dict.get("lastHeard", 0):
+                    node_info_dict["lastHeard"] = db_node["lastHeard"]
                 db_node.update(node_info_dict)
                 self._emit_node_changed(node_info.num)
 
@@ -1238,10 +1240,15 @@ class MeshInterface:
             except:  # noqa: E722
                 self._logger.warning("Failed to process node info", exc_info=True)
 
-       # rx_time == 0 dla pakietów, których radio nie zdołało oznaczyć czasem —
-        # zapis nadpisałby dobry lastHeard epoką
-        if p.from_id and p.rx_time:
-            await self._node_database_update(p.from_id, lastHeard=p.rx_time, snr=p.rx_snr, signed=p.xeddsa_signed)
+        if p.mesh_packet is not None and p.from_id and p.from_id != self.BROADCAST_NUM:
+            # Like the radio, remember every sender we could decode. Nodes reachable only over a
+            # secondary channel may never deliver their NodeInfo, and would otherwise stay
+            # missing until the next reconnect.
+            if p.data is not None:
+                self._get_or_create_node(p.from_id)
+            await self._node_database_update(
+                p.from_id, lastHeard=heard_time(p.rx_time), snr=p.rx_snr, signed=p.xeddsa_signed
+            )
 
     def _get_or_create_node(self, node_num: int) -> MutableMapping[str, Any]:
         if node_num == self.BROADCAST_NUM:

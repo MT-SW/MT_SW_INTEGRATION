@@ -39,6 +39,7 @@ from .api import (
     EVENT_MESHTASTIC_API_TEXT_MESSAGE_OUT,
     EventMeshtasticApiTelemetryType,
 )
+from .aiomeshtastic.packet import heard_time
 from .aiomeshtastic.gateway_position import normalize_position, position_from_packet_dict
 from .aiomeshtastic.protobuf import mesh_pb2
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, EVENT_MESHTASTIC_MESSAGE_ACK, LOGGER, CONF_OPTION_MQTT_SNIFFER, CONF_OPTION_MQTT_SNIFFER_ENABLE, CONF_OPTION_MQTT_SNIFFER_ENABLE_DEFAULT
@@ -855,8 +856,8 @@ class PanelStore:
             return
         now_s = int(time.time())
         rx_time = packet.get("rxTime")
-        # rxTime == 0 to brak odczytu zegara w radiu; zegar z przyszłości też nie jest wiarygodny
-        seen = int(rx_time) if isinstance(rx_time, int | float) and 0 < rx_time <= now_s else now_s
+        # bez zaufanego zegara radio podaje 0 albo czas od swojego startu - heard_time bierze wtedy "teraz"
+        seen = heard_time(rx_time)
         if self.removed_tracked:
             self._maybe_resume_tracking(sender)
         state = self._node_state.setdefault(str(sender), {})

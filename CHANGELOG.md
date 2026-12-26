@@ -8,6 +8,13 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Węzeł nie jest już pokazywany jako słyszany „bardzo dawno”, gdy radio nie zna godziny.
+- Węzeł, który jeszcze się nie przedstawił (np. słyszany tylko na innym kanale niż główny), pojawia się od razu, a nie dopiero po ponownym połączeniu.
+- Zmiana nazwy węzła jest widoczna od razu.
+
 ## 2.8.21
 
 ### Ulepszenia
@@ -67,6 +74,13 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 # English
 
 Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant integration. Features: [README.md](README.md).
+
+## Next version
+
+### Bug fixes
+- A node is no longer shown as heard “very long ago” when the radio does not know the time.
+- A node that has not introduced itself yet (e.g. heard only on a secondary channel) appears at once instead of after the next reconnect.
+- A node name change is visible right away.
 
 ## 2.8.21
 

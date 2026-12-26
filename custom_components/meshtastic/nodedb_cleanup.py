@@ -22,6 +22,8 @@ import asyncio
 import time
 from typing import TYPE_CHECKING, Any
 
+from .aiomeshtastic.packet import is_placeholder_user
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
@@ -48,6 +50,10 @@ class NoCriteriaError(ValueError):
 def node_is_unknown(node: Mapping[str, Any]) -> bool:
     """Nieznany = radio nie dostało jeszcze od węzła jego danych użytkownika (nazwy)."""
     user = node.get("user") or {}
+    num = node.get("num")
+    # zastępcza nazwa nadawana przez integrację, zanim węzeł się przedstawi
+    if isinstance(num, int) and is_placeholder_user(num, user):
+        return True
     return not (user.get("longName") or user.get("shortName"))
 
 

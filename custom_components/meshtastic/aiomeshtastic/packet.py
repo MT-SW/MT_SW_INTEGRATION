@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
+import time
 from collections.abc import Mapping
 from functools import cached_property
 from typing import Any, Optional, TypeVar
@@ -12,6 +13,28 @@ from .const import LOGGER
 from .protobuf import admin_pb2, mesh_pb2, portnums_pb2, telemetry_pb2
 
 T = TypeVar("T", None, mesh_pb2.Routing, telemetry_pb2.Telemetry, admin_pb2.AdminMessage, str)
+
+# 2020-01-01: nothing smaller can be a real reception time
+_EARLIEST_VALID_TIME = 1_577_836_800
+
+
+def is_placeholder_user(node_num: int, user: Mapping[str, Any]) -> bool:
+    """Whether the name is only the stand-in we give a node before it introduces itself."""
+    return user.get("hwModel") == "UNSET" and user.get("longName") == f"Meshtastic {node_num & 0xFFFF:04x}"
+
+
+def heard_time(rx_time: float | None) -> int:
+    """
+    Turn a packet's rxTime into a usable "last heard" epoch time.
+
+    A radio that does not trust its clock sends 0 or its uptime in seconds (has_rx_time is
+    false), which would read as 1970. A time from the future is not credible either. In both
+    cases the packet has just reached us, so use the current time.
+    """
+    now = int(time.time())
+    if isinstance(rx_time, int | float) and _EARLIEST_VALID_TIME <= rx_time <= now:
+        return int(rx_time)
+    return now
 
 
 class Packet[T]:
