@@ -53,3 +53,7 @@ isolation) because the client keeps its database in SQLite on OPFS. Without
 isolation it still works, just without a persistent database.
 
 In visible texts of all languages “Meshtastic” is replaced with “MT_SW” (except the trademark notice and web addresses). The footer no longer credits Vercel hosting, and “Report a problem” opens the integration repository.
+
+## Przy przebudowie / When rebuilding
+
+`static/icon.svg` (kopia `logo.svg`) i `static/logo_black.svg` nie są w patchu — trzeba je dodać ręcznie; panel pokazuje `icon.svg`. / `icon.svg` (copy of `logo.svg`) and `logo_black.svg` are not in the patch; add them by hand, the panel uses `icon.svg`.

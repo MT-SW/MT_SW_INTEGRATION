@@ -28,14 +28,14 @@
     "findLabel": "Znajdź węzeł na mapie",
     "findPlaceholder": "Znajdź węzeł",
     "nodeListLabel": "Węzły na mapie",
-    "showNodes": "Węzeł",
+    "showNodes": "Węzły",
     "noPositions": "Żaden węzeł nie udostępnił jeszcze pozycji.",
     "noMatches": "Brak pasujących węzłów."
   },
   "layers": {
     "title": "Warstwy",
     "open": "Warstwy mapy",
-    "nodeMarkers": "Węzeł",
+    "nodeMarkers": "Węzły",
     "directNeighbors": "Połączenia bezpośrednie",
     "remoteNeighbors": "Połączenia sąsiadów",
     "waypoints": "Punkty",

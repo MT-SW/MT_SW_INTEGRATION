@@ -222,7 +222,8 @@ class GatewayWebProxyServer:
             await asyncio.sleep(1)
             raise web.HTTPNotFound(reason="No connection")
 
-        if request.content_type != "application/x-protobuf":
+        # Klient webowy 2.7+ nie ustawia Content-Type (przeglądarka nic nie dokłada albo "octet-stream").
+        if request.content_type not in ("application/x-protobuf", "application/octet-stream"):
             await asyncio.sleep(1)
             return web.HTTPNotAcceptable()
 
@@ -247,7 +248,15 @@ class GatewayWebProxyServer:
         return response
 
     async def _handle_from_radio(self, request: web.Request) -> web.Response:
+        # ?all=true (klient 2.7+): odpowiadamy od razu wszystkim, co czeka, jak prawdziwe radio.
+        read_all = request.query.get("all") == "true"
         queue = self._session_queues.get(request.remote)
+        if queue is None and read_all:
+            # Klient czyta, zanim wyśle prośbę o konfigurację; błąd kończyłby się wiecznym łączeniem.
+            response = web.Response(body=b"")
+            response.headers.add("Cache-Control", "no-cache")
+            _add_protobuf_headers(response)
+            return response
         if queue is None:
             await asyncio.sleep(1)
             response = web.HTTPGone()
@@ -255,11 +264,17 @@ class GatewayWebProxyServer:
             return response
 
         self._session_last_active[request.remote] = datetime.datetime.now(tz=datetime.UTC)
-        try:
-            from_radio = await asyncio.wait_for(queue.get(), timeout=10.0)
-            binary = from_radio.SerializeToString()
-        except TimeoutError:
-            binary = b""
+        if read_all:
+            packets = []
+            while not queue.empty():
+                packets.append(queue.get_nowait().SerializeToString())
+            binary = b"".join(packets)
+        else:
+            try:
+                from_radio = await asyncio.wait_for(queue.get(), timeout=10.0)
+                binary = from_radio.SerializeToString()
+            except TimeoutError:
+                binary = b""
 
         response = web.Response(body=binary)
         response.headers.add("Cache-Control", "no-cache")
