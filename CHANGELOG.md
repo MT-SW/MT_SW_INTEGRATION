@@ -20,6 +20,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Gdy radio nie wraca przez 10 minut, integracja naprawdę przeładowuje się i łączy od nowa (wcześniej kończyło się to błędem).
 - Na telefonie mapa otwiera się bliżej (na okolicy bramki), a nie oddalona tak, żeby zmieścić wszystkie węzły.
 
+### Ulepszenia
+- Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
+
 ## 2.8.21.test.2
 
 ### Poprawione błędy
@@ -119,6 +122,9 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - The connection status entity shows "Disconnected" while the radio link is down (it used to always say "Connected").
 - When the radio stays unreachable for 10 minutes the integration now really reloads and reconnects (it used to fail with an error).
 - On a phone the map now opens closer (around the gateway) instead of zoomed out to fit every node.
+
+### Improvements
+- Panel history is written to disk at most once a minute (less wear on the memory card).
 
 ## 2.8.21.test.2
 

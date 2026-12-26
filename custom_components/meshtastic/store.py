@@ -58,7 +58,7 @@ if TYPE_CHECKING:
     from .data import MeshtasticConfigEntry
 
 STORAGE_VERSION = 1
-SAVE_DELAY = 10
+SAVE_DELAY = 60
 
 MAX_MESSAGES = 2000
 MAX_TIMESERIES_POINTS = 1500
@@ -236,6 +236,7 @@ class PanelStore:
         # tylko w pamięci: ostatni pakiet zapisany w historii sygnału (na węzeł) i czas zapisu na dysk
         self._signal_last_id: dict[int, int] = {}
         self._signal_saved_at = 0
+        self._save_pending = False
         self._listeners: list[Callable[[str, dict[str, Any]], None]] = []
         self._unsubscribes: list[Callable[[], None]] = []
 
@@ -315,6 +316,7 @@ class PanelStore:
         self._listeners = []
         await self._mqtt_sniffer.stop()
         # wymuś zapis oczekujących zmian, zanim wpis zniknie
+        self._save_pending = False
         await self._store.async_save(self._as_dict())
 
     def _as_dict(self) -> dict[str, Any]:
@@ -334,7 +336,16 @@ class PanelStore:
         }
 
     def _schedule_save(self) -> None:
-        self._store.async_delay_save(self._as_dict, SAVE_DELAY)
+        # Home Assistant przy każdym wywołaniu odsuwa termin zapisu, więc nie ponawiamy,
+        # gdy zapis już czeka: inaczej przy ciągłym ruchu mógłby nie nastąpić wcale.
+        if self._save_pending:
+            return
+        self._save_pending = True
+        self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
+
+    def _data_to_save(self) -> dict[str, Any]:
+        self._save_pending = False
+        return self._as_dict()
 
     # ── subskrypcje panelu ──────────────────────────────────────────────
 
