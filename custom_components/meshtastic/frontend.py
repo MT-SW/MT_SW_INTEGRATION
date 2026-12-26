@@ -22,6 +22,11 @@ from .ha_frontend import locate_dir
 
 _INTEGRATION_VERSION = json.loads((Path(__file__).parent / "manifest.json").read_text())["version"]
 
+# Adres plików panelu zmienia się przy każdej instalacji (czas plików), nie tylko
+# z numerem wersji — inaczej telefon trzyma stary panel po kolejnej wersji testowej.
+_PANEL_STAMP = max(int(f.stat().st_mtime) for f in Path(locate_dir()).rglob("*.js"))
+_PANEL_PATH = f"{URL_BASE}/frontend/{_INTEGRATION_VERSION}~{_PANEL_STAMP}"
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -39,7 +44,7 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
             await hass.http.async_register_static_paths(
                 [
                     StaticPathConfig(
-                        f"{URL_BASE}/frontend/{_INTEGRATION_VERSION}", locate_dir(), cache_headers=True
+                        _PANEL_PATH, locate_dir(), cache_headers=True
                     )
                 ]
             )
@@ -60,7 +65,7 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
                     # Bez tego HA dokłada te same odstępy drugi raz: pusty pas
                     # u góry i ucięty dół na iPhonie.
                     "handle_safe_area": True,
-                    "module_url": f"{URL_BASE}/frontend/{_INTEGRATION_VERSION}/panel.js"
+                    "module_url": f"{_PANEL_PATH}/panel.js"
                     + (f"&t={time.time()}" if _DEBUG else ""),
                 }
             },

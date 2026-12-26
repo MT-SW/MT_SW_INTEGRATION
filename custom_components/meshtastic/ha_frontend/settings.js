@@ -247,9 +247,9 @@ const NAV_ITEMS = [
    <mesh-settings-tab>  —  Container with sidebar navigation
    ══════════════════════════════════════════════════════════ */
 
-/* Wersja integracji: adres panelu ma postać .../frontend/<wersja>/panel.js,
+/* Wersja integracji: adres panelu ma postać .../frontend/<wersja>~<znacznik>/panel.js,
    a <wersja> serwer bierze z manifest.json. */
-const INTEGRATION_VERSION = (import.meta.url.match(/\/frontend\/([^/]+)\//) || [])[1] || "?";
+const INTEGRATION_VERSION = (import.meta.url.match(/\/frontend\/([^/~]+)[^/]*\//) || [])[1] || "?";
 
 export class MeshSettingsTab extends LitElement {
   static get properties() {

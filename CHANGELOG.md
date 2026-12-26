@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## 2.8.21.test.2
 
 ### Poprawione błędy
+- Po instalacji nowej wersji (także testowej o tym samym numerze) telefon i przeglądarka od razu pobierają nowy panel.
 - Telefon: numer wersji w Ustawieniach panelu nie rozpycha już paska podzakładek.
 - iPhone: zniknął pusty pas nad nagłówkiem panelu, a pole wiadomości i „Wyślij” nie są już ucięte u dołu.
 - Automatyczne czyszczenie nie usuwa węzłów tylko dlatego, że radio nie zapisało im czasu, i nie pokazuje „ostatniego sprawdzenia”, którego nie było.
@@ -98,6 +99,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## 2.8.21.test.2
 
 ### Bug fixes
+- After installing a new build (including a test build with the same number) phones and browsers load the new panel right away.
 - Phone: the version number in the panel settings no longer stretches the sub-tab bar.
 - iPhone: the empty strip above the panel header is gone, and the message field and Send button are no longer cut off at the bottom.
 - Automatic cleanup no longer removes nodes just because the radio recorded no time for them, and no longer shows a “last check” that never happened.
