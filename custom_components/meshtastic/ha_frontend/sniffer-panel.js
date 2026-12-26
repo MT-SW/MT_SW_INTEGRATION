@@ -695,7 +695,8 @@ class MeshSettingsSniffer extends LitElement {
     this._exporting = { kind, count: 0 };
     this._error = "";
     try {
-      const params = this._queryParams();
+      // „grouped” dotyczy tylko widoku; polecenie eksportu odrzuca nieznane pola
+      const { grouped: _grouped, ...params } = this._queryParams();
       const ctx = this._exportCtx();
       const fetchPage = async (after) => {
         const res = await this.wsCommand("meshtastic_ui/sniffer_entries", { ...params, after, limit: EXPORT_CHUNK });
