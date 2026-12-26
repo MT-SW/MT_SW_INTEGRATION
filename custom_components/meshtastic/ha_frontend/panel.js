@@ -828,7 +828,13 @@ class MeshtasticPanel extends LitElement {
            tutaj, bo własności niestandardowe dziedziczą się przez granicę
            shadow DOM — sięga więc każdej zakładki, także mapy, która
            renderuje do light DOM. */
-        --mtsw-tab-height: calc(100vh - var(--header-height, 56px) - 49px);
+        /* Te same odstępy bezpieczne, które odejmuje ha-top-app-bar-fixed
+           (wycięcie i pasek gestów na iPhonie) — bez nich zakładka była o
+           nie dłuższa niż widoczny obszar. Gdzie ich nie ma, wynoszą 0. */
+        --mtsw-tab-height: calc(
+          100vh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
+            var(--safe-area-inset-bottom, 0px) - 49px
+        );
         background: var(--primary-background-color);
         color: var(--primary-text-color);
       }
