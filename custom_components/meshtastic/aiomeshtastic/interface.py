@@ -1453,8 +1453,9 @@ class MeshInterface:
             self._config_reply_cache_complete = False
 
             self._emit_node_changed(None)
-            await self._connection.request_config(minimal=self.no_nodes)
-            self._connected_node_ready.set()
+            # Zerwana w połowie konfiguracja to nie gotowość — inaczej lista węzłów byłaby niepełna.
+            if await self._connection.request_config(minimal=self.no_nodes):
+                self._connected_node_ready.set()
             self._last_reboot_count = self._current_reboot_count()
         self._set_link_state("connected")
         self._add_background_task(self._ensure_own_position(), name="own-position")
