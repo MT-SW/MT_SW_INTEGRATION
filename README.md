@@ -43,7 +43,7 @@
 | 🔌 | [**Dodatki**](#pl-extras) | klient webowy, proxy TCP, funkcje MT_SW_FW |
 | 🛠️ | [**Poprawki**](#pl-fixes) | co naprawiliśmy względem oryginału |
 
-Integracja składa się z dwóch niezależnych części: **panelu** i **statystyk** (encji). Możesz włączyć obie albo jedną — zobacz [tryb pracy](#pl-install).
+Integracja składa się z dwóch niezależnych części: **panelu** i **zbierania danych** (encji). Możesz włączyć obie albo jedną — zobacz [tryb pracy](#pl-install).
 
 <a id="pl-panel"></a>
 
@@ -187,9 +187,11 @@ Encje i usługi (jak w oryginale, z poprawkami poniżej): czujniki telemetrii i 
 <details>
 <summary><b>Urządzenia, obszary i zbieranie danych</b></summary>
 
-- **Zarządzanie urządzeniami:** Opcje integracji → „Zarządzanie urządzeniami” to jedno okno: na górze lista dodawania (tylko urządzenia, których jeszcze nie zbierasz), niżej lista zbieranych urządzeń i scalanie duplikatów. Po zaznaczeniu zbieranych urządzeń pojawiają się przyciski „Dodaj do obszaru” (okno z listą obszarów albo nazwą nowego, potem potwierdzenie) i „Usuń ze zbierania” (znikają też z bazy radia i z panelu). Zbierane węzły zmienia się tylko tutaj, nie w „Ustawieniach”. Po scaleniu zostaje najświeższy węzeł, stary znika z bazy, z listy urządzeń i z radia, a encje przechodzą na zostające urządzenie, więc zbieranie trwa dalej.
-- **Zarządzanie obszarami:** lista obszarów Home Assistanta (albo wpisanie nazwy nowego); po wybraniu obszaru przyciski: dodaj urządzenia, usuń urządzenia (nadal zbierane), zmień nazwę, usuń obszar. W obszarze są tylko urządzenia, które już zbierasz.
-- **Scalanie urządzeń po zmianie numeru węzła:** ten sam klucz publiczny PKI (a bez klucza – ta sama nazwa i model) oznacza to samo urządzenie; stare urządzenie jest zastępowane, a encje zachowują historię. W opcjach integracji jest menu „Dodane urządzenia” z przejściem do szczegółów urządzenia oraz ręczne scalanie duplikatów: lista znalezionych grup z pytaniem o scalenie, wyborem, które urządzenie zostaje, i opcją usunięcia pozostałych z bazy węzłów radia. Zmiana adresu IP radia nie tworzy duplikatu — wykrywanie zeroconf rozpoznaje radio po identyfikatorze i tylko aktualizuje adres
+- **Ustawienia integracji:** Opcje integracji to menu z osobnymi oknami: „Włączone części” (zbieranie danych, panel, klient webowy, dostęp dla innych programów), urządzenia, obszary, powiadomienia i porty. Każde okno zapisuje od razu.
+- **Urządzenia (tylko zbieranie danych):** dodawanie (od razu z obszarem albo bez), usuwanie ze zbierania (znikają też z bazy radia i z panelu), scalanie duplikatów oraz zarządzanie pojedynczym urządzeniem: nazwa, obszar i dane do zbierania.
+- **Dane do zbierania:** każdą encję urządzenia zaznaczasz osobno, w grupach (np. bateria, sygnał, pozycja, pogoda). Odznaczone są wyłączane, a po 60 dniach usuwane; zaznaczone ponownie wracają po chwili.
+- **Obszary (tylko zbieranie danych):** nowy obszar albo wybrany z listy; dla każdego zaznaczasz, które urządzenia w nim są, zmieniasz nazwę lub usuwasz obszar. Urządzenie może nie mieć obszaru.
+- **Scalanie urządzeń po zmianie numeru węzła:** ten sam klucz publiczny PKI (a bez klucza – ta sama nazwa i model) oznacza to samo urządzenie; stare urządzenie jest zastępowane, a encje zachowują historię. Duplikaty można też scalić ręcznie w opcjach integracji → „Urządzenia”. Zmiana adresu IP radia nie tworzy duplikatu — wykrywanie zeroconf rozpoznaje radio po identyfikatorze i tylko aktualizuje adres
 - **Zmiana numeru węzła:** jeśli węzeł zmieni tylko numer, a klucz publiczny albo nazwy i model zostaną te same, zbieranie trwa dalej na tym samym urządzeniu, tylko pod nowym numerem. Działa też, gdy stary numer jeszcze siedzi w bazie radia (węzeł bez klucza: dopiero gdy stary numer milczy ponad 30 minut dłużej niż nowy). Scalanie duplikatów w Ustawieniach integracji działa teraz także przy wyłączonym panelu, a zapis ustawień nie kasuje już pozostałych opcji (np. sniffera MQTT).
 - **Zbieranie danych osobno od panelu:** w Ustawieniach → Pamięć ustawiasz, ile dni panel trzyma historię węzłów (do 60) (ustawienie panelu). Usunięcie węzła z radia (ręcznie albo czyszczeniem bazy) kończy jego zbieranie bez błędów i usuwa z Home Assistanta jego urządzenie i encje, a integracja pamięta taki węzeł stałe 30 dni (bez ustawiania); jeśli wróci w tym czasie, zbieranie wznawia się samo. Przestanie zbierać węzeł (przycisk „Śledź w Home Assistancie” lub grupa) usuwa go też z urządzenia, więc znika z listy w panelu.
 
@@ -286,10 +288,10 @@ Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 <summary><b>Jak działają tryby</b></summary>
 
 - Integracja składa się z dwóch części, które działają niezależnie od siebie. Panel MT_SW to aplikacja w pasku bocznym i nie tworzy żadnych encji. Statystyki to urządzenia i encje Home Assistanta dla wybranych węzłów (bateria, sygnał, telemetria, pozycja, powiadomienia), z których korzystają historia, wykresy, karty i automatyzacje
-- **Do wyboru są trzy warianty:** „Panel i statystyki” (zalecany), „Tylko panel” i „Tylko statystyki”. Tryb wybiera się przy dodawaniu integracji i zmienia w każdej chwili w Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj; każdy wariant ma na ekranie pełny opis
+- **Do wyboru są trzy warianty:** „Panel i zbieranie danych” (zalecany), „Tylko panel” i „Tylko zbieranie danych”. Później każdą część włączasz i wyłączasz osobno w Ustawienia → Urządzenia i usługi → MT_SW_INTEGRATION → Konfiguruj → „Włączone części”, bez restartu pozostałych. Klient webowy działa także bez zbierania danych
 - **Błąd w jednej części nigdy nie zatrzymuje drugiej:** start odbywa się warstwami (połączenie z radiem → panel → statystyki), a gdy statystyki nie wstaną (np. po utracie bazy węzłów w radiu), panel działa dalej, a statystyki są ponawiane w tle. Panel pokazuje wtedy dyskretny komunikat
 - Po wyłączeniu statystyk istniejące encje zostają w Home Assistant jako niedostępne i można je usunąć ręcznie; po wyłączeniu panelu historia wiadomości zostaje zachowana
-- **Opcje integracji zawierają tylko ustawienia samej integracji:** tryb pracy, powiadomienia, klient webowy i proxy TCP. Sniffer i konfigurację radia zmienia się w panelu
+- **Opcje integracji zawierają tylko ustawienia samej integracji:** włączone części, urządzenia, obszary, powiadomienia i porty. Sniffer i konfigurację radia zmienia się w panelu
 
 </details>
 
@@ -348,7 +350,7 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 | 🔌 | [**Extras**](#en-extras) | web client, TCP proxy, MT_SW_FW features |
 | 🛠️ | [**Fixes**](#en-fixes) | what we fixed compared with the original |
 
-The integration has two independent parts: the **panel** and the **statistics** (entities). You can enable both or just one — see [mode](#en-install).
+The integration has two independent parts: the **panel** and **data collection** (entities). You can enable both or just one — see [mode](#en-install).
 
 <a id="en-panel"></a>
 
@@ -492,9 +494,11 @@ Entities and services (as in the original, with the fixes below): telemetry and 
 <details>
 <summary><b>Devices, areas and data collection</b></summary>
 
-- **Device management:** integration Options → "Device management" is one window: at the top the add list (only devices you are not collecting yet), below it the list of collected devices and merging duplicates. After ticking collected devices, buttons appear: "Add to area" (a window with the list of areas or a new name, then confirmation) and "Remove from collection" (also removed from the radio database and the panel). Collected nodes are changed only here, not in "Settings". After a merge the freshest node stays, the old one disappears from the database, the device list and the radio, and entities move to the remaining device so collection continues.
-- **Area management:** the list of Home Assistant areas (or type a new name); after picking an area, buttons: add devices, remove devices (still collected), rename, delete the area. An area holds only devices you already collect.
-- **Device merging after a node number change:** the same PKI public key (without a key – the same name and model) means the same device; the old device is replaced and its entities keep their history. The integration options have an "Added devices" menu that opens the device details, and a manual duplicate merge: a list of the groups found, a question whether to merge, a choice of which device stays, and an option to remove the others from the radio's node database. An IP address change of the radio does not create a duplicate — zeroconf discovery recognises the radio by its identifier and only updates the address
+- **Integration settings:** the integration Options are a menu of separate windows: "Enabled parts" (data collection, panel, web client, access for other programs), devices, areas, notifications and ports. Every window saves right away.
+- **Devices (data collection only):** adding (with or without an area), removing from collection (also removed from the radio database and the panel), merging duplicates and managing a single device: name, area and data to collect.
+- **Data to collect:** every entity of a device is ticked on its own, in groups (e.g. battery, signal, position, weather). Unticked ones are disabled and removed after 60 days; ticked again they come back shortly.
+- **Areas (data collection only):** a new area or one from the list; for each you tick which devices are in it, rename it or delete it. A device may have no area.
+- **Device merging after a node number change:** the same PKI public key (without a key – the same name and model) means the same device; the old device is replaced and its entities keep their history. Duplicates can also be merged by hand in the integration options → "Devices". An IP address change of the radio does not create a duplicate — zeroconf discovery recognises the radio by its identifier and only updates the address
 - **Node number change:** if a node changes only its number while its public key (or names and model) stay the same, collection continues on the same device under the new number. This also works while the old number still sits in the radio database (keyless node: only once the old number is silent more than 30 minutes longer than the new one). Merging duplicates in the integration settings now works with the panel turned off too, and saving settings no longer wipes the other options (e.g. the MQTT sniffer).
 - **Data collection separate from the panel:** in Settings → Storage you set how many days the panel keeps node history (up to 60) (a panel setting). Removing a node from the radio (by hand or by cleaning the database) ends its collection without errors and removes its device and entities from Home Assistant, and the integration remembers such a node for a fixed 30 days (not configurable); if it comes back in that time, collection resumes by itself. Stopping collection for a node (the "Track in Home Assistant" button or a group) also removes it from the device, so it disappears from the panel list.
 
@@ -591,10 +595,10 @@ A steadier connection, tidy devices and reliable settings saving.
 <summary><b>How the modes work</b></summary>
 
 - The integration consists of two parts that work independently. The MT_SW panel is the sidebar app and creates no entities. Statistics are Home Assistant devices and entities for the selected nodes (battery, signal, telemetry, position, notifications), which history, graphs, cards and automations are built on
-- **There are three options:** "Panel and statistics" (recommended), "Panel only" and "Statistics only". The mode is chosen when adding the integration and can be changed at any time under Settings → Devices & services → MT_SW_INTEGRATION → Configure; every option is fully described on screen
+- **There are three options:** "Panel and data collection" (recommended), "Panel only" and "Data collection only". Later each part is turned on and off on its own under Settings → Devices & services → MT_SW_INTEGRATION → Configure → "Enabled parts", without restarting the others. The web client also works without data collection
 - **A failure in one part never stops the other:** startup runs in layers (radio connection → panel → statistics), and if statistics fail to start (e.g. after the radio lost its node database), the panel keeps working and statistics are retried in the background. The panel then shows an unobtrusive notice
 - After disabling statistics, existing entities stay in Home Assistant as unavailable and can be removed manually; after disabling the panel, the message history is kept
-- The integration options hold only settings of the integration itself: mode, notifications, web client and TCP proxy. The sniffer and the radio configuration are changed in the panel
+- The integration options hold only settings of the integration itself: enabled parts, devices, areas, notifications and ports. The sniffer and the radio configuration are changed in the panel
 
 </details>
 

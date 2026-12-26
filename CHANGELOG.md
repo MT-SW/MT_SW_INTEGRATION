@@ -30,6 +30,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Hasła i klucze radia nie trafiają już do logów, zdarzeń Home Assistanta ani dziennika snifera.
 
 ### Nowe funkcje
+- Nowe ustawienia integracji: osobne okna „Włączone części”, urządzeń i obszarów; urządzeniu można zmienić nazwę i obszar.
+- Wybór zbieranych encji dla każdego urządzenia; odznaczone są usuwane po 60 dniach.
+- Włączanie i wyłączanie części nie restartuje pozostałych, a klient webowy działa także bez zbierania danych.
 - Panel pokazuje wiadomości zaległe odesłane przez węzeł Store & Forward (oznaczone „zaległa”); automatyzacje na nie nie reagują.
 
 ## 2.8.21
@@ -114,6 +117,9 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - Radio passwords and keys no longer reach logs, Home Assistant events or the sniffer log.
 
 ### New features
+- New integration settings: separate windows for enabled parts, devices and areas; a device can be renamed and moved between areas.
+- Choice of collected entities for every device; unticked ones are removed after 60 days.
+- Turning a part on or off no longer restarts the others, and the web client also works without data collection.
 - The panel shows messages replayed by a Store & Forward node (marked “replayed”); automations do not react to them.
 
 ## 2.8.21
