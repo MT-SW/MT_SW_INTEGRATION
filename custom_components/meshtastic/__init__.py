@@ -36,7 +36,7 @@ from homeassistant.helpers.device_registry import DeviceConnectionCollisionError
 from homeassistant.helpers.entity_component import EntityComponent
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.translation import async_get_translations
-from homeassistant.helpers.typing import UNDEFINED, ConfigType
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_loaded_integration
 
 from . import debug_logs, frontend, meshtastic_web, services
@@ -911,11 +911,13 @@ async def _setup_meshtastic_device(  # noqa: PLR0913
             exc_info=True,
         )
         d = device_registry.async_get_or_create(identifiers={(DOMAIN, identity_key)}, **device_kwargs)
+    # bramka nie ma urządzenia nadrzędnego; dla pozostałych węzłów tego pola nie ruszamy
+    via_kwargs: dict[str, Any] = {"via_device_id": None} if via_device is None else {}
     try:
         device_registry.async_update_device(
             d.id,
             new_connections=connections,
-            via_device_id=None if via_device is None else UNDEFINED,
+            **via_kwargs,
         )
     except DeviceConnectionCollisionError as e:
         LOGGER.debug("Conflict with other device connections, only using meshtastic connections. %s", e)
@@ -923,7 +925,7 @@ async def _setup_meshtastic_device(  # noqa: PLR0913
         device_registry.async_update_device(
             d.id,
             new_connections=own_connections,
-            via_device_id=None if via_device is None else UNDEFINED,
+            **via_kwargs,
         )
 
 
@@ -1266,13 +1268,13 @@ async def _add_entities_for_entry(hass: HomeAssistant, entities: list[Entity], e
     await hass.data[DATA_COMPONENT].async_add_entities(entities)
     # attach entities to config entry (as async_add_entities does not support apply config_entry_id from entities)
     for e in entities:
-        device_id = UNDEFINED
+        device_kwargs: dict[str, Any] = {}
         identifiers = getattr(e, "_device_identifiers", None)
         if identifiers:
             device = device_by_identifier(device_registry, next(iter(identifiers)), entry.entry_id)
             if device:
-                device_id = device.id
+                device_kwargs["device_id"] = device.id
         try:
-            entity_registry.async_update_entity(e.entity_id, config_entry_id=entry.entry_id, device_id=device_id)
+            entity_registry.async_update_entity(e.entity_id, config_entry_id=entry.entry_id, **device_kwargs)
         except:  # noqa: E722
             LOGGER.warning("Failed to update entity %s", e, exc_info=True)
