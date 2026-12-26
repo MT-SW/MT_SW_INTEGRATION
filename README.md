@@ -9,7 +9,7 @@
 [![Wersja](https://img.shields.io/github/v/release/MT-SW/MT_SW_INTEGRATION?label=wersja&color=F5C839)](https://github.com/MT-SW/MT_SW_INTEGRATION/releases)
 [![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5)](#pl-install)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.11%2B-18BCF2?logo=homeassistant&logoColor=white)](#pl-install)
-[![License](https://img.shields.io/badge/license-MIT-2C2D3C)](LICENSE)
+[![Licencja](https://img.shields.io/badge/licencja-MIT-2C2D3C)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-wesprzyj-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/spontanicznemajsterkowanie)
 
 [🇵🇱 **Po polsku**](#pl) · [🇬🇧 **English**](#en)
@@ -24,7 +24,8 @@
 
 **MT_SW_INTEGRATION** łączy radio LoRa z Home Assistantem. To fork (zmieniona wersja) integracji [meshtastic/home-assistant](https://github.com/meshtastic/home-assistant), rozwijany dla sieci mesh Świętokrzyskie. Oprócz encji i usług znanych z oryginału ma własny panel w pasku bocznym, działający jak aplikacja MT_SW na telefonie, obsługę funkcji firmware MT_SW oraz własny klient webowy MT_SW.
 
-> [!IMPORTANT]
+> **❗ Ważne**
+>
 > To **niezależny projekt**. Nie jest związany z oryginalnym projektem ani z Meshtastic LLC i nie jest przez nich wspierany. Korzysta z kodu oryginału na zasadach jego [licencji (MIT)](LICENSE).
 
 **Spis treści:** [Co potrafi](#pl-features) · [Instalacja](#pl-install) · [Wesprzyj projekt](#pl-support) · [Licencja](#pl-license) · [Podziękowania](#pl-credits) · [Lista zmian](CHANGELOG.md)
@@ -277,7 +278,8 @@ Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 6. Połącz się z radiem i wybierz tryb pracy.
 7. Gotowe. Panel pojawi się w pasku bocznym (widzą go tylko administratorzy).
 
-> [!WARNING]
+> **⚠️ Uwaga**
+>
 > Domena integracji to nadal `meshtastic`, tak jak w oryginale, więc **nie instaluj jej razem z oryginalną integracją**.
 
 **Tryb pracy** (do wyboru przy dodawaniu, można zmienić później)
