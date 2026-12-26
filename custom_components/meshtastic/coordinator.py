@@ -26,6 +26,7 @@ from .api import (
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, LOGGER
 from .helpers import node_identity_key
 from .identity import find_filter_successors, node_signature
+from .node_replace import number_taken_over_now, plan_node_replacements, sync_replacement_issues
 
 EVENT_MESHTASTIC_NODE_IDENTITY_MIGRATED = f"{DOMAIN}_node_identity_migrated"
 
@@ -153,7 +154,9 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         except (MeshtasticApiClientError, TimeoutError):
             return
 
-        if node_id not in node_infos:
+        if node_id not in node_infos or number_taken_over_now(
+            self.hass, self.config_entry, node_id, node_infos[node_id]
+        ):
             return
 
         data = deepcopy(self.data)
@@ -258,6 +261,12 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         if self.data[node_id] != node_data:
             data = deepcopy(self.data)
             data[node_id].update(node_data)
+            if number_taken_over_now(self.hass, self.config_entry, node_id, data[node_id]):
+                # nowy klucz pod tym numerem: nie dopisuj go do urządzenia, najpierw pytanie w „Naprawach”
+                del data[node_id]
+                self.async_set_updated_data(data)
+                self.hass.async_create_task(self.async_request_refresh())
+                return
             self.async_set_updated_data(data)
 
     @meshtastic_api_event_callback
@@ -334,7 +343,7 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         """
         NodeInfo od nieśledzonego numeru, który wygląda na znany węzeł pod nowym
         numerem (ten sam klucz publiczny albo — bez klucza — te same nazwy i
-        model co wpis filtra, którego już nie ma w danych) → odśwież od razu,
+        model co wpis filtra, którego już nie ma w danych; także sama ta sama nazwa) → odśwież od razu,
         zamiast czekać do godzinnego cyklu. Tanie: bez zapytań do radia.
         """
         try:
@@ -349,12 +358,9 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
                 stored = el.get("identity_key")
                 if key.startswith("pk_") and stored == key:
                     match = True
-                elif (not stored or stored.startswith("num_")) and sig is not None:
-                    match = (
-                        (el.get("name") or "").strip() == sig[0]
-                        and str(el.get("hw_model") or "") == sig[2]
-                        and (not el.get("short_name") or el["short_name"] == sig[1])
-                    )
+                elif sig is not None:
+                    # ta sama nazwa: odświeżenie rozstrzygnie (automat albo pytanie w „Naprawach”)
+                    match = (el.get("name") or "").strip() == sig[0]
                 else:
                     match = False
                 if match:
@@ -415,11 +421,21 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
             self._logger.warning("Matching nodes by name failed", exc_info=True)
             successors = {}
 
+        replacements = plan_node_replacements(
+            self.hass, self.config_entry, filter_nodes, node_infos, gateway_num, successors
+        )
+        for num in replacements.held:
+            successors.pop(num, None)
+
         resolved_node_nums = set()
         updated_filter_nodes = []
         filter_changed = False
         for el_config in filter_nodes:
             tracked_num = el_config["id"]
+            if tracked_num in replacements.held:
+                # pod tym numerem jest węzeł z innym kluczem — nic nie zmieniamy do decyzji użytkownika
+                updated_filter_nodes.append(el_config)
+                continue
             # Ten sam klucz publiczny pod nowym numerem, a stary numer jeszcze siedzi w bazie radia:
             # idziemy za węzłem na nowy numer (to samo urządzenie, zbieranie trwa dalej).
             if tracked_num in node_infos and tracked_num != gateway_num:
@@ -634,7 +650,16 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
             if node_num in filter_node_nums or identity_key in configured_identity_keys
         }
 
+        sync_replacement_issues(self.hass, self.config_entry, replacements)
         return new_data
+
+    def forget_number(self, old_num: int, new_num: int) -> None:
+        """Po scaleniu na życzenie użytkownika: stare encje idą za węzłem na nowy numer."""
+        self._tracked_identity_by_num.pop(old_num, None)
+        self._tracked_identity_by_num.pop(new_num, None)
+        self._node_id_migrations.pop(new_num, None)
+        if old_num != new_num:
+            self._node_id_migrations[old_num] = new_num
 
     def resolve_migrated_node_id(self, node_id: int) -> int:
         """

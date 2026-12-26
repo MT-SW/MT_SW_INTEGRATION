@@ -126,6 +126,107 @@ def find_filter_successors(
     }
 
 
+def public_keys(keys: Iterable[str | None]) -> set[str]:
+    """Same klucze publiczne (``pk_…``) spośród kluczy tożsamości."""
+    return {k for k in keys if k and k.startswith("pk_")}
+
+
+def number_taken_over(node: Mapping[str, Any] | None, node_id: int, name: str, known_keys: Iterable[str]) -> bool:
+    """
+    Czy pod numerem śledzonego węzła zgłasza się węzeł o tej samej długiej nazwie, ale z INNYM kluczem.
+
+    Wtedy nie wiadomo, czy to ten sam węzeł (nowy klucz po zmianie oprogramowania), więc trzeba zapytać.
+    ``known_keys`` = klucze, które to urządzenie już miało.
+    """
+    known = public_keys(known_keys)
+    key = node_identity_key(node_id, node)
+    sig = node_signature(node)
+    return bool(known and key.startswith("pk_") and key not in known and sig and sig[0] == name.strip())
+
+
+@dataclass(frozen=True)
+class Replacement:
+    """Pytanie do użytkownika: czy węzeł ``new_num`` to dawny śledzony węzeł ``old_num``."""
+
+    old_num: int
+    new_num: int
+    new_key: str
+    name: str
+
+
+@dataclass
+class ReplacementPlan:
+    held: set[int] = field(default_factory=set)  # numer przejęty przez nowy klucz — nie zbierać do decyzji
+    questions: list[Replacement] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)  # bez nazw i kluczy (trafia do logu)
+
+
+def plan_replacements(  # noqa: PLR0913
+    entries: Iterable[Mapping[str, Any]],
+    node_infos: Mapping[int, Mapping[str, Any]],
+    names: Mapping[int, str],
+    known_keys: Mapping[int, Iterable[str]],
+    protected_nums: Iterable[int] = (),
+    handled: Mapping[int, int] | None = None,
+    stale_seconds: int = STALE_SUPERSEDED_SECONDS,
+) -> ReplacementPlan:
+    """
+    O które zbierane węzły zapytać, czy scalić je z nowym węzłem o tej samej długiej nazwie (czysta funkcja).
+
+    Przypadki pewne (ten sam klucz pod nowym numerem, ``handled`` = dopasowania po nazwie i modelu) obsługuje
+    automat. Tu trafia reszta: inny klucz i/lub numer, a dawny węzeł milczy. ``names`` = długie nazwy zbieranych
+    węzłów, ``known_keys`` = klucze zapisane przy ich urządzeniach, ``protected_nums`` = bramka.
+    Odpowiedź „nie” jest pamiętana we wpisie (``merge_declined``).
+    """
+    entries = list(entries)
+    protected = set(protected_nums)
+    handled = dict(handled or {})
+    tracked = {el["id"] for el in entries}
+    keys = {el["id"]: public_keys([el.get("identity_key"), *known_keys.get(el["id"], ())]) for el in entries}
+    all_keys = set().union(*keys.values()) if keys else set()
+    live = {num: node_identity_key(num, info) for num, info in node_infos.items()}
+    result = ReplacementPlan()
+    found: dict[int, list[tuple[int, str]]] = {}
+    claims: dict[int, int] = {}
+
+    for el in entries:
+        old = el["id"]
+        name = (names.get(old) or el.get("name") or "").strip()
+        if old in protected or not name:
+            continue
+        taken = number_taken_over(node_infos.get(old), old, name, keys[old])
+        if taken:
+            result.held.add(old)
+        if old in handled or any(k in keys[old] for n, k in live.items() if n != old):
+            continue  # ten sam klucz żyje gdzie indziej — to nie pytanie, tylko zmiana numeru
+        old_heard = None if taken or old not in node_infos else node_infos[old].get("lastHeard") or 0
+        declined = set(el.get("merge_declined") or ())
+        for num, info in node_infos.items():
+            sig = node_signature(info)
+            if sig is None or sig[0] != name or num in protected or num in handled.values():
+                continue
+            if num == old:
+                if not taken:
+                    continue
+            elif num in tracked or (old_heard is not None and old_heard + stale_seconds >= (info.get("lastHeard") or 0)):
+                continue
+            if live[num] in all_keys or declined & {live[num], f"num_{num}"}:
+                continue
+            found.setdefault(old, []).append((num, live[num]))
+            claims[num] = claims.get(num, 0) + 1
+
+    for old, news in found.items():
+        if len(news) == 1 and claims[news[0][0]] == 1:
+            num, key = news[0]
+            name = (names.get(old) or next(el.get("name") for el in entries if el["id"] == old) or "").strip()
+            result.questions.append(Replacement(old, num, key, name))
+        else:
+            result.skipped.append(
+                f"node {old}: ambiguous same-name candidates {sorted(n for n, _ in news)} — not asking"
+            )
+    return result
+
+
 @dataclass(frozen=True)
 class DeviceRecord:
     id: str

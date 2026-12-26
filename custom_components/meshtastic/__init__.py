@@ -92,6 +92,7 @@ from .logbook import async_setup_message_logger
 from .meshtastic_tcp import async_setup_tcp_proxy, async_unload_tcp_proxy
 from .groups import apply_pending_areas
 from .node_merge import async_reconcile_nodes
+from .node_replace import remove_replacement_issues
 from .store import async_setup_store, async_unload_store, get_store
 from .websocket_api import async_register_websocket_api
 
@@ -647,6 +648,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: MeshtasticConfigEntry) 
     standard per-platform AddEntitiesCallback flow, which appears to bypass HA's usual
     automatic entity/device registry cleanup on removal — so it's done explicitly here.
     """
+    remove_replacement_issues(hass, entry)
     entity_registry = er.async_get(hass)
     for reg_entry in er.async_entries_for_config_entry(entity_registry, entry.entry_id):
         try:
@@ -1119,6 +1121,7 @@ async def _async_stop_stats_layer(hass: HomeAssistant, entry: MeshtasticConfigEn
         msg = "Could not unload entity platforms"
         raise RuntimeError(msg)
     await _async_remove_own_entities(hass, entry)
+    remove_replacement_issues(hass, entry)
     data.stats = StatsLayerState(enabled=False)
 
 

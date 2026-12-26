@@ -369,6 +369,26 @@
       "not_loaded": "The integration has not started yet."
     }
   },
+  "issues": {
+    "node_replacement": {
+      "title": "Merge device \"{name}\"?",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Merge device \"{name}\"?",
+            "description": "The collected node \"{name}\" ({old_id}) went silent and a node with the same name appeared ({new_id}), but with a different number or key. This can happen after changing the key or the firmware.\n\n**Merge** – the new node takes the place of the old one. Entities, history, name, area and collection settings are kept.\n\n**Do not merge** – nothing changes and you will not be asked again. The old device keeps its data and the new node is not collected under it.",
+            "menu_options": {
+              "merge": "Yes, merge",
+              "keep": "Do not merge"
+            }
+          }
+        },
+        "abort": {
+          "outdated": "This question is out of date or the integration has no connection to the radio right now. Try again later."
+        }
+      }
+    }
+  },
   "services": {
     "send_text": {
       "name": "Send Text",
