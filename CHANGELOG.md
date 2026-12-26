@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Kalkulator anten i panorama terenu nie chowają się już pod otwartym planerem.
 - Telefon: ID węzła w tabeli węzłów nie łamie się już na dwie linie.
 - Węzeł, który zmienił numer, jest odnajdywany od razu, a nie dopiero przy godzinnym odświeżeniu.
 - Po przeładowaniu integracji nie zostają w tle stare nasłuchy encji powiadomień.
@@ -115,6 +116,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Fixes
+- The antenna calculator and terrain panorama no longer hide behind an open planner.
 - Phone: the node ID in the node table no longer wraps onto two lines.
 - A node that changed its number is picked up right away instead of at the hourly refresh.
 - Reloading the integration no longer leaves old notify listeners running.

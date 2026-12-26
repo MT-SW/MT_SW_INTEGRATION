@@ -779,6 +779,14 @@ class MeshMapTab extends LitElement {
     return true;
   }
 
+  /* Planer leży nad kalkulatorem i panoramą, więc otwierając narzędzie zamykamy planer. */
+  _toggleTool(tool) {
+    this._tool = this._tool === tool ? null : tool;
+    if (this._tool && this._planner && this._planner.isOpen) {
+      this._planner.close();
+    }
+  }
+
   _updateTiles(patch) {
     this._tiles = { ...this._tiles, ...patch };
     saveTileSettings(this._tiles);
@@ -976,8 +984,8 @@ class MeshMapTab extends LitElement {
             ${t(this.hass, "map.show_mqtt")}
           </label>
           <span class="map-toolbar-right">
-            <button class="map-settings-toggle" @click=${() => { this._tool = this._tool === "antenna" ? null : "antenna"; }}>${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"}</button>
-            <button class="map-settings-toggle" @click=${() => { this._tool = this._tool === "horizon" ? null : "horizon"; }}>${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"}</button>
+            <button class="map-settings-toggle" @click=${() => this._toggleTool("antenna")}>${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"}</button>
+            <button class="map-settings-toggle" @click=${() => this._toggleTool("horizon")}>${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"}</button>
             <span class="mlp-slot"></span>
             <span class="map-count">${t(this.hass, "map.count", { n: positioned, total })}</span>
             <button
