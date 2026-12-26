@@ -91,10 +91,10 @@ def _migrate_entities(
     for entity_id, new_uid in renames:
         try:
             registry.async_update_entity(entity_id, new_unique_id=new_uid)
-            LOGGER.info("Entity %s kept: unique_id moved to identity %s", entity_id, target_key)
+            LOGGER.debug("Entity %s kept: unique_id moved to the new identity", entity_id)
             changed += 1
         except Exception:  # noqa: BLE001
-            LOGGER.warning("Could not migrate entity %s to %s", entity_id, new_uid, exc_info=True)
+            LOGGER.warning("Could not migrate entity %s", entity_id, exc_info=True)
     return changed
 
 
@@ -135,12 +135,10 @@ def apply_merge_plan(hass: HomeAssistant, entry: MeshtasticConfigEntry, plan: Me
         if survivor is None:
             return 0
         LOGGER.info(
-            "Merging devices %s into %s (%s) by %s; identity -> %s, node numbers %s",
+            "Merging devices %s into %s by %s; node numbers %s",
             list(plan.loser_ids),
             plan.survivor_id,
-            plan.name,
             plan.reason,
-            plan.target_key,
             sorted(plan.nums),
         )
         changed_entities += _migrate_entities(hass, entry, plan.source_keys, plan.target_key)
