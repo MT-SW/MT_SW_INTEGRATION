@@ -1074,7 +1074,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             checklist = self._checklist([SelectOptionDict(value=item, label=name) for name, item, _ in items])
             default = [item for _, item, enabled in items if enabled]
             fields[vol.Required(group)] = data_entry_flow.section(
-                vol.Schema({vol.Optional("entities", default=default): checklist}), {"collapsed": True}
+                # suggested_value, nie default: po odznaczeniu wszystkiego brak pola ma znaczyć „nic”
+                vol.Schema({vol.Optional("entities", description={"suggested_value": default}): checklist}),
+                {"collapsed": True},
             )
         return self.async_show_form(
             step_id="device_data",
@@ -1269,7 +1271,8 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             return await self.async_step_area()
         fields: dict[Any, Any] = {}
         if self._tracked():
-            fields[vol.Optional("nodes", default=[str(n) for n in sorted(members)])] = self._checklist(
+            current = [str(n) for n in sorted(members)]
+            fields[vol.Optional("nodes", description={"suggested_value": current})] = self._checklist(
                 self._node_options()
             )
         return self.async_show_form(
