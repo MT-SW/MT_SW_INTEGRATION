@@ -52,7 +52,9 @@ from .const import (
     CONF_CONNECTION_TCP_HOST,
     CONF_CONNECTION_TCP_PORT,
     CONF_CONNECTION_TYPE,
+    CONF_OPTION_FEATURES,
     CONF_OPTION_FILTER_NODES,
+    CONF_OPTION_NOTIFY_PLATFORM,
     CONF_OPTION_TCP_PROXY,
     CONF_OPTION_TCP_PROXY_ENABLE,
     CONF_OPTION_TCP_PROXY_ENABLE_DEFAULT,
@@ -66,7 +68,7 @@ from .const import (
     ConnectionType,
 )
 from .coordinator import MeshtasticDataUpdateCoordinator
-from .data import DATA_COMPONENT, MeshtasticConfigEntry, MeshtasticData
+from .data import DATA_COMPONENT, MeshtasticConfigEntry, MeshtasticData, StatsLayerState
 from .entity import (
     GatewayChannelEntity,
     GatewayDirectMessageEntity,
@@ -89,7 +91,7 @@ from .logbook import async_setup_message_logger
 from .meshtastic_tcp import async_setup_tcp_proxy, async_unload_tcp_proxy
 from .groups import apply_pending_areas
 from .node_merge import async_reconcile_nodes
-from .store import async_setup_store, async_unload_store
+from .store import async_setup_store, async_unload_store, get_store
 from .websocket_api import async_register_websocket_api
 
 if TYPE_CHECKING:
@@ -1142,7 +1144,10 @@ async def _async_apply_parts(hass: HomeAssistant, entry: MeshtasticConfigEntry, 
             await _async_run_step(entry, "panel", async_setup_panel(hass))
         else:
             await _async_run_step(entry, "panel store stop", async_unload_store(entry.entry_id))
-            if not any(panel_enabled(e) for e in hass.config_entries.async_loaded_entries(DOMAIN)):
+            if not any(
+                e.state is ConfigEntryState.LOADED and panel_enabled(e)
+                for e in hass.config_entries.async_entries(DOMAIN)
+            ):
                 await _async_run_step(entry, "panel stop", async_unload_panel(hass))
 
     stats = entry.runtime_data.stats
@@ -1188,6 +1193,9 @@ async def _async_options_updated(hass: HomeAssistant, entry: MeshtasticConfigEnt
             return
         _filter_apply_in_progress.add(entry.entry_id)
         try:
+            if changed:
+                async with _filter_lock:
+                    await _async_apply_parts(hass, entry, changed)
             # Lista mogła się zmienić w trakcie (np. dwa usunięcia z panelu jedno po drugim) —
             # wtedy stosujemy ją jeszcze raz, zamiast gubić drugą zmianę.
             for _ in range(5):
@@ -1197,7 +1205,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: MeshtasticConfigEnt
                     break
             return
         except Exception:  # noqa: BLE001
-            LOGGER.warning("Failed to apply node filter change live, falling back to a full reload", exc_info=True)
+            LOGGER.warning("Failed to apply options change live, falling back to a full reload", exc_info=True)
         finally:
             _filter_apply_in_progress.discard(entry.entry_id)
 
