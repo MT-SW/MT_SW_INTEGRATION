@@ -22,6 +22,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Bluetooth: radio bez PIN-u łączy się bez wymuszonego parowania; parowanie następuje dopiero, gdy radio tego wymaga.
 - Uszkodzony pakiet nie zatrzymuje odbioru, a po zerwaniu łącza wysyłanie nie zawiesza się na „pełnej kolejce”.
 - Program podłączony do serwera TCP nie może rozłączyć Home Assistanta od radia.
+- Czujniki jakości powietrza odświeżają się na bieżąco i mają poprawne rodzaje (PM1.0, PM10) oraz jednostkę liczby cząstek.
 
 ### Bezpieczeństwo
 - Hasła i klucze radia nie trafiają już do logów, zdarzeń Home Assistanta ani dziennika snifera.
@@ -100,6 +101,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - Bluetooth: a radio without a PIN connects without forced pairing; pairing happens only when the radio asks for it.
 - A broken packet no longer stops reception, and after a lost link sending no longer hangs on a “full queue”.
 - A program connected to the TCP server can no longer disconnect Home Assistant from the radio.
+- Air quality sensors now update live and have the correct classes (PM1.0, PM10) and particle count unit.
 
 ### Security
 - Radio passwords and keys no longer reach logs, Home Assistant events or the sniffer log.

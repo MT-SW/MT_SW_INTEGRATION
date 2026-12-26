@@ -86,6 +86,7 @@ class EventMeshtasticApiTelemetryType(StrEnum):
     LOCAL_STATS = "local_stats"
     LOCAL_STATS_EXTENDED = "local_stats_extended"
     ENVIRONMENT_METRICS = "environment_metrics"
+    AIR_QUALITY_METRICS = "air_quality_metrics"
     POWER_METRICS = "power_metrics"
     HOST_METRICS = "host_metrics"
 
@@ -502,6 +503,7 @@ class MeshtasticApiClient:
         local_stats_extended = telemetry.get("localStatsExtended")
         environment_metrics = telemetry.get("environmentMetrics")
         power_metrics = telemetry.get("powerMetrics")
+        air_quality_metrics = telemetry.get("airQualityMetrics")
         host_metrics = telemetry.get("hostMetrics")
 
         node_info = {"name": node.long_name}
@@ -527,6 +529,12 @@ class MeshtasticApiClient:
             event_data = self._build_event_data(node.id, environment_metrics)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.ENVIRONMENT_METRICS
+            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+
+        if air_quality_metrics:
+            event_data = self._build_event_data(node.id, air_quality_metrics)
+            event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
+            event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.AIR_QUALITY_METRICS
             self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
 
         if power_metrics:
