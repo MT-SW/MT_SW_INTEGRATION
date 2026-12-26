@@ -891,7 +891,6 @@ async def _setup_meshtastic_device(  # noqa: PLR0913
         "config_entry_id": entry.entry_id,
         "name": node["user"]["longName"],
         "serial_number": node["user"]["id"],
-        "via_device_id": via_device_id,
         "sw_version": client.metadata.get("firmwareVersion")
         if gateway_node["num"] == node_id and client.metadata
         else None,
@@ -911,8 +910,8 @@ async def _setup_meshtastic_device(  # noqa: PLR0913
             exc_info=True,
         )
         d = device_registry.async_get_or_create(identifiers={(DOMAIN, identity_key)}, **device_kwargs)
-    # bramka nie ma urządzenia nadrzędnego; dla pozostałych węzłów tego pola nie ruszamy
-    via_kwargs: dict[str, Any] = {"via_device_id": None} if via_device is None else {}
+    # Urządzenie nadrzędne ustawiamy dopiero przy aktualizacji: starsze HA nie zna via_device_id przy tworzeniu.
+    via_kwargs: dict[str, Any] = {"via_device_id": via_device_id}
     try:
         device_registry.async_update_device(
             d.id,
