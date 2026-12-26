@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Gdy radio nie wraca przez 10 minut, integracja naprawdę przeładowuje się i łączy od nowa (wcześniej kończyło się to błędem).
 - Na telefonie mapa otwiera się bliżej (na okolicy bramki), a nie oddalona tak, żeby zmieścić wszystkie węzły.
 
 ## 2.8.21.test.2
@@ -104,6 +105,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Fixes
+- When the radio stays unreachable for 10 minutes the integration now really reloads and reconnects (it used to fail with an error).
 - On a phone the map now opens closer (around the gateway) instead of zoomed out to fit every node.
 
 ## 2.8.21.test.2

@@ -399,7 +399,7 @@ async def _async_setup_app_layer(hass: HomeAssistant, entry: MeshtasticConfigEnt
     @callback
     def _supervisor_check(_now: Any) -> None:
         supervisor["cancel"] = None
-        if entry.state is not ConfigEntryState.LOADED or data.client.link_up:
+        if entry.state is not ConfigEntryState.LOADED or data.client.is_connected:
             return
         down_for = time.monotonic() - (supervisor["down_since"] or time.monotonic())
         LOGGER.warning(
