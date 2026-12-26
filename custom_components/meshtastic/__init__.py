@@ -879,14 +879,17 @@ async def _setup_meshtastic_device(  # noqa: PLR0913
     device_kwargs = {
         "config_entry_id": entry.entry_id,
         "name": node["user"]["longName"],
-        "model": device_hardware_names.get(node["user"]["hwModel"], None),
-        "model_id": str(node["user"]["hwModel"]),
         "serial_number": node["user"]["id"],
         "via_device_id": via_device_id,
         "sw_version": client.metadata.get("firmwareVersion")
         if gateway_node["num"] == node_id and client.metadata
         else None,
     }
+    # Węzeł bez modelu nie może wywalić konfiguracji ani skasować modelu zapisanego wcześniej.
+    hw_model = node["user"].get("hwModel")
+    if hw_model is not None:
+        device_kwargs["model"] = device_hardware_names.get(hw_model)
+        device_kwargs["model_id"] = str(hw_model)
     try:
         d = device_registry.async_get_or_create(identifiers=identifiers, **device_kwargs)
     except Exception:  # noqa: BLE001
