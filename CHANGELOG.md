@@ -33,6 +33,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Pozycja węzła jest widoczna od razu po dodaniu.
 - Niepełne dane węzła (brak nazwy lub identyfikatora) nie przerywają działania.
 - Stare odczyty środowiskowe znikają, gdy węzeł przestaje je podawać.
+- Odświeżanie i opcje nie wiszą bez końca, gdy radio nie odpowiada.
 
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
@@ -154,6 +155,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - A node's position is visible as soon as it is added.
 - Incomplete node data (no name or ID) no longer breaks the integration.
 - Stale environment readings are cleared when a node stops reporting them.
+- Refreshing and options no longer hang forever when the radio does not answer.
 
 ## 2.8.21.test.2
 

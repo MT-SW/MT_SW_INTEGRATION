@@ -289,7 +289,11 @@ class MeshtasticApiClient:
         return self._interface.find_node(node_id=node_id)
 
     async def async_get_all_nodes(self) -> Mapping[int, Mapping[str, Any]]:
-        await self._interface.connected_node_ready()
+        try:
+            await asyncio.wait_for(self._interface.connected_node_ready(), timeout=30)
+        except TimeoutError as err:
+            msg = "Radio did not become ready in time"
+            raise MeshtasticApiClientError(msg) from err
         return {node_id: self._transform_node_info(node_info) for node_id, node_info in self._interface.nodes().items()}
 
     def _transform_node_info(self, node_info: Mapping[str, Any]) -> Mapping[str, Any]:
