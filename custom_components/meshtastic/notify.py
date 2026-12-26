@@ -98,7 +98,7 @@ async def async_setup_entry(
         if "user" not in node_info or "longName" not in node_info["user"]:
             return
 
-        entity = MeshtasticNodeNotify(node_id=node_id, entity_name=f"{node_info['user']['longName']}")
+        entity = MeshtasticNodeNotify(node_id=node_id, entity_name=node_info.get('user', {}).get('longName') or str(node_id))
         existing_entity = _find_existing_entity(hass, entity.unique_id)
         if existing_entity is not None:
             if existing_entity.name != entity.name:
@@ -123,7 +123,7 @@ async def _add_node_entities(
     should_create_node = _create_node_entity_filter_factory(config_entry)
     nodes = await config_entry.runtime_data.client.async_get_all_nodes()
     entities = [
-        MeshtasticNodeNotify(node_id=node_id, entity_name=f"{node_info['user']['longName']}")
+        MeshtasticNodeNotify(node_id=node_id, entity_name=node_info.get('user', {}).get('longName') or str(node_id))
         for node_id, node_info in nodes.items()
         if should_create_node(node_id)
     ]

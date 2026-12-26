@@ -132,7 +132,7 @@ def _build_add_node_schema(
     selector_options = [
         SelectOptionDict(
             value=str(node_id),
-            label=f"{node_info['user']['longName']} ({node_info['user']['id']})",
+            label=f"{node_info.get('user', {}).get('longName') or 'Unknown'} ({node_info.get('user', {}).get('id') or node_id})",
         )
         for node_id, node_info in sorted(
             selectable_nodes.items(),
