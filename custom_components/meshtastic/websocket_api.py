@@ -282,6 +282,13 @@ async def ws_channels(
 
     channels = _panel_channel_rows(raw_channels, preset_name)
 
+    # Klucze kanałów dostaje administrator; inni tylko gdy włączy to w ustawieniach panelu.
+    if not connection.user.is_admin:
+        saved = await _ui_settings_store(hass).async_load() or {}
+        if not saved.get("keys_for_all", UI_SETTINGS_DEFAULTS["keys_for_all"]):
+            for channel in channels:
+                channel["psk"] = ""
+
     connection.send_result(msg["id"], {"channels": channels})
 
 
@@ -2062,7 +2069,7 @@ async def ws_map_settings_set(
 UI_SETTINGS_VERSION = 1
 # Domyślnie włączone: panel działa na urządzeniu na stałe podłączonym do sieci, nie na telefonie
 # z pakietem danych. Wyłączone, obrazek ładuje się dopiero po kliknięciu (przycisk przy polu pisania).
-UI_SETTINGS_DEFAULTS: dict[str, Any] = {"auto_load_images": True, "node_groups": {}}
+UI_SETTINGS_DEFAULTS: dict[str, Any] = {"auto_load_images": True, "keys_for_all": False, "node_groups": {}}
 
 
 def _ui_settings_store(hass: HomeAssistant) -> Store:
@@ -2105,6 +2112,7 @@ async def ws_ui_settings(
         vol.Required("settings"): vol.Schema(
             {
                 vol.Optional("auto_load_images"): bool,
+                vol.Optional("keys_for_all"): bool,
                 # własne grupy węzłów: nazwa grupy -> numery węzłów (do filtrowania i zbiorczego śledzenia)
                 vol.Optional("node_groups"): vol.All(
                     {vol.All(str, vol.Length(min=1, max=40)): vol.All([int], vol.Length(max=1000))},

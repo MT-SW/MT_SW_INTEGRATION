@@ -43,6 +43,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
 
+### Bezpieczeństwo
+- Klucze kanałów dostaje domyślnie tylko administrator; w panelu można to zmienić na „wszyscy użytkownicy”.
+
 ## 2.8.21.test.2
 
 ### Poprawione błędy
@@ -166,6 +169,9 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - A settings download interrupted at startup is no longer treated as successful.
 - No request for radio data waits forever when the radio does not answer.
 - Data collection works on older Home Assistant versions (linking devices to the gateway).
+
+### Security
+- Channel keys are given to administrators only by default; the panel can change this to all users.
 
 ## 2.8.21.test.2
 

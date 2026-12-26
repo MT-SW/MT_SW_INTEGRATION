@@ -21,6 +21,7 @@ import "./nodedb-panel.js";
 import "./ota-panel.js";
 import "./functions.js";
 import "./chat-settings.js";
+import "./keys-settings.js";
 import {
   REGIONS,
   MODEM_PRESETS,
@@ -456,6 +457,9 @@ export class MeshSettingsTab extends LitElement {
           .hass=${this.hass}
           .wsCommand=${(type, data) => this._ws(type, data)}
         ></mesh-settings-support>
+        ${this.remote ? "" : html`
+          <h4>${PL("Keys")}</h4>
+          <mesh-settings-keys .wsCommand=${(type, data) => this._ws(type, data)}></mesh-settings-keys>`}
         <h4>Skróty</h4>
         <p class="hint">Te ustawienia zostają w swoich zwykłych miejscach. Wiersze poniżej tylko je otwierają.</p>
         ${row("mdi:heart-pulse", "Zdrowie sieci", "", tab("tab:health"))}
