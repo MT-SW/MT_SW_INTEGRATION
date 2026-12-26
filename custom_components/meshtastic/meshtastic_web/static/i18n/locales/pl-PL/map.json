@@ -1,34 +1,15 @@
 {
   "maplibre": {
-    "GeolocateControl": {
-      "FindMyLocation": "Znajdź moją lokalizację"
-    },
-    "NavigationControl": {
-      "ZoomIn": "Przybliż",
-      "ZoomOut": "Oddal"
-    },
-    "CooperativeGesturesHandler": {
-      "WindowsHelpText": "Użyj Ctrl + kółko, żeby przybliżyć mapę",
-      "MacHelpText": "Użyj ⌘ + kółko, żeby przybliżyć mapę",
-      "MobileHelpText": "Przesuwaj mapę dwoma palcami"
-    }
-  },
-  "layerTool": {
-    "nodeMarkers": "Pokaż węzły",
-    "directNeighbors": "Pokaż połączenia bezpośrednie",
-    "remoteNeighbors": "Pokaż połączenia zdalne",
-    "positionPrecision": "Pokaż precyzję pozycji",
-    "traceroutes": "Pokaż traceroute",
-    "waypoints": "Pokaż punkty",
-    "heatmap": "Pokaż mapę cieplną",
-    "density": "Gęstość"
-  },
-  "mapMenu": {
-    "locateAria": "Pokaż mój węzeł",
-    "layersAria": "Zmień styl mapy"
+    "GeolocateControl.FindMyLocation": "Znajdź moją lokalizację",
+    "NavigationControl.ZoomIn": "Powiększ",
+    "NavigationControl.ZoomOut": "Oddal",
+    "CooperativeGesturesHandler.WindowsHelpText": "Użyj Ctrl + przewijania, aby powiększyć mapę",
+    "CooperativeGesturesHandler.MacHelpText": "Użyj ⌘ + przewiń, aby powiększyć mapę",
+    "CooperativeGesturesHandler.MobileHelpText": "Użyj dwóch palców, aby przesunąć mapę"
   },
   "waypointDetail": {
     "edit": "Edytuj",
+    "details": "Szczegóły punktu",
     "description": "Opis:",
     "createdBy": "Edytowany przez:",
     "createdDate": "Utworzono:",
@@ -40,7 +21,53 @@
     "latitude": "Szerokość:",
     "longitude": "Długość:"
   },
-  "myNode": {
-    "tooltip": "To urządzenie"
+  "page": {
+    "title": "Mapa",
+    "nodesWithPosition_one": "Węzły z pozycją: {{count}}",
+    "nodesWithPosition_other": "Węzły z pozycją: {{count}}",
+    "findLabel": "Znajdź węzeł na mapie",
+    "findPlaceholder": "Znajdź węzeł",
+    "nodeListLabel": "Węzły na mapie",
+    "showNodes": "Węzeł",
+    "noPositions": "Żaden węzeł nie udostępnił jeszcze pozycji.",
+    "noMatches": "Brak pasujących węzłów."
+  },
+  "layers": {
+    "title": "Warstwy",
+    "open": "Warstwy mapy",
+    "nodeMarkers": "Węzeł",
+    "directNeighbors": "Połączenia bezpośrednie",
+    "remoteNeighbors": "Połączenia sąsiadów",
+    "waypoints": "Punkty",
+    "positionPrecision": "Okręgi dokładności",
+    "heatmap": "Mapa cieplna",
+    "heatmapMode": "Tryb mapy cieplnej",
+    "density": "Gęstość",
+    "snr": "SNR:"
+  },
+  "controls": {
+    "label": "Sterowanie mapą",
+    "center": "Wyśrodkuj na moim urządzeniu",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Oddal"
+  },
+  "selected": {
+    "close": "Zamknij",
+    "traceroute": "Pokaż trasę",
+    "moreDetails": "Szczegóły węzła",
+    "altitude": "Wysokość {{value}} m"
+  },
+  "pins": {
+    "expandStack_one": "Pokaż jeszcze {{count}} węzeł tutaj",
+    "expandStack_other": "Pokaż więcej węzłów tutaj: {{count}}"
+  },
+  "snrTooltip": {
+    "label": "SNR:",
+    "unit": "dB"
+  },
+  "loadError": {
+    "title": "Nie udało się wczytać mapy",
+    "description": "Nie pobrał się jej kod. Może się tak zdarzyć po aktualizacji lub bez sieci. Odśwież, aby spróbować ponownie.",
+    "reload": "Odśwież"
   }
 }

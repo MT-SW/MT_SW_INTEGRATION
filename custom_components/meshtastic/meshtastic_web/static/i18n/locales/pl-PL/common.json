@@ -14,12 +14,10 @@
     "download": "Pobierz",
     "disconnect": "Rozłącz",
     "export": "Eksportuj",
-    "generate": "Wygeneruj",
     "regenerate": "Wygeneruj ponownie",
     "import": "Importuj",
     "message": "Wiadomość",
     "now": "Teraz",
-    "ok": "OK",
     "print": "Drukuj",
     "remove": "Usuń",
     "requestNewKeys": "Poproś o nowe klucze",
@@ -40,13 +38,8 @@
   "loading": "Ładowanie...",
   "unit": {
     "cps": "CPS",
-    "db": "dB",
     "dbm": "dBm",
     "hertz": "Hz",
-    "hop": {
-      "one": "Skok",
-      "plural": "Skoki"
-    },
     "hopsAway": {
       "one": "{{count}} skok dalej",
       "plural": "{{count}} skoków dalej",
@@ -84,9 +77,7 @@
     },
     "day": {
       "one": "Dzień",
-      "plural": "Dni",
-      "today": "Dziś",
-      "yesterday": "Wczoraj"
+      "plural": "Dni"
     },
     "month": {
       "one": "Miesiąc",
@@ -96,7 +87,6 @@
       "one": "Rok",
       "plural": "Lata"
     },
-    "snr": "SNR:",
     "volt": {
       "one": "Wolt",
       "plural": "Wolty",
@@ -112,6 +102,17 @@
       "suffix": "°"
     }
   },
+  "interval": {
+    "seconds_one": "{{count}} sekunda",
+    "seconds_other": "Sekundy: {{count}}",
+    "minutes_one": "{{count}} minuta",
+    "minutes_other": "Minuty: {{count}}",
+    "hours_one": "{{count}} godzina",
+    "hours_other": "Godziny: {{count}}",
+    "alwaysOn": "Zawsze włączone",
+    "off": "Wyłączony",
+    "deviceDefault": "Domyślne urządzenia"
+  },
   "security": {
     "0bit": "Pusty",
     "8bit": "8-bitowy",
@@ -125,7 +126,6 @@
     "num": "??"
   },
   "nodeUnknownPrefix": "!",
-  "unset": "NIEUSTAWIONE",
   "fallbackName": "Meshtastic {{last4}}",
   "node": "Węzeł",
   "formValidation": {
@@ -152,6 +152,10 @@
       "128bit": "Wymagany jest 128-bitowy klucz PSK.",
       "256bit": "Wymagany jest 256-bitowy klucz PSK."
     },
+    "adminKey": {
+      "isPrivateKey": "To jest klucz prywatny tego radia. Wklej klucz publiczny radia, które ma nim zarządzać, a klucz prywatny trzymaj w tajemnicy.",
+      "isOwnPublicKey": "To jest klucz publiczny tego radia. Wklej klucz publiczny radia, które ma nim zarządzać."
+    },
     "required": {
       "generic": "To pole jest wymagane.",
       "managed": "Co najmniej jeden klucz administratora jest wymagany, jeśli węzeł jest zarządzany.",
@@ -166,5 +170,9 @@
     "regionNeedsFirmware28": "Ten region wymaga firmware 2.8 lub nowszego. Zaktualizuj firmware węzła, żeby z niego korzystać."
   },
   "yes": "Tak",
-  "no": "Nie"
+  "no": "Nie",
+  "diagnostics": {
+    "download": "Pobierz diagnostykę",
+    "help": "Zapisuje ostatnie logi aplikacji do załączenia w zgłoszeniu błędu. Adresy radia, lokalizacje i klucze są usuwane."
+  }
 }

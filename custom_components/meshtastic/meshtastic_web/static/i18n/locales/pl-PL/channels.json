@@ -1,21 +1,13 @@
 {
   "page": {
-    "sectionLabel": "Kanały",
     "channelName": "Kanał: {{channelName}}",
     "broadcastLabel": "Podstawowy",
-    "channelIndex": "Kan. {{index}}",
-    "import": "Importuj",
-    "export": "Eksport"
+    "channelIndex": "Kan. {{index}}"
   },
   "header": {
     "frequency": "Częst.: {{frequency}} MHz",
     "slot": "Slot: {{slot}}",
     "slotAuto": "Slot: auto"
-  },
-  "list": {
-    "add": "Dodaj kanał",
-    "edit": "Edytuj {{name}}",
-    "delete": "Usuń {{name}}"
   },
   "legend": {
     "primary": "Główny",
@@ -63,40 +55,11 @@
       "description": "Czerwona otwarta kłódka z ostrzeżeniem oznacza kanał bez bezpiecznego szyfrowania, używany do dokładnej pozycji, która trafia do internetu przez MQTT, z kluczem znanym 1-bajtowym albo bez klucza."
     }
   },
-  "editDialog": {
-    "addTitle": "Dodaj kanał",
-    "editTitle": "Edytuj kanał {{index}}",
-    "description": "Zmiany trafią do radia po zapisaniu ustawień."
-  },
   "validation": {
-    "pskInvalid": "Musisz wprowadzić prawidłowy {{bits}} bitowy klucz."
-  },
-  "name": {
-    "label": "Nazwa",
-    "description": "Unikalna nazwa kanału mniejsza niż 12 bajtów, pusty jako domyślny"
-  },
-  "psk": {
-    "label": "Klucz współdzielony",
-    "description": "Wspierane długości klucza: 256, 128, 8, pusty (0) bitów",
-    "generate": "Wygeneruj"
-  },
-  "uplinkEnabled": {
-    "label": "Wysył włączony",
-    "description": "Wysyłaj wiadomości z lokalnej sieci do MQTT"
-  },
-  "downlinkEnabled": {
-    "label": "Odbiór włączony",
-    "description": "Wysyłaj wiadomości z MQTT to lokalnej sieci"
-  },
-  "positionEnabled": {
-    "label": "Pozycja włączona",
-    "description": "Udostępniaj pozycję tego węzła na tym kanale."
-  },
-  "preciseLocation": {
-    "label": "Dokładna pozycja"
+    "pskInvalid": "Musisz wprowadzić prawidłowy {{bits}} bitowy klucz.",
+    "pskAnyLength": "Nie używaj klucza, użyj domyślnego klucza 1-bajtowego albo klucza 128 lub 256 bitów."
   },
   "positionPrecision": {
-    "label": "Lokalizacja",
     "options": {
       "metric_km23": "W zasięgu 23 kilometrów",
       "metric_km12": "W zasięgu 12 kilometrów",
@@ -129,5 +92,83 @@
     "join": "Dołącz",
     "switch": "Przełącz",
     "dismiss": "Odrzuć"
+  },
+  "slots": {
+    "listLabel": "Miejsca na kanały",
+    "empty": "Pusty",
+    "summary": "{{role}} · {{key}}",
+    "role": {
+      "primary": "Podstawowy",
+      "secondary": "Wtórny",
+      "disabled": "Wyłączony"
+    },
+    "keyKind": {
+      "default": "Klucz domyślny",
+      "aes128": "AES-128",
+      "aes256": "AES-256",
+      "none": "Bez szyfrowania",
+      "custom": "Własny klucz"
+    },
+    "sharesPosition": "Udostępnia pozycję",
+    "unsaved": "Niezapisane zmiany"
+  },
+  "editor": {
+    "title": "Miejsce {{index}} · {{name}}",
+    "disabledHelp": "To miejsce jest wyłączone. Ustaw je jako dodatkowe, aby dodać tu kanał.",
+    "name": {
+      "label": "Przyjazna nazwa",
+      "help": "Do 11 bajtów. Zostaw puste, aby użyć nazwy domyślnej."
+    },
+    "role": {
+      "label": "Rola",
+      "help": "Miejsce 0 to kanał główny. Pozostałe są dodatkowe albo wyłączone."
+    },
+    "encryption": {
+      "label": "Szyfrowanie",
+      "help": "Klucz domyślny jest publiczny: każdy z aplikacją może go odczytać."
+    },
+    "key": {
+      "label": "Klucz",
+      "help": "Udostępniaj go tylko przez link kanału lub kod QR.",
+      "show": "Pokaż",
+      "hide": "Ukryj",
+      "generate": "Wygeneruj nowy",
+      "edit": "Edytuj",
+      "done": "Wykonano"
+    },
+    "precision": {
+      "label": "Udostępniaj pozycję",
+      "help": "Jak dokładnie twoja lokalizacja jest udostępniana na tym kanale.",
+      "off": "Wyłączony",
+      "precise": "Dokładna"
+    },
+    "mute": {
+      "label": "Wycisz powiadomienia",
+      "help": "Wycisza powiadomienia z tego kanału na tym urządzeniu i w aplikacjach, które to respektują."
+    },
+    "mqttCard": "MQTT dla tego kanału",
+    "uplink": {
+      "label": "Wysyłanie (uplink)",
+      "help": "Wysyłaj wiadomości z tego kanału na serwer MQTT."
+    },
+    "downlink": {
+      "label": "Odbieranie (downlink)",
+      "help": "Przekazuj wiadomości z serwera MQTT na ten kanał."
+    },
+    "discardTitle": "Odrzucić nieprawidłowe zmiany?",
+    "discardDescription": "Miejsce {{index}} ma zmiany, których nie da się jeszcze zapisać. Przełączenie miejsca je usunie.",
+    "discardConfirm": "Odrzuć i przełącz"
+  },
+  "share": {
+    "title": "Udostępnij ten kanał",
+    "qrLabel": "Kod QR dla {{name}}",
+    "linkLabel": "Link kanału",
+    "replaceHint": "Link „Zastąp”: zastępuje kanały w radiu odbiorcy i ustawia twoje ustawienia LoRa.",
+    "addHint": "Link „Dodaj”: dodaje ten kanał i zostawia kanały oraz ustawienia LoRa odbiorcy.",
+    "download": "Pobierz QR",
+    "more": "Więcej opcji udostępniania",
+    "import": "Importuj kanały",
+    "notOnRadio": "Zapisz ten kanał w radiu, aby go udostępnić.",
+    "waitingForLora": "Czekam na ustawienia LoRa radia, które ten link udostępnia."
   }
 }

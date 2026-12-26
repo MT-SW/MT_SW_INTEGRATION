@@ -11,17 +11,7 @@
     "manageConnections": "Zarządzaj połączeniami",
     "nodes": "Węzły"
   },
-  "app": {
-    "title": "MT_SW",
-    "logo": "Logo MT_SW"
-  },
   "sidebar": {
-    "collapseToggle": {
-      "button": {
-        "open": "Otwórz pasek boczny",
-        "close": "Zamknij pasek boczny"
-      }
-    },
     "deviceInfo": {
       "volts": "{{voltage}} V",
       "firmware": {
@@ -33,13 +23,10 @@
   },
   "batteryStatus": {
     "charging": "{{level}}% — ładowanie",
-    "pluggedIn": "Podłączone do zasilania",
-    "title": "Bateria"
+    "pluggedIn": "Podłączone do zasilania"
   },
   "search": {
-    "nodes": "Szukaj węzłów...",
-    "channels": "Szukaj kanałów...",
-    "commandPalette": "Szukaj poleceń..."
+    "channels": "Szukaj kanałów..."
   },
   "toast": {
     "positionRequestSent": {
@@ -57,14 +44,6 @@
     "savedChannel": {
       "title": "Zapisano kanał: {{channelName}}"
     },
-    "messages": {
-      "pkiEncryption": {
-        "title": "Czat używa szyfrowania PKI."
-      },
-      "pskEncryption": {
-        "title": "Czat używa szyfrowania PSK."
-      }
-    },
     "configSaveError": {
       "title": "Błąd zapisu konfiguracji",
       "description": "Podczas zapisywania konfiguracji wystąpił błąd."
@@ -76,10 +55,6 @@
     "saveSuccess": {
       "title": "Zapisywanie konfiguracji",
       "description": "Zmiana konfiguracji {{case}} została zapisana."
-    },
-    "saveAllSuccess": {
-      "title": "Zapisano",
-      "description": "Wszystkie zmiany konfiguracji zostały zapisane."
     },
     "savePending": {
       "title": "Zapisano",
@@ -137,7 +112,9 @@
     "label": "Rola"
   },
   "filter": {
-    "label": "Filtr"
+    "label": "Filtr",
+    "checkAll": "Zaznacz wszystko",
+    "uncheckAll": "Odznacz wszystko"
   },
   "advanced": {
     "label": "Zaawansowane"
@@ -227,15 +204,9 @@
     "stackTraceLabel": "Stos wywołań:",
     "fallbackError": "{{error}}"
   },
-  "footer": {
-    "text": "MT_SW | Meshtastic® jest zastrzeżonym znakiem towarowym Meshtastic LLC. | <1>Informacje prawne</1>",
-    "commitSha": "Commit SHA: {{sha}}"
-  },
   "settingsPages": {
     "notConnected": "Połącz węzeł, żeby użyć tych działań.",
     "administration": {
-      "title": "Administracja",
-      "description": "Działania zasilania i resetu wykonują się od razu na połączonym węźle. Te destrukcyjne najpierw proszą o potwierdzenie.",
       "reboot": {
         "label": "Restart",
         "description": "Uruchom węzeł ponownie teraz lub z opóźnieniem, opcjonalnie w trybie OTA.",
@@ -342,13 +313,7 @@
       "done": "Usunięto węzły: {{count}}",
       "done_one": "Usunięto {{count}} węzeł",
       "done_other": "Usunięto {{count}} węzła",
-      "failed": "Nie udało się usunąć: {{count}}",
-      "queued_few": "{{count}} węzły do usunięcia",
-      "queued_many": "{{count}} węzłów do usunięcia",
-      "confirmDescription_few": "Usunąć {{count}} węzły z aplikacji i z bazy węzła. Nie da się tego cofnąć.",
-      "confirmDescription_many": "Usunąć {{count}} węzłów z aplikacji i z bazy węzła. Nie da się tego cofnąć.",
-      "done_few": "Usunięto {{count}} węzły",
-      "done_many": "Usunięto {{count}} węzłów"
+      "failed": "Nie udało się usunąć: {{count}}"
     },
     "debug": {
       "title": "Logi urządzenia",
@@ -368,16 +333,22 @@
       "theme": "Motyw",
       "themeDescription": "Jasny, ciemny albo zgodny z ustawieniem systemu.",
       "language": "Język",
-      "languageDescription": "Język aplikacji."
+      "languageDescription": "Język aplikacji.",
+      "navigation": "Nawigacja",
+      "navigationDescription": "Jak aplikacja wraca tam, gdzie skończyłeś.",
+      "reopenLastConversation": "Otwieraj ostatnią rozmowę",
+      "reopenLastConversationDescription": "Wiadomości otwierają rozmowę ostatnio otwartą na tym radiu, także po odświeżeniu. Wyłącz, aby zaczynać od listy czatów; to też zapomina zapisane rozmowy.",
+      "build": "Kompilacja",
+      "buildDescription": "Wersja tego klienta i commit, z którego powstał. Podaj je przy zgłaszaniu problemu.",
+      "version": "Wersja",
+      "commit": "Commit",
+      "notAvailable": "Niedostępne"
     },
     "about": {
       "whatIs": "Czym jest sieć mesh?",
       "whatIsDescription": "Otwarta, niezależna od infrastruktury, zdecentralizowana sieć mesh działająca na tanich, energooszczędnych radiach.",
-      "app": "MT_SW Web — zmodyfikowana wersja aplikacji Meshtastic Web",
-      "version": "Wersja aplikacji",
       "github": "Repozytorium GitHub",
       "githubDescription": "Kod źródłowy, zgłoszenia i wydania tej aplikacji.",
-      "project": "Informacje o projekcie",
       "website": "Strona internetowa",
       "documentation": "Dokumentacja",
       "license": "Licencja",
@@ -386,7 +357,88 @@
       "needHardwareDescription": "Sieć mesh wymaga zgodnego urządzenia. Zobacz obsługiwane urządzenia, żeby wybrać jedno.",
       "devices": "Obsługiwane urządzenia",
       "copyright": "Meshtastic® Copyright Meshtastic LLC",
-      "licenseNotice": "Wolne oprogramowanie na licencji GNU General Public License v3, bez gwarancji. Możesz je dalej rozpowszechniać na tej samej licencji."
+      "licenseNotice": "Wolne oprogramowanie na licencji GNU General Public License v3, bez gwarancji. Możesz je dalej rozpowszechniać na tej samej licencji.",
+      "poweredBy": "Hosting: <0>▲ Vercel</0>. Meshtastic® jest zastrzeżonym znakiem towarowym Meshtastic LLC.",
+      "cookies": "Ciasteczka",
+      "cookiesDescription": "Sprawdź lub zmień, jakich ciasteczek może używać ta strona.",
+      "cookiesAction": "Ustawienia ciasteczek"
+    }
+  },
+  "tabLock": {
+    "title": "MT_SW jest otwarte w innej karcie",
+    "description": "Z radia i zapisanych danych może korzystać tylko jedna karta naraz. Użyj tutaj, aby przenieść MT_SW do tej karty i rozłączyć tamtą.",
+    "useHere": "Użyj tutaj",
+    "claiming": "Przełączanie na tę kartę…"
+  },
+  "primitives": {
+    "bytesUsed": "Zajęte {{used}} z {{limit}} bajtów",
+    "charsUsed": "Zajęte {{used}} z {{limit}} znaków",
+    "overLimit": "Przekroczony limit",
+    "online": "Online",
+    "offline": "Offline",
+    "connecting": "Łączenie",
+    "error": "Błąd",
+    "unread_one": "{{count}} nieprzeczytana wiadomość",
+    "unread_other": "Nieprzeczytane wiadomości: {{count}}",
+    "breadcrumb": "Ścieżka nawigacji",
+    "stepOf": "Krok {{current}} z {{total}}",
+    "stepOfNamed": "Krok {{current}} z {{total}} · {{name}}",
+    "progress": "Postęp",
+    "unsavedChanges": "Niezapisane zmiany",
+    "typeToConfirm": "Wpisz {{text}}, aby potwierdzić",
+    "shortcut": "Skrót klawiaturowy: {{keys}}",
+    "share": "Udostępnij",
+    "shareFailed": "Nie udało się otworzyć udostępniania: {{message}}"
+  },
+  "shell": {
+    "appNavigation": "Aplikacja",
+    "messagesUnread_one": "Wiadomości, nieprzeczytane: {{count}}",
+    "messagesUnread_other": "Wiadomości, nieprzeczytane: {{count}}",
+    "nodesCount_one": "Węzły ({{count}})",
+    "nodesCount_other": "Węzły ({{count}})",
+    "chats": "Czaty",
+    "commandMenu": "Menu poleceń",
+    "cookieSettings": "Ustawienia ciasteczek",
+    "deviceWithStatus": "Urządzenie {{name}}, {{status}}",
+    "statusConnected": "Połączony",
+    "statusConnecting": "Łączenie…",
+    "statusConfiguring": "Synchronizacja z urządzeniem…",
+    "statusError": "Błąd połączenia",
+    "transportSerial": "Seryjny",
+    "transportBluetooth": "Bluetooth",
+    "transportHttp": "HTTP",
+    "connectedVia": "Połączono przez {{transport}}",
+    "notConnected": "Rozłączony",
+    "power": "Zasilanie",
+    "batteryLevel": "Bateria {{level}}%",
+    "volts": "{{value}} V",
+    "firmwareShort": "fw {{version}}",
+    "channelUtilization": "Zajętość kanału",
+    "airUtilTx": "Czas nadawania TX",
+    "percent": "{{value}}%",
+    "deviceSettings": "Ustawienia urządzenia",
+    "reboot": "Uruchom ponownie",
+    "managedUnavailable": "Radio jest zarządzane",
+    "directlyConnected": "Urządzenia połączone bezpośrednio",
+    "remotelyManaged": "Zarządzane zdalnie",
+    "manageRemotely": "Zarządzaj {{name}} zdalnie",
+    "checkAccess": "Sprawdź dostęp",
+    "checkingAccess": "Sprawdzanie…",
+    "checkAccessOn": "Sprawdź dostęp administratora na {{name}}",
+    "checkingAccessOn": "Sprawdzanie dostępu administratora na {{name}}",
+    "activeDevice": "Aktywny",
+    "managingDevice": "Zarządzanie",
+    "managingVia": "{{name}}, zarządzane zdalnie przez {{radio}}",
+    "viaRadio": "Zarządzane zdalnie przez {{radio}}",
+    "switchToDevice": "Przełącz na {{name}}",
+    "connectAnother": "Połącz inne urządzenie",
+    "connectAnotherHint": "Bluetooth, port szeregowy lub HTTP. Każde urządzenie ma własne czaty i węzły.",
+    "details": "Szczegóły",
+    "resizeDetails": "Zmień rozmiar: {{name}}",
+    "footer": {
+      "poweredBy": "Działa na <0>▲ Vercel</0>",
+      "trademark": "Meshtastic® jest zastrzeżonym znakiem towarowym Meshtastic LLC.",
+      "legal": "Informacje prawne"
     }
   }
 }

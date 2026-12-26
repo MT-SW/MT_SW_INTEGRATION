@@ -639,5 +639,22 @@
       "add": "Dodaj cel",
       "remove": "Usuń cel"
     }
+  },
+  "summary": {
+    "mqtt": "Łączy sieć mesh z serwerem MQTT przez internet.",
+    "serial": "Wysyłanie i odbieranie wiadomości przez port szeregowy.",
+    "externalNotification": "Brzęczyki, diody lub wibracje przy nowych wiadomościach.",
+    "storeForward": "Przechowuje wiadomości dla radiów, które były poza zasięgiem.",
+    "rangeTest": "Wysyła wiadomości testowe do mierzenia zasięgu.",
+    "telemetry": "Udostępnia odczyty baterii, środowiska i jakości powietrza.",
+    "cannedMessage": "Gotowe wiadomości dla radiów bez klawiatury.",
+    "audio": "Rozmowy „naciśnij i mów” na obsługiwanym sprzęcie.",
+    "remoteHardware": "Sterowanie pinami radia z innego węzła.",
+    "neighborInfo": "Udostępnia, które radia słyszysz bezpośrednio.",
+    "ambientLighting": "Sterowanie diodą RGB na obsługiwanym sprzęcie.",
+    "detectionSensor": "Wysyła alarm, gdy zmieni się stan pinu czujnika.",
+    "paxcounter": "Liczy urządzenia Wi-Fi i Bluetooth w pobliżu.",
+    "tak": "Ustawienia dla ATAK i innych klientów TAK.",
+    "meshBeacon": "Odbieranie i wysyłanie zaproszeń do kanału dla pobliskich radiów."
   }
 }

@@ -1,6 +1,14 @@
 {
+  "drawer": {
+    "title": "Połączenia",
+    "close": "Zamknij połączenia",
+    "back": "Wróć do połączeń",
+    "addConnection": "Dodaj połączenie",
+    "resize": "Zmień szerokość panelu połączeń",
+    "deleteConfirm": "Usunąć {{name}}?"
+  },
   "page": {
-    "title": "Połącz z urządzeniem MT_SW",
+    "title": "Połącz się z urządzeniem MT_SW",
     "description": "Dodaj połączenie z urządzeniem przez sieć (HTTP), Bluetooth albo port szeregowy. Zapisane połączenia są przechowywane w przeglądarce."
   },
   "connectionType_ble": "BLE",
@@ -36,18 +44,9 @@
     "description": "Zmień ustawienia tego połączenia."
   },
   "toasts": {
-    "connected": "Połączony",
-    "nowDisconnected": "{{name}} are now disconnecte",
-    "disconnected": "Rozłączono",
     "failed": "Nie udało się połączyć",
     "checkConnection": "Sprawdź urządzenie lub ustawienia i spróbuj ponownie",
-    "defaultSet": "Ustawiono domyślne",
-    "defaultConnection": "Domyślne połączenie to teraz {{nameisconnected}}",
-    "deleted": "Usunięto",
-    "deletedByName": "Usunięto {{name}}",
     "pickConnectionAgain": "Nie udało się połączyć. Może być potrzebne ponowne wybranie urządzenia lub portu.",
-    "added": "Dodano połączenie",
-    "savedByName": "Zapisano {{name}}.",
     "savedCantConnect": "Połączenie zostało zapisane, ale nie udało się połączyć.",
     "renamed": "Zmieniono nazwę",
     "renamedByName": "Nowa nazwa połączenia: {{name}}.",
@@ -58,6 +57,13 @@
     "storageUnavailable": "Wiadomości nie zostaną zapisane",
     "storageUnavailableDescription": "Przeglądarka nie mogła otworzyć pamięci aplikacji, więc wiadomości z tej sesji znikną po odświeżeniu. To się zdarza w oknie prywatnym albo gdy aplikacja jest otwarta w kilku kartach."
   },
+  "noRadio": {
+    "title": "Brak połączonego radia",
+    "description": "Połącz radio MT_SW przez Bluetooth, USB lub sieć, aby zobaczyć wiadomości, węzły i mapę.",
+    "connect": "Połącz radio",
+    "reconnect": "Połącz ponownie {{name}}",
+    "connecting": "Łączenie z {{name}}…"
+  },
   "overlay": {
     "title": {
       "connecting": "Łączenie",
@@ -65,6 +71,7 @@
     },
     "phase": {
       "connecting": "Otwieranie połączenia…",
+      "reconnecting": "Próba ponownego połączenia {{attempt}} z {{max}}…",
       "configuring": "Pobieranie konfiguracji…"
     },
     "chip": {
@@ -76,12 +83,40 @@
     "stuckHint": "Trwa to dłużej niż zwykle. Urządzenie może być w trybie CLI lub bootloadera albo firmware nie odpowiada na żądania konfiguracji.",
     "cancel": "Anuluj"
   },
+  "status": {
+    "reconnecting": "łączenie {{attempt}}/{{max}}"
+  },
+  "inUse": {
+    "busy": {
+      "title": "Twoje radio jest otwarte gdzie indziej",
+      "intro": "Inna karta lub aplikacja używa portu USB radia. Może go używać tylko jedna naraz."
+    },
+    "interrupted": {
+      "title": "Radio przestało odpowiadać",
+      "intro": "Połączyło się, a potem rozłączyło lub przestało odpowiadać. Najczęstsza przyczyna to inna karta lub aplikacja MT_SW używająca go w tym samym czasie."
+    },
+    "closeOtherTabs": {
+      "serial": "Zamknij inne karty lub aplikacje używające portu USB radia, także karty klienta na innej stronie lub porcie.",
+      "bluetooth": "Zamknij inne karty klienta, także na innej stronie lub porcie. Dwie połączone naraz sobie przeszkadzają.",
+      "http": "Zamknij inne karty lub aplikacje połączone z tym adresem, także na innej stronie lub porcie. Dwie naraz sobie przeszkadzają."
+    },
+    "quitApps": "Zamknij programy używające portu, np. narzędzie wiersza poleceń, monitor portu szeregowego lub Arduino IDE.",
+    "retry": "Potem spróbuj ponownie.",
+    "elsewhere": "Kart klienta na innej stronie lub porcie i innych aplikacji nie da się stąd przełączyć. Zamknij je samodzielnie."
+  },
   "errors": {
     "certNotTrusted": "Certyfikat z podpisem własnym nie jest zaufany. Otwórz {{url}} w nowej karcie, zaakceptuj ostrzeżenie bezpieczeństwa, wróć tutaj i spróbuj ponownie.",
     "httpsNotReachable": "Adres HTTPS jest nieosiągalny. Sprawdź, czy urządzenie jest w sieci.",
     "httpNotReachable": "Adres HTTP jest nieosiągalny (może blokować go CORS albo problem z siecią)",
     "openInNewTab": "Otwórz w nowej karcie →",
-    "firmwareTooOld": "Firmware {{version}} jest za stary dla klienta webowego. Zaktualizuj radio do {{minimum}} lub nowszego."
+    "firmwareTooOld": "Firmware {{version}} jest za stary dla klienta webowego. Zaktualizuj radio do {{minimum}} lub nowszego.",
+    "localNetworkDenied": "Chrome zablokował tej stronie dostęp do sieci lokalnej. Kliknij ikonę informacji o stronie w pasku adresu, zezwól na Sieć lokalną, potem Połącz.",
+    "localNetworkPrompt": "Chrome potrzebuje twojej zgody na dostęp do sieci lokalnej. Kliknij Połącz, aby zezwolić.",
+    "handshakeTimeout": "Radio przestało odpowiadać podczas łączenia. Może być w trybie CLI lub bootloadera albo firmware nie odpowiada na zapytania o konfigurację.",
+    "reconnectFailed": "Nie udało się połączyć ponownie po {{attempts}} próbach.",
+    "connectionLost": "Utracono połączenie z radiem.",
+    "serialBusy": "Portu USB radia używa inna karta lub aplikacja.",
+    "openTimeout": "Radio się nie otworzyło. Zamknij inne karty lub aplikacje, które go używają, albo odłącz je i podłącz ponownie."
   },
   "httpTest": {
     "certNotTrusted": "Certyfikat nie jest zaufany. <0>Otwórz w nowej karcie</0>, zaakceptuj ostrzeżenie i sprawdź ponownie."
@@ -89,13 +124,13 @@
   "certGuide": {
     "title": "Przeglądarka nie ufa jeszcze certyfikatowi tego radia",
     "titleUncertain": "Jeśli radio jest włączone, przeglądarka może jeszcze nie ufać jego certyfikatowi",
-    "description": "Radia używają certyfikatu własnego. Zaakceptuj go raz, a przeglądarka zapamięta go dla tego radia; nic nie trzeba instalować.",
+    "description": "Radia używają certyfikatu z własnym podpisem. Zaakceptuj go i zaufaj mu raz, a przeglądarka zapamięta to dla tego radia; nic nie trzeba instalować.",
     "steps": {
       "firefox": [
-        "Kliknij Otwórz radio poniżej.",
+        "Kliknij poniżej Otwórz radio.",
         "Na stronie z ostrzeżeniem kliknij Zaawansowane…",
-        "Kliknij Zaakceptuj ryzyko i kontynuuj.",
-        "Wróć do tej karty. Połączenie sprawdzi się automatycznie."
+        "Kliknij Akceptuję ryzyko i kontynuuję, aby zaufać certyfikatowi.",
+        "Wróć do tej karty. Połączenie zostanie sprawdzone automatycznie."
       ],
       "safari": [
         "Kliknij Otwórz radio poniżej.",
@@ -112,8 +147,14 @@
     },
     "openRadio": "Otwórz radio",
     "openAgain": "Otwórz radio ponownie",
-    "waiting": "Czekam na zaakceptowanie certyfikatu…",
-    "timedOut": "Nadal brak zaufania. Otwórz radio ponownie i zaakceptuj ostrzeżenie.",
+    "waiting": "Czekam, aż zaakceptujesz certyfikat…",
+    "timedOut": "Nadal niezaufany. Otwórz radio jeszcze raz i zaakceptuj certyfikat.",
     "trusted": "Certyfikat zaakceptowany. Radio jest osiągalne."
+  },
+  "firmwareUpdate": {
+    "title": "Dostępna aktualizacja firmware",
+    "message": "Zainstalowana wersja: {{current}}. Dostępna stabilna: {{stable}}. Otwórz Flasher, aby zaktualizować ten sprzęt.",
+    "action": "Otwórz Flasher",
+    "actionHint": "Otwiera Flasher w nowej karcie, aby zaktualizować radio do stabilnej {{stable}}."
   }
 }

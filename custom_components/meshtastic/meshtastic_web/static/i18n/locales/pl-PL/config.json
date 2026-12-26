@@ -33,6 +33,7 @@
     "cleanNodeDb": "Czyszczenie bazy węzłów",
     "debugPanel": "Panel debugowania",
     "appSettings": "Ustawienia aplikacji",
+    "messageFilter": "Filtr wiadomości",
     "about": "O aplikacji",
     "help": "Pomoc i dokumentacja"
   },
@@ -567,11 +568,18 @@
     },
     "packetSignaturePolicy": {
       "label": "Poziom ochrony",
-      "description": "Zgodny przyjmuje pakiety niepodpisane, ale odrzuca te z błędnym podpisem. Zrównoważony odrzuca też niepodpisane rozgłoszenia od węzłów, które wcześniej podpisywały. Ścisły przyjmuje tylko pakiety ze zweryfikowanym podpisem lub poprawnie odszyfrowane PKI, więc pakiety od starszych węzłów mogą być ignorowane.",
-      "compatible": "Zgodny – przyjmuj niepodpisane",
-      "balanced": "Zrównoważony – preferuj uwierzytelnione",
-      "strict": "Ścisły – wymagaj uwierzytelnienia",
-      "unsupported": "To urządzenie nie obsługuje weryfikacji podpisów pakietów."
+      "compatible": "Zgodny — przyjmuj niepodpisane",
+      "compatibleDescription": "Przyjmuje niepodpisany ruch dla największej zgodności. Pakiet z błędnym podpisem, który da się sprawdzić, nadal jest odrzucany.",
+      "balanced": "Zrównoważony — preferuj uwierzytelnione",
+      "balancedDescription": "Odrzuca próby wysłania bez podpisu od węzłów, o których wiadomo, że podpisują.",
+      "strict": "Ścisły — wymagaj uwierzytelnienia",
+      "strictDescription": "Pokazuje i przetwarza tylko kryptograficznie uwierzytelnione pakiety. Starsze węzły i zbyt duże pakiety mogą zniknąć.",
+      "unsupported": "Podłączone urządzenie nie obsługuje sprawdzania podpisów pakietów.",
+      "strictConfirm": {
+        "title": "Włączyć ścisłe uwierzytelnianie?",
+        "description": "Tryb ścisły ignoruje każdy zdalny pakiet, który nie jest kryptograficznie uwierzytelniony. Starszy firmware, węzły licencjonowane lub krótkofalarskie bez kluczy PKI i zbyt duże pakiety mogą zniknąć. Wiadomości prywatne uwierzytelnione PKI nadal działają.",
+        "confirm": "Włącz tryb ścisły"
+      }
     },
     "lockdown": {
       "label": "Tryb blokady",
@@ -605,10 +613,10 @@
     },
     "shortName": {
       "label": "Krótka nazwa",
-      "description": "Skrócona nazwa (2–4 znaki)",
+      "description": "Skrócona nazwa, do 4 bajtów (2–4 litery; jedno emoji zajmuje całość)",
       "validation": {
         "min": "Krótka nazwa musi mieć co najmniej 2 znaki",
-        "max": "Krótka nazwa może mieć najwyżej 4 znaki"
+        "max": "Krótka nazwa może mieć najwyżej 4 bajty. Emoji i litery z ogonkami zajmują więcej niż jeden bajt."
       }
     },
     "isUnmessageable": {
@@ -617,7 +625,7 @@
     },
     "isLicensed": {
       "label": "Licensed amateur radio (HAM)",
-      "description": "Enable if you are a licensed amateur radio operator, enabling this option disables encryption and is not compatible with the default Meshtastic network."
+      "description": "Włącz, jeśli masz licencję krótkofalarską. Ta opcja wyłącza szyfrowanie i nie działa z domyślną siecią mesh."
     },
     "userConfig": {
       "label": "Konfiguracja użytkownika",
@@ -635,5 +643,187 @@
       "label": "Komunikat statusu",
       "description": "Publiczny komunikat statusu rozgłaszany w sieci mesh po zmianie i co 12 godzin. Do 80 bajtów."
     }
+  },
+  "sections": {
+    "userDescription": "Tożsamość i licencja.",
+    "loraDescription": "Ustawienia radiowe. Radia słyszą się tylko przy tym samym regionie i presecie.",
+    "channelsDescription": "Do 8 kanałów. Kanał odczytają tylko radia z tą samą nazwą i kluczem.",
+    "securityDescription": "Klucze do wiadomości prywatnych i zdalnego zarządzania.",
+    "deviceDescription": "Jak to radio zachowuje się w sieci mesh.",
+    "moduleDescription": "Funkcje dodatkowe. Każdy moduł ma własne ustawienia.",
+    "administrationDescription": "Uruchom ponownie lub zresetuj podłączone radio.",
+    "backupDescription": "Zapisz ustawienia radia do pliku albo je przywróć.",
+    "firmwareDescription": "Firmware instaluje się przez Web Flasher.",
+    "cleanNodesDescription": "Usuwaj stare węzły, aby lista i mapa były przydatne.",
+    "debugDescription": "Logi z radia na żywo, do szukania problemów.",
+    "appDescription": "Ustawienia tego klienta. Zostają w tej przeglądarce i nie zmieniają radia.",
+    "messageFilterDescription": "Ukrywaj przychodzące wiadomości zawierające wybrane słowa. Każde radio ma własną listę w tej przeglądarce.",
+    "aboutDescription": "Wersje i informacje prawne.",
+    "helpDescription": "Poradniki, rozwiązywanie problemów i społeczność.",
+    "positionDescription": "GPS, stała pozycja i częstotliwość jej udostępniania.",
+    "powerDescription": "Oszczędzanie energii i wyłączanie przy słabej baterii.",
+    "networkDescription": "Wi-Fi i Ethernet w radiach, które je mają.",
+    "displayDescription": "Wygaszanie ekranu, jednostki i układ.",
+    "bluetoothDescription": "Tryb parowania i PIN.",
+    "deviceRoleDescription": "Rola, retransmisja i inne zachowania urządzenia."
+  },
+  "settingsLayout": {
+    "search": "Szukaj w ustawieniach",
+    "noResults": "Brak ustawień pasujących do „{{query}}”.",
+    "learnMore": "Dowiedz się więcej",
+    "learnMoreAbout": "Dowiedz się więcej: {{section}} (otwiera nową kartę)",
+    "thisRadio": "to radio",
+    "backToSettings": "Wróć do ustawień",
+    "backTo": "Wróć do: {{section}}",
+    "open": "Otwórz",
+    "otherDeviceSettings": "Inne ustawienia urządzenia",
+    "sameLayout": "Ten sam układ w każdym",
+    "modules": "Moduły",
+    "moduleOn": "Włączone · Konfiguruj",
+    "moduleOff": "Wyłączone · Konfiguruj",
+    "moduleConfigure": "Konfiguruj",
+    "unsavedTitle": "Masz niezapisane zmiany",
+    "restartNote": "Zapis uruchomi ponownie {{device}}. Połączy się samo po kilku sekundach.",
+    "savingTitle": "Zapisywanie zmian",
+    "saveStage": {
+      "sending": "Wysyłanie zmian do {{device}}…",
+      "restarting": "{{device}} uruchamia się ponownie, aby je zastosować…",
+      "reconnecting": "Ponowne łączenie z {{device}}…",
+      "loading": "Wczytywanie ustawień z {{device}}…"
+    },
+    "savedTitle": "Zapisano",
+    "savedBack": "{{device}} wróciło z twoimi zmianami.",
+    "saveUnreachable": "Zmiany są zapisane, ale {{device}} jeszcze się nie połączyło. Sprawdź w Połączeniach.",
+    "savedManaged": "Tryb zarządzany jest włączony. {{device}} przyjmuje teraz zmiany tylko od radiów administratorów.",
+    "managedNotAloneTitle": "Zapisz sam tryb zarządzany",
+    "managedNotAloneDescription": "Po włączeniu trybu zarządzanego {{device}} ignoruje zmiany z tej aplikacji. Najpierw zapisz lub cofnij pozostałe zmiany.",
+    "fixErrors": "Popraw zaznaczone pola przed zapisem.",
+    "working": "Pracuję…",
+    "opensInNewTab": "(otwiera nową kartę)"
+  },
+  "adminSection": {
+    "powerCard": "Zasilanie",
+    "dangerZone": "Strefa zagrożenia",
+    "dangerZoneDescription": "Tego nie da się cofnąć. Każda czynność najpierw prosi o potwierdzenie."
+  },
+  "firmwareSection": {
+    "installedCard": "Zainstalowany",
+    "firmware": "Oprogramowanie",
+    "firmwareHelp": "Zgłoszone przez radio.",
+    "hardware": "Sprzęt",
+    "notReported": "Jeszcze nie zgłoszone",
+    "updateCard": "Aktualizuj",
+    "openFlasher": "Otwórz Web Flasher",
+    "openFlasherHelp": "Otwiera flasher.meshtastic.org w nowej karcie.",
+    "openFlasherHelpPreselect": "Otwiera flasher.meshtastic.org w nowej karcie i w miarę możliwości wybiera sprzęt tego radia.",
+    "openFlasherAction": "Otwórz flasher",
+    "guide": "Poradnik wgrywania",
+    "guideHelp": "Instrukcje krok po kroku dla każdego rodzaju sprzętu.",
+    "dfuHelp": "Radia nRF52 można przed wgrywaniem przełączyć w tryb DFU w sekcji Administracja."
+  },
+  "helpSection": {
+    "resourcesCard": "Materiały",
+    "docs": "Dokumentacja",
+    "docsHelp": "Poradniki konfiguracji i opis każdego ustawienia.",
+    "webClient": "Poradnik klienta web",
+    "webClientHelp": "Jak działa ta aplikacja, od łączenia po wiadomości.",
+    "gettingStarted": "Pierwsze kroki",
+    "gettingStartedHelp": "Skonfiguruj nowe radio i dołącz do lokalnej sieci mesh.",
+    "issues": "Zgłoś problem",
+    "issuesHelp": "Otwórz zgłoszenie dotyczące tej aplikacji na GitHubie.",
+    "shortcutsCard": "Skróty klawiaturowe",
+    "commandMenu": "Menu poleceń",
+    "commandMenuHelp": "{{keys}} otwiera menu poleceń z każdego miejsca.",
+    "goTo": "Przejdź do: {{page}}",
+    "show": "Pokaż",
+    "openLink": "Otwórz",
+    "walkthroughCard": "Pierwsze kroki",
+    "walkthrough": "Powtórz przewodnik powitalny",
+    "walkthroughHelp": "Przejdź jeszcze raz przez łączenie radia, nazwę i kanały.",
+    "walkthroughAction": "Rozpocznij",
+    "troubleshootingCard": "Rozwiązywanie problemów",
+    "diagnostics": "Diagnostyka",
+    "diagnosticsAction": "Pobierz",
+    "traces": "Ślady",
+    "tracesHelp": "Zapisuje czasy zapytań do radia jako plik OpenTelemetry (OTLP JSON) dla narzędzi takich jak Jaeger lub Grafana Tempo. Adresy są usuwane."
+  },
+  "appSection": {
+    "browserOnlyTitle": "Zapisane tylko w tej przeglądarce",
+    "browserOnlyDescription": "Zmiany tutaj działają od razu i nie zmieniają radia."
+  },
+  "aboutSection": {
+    "versionsCard": "Wersje",
+    "webClient": "Klient web",
+    "radioFirmware": "Firmware radia",
+    "hardware": "Sprzęt",
+    "legalCard": "Informacje prawne"
+  },
+  "securitySection": {
+    "keysCard": "Klucze",
+    "keysCardDescription": "Służą do wiadomości prywatnych i potwierdzania, że wiadomość pochodzi od tego radia.",
+    "remoteAdminCard": "Zdalne zarządzanie",
+    "remoteAdminCardDescription": "Radia z jednym z tych kluczy mogą zmieniać ustawienia tego radia.",
+    "accessCard": "Dostęp",
+    "accessCardDescription": "Jak aplikacje mogą dostać się do radia i jego logów.",
+    "publicKeyHelp": "Udostępniany automatycznie, aby inni mogli wysyłać ci szyfrowane wiadomości prywatne.",
+    "privateKeyHelp": "Nigdy go nie udostępniaj. Po wygenerowaniu nowego inni nie wyślą ci wiadomości prywatnych, dopóki nie usłyszą nowego klucza.",
+    "show": "Pokaż",
+    "hide": "Ukryj",
+    "edit": "Edytuj",
+    "done": "Wykonano",
+    "cancel": "Anuluj",
+    "adminKeyLabel": "Klucz administratora {{number}}",
+    "adminKeyHelp": "Radia z tym kluczem mogą zdalnie zmieniać ustawienia tego radia.",
+    "newAdminKey": "Nowy klucz administratora",
+    "newAdminKeyHelp": "Wklej klucz publiczny drugiego radia (base64), wybierz jedno ze swoich albo wygeneruj nową parę kluczy.",
+    "addAdminKey": "Dodaj klucz administratora",
+    "addAdminKeyHelp": "Do 3.",
+    "addKey": "+ Dodaj klucz",
+    "removeAdminKey": "Usuń klucz administratora {{number}}",
+    "noAdminKeys": "Brak kluczy administratora. Dodaj klucz przed włączeniem trybu zarządzanego.",
+    "removeAdminKeyTitle": "Usunąć klucz administratora {{number}}?",
+    "removeAdminKeyDescription": "Radio z tym kluczem nie będzie już mogło zmieniać ustawień tego radia.",
+    "removeLastManagedKey": "Tryb zarządzany jest włączony, a to ostatni klucz administratora. Zapis będzie możliwy po dodaniu innego klucza lub wyłączeniu trybu zarządzanego.",
+    "pickRadio": "Wybierz radio",
+    "pickRadioTitle": "Wybierz radio, które ma zarządzać tym",
+    "pickRadioDescription": "Używa klucza publicznego wybranego radia. Po zapisaniu to radio będzie mogło zdalnie zmieniać ustawienia tego węzła, nawet gdy tryb zarządzany blokuje zmiany z tej aplikacji.",
+    "pickRadioSearch": "Szukaj radiów po nazwie lub ID",
+    "pickRadioEmpty": "Nie ma jeszcze innych radiów z kluczem publicznym.",
+    "keyVerified": "Zweryfikowane",
+    "generateKey": "Wygeneruj"
+  },
+  "remoteSettings": {
+    "banner": "Zdalne zarządzanie: {{name}}",
+    "bannerHelp": "Zmiany trafiają do {{name}} przez sieć mesh, po jednej sekcji.",
+    "exit": "Wyjdź",
+    "exitLabel": "Zakończ zdalne ustawienia: {{name}}",
+    "loading": "Wczytywanie z {{name}}…",
+    "loadingHelp": "Odpowiedzi przez sieć mesh mogą trwać do 30 sekund.",
+    "unreachableTitle": "Brak odpowiedzi od {{name}}",
+    "unreachableDescription": "Spróbuj ponownie lub podejdź bliżej. Spóźniona odpowiedź też się tu pokaże.",
+    "unauthorizedTitle": "{{name}} odrzucił to radio",
+    "unauthorizedDescription": "Klucz publiczny tego radia nie jest już kluczem administratora na {{name}}. Sprawdź dostęp ponownie w szczegółach węzła.",
+    "errorTitle": "Nie udało się wczytać z {{name}}",
+    "errorDescription": "Spróbuj za chwilę.",
+    "retry": "Spróbuj ponownie",
+    "unavailableTitle": "Nie można zarządzać tym węzłem zdalnie",
+    "notSetUp": "To radio nie ma uprawnień do zarządzania {{name}}. Najpierw sprawdź dostęp w szczegółach węzła.",
+    "noRadio": "Połącz się z radiem, aby zdalnie zarządzać {{name}}.",
+    "waiting": "Odczytywanie kluczy tego radia…",
+    "openLocal": "Otwórz ustawienia tego radia",
+    "restartNote": "Zapis wysyła do {{name}} każdą zmienioną sekcję osobno. Może się uruchomić ponownie.",
+    "savedDescription": "{{name}} może się uruchomić ponownie, aby zastosować zmiany.",
+    "partialTitle": "Nie wszystko zapisano",
+    "partialDescription": "Zapisano {{saved}} z {{total}} zmienionych sekcji w {{name}}. Reszta czeka tu na ponowny zapis.",
+    "failedTitle": "Nie udało się zapisać w {{name}}",
+    "failedUnreachable": "Brak odpowiedzi od {{name}}. Zmiany nadal tu są; spróbuj ponownie lub podejdź bliżej.",
+    "failedUnauthorized": "{{name}} odrzucił zmianę: to radio nie jest już jego administratorem.",
+    "failedError": "{{name}} nie przyjął zmiany. Twoje zmiany nadal tu są.",
+    "privateKeyRemote": "Zostaje tak, jak przysłał {{name}}. Klucza prywatnego nie można zmienić zdalnie.",
+    "securityLocked": "Firmware {{name}} nie udostępnia klucza prywatnego przez zdalne zarządzanie, więc ustawień bezpieczeństwa nie da się zmienić zdalnie bez zmiany tożsamości."
+  },
+  "managedMode": {
+    "bannerTitle": "To radio jest zarządzane",
+    "bannerDescription": "Przyjmuje zmiany ustawień tylko od radiów administratorów. Zmiany stąd są ignorowane, dlatego ustawienia są tylko do odczytu."
   }
 }

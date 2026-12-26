@@ -14,12 +14,10 @@
     "download": "Download",
     "disconnect": "Disconnect",
     "export": "Export",
-    "generate": "Generate",
     "regenerate": "Regenerate",
     "import": "Import",
     "message": "Message",
     "now": "Now",
-    "ok": "OK",
     "print": "Print",
     "remove": "Remove",
     "requestNewKeys": "Request New Keys",
@@ -40,13 +38,8 @@
   "loading": "Loading...",
   "unit": {
     "cps": "CPS",
-    "db": "dB",
     "dbm": "dBm",
     "hertz": "Hz",
-    "hop": {
-      "one": "Hop",
-      "plural": "Hops"
-    },
     "hopsAway": {
       "one": "{{count}} hop away",
       "plural": "{{count}} hops away",
@@ -84,9 +77,7 @@
     },
     "day": {
       "one": "Day",
-      "plural": "Days",
-      "today": "Today",
-      "yesterday": "Yesterday"
+      "plural": "Days"
     },
     "month": {
       "one": "Month",
@@ -96,7 +87,6 @@
       "one": "Year",
       "plural": "Years"
     },
-    "snr": "SNR",
     "volt": {
       "one": "Volt",
       "plural": "Volts",
@@ -112,6 +102,17 @@
       "suffix": "°"
     }
   },
+  "interval": {
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "alwaysOn": "Always on",
+    "off": "Off",
+    "deviceDefault": "Device default"
+  },
   "security": {
     "0bit": "Empty",
     "8bit": "8 bit",
@@ -125,7 +126,6 @@
     "num": "??"
   },
   "nodeUnknownPrefix": "!",
-  "unset": "UNSET",
   "fallbackName": "Meshtastic {{last4}}",
   "node": "Node",
   "formValidation": {
@@ -152,6 +152,10 @@
       "128bit": "Key is required to be a 128 bit pre-shared key (PSK).",
       "256bit": "Key is required to be a 256 bit pre-shared key (PSK)."
     },
+    "adminKey": {
+      "isPrivateKey": "This is this radio’s private key. Paste the public key of the radio that will manage it, and keep the private key secret.",
+      "isOwnPublicKey": "This is this radio’s own public key. Paste the public key of the radio that will manage it."
+    },
     "required": {
       "generic": "This field is required.",
       "managed": "At least one admin key is requred if the node is managed.",
@@ -166,5 +170,9 @@
     "regionNeedsFirmware28": "This region needs firmware 2.8 or newer. Update the node's firmware to use it."
   },
   "yes": "Yes",
-  "no": "No"
+  "no": "No",
+  "diagnostics": {
+    "download": "Download diagnostics",
+    "help": "Saves recent app logs to attach to a bug report. Radio addresses, locations and keys are removed."
+  }
 }

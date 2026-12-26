@@ -4,23 +4,47 @@
     "title": "Wyczyść wszystkie wiadomości"
   },
   "import": {
-    "description": "The current LoRa configuration will be overridden.",
-    "error": {
-      "invalidUrl": "Nieprawidłowy adres Meshtastic"
-    },
-    "channelPrefix": "Channel: ",
-    "primary": "Główny ",
-    "doNotImport": "Nie importuj",
-    "channelName": "Nazwa",
-    "channelSlot": "Miejsce",
-    "channelSetUrl": "Adres zestawu kanałów / kodu QR",
-    "useLoraConfig": "Importuj konfigurację LoRa",
-    "presetDescription": "Bieżąca konfiguracja LoRa zostanie zastąpiona.",
     "title": "Import Channel Set",
+    "description": "Wklej link kanału lub link z kodu QR kanału. Linki kanałów zaczynają się od „<italic>https://meshtastic.org/e/</italic>”.",
+    "error": {
+      "invalidUrl": "To nie jest link kanału.",
+      "noChannels": "Ten link nie zawiera kanałów."
+    },
+    "channelSetUrl": "Adres zestawu kanałów / kodu QR",
+    "mode": "Tryb importu",
+    "replace": "Zastąp",
+    "add": "Dodaj",
+    "replaceDescription": "Usuwa kanały w twoim radiu i ustawia wybrane kanały oraz ustawienia LoRa z linku.",
+    "addDescription": "Dodaje wybrane kanały w wolne miejsca. Twoje kanały i ustawienia LoRa zostają bez zmian.",
+    "addOnly": "Ten link nie zawiera ustawień LoRa, więc może tylko dodać kanały.",
+    "channelsHeading": "Kanały w tym linku",
+    "unnamed": "Bez nazwy (domyślna z presetu)",
+    "slotPrimary": "Podstawowy",
+    "slot": "Miejsce {{slot}}",
+    "notImported": "Nie importuj",
+    "alreadyOnRadio": "Już jest w twoim radiu",
+    "duplicate": "Taki sam jak kanał wyżej",
+    "noSlot": "Brak wolnego miejsca",
+    "nameConflict": "Twoje radio ma kanał o tej nazwie i innym kluczu.",
+    "freeSlots_one": "Wolne miejsca na kanały w radiu: {{count}}.",
+    "freeSlots_other": "Wolne miejsca na kanały w radiu: {{count}}.",
+    "alreadyOnRadioCount_one": "Już w radiu i pominięte: {{count}}.",
+    "alreadyOnRadioCount_other": "Już w radiu i pominięte: {{count}}.",
+    "noSlotCount_one": "Nie zmieści się kanałów: {{count}} — brak wolnego miejsca.",
+    "noSlotCount_other": "Nie zmieści się kanałów: {{count}} — brak wolnych miejsc.",
+    "replaces_one": "Zostanie zastąpiony kanał w radiu ({{count}}).",
+    "replaces_other": "Zostaną zastąpione kanały w radiu: {{count}}.",
+    "loraApplied": "Ustawienia LoRa zmienią się na te z linku: modem, slot częstotliwości i region.",
+    "loraNotLoaded": "Ustawienia LoRa radia jeszcze się nie wczytały. Zastępować można, gdy się wczytają.",
+    "regionChange": "Region zmieni się z {{from}} na {{to}}.",
+    "waitingForRadio": "Kanały radia jeszcze się nie wczytały. Importować można, gdy się wczytają.",
+    "selectOne": "Wybierz co najmniej jeden kanał do importu.",
+    "confirmReplace": "Zastąp kanały",
+    "confirmAdd": "Dodaj kanały",
     "beacon": {
       "addTitle": "Dołączanie do oferty Mesh Beacon",
       "addDescription": "Oferowany kanał trafia do wolnego slotu dodatkowego, a radio zostaje przy obecnych ustawieniach. Zastosuj przygotowuje zmianę; zapisz ją w Ustawieniach.",
-      "noFreeSlot": "Wszystkie sloty dodatkowe są zajęte. Wybierz slot poniżej; kanał w nim zostanie zastąpiony.",
+      "noFreeSlot": "Wszystkie dodatkowe miejsca w radiu są zajęte. Usuń kanał, aby zrobić miejsce, i dołącz ponownie.",
       "switchTitle": "Przełączanie na inną sieć",
       "switchDescription": "Oferowany kanał zastępuje kanał główny, a ustawienia LoRa zmieniają się na ofertowaną sieć. Zastosuj przygotowuje zmianę. Po zapisaniu w Ustawieniach radio przestroi się i uruchomi ponownie, a Ty opuścisz obecną sieć."
     }
@@ -30,11 +54,6 @@
     "altitude": "Wysokość: ",
     "coordinates": "Współrzędne: ",
     "noCoordinates": "Brak współrzędnych"
-  },
-  "pkiRegenerateDialog": {
-    "title": "Wygenerować ponownie klucz PSK?",
-    "description": "Czy na pewno wygenerować ponownie klucz współdzielony (PSK)?",
-    "regenerate": "Wygeneruj ponownie"
   },
   "addConnection": {
     "title": "Dodaj połączenie",
@@ -60,7 +79,7 @@
       "selectDevice": "Wybierz urządzenie",
       "selected": "Wybrano urządzenie Bluetooth",
       "notSelected": "Nie wybrano urządzenia",
-      "helperText": "Wyszukuje urządzenia przez usługę Bluetooth Meshtastic."
+      "helperText": "Wyszukuje urządzenia przez usługę Bluetooth MT_SW."
     },
     "serialConnection": {
       "namePlaceholder": "Mój węzeł szeregowy",
@@ -71,10 +90,6 @@
       "notSupported": {
         "title": "Web Serial nie jest obsługiwany",
         "description": "Ta przeglądarka lub to urządzenie nie obsługuje Web Serial"
-      },
-      "portSelected": {
-        "title": "Wybrano port szeregowy",
-        "description": "Przyznano dostęp do portu."
       },
       "port": "Port",
       "selectPort": "Wybierz port",
@@ -106,10 +121,6 @@
         "success": {
           "title": "Test połączenia udany",
           "description": "Urządzenie wygląda na osiągalne."
-        },
-        "failure": {
-          "title": "Test połączenia nieudany",
-          "description": "Nie udało się połączyć z urządzeniem. Sprawdź adres i spróbuj ponownie."
         }
       }
     }
@@ -287,11 +298,17 @@
     "title": "Wygeneruj ponownie parę kluczy"
   },
   "qr": {
-    "addChannels": "Dodaj kanały",
-    "replaceChannels": "Zastąp kanały",
-    "description": "Udostępniona zostanie też bieżąca konfiguracja LoRa.",
+    "title": "Generuj Kod QR",
+    "description": "Wybierz kanały do udostępnienia. Każdy z tym linkiem lub kodem może z nich korzystać, więc dawaj go tylko zaufanym osobom.",
+    "linkMode": "Co robi zeskanowanie kodu",
+    "replaceChannels": "Zastąp",
+    "addChannels": "Dodaj",
+    "replaceHint": "„Zastąp” nadpisuje wszystkie kanały w ich radiu tymi i ustawia twoje ustawienia LoRa.",
+    "addHint": "„Dodaj” zostawia ich kanały i ustawienia LoRa i dodaje te. Link nie zawiera ustawień LoRa.",
+    "selectOne": "Wybierz co najmniej jeden kanał do udostępnienia.",
+    "waitingForLora": "Czekam na ustawienia LoRa tego radia. Link „Zastąp” ich wymaga, link „Dodaj” nie.",
     "sharableUrl": "Adres do udostępnienia",
-    "title": "Generuj Kod QR"
+    "shareTitle": "Kanały MT_SW"
   },
   "reboot": {
     "title": "Uruchom urządzenie ponownie",
@@ -344,9 +361,7 @@
   "clientNotification": {
     "title": "Powiadomienie",
     "TraceRoute can only be sent once every 30 seconds": "Traceroute można wysyłać najwyżej raz na 30 sekund",
-    "Compromised keys were detected and regenerated": {
-      "": "Wykryto skompromitowane klucze i wygenerowano nowe."
-    }
+    "Compromised keys were detected and regenerated.": "Wykryto i regenerowano skomplikowane klucze."
   },
   "resetNodeDb": {
     "title": "Wyczyść bazę węzłów",
@@ -448,5 +463,14 @@
       "confirmUnderstanding": "Rozumiem, że tego nie da się cofnąć",
       "submit": "Wyłącz blokadę"
     }
+  },
+  "generateAdminKey": {
+    "title": "Wygeneruj parę kluczy administratora",
+    "description": "To radio dostaje klucz publiczny. Klucz prywatny trafia do radia, które będzie nim zarządzać.",
+    "privateKey": "Klucz prywatny dla radia zarządzającego",
+    "warningTitle": "Zapisz ten klucz teraz",
+    "warning": "Nie zostanie pokazany ponownie. Ustaw go jako klucz prywatny radia zarządzającego w Ustawienia → Bezpieczeństwo. Zmienia to tożsamość tego radia, więc inni muszą usłyszeć jego nowy klucz, zanim wyślą mu wiadomość prywatną.",
+    "saved": "Klucz prywatny zapisany",
+    "use": "Użyj tego klucza"
   }
 }

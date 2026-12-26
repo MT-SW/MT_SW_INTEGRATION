@@ -1,63 +1,18 @@
 {
   "nodeDetail": {
-    "publicKeyEnabled": {
-      "label": "Publiczny klucz włączony"
-    },
-    "noPublicKey": {
-      "label": "Brak klucza publicznego"
-    },
-    "directMessage": {
-      "label": "Wiadomość bezpośrednia {{shortName}}"
-    },
     "favorite": {
       "label": "Ulubiony",
       "tooltip": "Dodaj lub usuń ten węzeł z ulubionych"
     },
-    "notFavorite": {
-      "label": "Nie ulubiony"
-    },
     "error": {
       "label": "Błąd",
       "text": "Wystąpił błąd podczas pobierania danych węzła. Spróbuj ponownie później."
-    },
-    "status": {
-      "heard": "Usłyszano",
-      "mqtt": "MQTT"
-    },
-    "elevation": {
-      "label": "Elewacja"
-    },
-    "channelUtil": {
-      "label": "Użycie kanału"
-    },
-    "airtimeUtil": {
-      "label": "Użycie czasu ant"
     }
   },
   "nodesTable": {
-    "headings": {
-      "longName": "Długa nazwa",
-      "connection": "Połączenie",
-      "lastHeard": "Ostatnio słyszany",
-      "encryption": "Szyfrowanie",
-      "model": "Model",
-      "macAddress": "Adres MAC"
-    },
-    "connectionStatus": {
-      "direct": "Bezpośrednio",
-      "away": "dalej",
-      "viaMqtt": ", przez MQTT"
-    },
     "lastHeardStatus": {
       "never": "Nigdy"
     }
-  },
-  "actions": {
-    "added": "Dodano",
-    "removed": "Usunięto",
-    "ignoreNode": "Ignoruj węzeł",
-    "unignoreNode": "Od-ignoruj węzeł",
-    "requestPosition": "Poproś o pozycję"
   },
   "trust": {
     "signed": {
@@ -75,5 +30,125 @@
     "statusMessage": {
       "label": "Komunikat statusu"
     }
+  },
+  "page": {
+    "summary": "Znane: {{known}} · słyszane w 2 godz.: {{recent}}",
+    "searchLabel": "Szukaj węzłów",
+    "searchPlaceholder": "Szukaj po nazwie, krótkiej nazwie lub ID węzła",
+    "filtersLabel": "Filtruj węzły",
+    "sortLabel": "Sortuj węzły",
+    "sortBy": "Sortowanie: {{column}}",
+    "favoritesFirst": "Najpierw ulubione",
+    "tableLabel": "Znane węzły",
+    "noMatches": "Brak pasujących węzłów",
+    "noMatchesDescription": "Spróbuj innego wyszukiwania lub filtra.",
+    "clearFilters": "Wyczyść filtry",
+    "noNodes": "Brak węzłów",
+    "noNodesDescription": "Węzły pojawią się, gdy radio je usłyszy.",
+    "selectPrompt": "Wybierz węzeł, aby zobaczyć szczegóły i działania.",
+    "back": "Wróć do węzłów",
+    "detailsShown": "Szczegóły {{name}} w panelu bocznym"
+  },
+  "quickFilter": {
+    "all": "Wszystkie",
+    "favorites": "Ulubione",
+    "recent": "Słyszany < 2 godz.",
+    "direct": "Bezpośrednio",
+    "hasPosition": "Ma pozycję"
+  },
+  "column": {
+    "node": "Węzeł",
+    "name": "Przyjazna nazwa",
+    "role": "Rola",
+    "hardware": "Sprzęt",
+    "hops": "Skoki",
+    "snr": "SNR:",
+    "battery": "Bateria",
+    "distance": "Odległość",
+    "remoteAdmin": "Zdalne zarządzanie",
+    "lastHeard": "Aktywność",
+    "encryption": "Szyfrowanie",
+    "actions": "Działania"
+  },
+  "value": {
+    "direct": "Bezpośrednio",
+    "hops_one": "{{count}} skok",
+    "hops_other": "Skoki: {{count}}",
+    "hopsUnknown": "Nieznana liczba skoków",
+    "viaMqtt": "Przez MQTT",
+    "never": "Nigdy",
+    "notAvailable": "—",
+    "pluggedIn": "Podłączony",
+    "db": "{{value}} dB",
+    "volts": "{{value}} V",
+    "thisRadio": "To radio",
+    "heardAgo": "słyszany {{time}}",
+    "neverHeard": "nigdy niesłyszany",
+    "favorite": "Ulubiony",
+    "ignored": "Ignorowany",
+    "encrypted": "Znany klucz publiczny: wiadomości prywatne są szyfrowane od końca do końca",
+    "notEncrypted": "Brak klucza publicznego: wiadomości prywatne używają klucza kanału",
+    "messageNode": "Napisz do {{name}}"
+  },
+  "details": {
+    "label": "Szczegóły węzła",
+    "message": "Wiadomość",
+    "showOnMap": "Pokaż na mapie",
+    "signal": "Sygnał:",
+    "quickActions": "Szybkie działania",
+    "traceroute": "Pokaż trasę",
+    "requestPosition": "Poproś o pozycję",
+    "addFavorite": "Dodaj do ulubionych",
+    "removeFavorite": "Usuń z ulubionych",
+    "ignore": "Ignoruj węzeł",
+    "unignore": "Przestań ignorować węzeł",
+    "verifyKey": "Zweryfikuj klucz",
+    "checkAdminAccess": "Sprawdź dostęp administratora",
+    "checkAdminAccessAgain": "Sprawdź dostęp ponownie",
+    "checkingAdminAccess": "Sprawdzanie…",
+    "remoteAdmin": "Zdalne zarządzanie",
+    "remove": "Usuń węzeł",
+    "allDetails": "Telemetria i surowe dane",
+    "about": "O aplikacji",
+    "nodeId": "ID węzła",
+    "nodeNumber": "Numer węzła",
+    "mac": "Adres MAC",
+    "status": "Stan",
+    "messageable": "Przyjmuje wiadomości prywatne",
+    "power": "Zasilanie",
+    "voltage": "Napięcie",
+    "channelUtil": "Wykorzystanie kanału",
+    "airUtil": "Wykorzystanie eteru",
+    "uptime": "Czas pracy",
+    "position": "Pozycjonowanie",
+    "coordinates": "Współrzędne",
+    "altitude": "Wysokość",
+    "noPosition": "Pozycja nie została udostępniona.",
+    "security": "Bezpieczeństwo",
+    "publicKey": "Klucz publiczny",
+    "noPublicKey": "Brak klucza publicznego",
+    "keyVerified": "Zweryfikowany ręcznie",
+    "keyNotVerified": "Niezweryfikowany",
+    "signed": "Podpisuje pakiety (XEdDSA)",
+    "unheard": "Nie słyszany przy obecnych ustawieniach LoRa",
+    "meters": "{{value}} m",
+    "error": "Ten węzeł zgłosił błąd, np. niezgodność klucza publicznego. Wiadomości do niego mogą nie dochodzić."
+  },
+  "toast": {
+    "tracerouteFailed": "Traceroute się nie udał",
+    "positionRequestFailed": "Nie udało się zapytać o pozycję",
+    "keyVerificationFailed": "Nie udało się rozpocząć weryfikacji klucza",
+    "adminAccessGranted": "Możesz zdalnie zarządzać {{name}}",
+    "adminAccessUnreachable": "Brak kontaktu z {{name}}. Spróbuj ponownie lub podejdź bliżej.",
+    "adminAccessFailed": "Nie udało się sprawdzić dostępu administratora na {{name}}. Spróbuj później."
+  },
+  "adminAccess": {
+    "refusedTitle": "{{name}} nie ma na liście klucza tego radia",
+    "refusedDescription": "Aby zarządzać {{name}} stąd, dodaj na nim klucz publiczny tego radia jako klucz administratora, w Ustawienia → Bezpieczeństwo → Zdalne zarządzanie. Potem sprawdź ponownie.",
+    "localPublicKey": "Klucz publiczny tego radia",
+    "copyKey": "Kopiuj klucz"
+  },
+  "avatar": {
+    "adminAccess": "Możesz zdalnie zarządzać tym węzłem"
   }
 }

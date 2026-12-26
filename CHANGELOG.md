@@ -48,6 +48,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 ### Nowe funkcje
 - Zaktualizowane definicje protokołu (protobufy 2.8.4 oraz nowe pola statystyk na żądanie, jak w aplikacji) — przygotowanie pod przyszłe funkcje.
+- Nowa wersja klienta web (nowy układ ekranów i konfiguracja radia krok po kroku) z naszymi kolorami i polskim tłumaczeniem.
 
 ## 2.8.21.test.2
 
@@ -178,6 +179,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 
 ### New features
 - Updated protocol definitions (protobufs 2.8.4 plus the new on-demand statistics fields, as in the app), groundwork for future features.
+- New web client version (new screen layout and step-by-step radio setup) with our colours and Polish translation.
 
 ## 2.8.21.test.2
 
