@@ -6,7 +6,7 @@
 Custom integration to integrate Meshtastic with Home Assistant.
 
 For more details about this integration, please refer to
-https://github.com/meshtastic/home-assistant
+https://github.com/MT-SW/MT_SW_INTEGRATION
 """
 
 from __future__ import annotations

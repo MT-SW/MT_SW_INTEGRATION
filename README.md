@@ -22,11 +22,11 @@
 
 # 🇵🇱 Po polsku
 
-**MT_SW_INTEGRATION** łączy radio LoRa z Home Assistantem. To fork (zmieniona wersja) integracji [meshtastic/home-assistant](https://github.com/meshtastic/home-assistant), rozwijany dla sieci mesh Świętokrzyskie. Oprócz encji i usług znanych z oryginału ma własny panel w pasku bocznym, działający jak aplikacja MT_SW na telefonie, obsługę funkcji firmware MT_SW oraz własny klient webowy MT_SW.
+**MT_SW_INTEGRATION** łączy radio LoRa z Home Assistantem. Rozwijana dla sieci mesh Świętokrzyskie. Oprócz encji i usług ma własny panel w pasku bocznym, działający jak aplikacja MT_SW na telefonie, obsługę funkcji firmware MT_SW oraz własny klient webowy MT_SW.
 
 > **❗ Ważne**
 >
-> To **niezależny projekt**. Nie jest związany z oryginalnym projektem ani z Meshtastic LLC i nie jest przez nich wspierany. Korzysta z kodu oryginału na zasadach jego [licencji (MIT)](LICENSE).
+> To **niezależny projekt**. Nie jest związany z Meshtastic LLC i nie jest przez tę firmę wspierany. Licencje: [sekcja Licencja](#pl-license).
 
 **Spis treści:** [Co potrafi](#pl-features) · [Instalacja](#pl-install) · [Wesprzyj projekt](#pl-support) · [Licencja](#pl-license) · [Podziękowania](#pl-credits) · [Lista zmian](CHANGELOG.md)
 
@@ -42,7 +42,7 @@
 | 🔍 | [**Sniffer**](#pl-sniffer) | podgląd pakietów z radia i MQTT |
 | 🏠 | [**Home Assistant**](#pl-ha) | encje, usługi, automatyzacje, obszary |
 | 🔌 | [**Dodatki**](#pl-extras) | klient webowy, proxy TCP, funkcje MT_SW_FW |
-| 🛠️ | [**Poprawki**](#pl-fixes) | co naprawiliśmy względem oryginału |
+| 🛠️ | [**Poprawki**](#pl-fixes) | stabilność i naprawione błędy |
 
 Integracja składa się z dwóch niezależnych części: **panelu** i **zbierania danych** (encji). Możesz włączyć obie albo jedną — zobacz [tryb pracy](#pl-install).
 
@@ -171,7 +171,7 @@ Ustawienia → Inne → Sniffer: co naprawdę lata w sieci.
 
 Czujniki, powiadomienia i automatyzacje dla wybranych węzłów.
 
-Encje i usługi (jak w oryginale, z poprawkami poniżej): czujniki telemetrii i statystyk, czujniki binarne (m.in. wyciszony, podpisany XEdDSA, słyszany na bieżącym LoRa), device_tracker, przyciski (restart, pobranie sąsiadów), encje tekstowe, powiadomienia (notify) dla kanałów i węzłów, wpisy w logbooku, wyzwalacze i akcje urządzeń oraz usługi send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute i set_fixed_position.
+Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wyciszony, podpisany XEdDSA, słyszany na bieżącym LoRa), device_tracker, przyciski (restart, pobranie sąsiadów), encje tekstowe, powiadomienia (notify) dla kanałów i węzłów, wpisy w logbooku, wyzwalacze i akcje urządzeń oraz usługi send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute i set_fixed_position.
 
 <details>
 <summary><b>Dodatkowe czujniki i akcje</b></summary>
@@ -223,7 +223,7 @@ Klient webowy i proxy TCP są domyślnie wyłączone.
 
 <a id="pl-fixes"></a>
 
-### 🛠️ Poprawki względem oryginału
+### 🛠️ Poprawki
 
 Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 
@@ -280,7 +280,7 @@ Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 
 > **⚠️ Uwaga**
 >
-> Domena integracji to nadal `meshtastic`, tak jak w oryginale, więc **nie instaluj jej razem z oryginalną integracją**.
+> Domena integracji to nadal `meshtastic`, więc **nie instaluj jej razem z integracją meshtastic/home-assistant** (ma tę samą domenę).
 
 **Tryb pracy** (do wyboru przy dodawaniu, można zmienić później)
 
@@ -309,7 +309,7 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 
 ## 📄 Licencja, nazwa i cudze treści
 
-- Kod jest otwarty — możesz go używać, zmieniać i udostępniać dalej na zasadach licencji repozytorium (szczegóły w pliku LICENSE). Prosimy o dobre praktyki:
+- Nasz kod jest na licencji MIT ([LICENSE](LICENSE)). Dołączone: definicje protokołu (protobufy) i klient webowy na GPL-3.0 oraz biblioteki MIT, BSD i ISC — pełne noty w [THIRD_PARTY_NOTICES.md](custom_components/meshtastic/THIRD_PARTY_NOTICES.md). Prosimy o dobre praktyki:
   - zmienioną lub cudzą wersję integracji nazwij inaczej i zaznacz, że nie pochodzi od nas;
   - nie przedstawiaj swojego produktu, strony ani grupy jako oficjalnego projektu MT_SW, jeśli nim nie jest;
   - nasze teksty, zrzuty ekranu i dokumentację możesz cytować z podaniem autora i źródła;
@@ -320,9 +320,9 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 
 <a id="pl-credits"></a>
 
-## 🙏 Podziękowania
+## 🙏 Źródła funkcji
 
-- Meshtastic i Pascal Brogle (@broglep) za oficjalną integrację, na której oparty jest ten fork
+- Integracja zawiera kod z meshtastic/home-assistant (© Pascal Brogle, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — z tego projektu pochodzi zakładka Ustawienia; pozostałe zakładki panelu są własne
 
 ---
@@ -331,10 +331,10 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 
 # 🇬🇧 English
 
-**MT_SW_INTEGRATION** connects a LoRa radio to Home Assistant. It is a fork (modified version) of the [meshtastic/home-assistant](https://github.com/meshtastic/home-assistant) integration, maintained for the Świętokrzyskie mesh network. On top of the entities and services from the original it has its own sidebar panel that works like the MT_SW app on your phone, support for MT_SW firmware features and its own MT_SW web client.
+**MT_SW_INTEGRATION** connects a LoRa radio to Home Assistant. It is maintained for the Świętokrzyskie mesh network. Besides entities and services it has its own sidebar panel that works like the MT_SW app on your phone, support for MT_SW firmware features and its own MT_SW web client.
 
 > [!IMPORTANT]
-> This is an **independent project**. It is not affiliated with or endorsed by the original project or Meshtastic LLC. It uses the original code under the terms of its [licence (MIT)](LICENSE).
+> This is an **independent project**. It is not affiliated with or endorsed by Meshtastic LLC. Licences: [License section](#en-license).
 
 **Contents:** [What it does](#en-features) · [Installation](#en-install) · [Support the project](#en-support) · [Licence](#en-license) · [Credits](#en-credits) · [Changelog](CHANGELOG.md)
 
@@ -350,7 +350,7 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 | 🔍 | [**Sniffer**](#en-sniffer) | packet viewer for radio and MQTT |
 | 🏠 | [**Home Assistant**](#en-ha) | entities, services, automations, areas |
 | 🔌 | [**Extras**](#en-extras) | web client, TCP proxy, MT_SW_FW features |
-| 🛠️ | [**Fixes**](#en-fixes) | what we fixed compared with the original |
+| 🛠️ | [**Fixes**](#en-fixes) | stability and fixed bugs |
 
 The integration has two independent parts: the **panel** and **data collection** (entities). You can enable both or just one — see [mode](#en-install).
 
@@ -479,7 +479,7 @@ Settings → Other → Sniffer: what is really on the air.
 
 Sensors, notifications and automations for the selected nodes.
 
-Entities and services (as in the original, with the fixes below): telemetry and statistics sensors, binary sensors (e.g. muted, XEdDSA signed, heard on the current LoRa), device_tracker, buttons (reboot, request neighbors), text entities, notify entities for channels and nodes, logbook entries, device triggers and actions, and the services send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute and set_fixed_position.
+Entities and services: telemetry and statistics sensors, binary sensors (e.g. muted, XEdDSA signed, heard on the current LoRa), device_tracker, buttons (reboot, request neighbors), text entities, notify entities for channels and nodes, logbook entries, device triggers and actions, and the services send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute and set_fixed_position.
 
 <details>
 <summary><b>Additional sensors and actions</b></summary>
@@ -531,7 +531,7 @@ The web client and the TCP proxy are disabled by default.
 
 <a id="en-fixes"></a>
 
-### 🛠️ Fixes over the original
+### 🛠️ Fixes
 
 A steadier connection, tidy devices and reliable settings saving.
 
@@ -587,7 +587,7 @@ A steadier connection, tidy devices and reliable settings saving.
 7. Done. The panel appears in the sidebar (administrators only).
 
 > [!WARNING]
-> The integration domain is still `meshtastic`, as in the original, so **do not install it next to the original integration**.
+> The integration domain is still `meshtastic`, so **do not install it next to the meshtastic/home-assistant integration** (same domain).
 
 **Mode** (chosen when adding, can be changed later)
 
@@ -616,7 +616,7 @@ MT_SW is free and built by the community in their spare time. If you want to hel
 
 ## 📄 Licence, name and third-party content
 
-- The code is open — you may use, modify and redistribute it under the repository's licence (see the LICENSE file). We kindly ask for good practice:
+- Our code is MIT licensed ([LICENSE](LICENSE)). Bundled: protocol definitions (protobufs) and the web client under GPL-3.0, plus MIT, BSD and ISC libraries — full notices in [THIRD_PARTY_NOTICES.md](custom_components/meshtastic/THIRD_PARTY_NOTICES.md). Please follow good practice:
   - please give a modified or third-party version of the integration a different name and state that it does not come from us;
   - please do not present your product, website or group as an official MT_SW project if it is not;
   - you may quote our texts, screenshots and documentation, naming the author and source;
@@ -627,7 +627,7 @@ MT_SW is free and built by the community in their spare time. If you want to hel
 
 <a id="en-credits"></a>
 
-## 🙏 Credits
+## 🙏 Sources
 
-- Meshtastic and Pascal Brogle (@broglep) for the official integration this fork is based on
+- The integration contains code from meshtastic/home-assistant (© Pascal Brogle, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — the Settings tab comes from that project; the other panel tabs are our own
