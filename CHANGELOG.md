@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Węzeł, który zmienił numer, jest odnajdywany od razu, a nie dopiero przy godzinnym odświeżeniu.
 - Po przeładowaniu integracji nie zostają w tle stare nasłuchy encji powiadomień.
 - Usługi i powiadomienia wysyłające wiadomość zgłaszają błąd, gdy się nie wyśle, a długi tekst dzielą na części tak jak panel.
 - Akcje na węzłach (wiadomość, pozycja, telemetria, trasa) nie kończą się już losowo błędem przy wyborze urządzenia.
@@ -110,6 +111,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Fixes
+- A node that changed its number is picked up right away instead of at the hourly refresh.
 - Reloading the integration no longer leaves old notify listeners running.
 - Services and notifications that send a message now report a failure, and split long text into parts like the panel does.
 - Actions on nodes (message, position, telemetry, traceroute) no longer fail at random when a device is selected.

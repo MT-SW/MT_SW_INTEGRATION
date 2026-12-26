@@ -66,6 +66,9 @@ def meshtastic_api_event_callback(f):  # noqa: ANN001, ANN201
                 await self._try_recover_tracked_node(node_id)
 
             if node_id not in self.data:
+                if f.__name__ == "_api_node_updated":
+                    # NodeInfo od nieśledzonego numeru może być znanym węzłem pod nowym numerem
+                    self._maybe_follow_new_number(node_id, event_data.get(ATTR_EVENT_MESHTASTIC_API_DATA) or {})
                 self._logger.debug("Node %d not in coordinator data", node_id)
                 return None
 
@@ -326,31 +329,6 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         new_data = deepcopy(self.data)
         new_data[node_id]["neighborInfo"] = data
         self.async_set_updated_data(new_data)
-
-    async def _node_updated(self, event: Event) -> None:
-        if self.config_entry is None:
-            return
-
-        event_data = deepcopy(event.data)
-        config_entry_id = event_data.pop("config_entry_id", None)
-        if config_entry_id != self.config_entry.entry_id:
-            return
-
-        if not self.data:
-            self._logger.debug("Received updated metrics but coordinator data is empty")
-            return
-
-        node_id = event_data.get("num", None)
-        if node_id is not None and node_id not in self.data:
-            self._maybe_follow_new_number(node_id, event_data)
-        if node_id is None or node_id not in self.data:
-            # oczekiwane dla każdego węzła spoza filtra — nie logujemy, bo zalewa log
-            return
-
-        if self.data[node_id] != event_data:
-            data = deepcopy(self.data)
-            data[node_id] = event_data
-            self.async_set_updated_data(data)
 
     def _maybe_follow_new_number(self, node_id: int, node_info: Mapping[str, Any]) -> None:
         """
