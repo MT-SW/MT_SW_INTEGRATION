@@ -625,7 +625,7 @@ class MeshInterface:
             return None
 
         if index is not None:
-            if len(self._connected_node_channels) < index:
+            if len(self._connected_node_channels) <= index:
                 return None
 
             channel = self._connected_node_channels[index]
