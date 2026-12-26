@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/MT-SW/MT_SW_INTEGRATION/main/custom_components/meshtastic/brand/icon@2x.png" alt="MT_SW" width="128">
+<img src="https://raw.githubusercontent.com/MT-SW/MT_SW_INTEGRATION/main/.github/logo.svg" alt="MT_SW" width="128">
 
 # MT_SW_INTEGRATION
 
