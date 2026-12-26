@@ -122,6 +122,19 @@ SERVICE_SET_FIXED_POSITION_SCHEMA = vol.Schema(
     }
 )
 
+def _node_num_of(device: dr.DeviceEntry, client: MeshtasticApiClient) -> int:
+    """
+    Numer węzła z identyfikatorów urządzenia. Obok numerów są tam też klucze tożsamości (``pk_…``),
+    a po zmianie numeru kilka numerów — bierzemy ten, który radio teraz zna.
+    """
+    nums = [int(i) for d, i in device.identifiers if d == DOMAIN and i.isdigit()]
+    if not nums:
+        msg = f"Device {device.id} is not a mesh node"
+        raise ServiceValidationError(msg)
+    known = client.interface.nodes()
+    return next((num for num in nums if num in known), max(nums))
+
+
 _SERVICE_CANT_HANDLE_RESPONSE = object()
 _service_handlers: dict[str, dict[str, Callable[[ServiceCall], Awaitable[ServiceResponse]]]] = defaultdict(dict)
 
@@ -216,7 +229,7 @@ async def _build_default_handler(  # noqa: PLR0915
             msg = f"No device found with id {device_id}"
             raise ServiceValidationError(msg)
 
-        return next((int(i[1]) for i in device.identifiers if i[0] == DOMAIN), None)
+        return _node_num_of(device, client)
 
     def _convert_entity_to_channel_index(entity_id: str) -> int:
         entity = entity_registry.async_get(entity_id)
@@ -299,14 +312,14 @@ async def _setup_service_send_direct_message_handler(
             msg = f"No device found with id {device_id}"
             raise ServiceValidationError(msg)
 
-        to_node_id = next((int(i[1]) for i in device_entry.identifiers if i[0] == DOMAIN), None)
+        to_node_id = _node_num_of(device_entry, client)
         if to_node_id == gateway_node["num"]:
             msg = "Can't send direct message to oneself"
             raise ServiceValidationError(msg)
 
         if device_entry.via_device_id:
             gateway_device_entry = device_registry.async_get(device_entry.via_device_id)
-            gateway_node_id = next((int(i[1]) for i in gateway_device_entry.identifiers if i[0] == DOMAIN), None)
+            gateway_node_id = _node_num_of(gateway_device_entry, client)
             if gateway_node_id != gateway_node["num"]:
                 return _SERVICE_CANT_HANDLE_RESPONSE
 
@@ -415,7 +428,7 @@ async def _setup_service_set_fixed_position_handler(
         if device is None:
             msg = f"No device found with id {device_id}"
             raise ServiceValidationError(msg)
-        return next((int(i[1]) for i in device.identifiers if i[0] == DOMAIN), None)
+        return _node_num_of(device, client)
 
     async def handle_service_call(call: ServiceCall) -> ServiceResponse | object:
         if ATTR_SERVICE_DATA_FROM in call.data:

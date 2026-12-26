@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Akcje na węzłach (wiadomość, pozycja, telemetria, trasa) nie kończą się już losowo błędem przy wyborze urządzenia.
 - Przy starcie Home Assistant nie ostrzega już o przestarzałym UNDEFINED.
 - Encja „Status połączenia” pokazuje „Disconnected”, gdy łącze z radiem jest zerwane (wcześniej zawsze „Connected”).
 - Gdy radio nie wraca przez 10 minut, integracja naprawdę przeładowuje się i łączy od nowa (wcześniej kończyło się to błędem).
@@ -107,6 +108,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Fixes
+- Actions on nodes (message, position, telemetry, traceroute) no longer fail at random when a device is selected.
 - Home Assistant no longer warns about the deprecated UNDEFINED alias at startup.
 - The connection status entity shows "Disconnected" while the radio link is down (it used to always say "Connected").
 - When the radio stays unreachable for 10 minutes the integration now really reloads and reconnects (it used to fail with an error).
