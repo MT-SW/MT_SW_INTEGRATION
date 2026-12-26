@@ -8,7 +8,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 # Polski
 
-## Następna wersja
+## 2.8.21.test.2
 
 ### Poprawione błędy
 - Telefon: numer wersji w Ustawieniach panelu nie rozpycha już paska podzakładek.
@@ -95,7 +95,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant integration. Features: [README.md](README.md).
 
-## Next version
+## 2.8.21.test.2
 
 ### Bug fixes
 - Phone: the version number in the panel settings no longer stretches the sub-tab bar.
