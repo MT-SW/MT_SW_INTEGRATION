@@ -14,20 +14,10 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2meshtastic/aiomeshtastic/protobuf/serial_hal.proto\x12!meshtastic.aiomeshtastic.protobuf\"\xb9\x02\n\x10SerialHalCommand\x12\x16\n\x0etransaction_id\x18\x01 \x01(\r\x12\x46\n\x04type\x18\x02 \x01(\x0e\x32\x38.meshtastic.aiomeshtastic.protobuf.SerialHalCommand.Type\x12\x0b\n\x03pin\x18\x03 \x01(\r\x12\r\n\x05value\x18\x04 \x01(\r\x12\x0c\n\x04mode\x18\x05 \x01(\r\x12\x0c\n\x04\x64\x61ta\x18\x06 \x01(\x0c\"\x8c\x01\n\x04Type\x12\t\n\x05UNSET\x10\x00\x12\x0c\n\x08PIN_MODE\x10\x01\x12\x11\n\rDIGITAL_WRITE\x10\x02\x12\x10\n\x0c\x44IGITAL_READ\x10\x03\x12\x14\n\x10\x41TTACH_INTERRUPT\x10\x04\x12\x14\n\x10\x44\x45TACH_INTERRUPT\x10\x05\x12\x10\n\x0cSPI_TRANSFER\x10\x06\x12\x08\n\x04NOOP\x10\x07\"\xe3\x01\n\x11SerialHalResponse\x12\x16\n\x0etransaction_id\x18\x01 \x01(\r\x12K\n\x06result\x18\x02 \x01(\x0e\x32;.meshtastic.aiomeshtastic.protobuf.SerialHalResponse.Result\x12\r\n\x05value\x18\x03 \x01(\r\x12\x0c\n\x04\x64\x61ta\x18\x04 \x01(\x0c\x12\r\n\x05\x65rror\x18\x05 \x01(\t\"=\n\x06Result\x12\x06\n\x02OK\x10\x00\x12\t\n\x05\x45RROR\x10\x01\x12\x0f\n\x0b\x42\x41\x44_REQUEST\x10\x02\x12\x0f\n\x0bUNSUPPORTED\x10\x03\x42_\n\x14org.meshtastic.protoB\tSerialHalZ\"github.com/meshtastic/go/generated\xaa\x02\x14Meshtastic.Protobufs\xba\x02\x00\x62\x06proto3')
+
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2meshtastic/aiomeshtastic/protobuf/serial_hal.proto\x12!meshtastic.aiomeshtastic.protobuf"\xfb\x02\n\x10SerialHalCommand\x12%\n\x0etransaction_id\x18\x01 \x01(\rR\rtransactionId\x12L\n\x04type\x18\x02 \x01(\x0e28.meshtastic.aiomeshtastic.protobuf.SerialHalCommand.TypeR\x04type\x12\x10\n\x03pin\x18\x03 \x01(\rR\x03pin\x12\x14\n\x05value\x18\x04 \x01(\rR\x05value\x12\x12\n\x04mode\x18\x05 \x01(\rR\x04mode\x12\x12\n\x04data\x18\x06 \x01(\x0cR\x04data"\xa1\x01\n\x04Type\x12\t\n\x05UNSET\x10\x00\x12\x0c\n\x08PIN_MODE\x10\x01\x12\x11\n\rDIGITAL_WRITE\x10\x02\x12\x10\n\x0cDIGITAL_READ\x10\x03\x12\x14\n\x10ATTACH_INTERRUPT\x10\x04\x12\x14\n\x10DETACH_INTERRUPT\x10\x05\x12\x10\n\x0cSPI_TRANSFER\x10\x06\x12\x08\n\x04NOOP\x10\x07\x12\x13\n\x0fSPI_TRANSACTION\x10\x08"\x8e\x02\n\x11SerialHalResponse\x12%\n\x0etransaction_id\x18\x01 \x01(\rR\rtransactionId\x12S\n\x06result\x18\x02 \x01(\x0e2;.meshtastic.aiomeshtastic.protobuf.SerialHalResponse.ResultR\x06result\x12\x14\n\x05value\x18\x03 \x01(\rR\x05value\x12\x12\n\x04data\x18\x04 \x01(\x0cR\x04data\x12\x14\n\x05error\x18\x05 \x01(\tR\x05error"=\n\x06Result\x12\x06\n\x02OK\x10\x00\x12\t\n\x05ERROR\x10\x01\x12\x0f\n\x0bBAD_REQUEST\x10\x02\x12\x0f\n\x0bUNSUPPORTED\x10\x03B_\n\x14org.meshtastic.protoB\tSerialHalZ"github.com/meshtastic/go/generated\xaa\x02\x14Meshtastic.Protobufs\xba\x02\x00b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'meshtastic.aiomeshtastic.protobuf.serial_hal_pb2', _globals)
-if _descriptor._USE_C_DESCRIPTORS == False:
-  _globals['DESCRIPTOR']._options = None
-  _globals['DESCRIPTOR']._serialized_options = b'\n\024org.meshtastic.protoB\tSerialHalZ\"github.com/meshtastic/go/generated\252\002\024Meshtastic.Protobufs\272\002\000'
-  _globals['_SERIALHALCOMMAND']._serialized_start=90
-  _globals['_SERIALHALCOMMAND']._serialized_end=403
-  _globals['_SERIALHALCOMMAND_TYPE']._serialized_start=263
-  _globals['_SERIALHALCOMMAND_TYPE']._serialized_end=403
-  _globals['_SERIALHALRESPONSE']._serialized_start=406
-  _globals['_SERIALHALRESPONSE']._serialized_end=633
-  _globals['_SERIALHALRESPONSE_RESULT']._serialized_start=572
-  _globals['_SERIALHALRESPONSE_RESULT']._serialized_end=633
 # @@protoc_insertion_point(module_scope)

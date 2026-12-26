@@ -12,18 +12,14 @@ from google.protobuf.internal import builder as _builder
 _sym_db = _symbol_database.Default()
 
 
+from . import field_metadata_pb2 as meshtastic_dot_aiomeshtastic_dot_protobuf_dot_field__metadata__pb2
 from . import localonly_pb2 as meshtastic_dot_aiomeshtastic_dot_protobuf_dot_localonly__pb2
 from . import mesh_pb2 as meshtastic_dot_aiomeshtastic_dot_protobuf_dot_mesh__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2meshtastic/aiomeshtastic/protobuf/clientonly.proto\x12!meshtastic.aiomeshtastic.protobuf\x1a\x31meshtastic/aiomeshtastic/protobuf/localonly.proto\x1a,meshtastic/aiomeshtastic/protobuf/mesh.proto\"\xca\x04\n\rDeviceProfile\x12\x16\n\tlong_name\x18\x01 \x01(\tH\x00\x88\x01\x01\x12\x17\n\nshort_name\x18\x02 \x01(\tH\x01\x88\x01\x01\x12\x18\n\x0b\x63hannel_url\x18\x03 \x01(\tH\x02\x88\x01\x01\x12\x43\n\x06\x63onfig\x18\x04 \x01(\x0b\x32..meshtastic.aiomeshtastic.protobuf.LocalConfigH\x03\x88\x01\x01\x12P\n\rmodule_config\x18\x05 \x01(\x0b\x32\x34.meshtastic.aiomeshtastic.protobuf.LocalModuleConfigH\x04\x88\x01\x01\x12H\n\x0e\x66ixed_position\x18\x06 \x01(\x0b\x32+.meshtastic.aiomeshtastic.protobuf.PositionH\x05\x88\x01\x01\x12\x15\n\x08ringtone\x18\x07 \x01(\tH\x06\x88\x01\x01\x12\x1c\n\x0f\x63\x61nned_messages\x18\x08 \x01(\tH\x07\x88\x01\x01\x12\x1c\n\x0fis_unmessagable\x18\t \x01(\x08H\x08\x88\x01\x01\x12\x18\n\x0bis_licensed\x18\n \x01(\x08H\t\x88\x01\x01\x42\x0c\n\n_long_nameB\r\n\x0b_short_nameB\x0e\n\x0c_channel_urlB\t\n\x07_configB\x10\n\x0e_module_configB\x11\n\x0f_fixed_positionB\x0b\n\t_ringtoneB\x12\n\x10_canned_messagesB\x12\n\x10_is_unmessagableB\x0e\n\x0c_is_licensedBf\n\x14org.meshtastic.protoB\x10\x43lientOnlyProtosZ\"github.com/meshtastic/go/generated\xaa\x02\x14Meshtastic.Protobufs\xba\x02\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n2meshtastic/aiomeshtastic/protobuf/clientonly.proto\x12!meshtastic.aiomeshtastic.protobuf\x1a6meshtastic/aiomeshtastic/protobuf/field_metadata.proto\x1a1meshtastic/aiomeshtastic/protobuf/localonly.proto\x1a,meshtastic/aiomeshtastic/protobuf/mesh.proto"\xce\x05\n\rDeviceProfile\x12 \n\tlong_name\x18\x01 \x01(\tH\x00R\x08longName\x88\x01\x01\x12"\n\nshort_name\x18\x02 \x01(\tH\x01R\tshortName\x88\x01\x01\x12,\n\x0bchannel_url\x18\x03 \x01(\tB\x06\xca\xf3\x18\x02h\x01H\x02R\nchannelUrl\x88\x01\x01\x12K\n\x06config\x18\x04 \x01(\x0b2..meshtastic.aiomeshtastic.protobuf.LocalConfigH\x03R\x06config\x88\x01\x01\x12^\n\rmodule_config\x18\x05 \x01(\x0b24.meshtastic.aiomeshtastic.protobuf.LocalModuleConfigH\x04R\x0cmoduleConfig\x88\x01\x01\x12W\n\x0efixed_position\x18\x06 \x01(\x0b2+.meshtastic.aiomeshtastic.protobuf.PositionH\x05R\rfixedPosition\x88\x01\x01\x12\x1f\n\x08ringtone\x18\x07 \x01(\tH\x06R\x08ringtone\x88\x01\x01\x12,\n\x0fcanned_messages\x18\x08 \x01(\tH\x07R\x0ecannedMessages\x88\x01\x01\x12,\n\x0fis_unmessagable\x18\t \x01(\x08H\x08R\x0eisUnmessagable\x88\x01\x01\x12$\n\x0bis_licensed\x18\n \x01(\x08H\tR\nisLicensed\x88\x01\x01B\x0c\n\n_long_nameB\r\n\x0b_short_nameB\x0e\n\x0c_channel_urlB\t\n\x07_configB\x10\n\x0e_module_configB\x11\n\x0f_fixed_positionB\x0b\n\t_ringtoneB\x12\n\x10_canned_messagesB\x12\n\x10_is_unmessagableB\x0e\n\x0c_is_licensedBf\n\x14org.meshtastic.protoB\x10ClientOnlyProtosZ"github.com/meshtastic/go/generated\xaa\x02\x14Meshtastic.Protobufs\xba\x02\x00b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'meshtastic.aiomeshtastic.protobuf.clientonly_pb2', _globals)
-if _descriptor._USE_C_DESCRIPTORS == False:
-  _globals['DESCRIPTOR']._options = None
-  _globals['DESCRIPTOR']._serialized_options = b'\n\024org.meshtastic.protoB\020ClientOnlyProtosZ\"github.com/meshtastic/go/generated\252\002\024Meshtastic.Protobufs\272\002\000'
-  _globals['_DEVICEPROFILE']._serialized_start=187
-  _globals['_DEVICEPROFILE']._serialized_end=773
 # @@protoc_insertion_point(module_scope)

@@ -43,6 +43,8 @@ $SEDCMD 's/^package meshtastic;/package meshtastic.aiomeshtastic.protobuf;/' "${
 $SEDCMD 's/^import "meshtastic\//import "meshtastic\/aiomeshtastic\/protobuf\//' "${INDIR}/"*.proto
 # qualified custom options must follow the renamed package
 $SEDCMD 's/\(meshtastic\.(enum_value_metadata|field_metadata)/(meshtastic.aiomeshtastic.protobuf.\1/g' "${INDIR}/"*.proto
+# fully qualified type names (.meshtastic.Config...) must follow the renamed package too
+$SEDCMD 's/([ \t])\.meshtastic\.([A-Z])/\1.meshtastic.aiomeshtastic.protobuf.\2/g' "${INDIR}/"*.proto
 # adjust nanopb
 $SEDCMD 's/^import "nanopb.proto";/import "meshtastic\/aiomeshtastic\/protobuf\/nanopb.proto";/' "${INDIR}/"*.proto
 
@@ -66,7 +68,8 @@ EOT
 
 # Copy to the source controlled tree
 mkdir -p custom_components/meshtastic/aiomeshtastic/protobuf
-rm -rf custom_components/meshtastic/aiomeshtastic/protobuf/*pb2*.py
+# ondemand_pb2 comes from the MT_SW app's ondemand.proto, not from the submodule: keep it
+find custom_components/meshtastic/aiomeshtastic/protobuf -name '*pb2*.py' ! -name 'ondemand_pb2*' -delete
 cp "${OUTDIR}/meshtastic/aiomeshtastic/protobuf"/* custom_components/meshtastic/aiomeshtastic/protobuf
 
 exit 0

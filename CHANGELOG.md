@@ -46,6 +46,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ### Bezpieczeństwo
 - Klucze kanałów dostaje domyślnie tylko administrator; w panelu można to zmienić na „wszyscy użytkownicy”.
 
+### Nowe funkcje
+- Zaktualizowane definicje protokołu (protobufy 2.8.4 oraz nowe pola statystyk na żądanie, jak w aplikacji) — przygotowanie pod przyszłe funkcje.
+
 ## 2.8.21.test.2
 
 ### Poprawione błędy
@@ -172,6 +175,9 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 
 ### Security
 - Channel keys are given to administrators only by default; the panel can change this to all users.
+
+### New features
+- Updated protocol definitions (protobufs 2.8.4 plus the new on-demand statistics fields, as in the app), groundwork for future features.
 
 ## 2.8.21.test.2
 

@@ -14,16 +14,10 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n7meshtastic/aiomeshtastic/protobuf/remote_hardware.proto\x12!meshtastic.aiomeshtastic.protobuf\"\xed\x01\n\x0fHardwareMessage\x12\x45\n\x04type\x18\x01 \x01(\x0e\x32\x37.meshtastic.aiomeshtastic.protobuf.HardwareMessage.Type\x12\x11\n\tgpio_mask\x18\x02 \x01(\x04\x12\x12\n\ngpio_value\x18\x03 \x01(\x04\"l\n\x04Type\x12\t\n\x05UNSET\x10\x00\x12\x0f\n\x0bWRITE_GPIOS\x10\x01\x12\x0f\n\x0bWATCH_GPIOS\x10\x02\x12\x11\n\rGPIOS_CHANGED\x10\x03\x12\x0e\n\nREAD_GPIOS\x10\x04\x12\x14\n\x10READ_GPIOS_REPLY\x10\x05\x42\x64\n\x14org.meshtastic.protoB\x0eRemoteHardwareZ\"github.com/meshtastic/go/generated\xaa\x02\x14Meshtastic.Protobufs\xba\x02\x00\x62\x06proto3')
+
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n7meshtastic/aiomeshtastic/protobuf/remote_hardware.proto\x12!meshtastic.aiomeshtastic.protobuf"\x88\x02\n\x0fHardwareMessage\x12K\n\x04type\x18\x01 \x01(\x0e27.meshtastic.aiomeshtastic.protobuf.HardwareMessage.TypeR\x04type\x12\x1b\n\tgpio_mask\x18\x02 \x01(\x04R\x08gpioMask\x12\x1d\n\ngpio_value\x18\x03 \x01(\x04R\tgpioValue"l\n\x04Type\x12\t\n\x05UNSET\x10\x00\x12\x0f\n\x0bWRITE_GPIOS\x10\x01\x12\x0f\n\x0bWATCH_GPIOS\x10\x02\x12\x11\n\rGPIOS_CHANGED\x10\x03\x12\x0e\n\nREAD_GPIOS\x10\x04\x12\x14\n\x10READ_GPIOS_REPLY\x10\x05Bd\n\x14org.meshtastic.protoB\x0eRemoteHardwareZ"github.com/meshtastic/go/generated\xaa\x02\x14Meshtastic.Protobufs\xba\x02\x00b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'meshtastic.aiomeshtastic.protobuf.remote_hardware_pb2', _globals)
-if _descriptor._USE_C_DESCRIPTORS == False:
-  _globals['DESCRIPTOR']._options = None
-  _globals['DESCRIPTOR']._serialized_options = b'\n\024org.meshtastic.protoB\016RemoteHardwareZ\"github.com/meshtastic/go/generated\252\002\024Meshtastic.Protobufs\272\002\000'
-  _globals['_HARDWAREMESSAGE']._serialized_start=95
-  _globals['_HARDWAREMESSAGE']._serialized_end=332
-  _globals['_HARDWAREMESSAGE_TYPE']._serialized_start=224
-  _globals['_HARDWAREMESSAGE_TYPE']._serialized_end=332
 # @@protoc_insertion_point(module_scope)
