@@ -296,6 +296,22 @@ export class MeshSettingsTab extends LitElement {
         }
         .version-box .version-label { color: var(--secondary-text-color); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
         .version-box .version-note { color: var(--primary-color); font-size: 12px; margin-top: 2px; }
+        /* Wąski ekran: podzakładki są w jednym rzędzie, więc wersja też w
+           jednej linii — dwie linie z odstępem rozpychały cały pasek. */
+        @media (max-width: 600px) {
+          .settings-nav { align-items: center; }
+          .version-box {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            flex-shrink: 0;
+            white-space: nowrap;
+            margin: 0;
+            padding: 6px 12px;
+            border-top: none;
+          }
+          .version-box .version-note { margin-top: 0; }
+        }
         .error-banner {
           background: rgba(244,67,54,0.1);
           border: 1px solid rgba(244,67,54,0.3);

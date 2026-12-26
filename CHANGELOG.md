@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Telefon: numer wersji w Ustawieniach panelu nie rozpycha już paska podzakładek.
 - iPhone: zniknął pusty pas nad nagłówkiem panelu, a pole wiadomości i „Wyślij” nie są już ucięte u dołu.
 - Automatyczne czyszczenie nie usuwa węzłów tylko dlatego, że radio nie zapisało im czasu, i nie pokazuje „ostatniego sprawdzenia”, którego nie było.
 - Węzeł usunięty w panelu (albo czyszczeniem bazy) znika razem z urządzeniem i encjami w Home Assistancie, także przy kilku usunięciach pod rząd.
@@ -94,6 +95,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Bug fixes
+- Phone: the version number in the panel settings no longer stretches the sub-tab bar.
 - iPhone: the empty strip above the panel header is gone, and the message field and Send button are no longer cut off at the bottom.
 - Automatic cleanup no longer removes nodes just because the radio recorded no time for them, and no longer shows a “last check” that never happened.
 - A node removed in the panel (or by database cleanup) disappears together with its Home Assistant device and entities, also when several are removed one after another.
