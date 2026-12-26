@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.diagnostics import async_redact_data
 
+from .const import SECRET_CONFIG_KEYS
+
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
@@ -26,6 +28,15 @@ TO_REDACT = {
     "longitude",
     "latitude_i",
     "longitude_i",
+    # MessageToDict uses camelCase names
+    "publicKey",
+    "privateKey",
+    "adminKey",
+    "latitudeI",
+    "longitudeI",
+    "wifiSsid",
+    "username",
+    *SECRET_CONFIG_KEYS,
 }
 
 

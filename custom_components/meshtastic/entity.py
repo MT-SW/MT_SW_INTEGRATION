@@ -14,7 +14,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, STATE_ATTRIBUTE_CHANNEL_INDEX, STATE_ATTRIBUTE_CHANNEL_NODE
+from .const import DOMAIN, SECRET_CONFIG_KEYS, STATE_ATTRIBUTE_CHANNEL_INDEX, STATE_ATTRIBUTE_CHANNEL_NODE
 from .coordinator import MeshtasticDataUpdateCoordinator
 from .helpers import node_identity_key
 
@@ -93,6 +93,8 @@ class GatewayEntity(MeshtasticEntity):
         ) -> dict[str, typing.Any]:
             items = []
             for key, value in dictionary.items():
+                if key in SECRET_CONFIG_KEYS:
+                    continue
                 new_key = parent_key + separator + key if parent_key else key
                 if isinstance(value, typing.MutableMapping):
                     items.extend(flatten(value, new_key, separator=separator).items())
@@ -187,7 +189,6 @@ class GatewayChannelEntity(MeshtasticEntity):
             STATE_ATTRIBUTE_CHANNEL_NODE: gateway_node,
             "primary": primary,
             "secondary": secondary,
-            "psk": self._settings["psk"],
             "uplink_enabled": self._settings["uplinkEnabled"],
             "downlink_enabled": self._settings["downlinkEnabled"],
             "use_aead": self._settings["useAead"],

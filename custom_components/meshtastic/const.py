@@ -173,3 +173,7 @@ MODEM_PRESET_CHANNEL_NAMES = {
     "TINY_FAST": "TinyFast",
     "TINY_SLOW": "TinySlow",
 }
+
+# Secrets in the radio configuration (protobuf JSON names). They must never reach entity
+# attributes (recorder, backups, every API client) or the diagnostics file.
+SECRET_CONFIG_KEYS: Final = frozenset({"psk", "wifiPsk", "privateKey", "password", "fixedPin"})

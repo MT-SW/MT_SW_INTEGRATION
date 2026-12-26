@@ -14,6 +14,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Mapa w ciemnym motywie: standardowa OpenStreetMap jest przyciemniona.
 - Komunikaty o błędach w panelu są krótkie, a szczegóły techniczne trafiają do logu.
 
+### Bezpieczeństwo
+- Hasło Wi-Fi, klucz prywatny, hasło MQTT, PIN Bluetooth i klucze kanałów nie są już zapisywane w atrybutach encji ani w pliku diagnostyki.
+
 ## 2.8.20
 
 ### Nowe funkcje
@@ -64,6 +67,9 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ### Improvements
 - Map in the dark theme: the standard OpenStreetMap is darkened.
 - Error messages in the panel are short; technical details go to the log.
+
+### Security
+- The Wi-Fi password, private key, MQTT password, Bluetooth PIN and channel keys are no longer stored in entity attributes or in the diagnostics file.
 
 ## 2.8.20
 
