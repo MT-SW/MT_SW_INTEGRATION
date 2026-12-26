@@ -107,6 +107,10 @@ const TILE_PRESETS = {
 };
 
 const DEFAULT_PRESET = "osm";
+/* Ciemny motyw: te same kafle OpenStreetMap z odwróconą jasnością, jak
+   „OpenStreetMap – ciemna” w aplikacji. Dostawcy kafli nie zmieniamy. */
+const DARK_TILES_CLASS = "mtsw-dark-tiles";
+const DARK_TILES_CSS = `.${DARK_TILES_CLASS} { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9); }`;
 const SETTINGS_VERSION = 2;
 
 const BASE_URL = import.meta.url.replace(/\/[^/]+$/, "");
@@ -159,7 +163,7 @@ async function ensureLeafletCss(root) {
   }
   const style = document.createElement("style");
   style.setAttribute("data-mtsw-leaflet", "");
-  style.textContent = leafletCssText;
+  style.textContent = `${leafletCssText}\n${DARK_TILES_CSS}`;
   root.appendChild(style);
 }
 
@@ -438,6 +442,7 @@ class MeshMapTab extends LitElement {
       attribution: preset.isCustom ? OSM_ATTR : preset.attribution,
       maxZoom: preset.maxZoom || 19,
       referrerPolicy: preset.referrerPolicy || false,
+      className: preset === TILE_PRESETS.osm && this._isDark() ? DARK_TILES_CLASS : "",
       preset,
     };
   }
@@ -563,7 +568,8 @@ class MeshMapTab extends LitElement {
       }
       return;
     }
-    if (this._tileLayer && this._tileSignature === spec.url) {
+    const tileSignature = `${spec.url}|${spec.className}`;
+    if (this._tileLayer && this._tileSignature === tileSignature) {
       return;
     }
     if (this._tileLayer) {
@@ -573,8 +579,9 @@ class MeshMapTab extends LitElement {
       maxZoom: spec.maxZoom,
       attribution: spec.attribution,
       referrerPolicy: spec.referrerPolicy,
+      className: spec.className,
     }).addTo(this._map);
-    this._tileSignature = spec.url;
+    this._tileSignature = tileSignature;
   }
 
   _redraw(force = false) {
@@ -1117,6 +1124,7 @@ export function resolveTileSpec(settings, dark = false) {
     attribution: preset.isCustom ? OSM_ATTR : preset.attribution,
     maxZoom: preset.maxZoom || 19,
     referrerPolicy: preset.referrerPolicy || false,
+    className: preset === TILE_PRESETS.osm && dark ? DARK_TILES_CLASS : "",
   };
 }
 

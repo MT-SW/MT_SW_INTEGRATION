@@ -98,6 +98,7 @@ export class MeshMiniMap extends LitElement {
           maxZoom: spec.maxZoom,
           attribution: spec.attribution,
           referrerPolicy: spec.referrerPolicy,
+          className: spec.className,
         }).addTo(this._map);
       }
       this._layer = L.layerGroup().addTo(this._map);
