@@ -57,67 +57,29 @@ class MeshRadioTab extends LitElement {
 
   /* Wyrzutnia klienta WWW.
    *
-   * Adres trasy to /meshtastic/web/<entity_id bez domeny>, więc źródłem prawdy
-   * są encje bramek z rejestru, nie payload WS. Renderujemy je jako osobny blok
-   * zamiast dopasowywać do kart bramek — dopasowanie po nazwie byłoby kruche.
+   * Adres trasy to /meshtastic/web/gateway_<id wpisu>. Lista pochodzi z WS, a nie
+   * z encji bramek, więc przycisk działa także przy wyłączonym zbieraniu danych.
    */
-  /* Encja bramki nazywa się "Status połączenia", więc jej friendly_name to
-     "<urządzenie> Status połączenia". Na wyrzutni klienta WWW interesuje nas
-     samo urządzenie — status i tak widać na karcie bramki — więc bierzemy
-     nazwę z rejestru urządzeń, a przy jego braku obcinamy końcówkę. */
-  _gatewayDisplayName(entity, state) {
-    const device = entity.device_id && this.hass.devices ? this.hass.devices[entity.device_id] : null;
-    const deviceName = device && (device.name_by_user || device.name);
-    if (deviceName) {
-      return deviceName;
-    }
-    const friendly = (state && state.attributes.friendly_name) || entity.entity_id;
-    return friendly.replace(/\s*(Status połączenia|Connection status)\s*$/i, "").trim() || friendly;
-  }
-
-  _gatewayEntities() {
-    if (!this.hass || !this.hass.entities) {
-      return [];
-    }
-    return Object.values(this.hass.entities)
-      .filter((e) => e.platform === "meshtastic" && e.entity_id.startsWith("meshtastic."))
-      .map((e) => {
-        const state = this.hass.states[e.entity_id];
-        return {
-          entity_id: e.entity_id,
-          gateway_id: e.entity_id.replace("meshtastic.", ""),
-          name: this._gatewayDisplayName(e, state),
-          device_class: state && state.attributes.device_class,
-          unavailable: !state || state.state === "unavailable",
-        };
-      })
-      .filter((e) => e.device_class === "gateway")
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }
-
   _renderWebClient() {
     // Panel działa też bez klienta webowego — wtedy nie ma dokąd prowadzić.
-    if (!(this.gateways || []).some((gateway) => gateway.web_client)) {
-      return html``;
-    }
-    const entities = this._gatewayEntities();
-    if (!entities.length) {
+    const gateways = (this.gateways || []).filter((gateway) => gateway.web_client);
+    if (!gateways.length) {
       return html``;
     }
     return html`
       <div class="card">
         <div class="card-header">${t(this.hass, "radio.web_client")}</div>
         <div class="web-client-grid">
-          ${entities.map(
+          ${gateways.map(
             (gateway) => html`
               <div class="web-client-item">
                 <img alt="" src="/meshtastic/web/icon.svg" />
-                <span class="web-client-name">${gateway.name}</span>
-                ${gateway.unavailable
+                <span class="web-client-name">${gateway.long_name || gateway.title}</span>
+                ${!gateway.connected
                   ? html`<ha-button unelevated disabled>
                       ${t(this.hass, "radio.web_client.unavailable")}
                     </ha-button>`
-                  : html`<a href="/meshtastic/web/${gateway.gateway_id}" target="_blank" rel="noopener">
+                  : html`<a href="/meshtastic/web/gateway_${gateway.entry_id}" target="_blank" rel="noopener">
                       <ha-button unelevated>${t(this.hass, "radio.web_client.open")}</ha-button>
                     </a>`}
               </div>

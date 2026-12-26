@@ -261,13 +261,14 @@ class MeshtasticWebConfigEntryView(HomeAssistantView):
                 return web.HTTPNotFound()
             return web.FileResponse(path, headers=_STATIC_HEADERS)
 
-        entity_registry = er.async_get(self._hass)
-        entity_id = f"{DOMAIN}.{entity_id}"
-        entity = entity_registry.async_get(entity_id)
-        if entity is None:
-            return web.HTTPNotFound()
-
-        config_entry = self._hass.config_entries.async_get_entry(entity.config_entry_id)
+        # Adres „gateway_<id wpisu>” nie wymaga żadnej encji, więc klient działa także przy wyłączonym
+        # zbieraniu danych. Dawne adresy z nazwą encji bramki nadal działają.
+        config_entry = self._hass.config_entries.async_get_entry(entity_id.removeprefix("gateway_"))
+        if config_entry is None or config_entry.domain != DOMAIN:
+            entity = er.async_get(self._hass).async_get(f"{DOMAIN}.{entity_id}")
+            if entity is None:
+                return web.HTTPNotFound()
+            config_entry = self._hass.config_entries.async_get_entry(entity.config_entry_id)
         if config_entry.state != ConfigEntryState.LOADED:
             return web.HTTPBadGateway(
                 body=f"Gateway is not ready (config entry state {config_entry.state.value})",
