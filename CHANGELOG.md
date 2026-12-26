@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Poprawione błędy
+- Usługi i powiadomienia wysyłające wiadomość zgłaszają błąd, gdy się nie wyśle, a długi tekst dzielą na części tak jak panel.
 - Akcje na węzłach (wiadomość, pozycja, telemetria, trasa) nie kończą się już losowo błędem przy wyborze urządzenia.
 - Przy starcie Home Assistant nie ostrzega już o przestarzałym UNDEFINED.
 - Encja „Status połączenia” pokazuje „Disconnected”, gdy łącze z radiem jest zerwane (wcześniej zawsze „Connected”).
@@ -108,6 +109,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Fixes
+- Services and notifications that send a message now report a failure, and split long text into parts like the panel does.
 - Actions on nodes (message, position, telemetry, traceroute) no longer fail at random when a device is selected.
 - Home Assistant no longer warns about the deprecated UNDEFINED alias at startup.
 - The connection status entity shows "Disconnected" while the radio link is down (it used to always say "Connected").

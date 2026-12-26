@@ -2,8 +2,10 @@
 #
 # SPDX-License-Identifier: MIT
 
+import asyncio
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 import voluptuous as vol
 from homeassistant.core import (
@@ -58,6 +60,7 @@ from .const import (
     STATE_ATTRIBUTE_CHANNEL_NODE,
 )
 from .data import DATA_COMPONENT, MeshtasticConfigEntry
+from .message_split import CHUNK_SEND_SPACING_SECONDS, COMPOSER_MAX_BYTES, split_for_mesh
 
 SERVICE_SEND_TEXT_SCHEMA = vol.Schema(
     {
@@ -133,6 +136,25 @@ def _node_num_of(device: dr.DeviceEntry, client: MeshtasticApiClient) -> int:
         raise ServiceValidationError(msg)
     known = client.interface.nodes()
     return next((num for num in nums if num in known), max(nums))
+
+
+async def _send_text(client: MeshtasticApiClient, text: str, **kwargs: Any) -> None:
+    """Wyślij tekst z usługi: długi dzielimy jak w panelu, a niepowodzenie zgłaszamy wywołującemu."""
+    if len(text.encode("utf-8")) > COMPOSER_MAX_BYTES:
+        msg = f"Message is longer than {COMPOSER_MAX_BYTES} bytes"
+        raise ServiceValidationError(msg)
+    for index, chunk in enumerate(split_for_mesh(text)):
+        if index:
+            await asyncio.sleep(CHUNK_SEND_SPACING_SECONDS)
+        try:
+            sent = await client.send_text(chunk, **kwargs)
+        except Exception as err:
+            LOGGER.warning("Sending a message from a service call failed", exc_info=True)
+            msg = "The message could not be sent"
+            raise HomeAssistantError(msg) from err
+        if not sent:
+            msg = "The radio did not confirm the message in time"
+            raise HomeAssistantError(msg)
 
 
 _SERVICE_CANT_HANDLE_RESPONSE = object()
@@ -324,8 +346,9 @@ async def _setup_service_send_direct_message_handler(
                 return _SERVICE_CANT_HANDLE_RESPONSE
 
         text = call.data[ATTR_SERVICE_SEND_DIRECT_MESSAGE_DATA_MESSAGE]
-        await client.send_text(
-            text=text,
+        await _send_text(
+            client,
+            text,
             destination_id=to_node_id,
             want_ack=call.data[ATTR_SERVICE_DATA_ACK],
             reply_id=call.data.get(ATTR_SERVICE_DATA_REPLY_ID, None),
@@ -361,8 +384,9 @@ async def _setup_service_broadcast_channel_message_handler(
         text = call.data[ATTR_SERVICE_BROADCAST_CHANNEL_MESSAGE_DATA_MESSAGE]
         channel_index = channel_entity.extra_state_attributes[STATE_ATTRIBUTE_CHANNEL_INDEX]
 
-        await client.send_text(
-            text=text,
+        await _send_text(
+            client,
+            text,
             channel_index=channel_index,
             want_ack=call.data[ATTR_SERVICE_DATA_ACK],
             reply_id=call.data.get(ATTR_SERVICE_DATA_REPLY_ID, None),
@@ -405,8 +429,9 @@ async def _setup_service_send_text_handler(
     hass: HomeAssistant, entry: MeshtasticConfigEntry, client: MeshtasticApiClient
 ) -> None:
     async def handler(call: ServiceCall, to: int, channel_index: int | None) -> None:
-        await client.send_text(
-            text=call.data[ATTR_SERVICE_SEND_TEXT_DATA_TEXT],
+        await _send_text(
+            client,
+            call.data[ATTR_SERVICE_SEND_TEXT_DATA_TEXT],
             destination_id=to,
             channel_index=channel_index,
             want_ack=call.data[ATTR_SERVICE_DATA_ACK],
