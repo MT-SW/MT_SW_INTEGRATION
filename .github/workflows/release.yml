@@ -21,9 +21,9 @@ jobs:
         shell: "bash"
         run: |
           cd "${{ github.workspace }}/custom_components/meshtastic"
-          zip homeassistant-meshtastic.zip -r ./
+          zip MT_SW_INTEGRATION.zip -r ./
 
       - name: "Upload the ZIP file to the release"
         uses: "softprops/action-gh-release@v2.3.2"
         with:
-          files: ${{ github.workspace }}/custom_components/meshtastic/homeassistant-meshtastic.zip
+          files: ${{ github.workspace }}/custom_components/meshtastic/MT_SW_INTEGRATION.zip
