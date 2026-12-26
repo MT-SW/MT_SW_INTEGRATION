@@ -8,6 +8,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Klient web znowu łączy się z radiem przez integrację (wcześniej ciągle ponawiał próbę).
+- W panelu widać ikonę przy przycisku otwierania klienta web.
+
 ## 2.8.21.test.3
 
 ### Licencje
@@ -145,6 +151,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 # English
 
 Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
+
+## Next version
+
+### Bug fixes
+- The web client connects to the radio through the integration again (it kept retrying before).
+- The panel shows the icon next to the button that opens the web client.
 
 ## 2.8.21.test.3
 
