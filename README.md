@@ -7,7 +7,7 @@
 **Sieć LoRa mesh w Home Assistant · LoRa mesh in Home Assistant**
 
 [![Wersja](https://img.shields.io/github/v/release/MT-SW/MT_SW_INTEGRATION?label=wersja&color=F5C839)](https://github.com/MT-SW/MT_SW_INTEGRATION/releases)
-[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5)](#pl-install)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5)](#pl-install)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.11%2B-18BCF2?logo=homeassistant&logoColor=white)](#pl-install)
 [![Licencja](https://img.shields.io/badge/licencja-MIT-2C2D3C)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-wesprzyj-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/spontanicznemajsterkowanie)
@@ -270,15 +270,19 @@ Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 - Home Assistant 2024.11.0 lub nowszy — integracja sama dobiera API rejestru urządzeń i jednostek, więc działa zarówno na starszych wersjach (np. w kontenerze Dockera na OpenMediaVault), jak i na najnowszych
 - **Połączenie z radiem:** TCP (WiFi/Ethernet), USB (port szeregowy) lub Bluetooth
 
-**Przez HACS, krok po kroku**
+**Przez wbudowany sklep (Marketplace), krok po kroku** — Home Assistant 2026.11 lub nowszy
 
-1. Otwórz **HACS**, kliknij **⋮** w prawym górnym rogu i wybierz **Niestandardowe repozytoria** (Custom repositories).
-2. Wklej adres `https://github.com/MT-SW/MT_SW_INTEGRATION`, jako typ wybierz **Integration** i kliknij **Dodaj**.
-3. Znajdź w HACS **MT_SW_INTEGRATION** i kliknij **Pobierz**.
+1. Wejdź w **Ustawienia → Marketplace** i kliknij **Dodaj z linku** (Add from link).
+2. Wklej adres `https://github.com/MT-SW/MT_SW_INTEGRATION` i kliknij **Dodaj**. Przy pierwszym dodaniu sklep poprosi o połączenie z kontem GitHub.
+3. Znajdź **MT_SW_INTEGRATION** i kliknij **Zainstaluj**.
 4. Uruchom Home Assistanta ponownie.
 5. Wejdź w **Ustawienia → Urządzenia i usługi → Dodaj integrację** i wybierz **MT_SW_INTEGRATION**.
 6. Połącz się z radiem i wybierz tryb pracy.
 7. Gotowe. Panel pojawi się w pasku bocznym (widzą go tylko administratorzy).
+
+**Starszy Home Assistant (przed 2026.11)** nie ma sklepu: dodaj ten sam adres w HACS jako niestandardowe repozytorium typu **Integration**.
+
+**Wersje testowe:** w **Ustawienia → Urządzenia i usługi → Marketplace** otwórz urządzenie MT_SW_INTEGRATION, włącz encję **Pre-release** (domyślnie wyłączona), a potem jej przełącznik.
 
 > **⚠️ Uwaga**
 >
@@ -580,15 +584,19 @@ A steadier connection, tidy devices and reliable settings saving.
 - Home Assistant 2024.11.0 or newer — the integration picks the right device-registry and unit APIs by itself, so it runs on older versions (e.g. in a Docker container on OpenMediaVault) as well as on the newest ones
 - **Connection to the radio:** TCP (WiFi/Ethernet), USB (serial port) or Bluetooth
 
-**Through HACS, step by step**
+**Through the built-in Marketplace, step by step** — Home Assistant 2026.11 or newer
 
-1. Open **HACS**, click **⋮** in the top right corner and choose **Custom repositories**.
-2. Paste `https://github.com/MT-SW/MT_SW_INTEGRATION`, choose the type **Integration** and click **Add**.
-3. Find **MT_SW_INTEGRATION** in HACS and click **Download**.
+1. Go to **Settings → Marketplace** and select **Add from link**.
+2. Paste `https://github.com/MT-SW/MT_SW_INTEGRATION` and select **Add**. The first time, the Marketplace asks you to connect a GitHub account.
+3. Find **MT_SW_INTEGRATION** and select **Install**.
 4. Restart Home Assistant.
 5. Go to **Settings → Devices & services → Add integration** and pick **MT_SW_INTEGRATION**.
 6. Connect to the radio and choose the mode.
 7. Done. The panel appears in the sidebar (administrators only).
+
+**Older Home Assistant (before 2026.11)** has no Marketplace: add the same address in HACS as a custom repository of type **Integration**.
+
+**Test releases:** under **Settings → Devices & services → Marketplace** open the MT_SW_INTEGRATION device, enable the **Pre-release** entity (disabled by default), then turn its switch on.
 
 > [!WARNING]
 > The integration domain is still `meshtastic`, so **do not install it next to the meshtastic/home-assistant integration** (same domain).
