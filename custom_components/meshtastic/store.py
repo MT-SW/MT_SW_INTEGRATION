@@ -39,7 +39,7 @@ from .api import (
     EVENT_MESHTASTIC_API_TEXT_MESSAGE_OUT,
     EventMeshtasticApiTelemetryType,
 )
-from .aiomeshtastic.packet import EARLIEST_VALID_TIME, heard_time
+from .aiomeshtastic.packet import EARLIEST_VALID_TIME, heard_time, is_placeholder_user
 from .aiomeshtastic.gateway_position import normalize_position, position_from_packet_dict
 from .aiomeshtastic.protobuf import mesh_pb2
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, EVENT_MESHTASTIC_MESSAGE_ACK, LOGGER, CONF_OPTION_MQTT_SNIFFER, CONF_OPTION_MQTT_SNIFFER_ENABLE, CONF_OPTION_MQTT_SNIFFER_ENABLE_DEFAULT
@@ -841,7 +841,8 @@ class PanelStore:
             info = self._entry.runtime_data.client.interface.nodes().get(node_id)
         except Exception:  # noqa: BLE001
             return
-        if info is None:
+        # z samym numerem (bez nazwy i klucza) czekamy, aż się przedstawi — inaczej wróciłby jako nowe urządzenie
+        if info is None or is_placeholder_user(node_id, info.get("user", {})):
             return
         tracked = list(self._entry.options.get(CONF_OPTION_FILTER_NODES, []))
         if all(el.get("id") != node_id for el in tracked):
