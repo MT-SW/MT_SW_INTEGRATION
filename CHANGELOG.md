@@ -8,6 +8,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Ulepszenia
+- Ikona integracji i klienta web jest taka jak w aplikacji: zaokrąglona, z gradientem.
+
 ## 2.8.21.test.4
 
 ### Poprawione błędy
@@ -151,6 +156,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 # English
 
 Changes in MT_SW_INTEGRATION. Features: [README.md](README.md).
+
+## Next version
+
+### Improvements
+- The integration and web client icon now matches the app: rounded, with a gradient.
 
 ## 2.8.21.test.4
 
