@@ -24,6 +24,7 @@ from .helpers import device_by_identifier
 from .identity import (
     MergePlan,
     ReplacementPlan,
+    find_filter_successors,
     node_identity_key,
     node_signature,
     number_taken_over,
@@ -119,6 +120,26 @@ def plan_node_replacements(  # noqa: PLR0913
     return plan
 
 
+def proposed_replacements(
+    hass: HomeAssistant,
+    entry: MeshtasticConfigEntry,
+    node_infos: Mapping[int, Mapping[str, typing.Any]],
+    gateway_num: int | None,
+) -> ReplacementPlan:
+    """Pary stary → nowy do pokazania w opcjach integracji (te same, o które pytają Naprawy)."""
+    filter_nodes = [dict(el) for el in entry.options.get(CONF_OPTION_FILTER_NODES, [])]
+    successors = find_filter_successors(filter_nodes, node_infos, [gateway_num] if gateway_num is not None else [])
+    return plan_node_replacements(hass, entry, filter_nodes, node_infos, gateway_num, successors)
+
+
+def _drop_issues(hass: HomeAssistant, entry: MeshtasticConfigEntry, old_num: int) -> None:
+    """Sprawa węzła załatwiona (w opcjach albo w Naprawach) — przypomnienie znika od razu."""
+    prefix = f"{_issue_prefix(entry)}{old_num}_"
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain == DOMAIN and issue_id.startswith(prefix):
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+
 def sync_replacement_issues(hass: HomeAssistant, entry: MeshtasticConfigEntry, plan: ReplacementPlan) -> None:
     """Naprawy zgodne z planem: nowe pytania powstają, nieaktualne znikają."""
     try:
@@ -178,6 +199,7 @@ def decline_replacement(hass: HomeAssistant, entry: MeshtasticConfigEntry, old_n
         return False
     el[DECLINED] = sorted({*el.get(DECLINED, []), new_key})
     _save_nodes(hass, entry, nodes)
+    _drop_issues(hass, entry, old_num)
     LOGGER.info("User chose not to merge node %s", old_num)
     return True
 
@@ -266,6 +288,7 @@ async def async_replace_node(
         # jak przy zwykłym scalaniu: stary wpis znika też z bazy radia
         hass.async_create_task(runtime.coordinator.async_request_node_removal(old_num))
     _save_nodes(hass, entry, nodes)
+    _drop_issues(hass, entry, old_num)
     # przeładowanie, żeby encje dostały nowe unique_id
     hass.config_entries.async_schedule_reload(entry.entry_id)
     LOGGER.info("Node %s merged into the device of node %s at the user's request", new_num, old_num)

@@ -123,6 +123,7 @@
         "menu_options": {
           "parts": "Włączone części",
           "devices": "Urządzenia (zbieranie danych)",
+          "merge": "🔗 Scalanie urządzeń (zbieranie danych)",
           "areas": "Obszary (zbieranie danych)",
           "notify": "Powiadomienia (zbieranie danych)",
           "web_client": "Klient webowy",
@@ -183,7 +184,6 @@
           "devices_add": "Dodaj urządzenia",
           "devices_pick": "Zarządzaj urządzeniem",
           "devices_remove": "Usuń ze zbierania",
-          "devices_merge": "Scal duplikaty",
           "init": "◀ Wróć"
         }
       },
@@ -298,13 +298,6 @@
           "confirm": "Tak, usuń"
         }
       },
-      "devices_merge": {
-        "title": "Scal duplikaty",
-        "description": "Zostaje ostatnio słyszany węzeł, reszta znika także z radia.",
-        "data": {
-          "merge": "Duplikaty"
-        }
-      },
       "areas": {
         "title": "Obszary",
         "description": "Zbieranych urządzeń w obszarach:\n\n{areas}",
@@ -355,6 +348,47 @@
         "data": {
           "confirm": "Tak, usuń obszar"
         }
+      },
+      "merge": {
+        "title": "Scalanie urządzeń",
+        "description": "Gdy węzeł wrócił pod innym numerem, kluczem albo nazwą, połącz go ze starym urządzeniem.\n\n{found}",
+        "menu_options": {
+          "merge_proposals": "Proponowane pary",
+          "merge_manual": "Wybierz urządzenia ręcznie",
+          "init": "◀ Wróć"
+        }
+      },
+      "merge_proposals": {
+        "title": "Proponowane pary",
+        "description": "Stary → nowy.",
+        "data": {
+          "pair": "Para"
+        }
+      },
+      "merge_manual": {
+        "title": "Wybierz urządzenia",
+        "description": "Stare to zbierane urządzenie, które zostaje. Nowe to węzeł z bazy radia, który ma je przejąć.",
+        "data": {
+          "old": "Stare urządzenie",
+          "new": "Nowy węzeł"
+        }
+      },
+      "merge_pair": {
+        "title": "Scalić?",
+        "description": "**{pair}**\n\nPo scaleniu zostaje stare urządzenie z encjami, historią, nazwą nadaną przez Ciebie, obszarem i ustawieniami zbierania, i dostaje dane z nowego węzła. Osobne urządzenie nowego znika (to, co zebrało, nie trafi do wykresów tam, gdzie stare ma tę samą encję), a stary numer jest usuwany z radia.",
+        "menu_options": {
+          "merge_yes": "Scal",
+          "merge_no": "Nie scalaj (nie pytaj więcej)",
+          "merge": "◀ Wróć"
+        }
+      },
+      "merge_confirm": {
+        "title": "Potwierdź scalenie",
+        "description": "**{pair}**\n\nPo scaleniu zostaje stare urządzenie z encjami, historią, nazwą nadaną przez Ciebie, obszarem i ustawieniami zbierania, i dostaje dane z nowego węzła. Osobne urządzenie nowego znika (to, co zebrało, nie trafi do wykresów tam, gdzie stare ma tę samą encję), a stary numer jest usuwany z radia.",
+        "menu_options": {
+          "merge_yes": "Scal",
+          "merge": "◀ Wróć"
+        }
       }
     },
     "error": {
@@ -363,10 +397,13 @@
       "unknown": "Wystąpił nieznany błąd.",
       "option_invalid": "Nieprawidłowa konfiguracja opcji",
       "port_in_use": "Port jest już zajęty",
-      "name_in_use": "Obszar o tej nazwie już istnieje"
+      "name_in_use": "Obszar o tej nazwie już istnieje",
+      "same_device": "To ten sam węzeł. Wybierz inny."
     },
     "abort": {
-      "not_loaded": "Integracja jeszcze się nie uruchomiła."
+      "not_loaded": "Integracja jeszcze się nie uruchomiła.",
+      "merged": "Scalono. Integracja wczytuje się ponownie.",
+      "merge_failed": "Nie udało się scalić. Sprawdź, czy radio jest połączone, i spróbuj ponownie."
     }
   },
   "issues": {
@@ -376,7 +413,7 @@
         "step": {
           "init": {
             "title": "Scalić urządzenie „{name}”?",
-            "description": "Zbierany węzeł „{name}” ({old_id}) przestał się odzywać, a pojawił się węzeł o tej samej nazwie ({new_id}), ale z innym numerem lub kluczem. Tak bywa po zmianie klucza albo oprogramowania.\n\n**Scal** – nowy węzeł zajmie miejsce starego. Encje, historia, nazwa, obszar i ustawienia zbierania zostają.\n\n**Nie scalaj** – nic się nie zmieni i więcej o to nie zapytam. Oba urządzenia zostają jak są.\n\nNowy węzeł jest już zbierany osobno. Po scaleniu jego osobne urządzenie zniknie. Tam, gdzie oba mają tę samą encję, zostaje stara z historią; dane zebrane osobno przez nową od jej dodania nie trafią do tych wykresów.",
+            "description": "Zbierany węzeł „{name}” ({old_id}) przestał się odzywać, a pojawił się węzeł o tej samej nazwie ({new_id}), ale z innym numerem lub kluczem. Tak bywa po zmianie klucza albo oprogramowania.\n\n**Scal** – nowy węzeł zajmie miejsce starego. Encje, historia, nazwa, obszar i ustawienia zbierania zostają.\n\n**Nie scalaj** – nic się nie zmieni i więcej o to nie zapytam. Oba urządzenia zostają jak są.\n\nNowy węzeł jest już zbierany osobno. Po scaleniu jego osobne urządzenie zniknie. Tam, gdzie oba mają tę samą encję, zostaje stara z historią; dane zebrane osobno przez nową od jej dodania nie trafią do tych wykresów.\n\nTo samo zrobisz w ustawieniach integracji → „Scalanie urządzeń”.",
             "menu_options": {
               "merge": "Tak, scal",
               "keep": "Nie scalaj"
@@ -394,7 +431,7 @@
         "step": {
           "init": {
             "title": "Scalić urządzenie „{name}”?",
-            "description": "Zbierany węzeł „{name}” ({old_id}) przestał się odzywać, a pojawił się węzeł o tej samej nazwie ({new_id}), ale z innym numerem lub kluczem. Tak bywa po zmianie klucza albo oprogramowania.\n\n**Scal** – nowy węzeł zajmie miejsce starego. Encje, historia, nazwa, obszar i ustawienia zbierania zostają.\n\n**Nie scalaj** – nic się nie zmieni i więcej o to nie zapytam. Stare urządzenie zostaje z danymi, a nowy węzeł nie jest pod nim zbierany.",
+            "description": "Zbierany węzeł „{name}” ({old_id}) przestał się odzywać, a pojawił się węzeł o tej samej nazwie ({new_id}), ale z innym numerem lub kluczem. Tak bywa po zmianie klucza albo oprogramowania.\n\n**Scal** – nowy węzeł zajmie miejsce starego. Encje, historia, nazwa, obszar i ustawienia zbierania zostają.\n\n**Nie scalaj** – nic się nie zmieni i więcej o to nie zapytam. Stare urządzenie zostaje z danymi, a nowy węzeł nie jest pod nim zbierany.\n\nTo samo zrobisz w ustawieniach integracji → „Scalanie urządzeń”.",
             "menu_options": {
               "merge": "Tak, scal",
               "keep": "Nie scalaj"

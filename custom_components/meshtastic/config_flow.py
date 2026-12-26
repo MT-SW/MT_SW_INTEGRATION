@@ -783,6 +783,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         return SelectSelector(SelectSelectorConfig(options=options, multiple=True, mode=SelectSelectorMode.LIST))
 
     @staticmethod
+    def _dropdown(options: list[SelectOptionDict]) -> SelectSelector:
+        return SelectSelector(SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN))
+
+    @staticmethod
     def _choice(options: list[SelectOptionDict]) -> SelectSelector:
         return SelectSelector(SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST))
 
@@ -859,7 +863,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
         return self.async_show_menu(
             step_id="init",
-            menu_options=["parts", "devices", "areas", "notify", "web_client", "tcp_proxy"],
+            menu_options=["parts", "devices", "merge", "areas", "notify", "web_client", "tcp_proxy"],
         )
 
     async def async_step_parts(self, user_input: dict[str, Any] | None = None) -> FlowResult:
@@ -948,16 +952,12 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     # --- urządzenia (tylko zbieranie danych) --------------------------------
 
     async def async_step_devices(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
-        from .node_merge import find_merge_plans  # noqa: PLC0415
-
         loaded = await self._load_radio()
         if loaded is None:
             return self.async_abort(reason="not_loaded")
         menu = ["devices_add"]
         if self._tracked():
             menu += ["devices_pick", "devices_remove"]
-        if find_merge_plans(self.hass, self.config_entry, *loaded):
-            menu.append("devices_merge")
         menu.append("init")
         return self.async_show_menu(
             step_id="devices",
@@ -1133,39 +1133,126 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             description_placeholders={"names": ", ".join(self._node_name(n) for n in sorted(self._remove))},
         )
 
-    # --- scalanie duplikatów ----------------------------------------------
+    # --- scalanie urządzeń (tylko zbieranie danych) --------------------------
 
-    async def async_step_devices_merge(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def _load_merge_pairs(self) -> bool:
+        """Proponowane pary: te z pytań w Naprawach i pewne duplikaty urządzeń."""
         from .node_merge import find_merge_plans  # noqa: PLC0415
+        from .node_replace import proposed_replacements  # noqa: PLC0415
 
-        if user_input is None:
-            loaded = await self._load_radio()
-            if loaded is None:
-                return self.async_abort(reason="not_loaded")
-            self._merge_nodes, self._merge_gateway = loaded
-            self._merge_plans = find_merge_plans(self.hass, self.config_entry, *loaded)
+        loaded = await self._load_radio()
+        if loaded is None:
+            return False
+        self._merge_nodes, self._merge_gateway = loaded
+        pairs: list[tuple[str, Any]] = []
+        covered: set[int] = set()
+        for question in proposed_replacements(self.hass, self.config_entry, *loaded).questions:
+            new_label = self._radio_node_label(question.new_num, self._merge_nodes[question.new_num])
+            label = f"{self._node_name(question.old_num)} (!{question.old_num:08x}) → {new_label}"
+            pairs.append((label, question))
+            covered |= {question.old_num, question.new_num}
+        for plan in find_merge_plans(self.hass, self.config_entry, *loaded):
+            if not covered & plan.nums:
+                numbers = ", ".join(f"!{n:08x}" for n in sorted(plan.nums))
+                pairs.append((f"{plan.name or '?'} — {numbers}", plan))
+        self._merge_pairs = pairs
+        return True
+
+    async def async_step_merge(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        if not await self._load_merge_pairs():
+            return self.async_abort(reason="not_loaded")
+        menu = ["merge_proposals"] if self._merge_pairs else []
+        if self._tracked():
+            menu.append("merge_manual")
+        menu.append("init")
+        if self._merge_pairs:
+            found = "\n".join(f"- {label}" for label, _ in self._merge_pairs)
         else:
-            chosen = [int(i) for i in user_input.get("merge", []) if 0 <= int(i) < len(self._merge_plans)]
-            if chosen:
-                self._merge_options = deepcopy(dict(self.config_entry.options))
-                self._merge_removals = []
-                self._merge_changed = 0
-                nodes = self._merge_live_nodes()
-                for index in chosen:
-                    plan = self._merge_plans[index]
-                    kept = max(plan.nums, key=lambda n: (nodes.get(n) or {}).get("lastHeard") or 0)
-                    self._apply_merge_choice(plan, kept, remove_from_radio=True)
-                self._merge_finish()
-            return await self.async_step_devices()
-        options = [
-            SelectOptionDict(
-                value=str(index),
-                label=f"{plan.name or '?'} — {', '.join(f'!{n:08x}' for n in sorted(plan.nums))}",
-            )
-            for index, plan in enumerate(self._merge_plans)
-        ]
-        schema = vol.Schema({vol.Optional("merge", default=[]): self._checklist(options)})
-        return self.async_show_form(step_id="devices_merge", data_schema=schema)
+            found = self._t("Nie ma nic do scalenia.", "There is nothing to merge.")
+        return self.async_show_menu(step_id="merge", menu_options=menu, description_placeholders={"found": found})
+
+    async def async_step_merge_proposals(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        from .identity import Replacement  # noqa: PLC0415
+
+        if user_input is not None:
+            label, pair = self._merge_pairs[int(user_input["pair"])]
+            self._pair = pair
+            self._pair_label = label
+            if isinstance(pair, Replacement):
+                return await self.async_step_merge_pair()
+            return await self.async_step_merge_confirm()
+        options = [SelectOptionDict(value=str(i), label=label) for i, (label, _) in enumerate(self._merge_pairs)]
+        schema = vol.Schema({vol.Required("pair"): self._choice(options)})
+        return self.async_show_form(step_id="merge_proposals", data_schema=schema)
+
+    async def async_step_merge_manual(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        from .identity import Replacement  # noqa: PLC0415
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            old, new = int(user_input["old"]), int(user_input["new"])
+            info = self._merge_nodes.get(new)
+            el = next((e for e in self._tracked() if e["id"] == old), None)
+            if info is None or el is None or (old == new and node_identity_key(new, info) == el.get("identity_key")):
+                errors["base"] = "same_device"
+            else:
+                self._pair = Replacement(old, new, node_identity_key(new, info), self._node_name(old))
+                self._pair_label = f"{self._node_label(old)} → {self._radio_node_label(new, info)}"
+                return await self.async_step_merge_confirm()
+        nodes = sorted(
+            ((n, i) for n, i in self._merge_nodes.items() if n != self._merge_gateway),
+            key=lambda kv: self._radio_node_label(*kv).lower(),
+        )
+        schema = vol.Schema(
+            {
+                vol.Required("old"): self._dropdown(self._node_options()),
+                vol.Required("new"): self._dropdown(
+                    [SelectOptionDict(value=str(n), label=self._radio_node_label(n, i)) for n, i in nodes]
+                ),
+            }
+        )
+        return self.async_show_form(step_id="merge_manual", data_schema=schema, errors=errors)
+
+    async def async_step_merge_pair(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        return self.async_show_menu(
+            step_id="merge_pair",
+            menu_options=["merge_yes", "merge_no", "merge"],
+            description_placeholders={"pair": self._pair_label},
+        )
+
+    async def async_step_merge_confirm(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        return self.async_show_menu(
+            step_id="merge_confirm",
+            menu_options=["merge_yes", "merge"],
+            description_placeholders={"pair": self._pair_label},
+        )
+
+    async def async_step_merge_yes(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        from .identity import Replacement  # noqa: PLC0415
+        from .node_replace import async_replace_node  # noqa: PLC0415
+
+        pair = self._pair
+        if isinstance(pair, Replacement):
+            if not await async_replace_node(
+                self.hass, self.config_entry, pair.old_num, pair.new_num, pair.new_key
+            ):
+                return self.async_abort(reason="merge_failed")
+        else:
+            self._merge_options = deepcopy(dict(self.config_entry.options))
+            self._merge_removals = []
+            self._merge_changed = 0
+            nodes = self._merge_live_nodes()
+            kept = max(pair.nums, key=lambda n: (nodes.get(n) or {}).get("lastHeard") or 0)
+            self._apply_merge_choice(pair, kept, remove_from_radio=True)
+            self._merge_finish()
+        # integracja się przeładowuje, więc kończymy okno zamiast wracać do menu
+        return self.async_abort(reason="merged")
+
+    async def async_step_merge_no(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        from .node_replace import decline_replacement  # noqa: PLC0415
+
+        decline_replacement(self.hass, self.config_entry, self._pair.old_num, self._pair.new_key)
+        return await self.async_step_merge()
 
     def _merge_live_nodes(self) -> dict[int, Any]:
         return dict(getattr(self, "_merge_nodes", {}) or {})

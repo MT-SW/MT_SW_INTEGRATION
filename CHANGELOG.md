@@ -10,6 +10,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## Następna wersja
 
+### Ulepszenia
+- W ustawieniach integracji jest nowa pozycja „Scalanie urządzeń”: proponowane pary z wyborem „scal / nie scalaj” i ręczny wybór urządzeń. Zastępuje „Scal duplikaty”.
+
 ### Poprawione błędy
 - Pytanie o scalenie urządzeń pojawia się także wtedy, gdy „nowy” węzeł został już dodany do zbierania. Po zgodzie zostaje stare urządzenie, a osobne urządzenie nowego znika.
 
@@ -165,6 +168,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 # English
 
 ## Next version
+
+### Improvements
+- The integration settings have a new item, "Merge devices": suggested pairs with "merge / do not merge" and choosing devices by hand. It replaces "Merge duplicates".
 
 ### Bug fixes
 - The merge question also appears when the "new" node has already been added to data collection. If you agree, the old device stays and the separate device of the new one disappears.
