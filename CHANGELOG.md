@@ -11,6 +11,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 ## Następna wersja
 
 ### Nazwy
+- Formularze zgłoszeń i pomysłów na GitHubie są po polsku i angielsku i prowadzą do naszego repozytorium; plik ZIP w wydaniu nazywa się `MT_SW_INTEGRATION.zip`.
 - W ustawieniach integracji, opisach akcji, panelu i komunikatach aktualizacji radia zamiast „Meshtastic” jest teraz MT_SW, LoRa lub mesh.
 
 ### Poprawione błędy
@@ -145,6 +146,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 ## Next version
 
 ### Names
+- The bug and idea forms on GitHub are in Polish and English and link to our repository; the release ZIP is now called `MT_SW_INTEGRATION.zip`.
 - Integration settings, action descriptions, the panel and radio update messages now say MT_SW, LoRa or mesh instead of "Meshtastic".
 
 ### Fixes

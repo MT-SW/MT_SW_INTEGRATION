@@ -1,45 +1,47 @@
 ---
-name: "Bug report"
-description: "Report a bug with the integration"
+name: "Zgłoszenie błędu / Bug report"
+description: "Zgłoś błąd w MT_SW_INTEGRATION / Report a bug in MT_SW_INTEGRATION"
 labels: "Bug"
 body:
 - type: markdown
   attributes:
-    value: Before you open a new issue, search through the existing issues to see if others have had the same problem.
+    value: |
+      Zanim zgłosisz błąd, sprawdź, czy ktoś już go nie opisał.
+      Before you open a new issue, search the existing issues.
 - type: input
   attributes:
-    label: "Meshtastic Firmware Version"
-    description: "Please provide the meshtastic firmware version of the gateway node you are using"
+    label: "Wersja firmware radia / Radio firmware version"
+    description: "Firmware radia podłączonego do Home Assistanta (np. MT_SW_FIRMWARE v2). / Firmware of the gateway radio."
   validations:
     required: true
 - type: textarea
   attributes:
-    label: "Home Assistant System Health details"
-    description: "Paste the data from the System Health card in Home Assistant (https://www.home-assistant.io/more-info/system-health#github-issues)"
+    label: "Informacje o systemie Home Assistant / Home Assistant System Health"
+    description: "Wklej dane z karty „System Health” (https://www.home-assistant.io/more-info/system-health#github-issues). / Paste the data from the System Health card."
   validations:
     required: true
 - type: checkboxes
   attributes:
-    label: Checklist
+    label: "Lista kontrolna / Checklist"
     options:
-      - label: I have enabled debug logging for my installation.
+      - label: "Włączyłem logi debugowania. / I have enabled debug logging."
         required: true
-      - label: I have filled out the issue template to the best of my ability.
+      - label: "Wypełniłem formularz najlepiej, jak umiem. / I have filled out the template to the best of my ability."
         required: true
-      - label: This issue only contains 1 issue (if you have multiple issues, open one issue for each issue).
+      - label: "Zgłoszenie dotyczy tylko jednego błędu. / This issue only contains 1 issue."
         required: true
-      - label: This issue is not a duplicate issue of any [previous issues](https://github.com/meshtastic/home-assistant/issues?q=is%3Aissue+label%3A%22Bug%22+)..
+      - label: "To nie jest powtórka [wcześniejszych zgłoszeń](https://github.com/MT-SW/MT_SW_INTEGRATION/issues?q=is%3Aissue+label%3A%22Bug%22). / This issue is not a duplicate."
         required: true
 - type: textarea
   attributes:
-    label: "Describe the issue"
-    description: "A clear and concise description of what the issue is."
+    label: "Opis błędu / Describe the issue"
+    description: "Napisz jasno i krótko, co nie działa. / A clear and concise description of what the issue is."
   validations:
     required: true
 - type: textarea
   attributes:
-    label: Reproduction steps
-    description: "Without steps to reproduce, it will be hard to fix. It is very important that you fill out this part. Issues without it will be closed."
+    label: "Jak to powtórzyć / Reproduction steps"
+    description: "Bez kroków trudno naprawić błąd. / Without steps to reproduce, it is hard to fix."
     value: |
       1.
       2.
@@ -49,18 +51,18 @@ body:
     required: true
 - type: textarea
   attributes:
-    label: "Home Assistant Debug logs"
-    description: "To enable debug logs check this https://www.home-assistant.io/integrations/logger/, this **needs** to include _everything_ from startup of Home Assistant to the point where you encounter the issue."
+    label: "Logi debugowania Home Assistanta / Home Assistant debug logs"
+    description: "Jak włączyć: https://www.home-assistant.io/integrations/logger/. Logi muszą obejmować wszystko od startu Home Assistanta do momentu błędu. / Include everything from startup to the point of the issue."
     render: text
   validations:
     required: true
 
 - type: textarea
   attributes:
-    label: "Home Assistant Diagnostics dump"
-    description: "Drag the diagnostics dump file here. (see https://www.home-assistant.io/integrations/diagnostics/ for info)"
+    label: "Plik diagnostyczny / Diagnostics dump"
+    description: "Przeciągnij tutaj plik diagnostyczny (https://www.home-assistant.io/integrations/diagnostics/). / Drag the diagnostics file here."
 
 - type: textarea
   attributes:
-    label: "Meshtastic Node Debug logs"
-    description: "If you have the possibility, please provide the serial output of your meshtastic node"
+    label: "Logi radia / Radio debug logs"
+    description: "Jeśli możesz, dołącz logi radia (w panelu: Ustawienia → Inne → Debugowanie). / If possible, attach the radio logs (panel: Settings → Other → Debugging)."

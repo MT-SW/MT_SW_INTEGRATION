@@ -1,61 +1,61 @@
-# Contribution guidelines
+# Współpraca / Contributing
 
-Contributing to this project should be as easy and transparent as possible, whether it's:
+[🇵🇱 Po polsku](#po-polsku) · [🇬🇧 English](#english)
 
-- Reporting a bug
-- Discussing the current state of the code
-- Submitting a fix
-- Proposing new features
+---
 
-## Github is used for everything
+## Po polsku
 
-Github is used to host code, to track issues and feature requests, as well as accept pull requests.
+MT_SW_INTEGRATION to nasza integracja (niezależny fork, patrz [README.md](README.md)). Błędy i pomysły możesz zgłosić:
 
-Pull requests are the best way to propose changes to the codebase.
+- na GitHubie: [nowe zgłoszenie](https://github.com/MT-SW/MT_SW_INTEGRATION/issues/new/choose),
+- przez nasze kanały: lokalne grupy, Discord, WhatsApp, Signal albo sieć mesh.
 
-1. Fork the repo and create your branch from `main`.
-2. If you've changed something, update the documentation.
-3. Make sure your code lints (using `scripts/lint`).
-4. Test you contribution.
-5. Issue that pull request!
+### Dobre zgłoszenie błędu
 
-## Any contributions you make will be under the MIT Software License
+- krótko: co się dzieje,
+- kroki, jak to powtórzyć,
+- czego się spodziewałeś, a co się stało,
+- logi (w panelu: Ustawienia → Inne → Debugowanie) bez haseł i kluczy.
 
-In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.
+### Zmiany w kodzie
 
-## Report bugs using Github's [issues](../../issues)
+1. Zrób fork i gałąź od `main`.
+2. Po zmianie zaktualizuj [README.md](README.md) i [CHANGELOG.md](CHANGELOG.md) (po polsku i angielsku).
+3. Sprawdź styl kodu: `scripts/lint` ([Ruff](https://docs.astral.sh/ruff/)).
+4. Przetestuj zmianę i wyślij pull request.
 
-GitHub issues are used to track public bugs.
-Report a bug by [opening a new issue](../../issues/new/choose); it's that easy!
+Środowisko testowe: kontener dla Visual Studio Code z gotowym Home Assistantem i plikiem [`configuration.yaml`](./config/configuration.yaml). Projekt powstał na szablonie [integration_blueprint](https://github.com/ludeeus/integration_blueprint).
 
-## Write bug reports with detail, background, and sample code
+### Licencja
 
-**Great Bug Reports** tend to have:
+Wysyłając zmiany, zgadzasz się, że będą na [licencji MIT](LICENSE), tak jak cały projekt.
 
-- A quick summary and/or background
-- Steps to reproduce
-  - Be specific!
-  - Give sample code if you can.
-- What you expected would happen
-- What actually happens
-- Notes (possibly including why you think this might be happening, or stuff you tried that didn't work)
+---
 
-People *love* thorough bug reports. I'm not even kidding.
+## English
 
-## Use a Consistent Coding Style
+MT_SW_INTEGRATION is our integration (an independent fork, see [README.md](README.md)). You can report bugs and ideas:
 
-Use [Ruff](https://docs.astral.sh/ruff/) to make sure the code follows the style.
+- on GitHub: [new issue](https://github.com/MT-SW/MT_SW_INTEGRATION/issues/new/choose),
+- through our channels: local groups, Discord, WhatsApp, Signal or the mesh network.
 
-## Test your code modification
+### A good bug report
 
-This custom component is based on [integration_blueprint template](https://github.com/ludeeus/integration_blueprint).
+- a short summary of what happens,
+- steps to reproduce,
+- what you expected and what actually happened,
+- logs (panel: Settings → Other → Debugging) without passwords or keys.
 
-It comes with development environment in a container, easy to launch
-if you use Visual Studio Code. With this container you will have a stand alone
-Home Assistant instance running and already configured with the included
-[`configuration.yaml`](./config/configuration.yaml)
-file.
+### Code changes
 
-## License
+1. Fork the repository and branch from `main`.
+2. Update [README.md](README.md) and [CHANGELOG.md](CHANGELOG.md) (Polish and English).
+3. Check the code style: `scripts/lint` ([Ruff](https://docs.astral.sh/ruff/)).
+4. Test your change and open a pull request.
 
-By contributing, you agree that your contributions will be licensed under its MIT License.
+Test environment: a Visual Studio Code dev container with a ready Home Assistant instance and [`configuration.yaml`](./config/configuration.yaml). The project is based on the [integration_blueprint template](https://github.com/ludeeus/integration_blueprint).
+
+### License
+
+By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE), like the whole project.
