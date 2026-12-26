@@ -49,6 +49,8 @@ class ClientProxyTransport(StreamingClientTransport):
 
     async def _write_bytes(self, data: bytes) -> bool:
         self._writer.write(data)
+        # Program, który przestał czytać, nie może bez końca zjadać pamięci.
+        await asyncio.wait_for(self._writer.drain(), timeout=30)
         return True
 
     def _can_read(self) -> bool:
@@ -117,8 +119,9 @@ class MeshtasticTcpProxy:
             await asyncio.sleep(0.05)
 
     async def _handle_client(self, reader: StreamReader, writer: StreamWriter) -> None:
-        queue = asyncio.Queue()
+        queue = asyncio.Queue(maxsize=1000)
         self._client_queues.add(queue)
+        self._clients[queue] = writer
         client_connection = ClientProxyTransport(reader, writer)
         disconnect_event = asyncio.Event()
         try:
@@ -221,15 +224,23 @@ class MeshtasticTcpProxy:
         except Exception:  # noqa: BLE001
             _LOGGER.warning("Failed handling proxy connection")
         finally:
-            self._client_queues.remove(queue)
+            self._client_queues.discard(queue)
+            self._clients.pop(queue, None)
             await client_connection.disconnect()
 
     async def _forward_from_radio(self) -> None:
         while True:
             try:
                 async for packet in self._interface.from_radio_stream():
-                    for queue in self._client_queues:
-                        await queue.put(packet)
+                    for queue in list(self._client_queues):
+                        try:
+                            queue.put_nowait(packet)
+                        except asyncio.QueueFull:
+                            # Jeden zbyt wolny program nie może wstrzymać pozostałych.
+                            _LOGGER.warning("Dropping a TCP proxy client that does not keep up")
+                            self._client_queues.discard(queue)
+                            if (writer := self._clients.pop(queue, None)) is not None:
+                                writer.close()
             except asyncio.CancelledError:
                 return
             except Exception:  # noqa: BLE001
