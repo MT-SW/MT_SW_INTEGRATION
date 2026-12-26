@@ -7,7 +7,7 @@
     "title": "Імпортувати набір каналів",
     "description": "Вставте посилання на канал або посилання з QR-коду каналу. Посилання на канали починаються з \"<italic>https://meshtastic.org/e/</italic>\".",
     "error": {
-      "invalidUrl": "Це не посилання на канал Meshtastic.",
+      "invalidUrl": "Це не посилання на канал MT_SW.",
       "noChannels": "Це посилання не містить каналів."
     },
     "channelSetUrl": "URL набору каналів / QR-коду",
@@ -79,7 +79,7 @@
       "selectDevice": "Оберіть пристрій",
       "selected": "Пристрій Bluetooth вибрано",
       "notSelected": "Пристрій не вибрано",
-      "helperText": "Використовує службу Meshtastic Bluetooth для пошуку."
+      "helperText": "Використовує службу MT_SW Bluetooth для пошуку."
     },
     "serialConnection": {
       "namePlaceholder": "Мій Serial-вузол",
@@ -308,7 +308,7 @@
     "selectOne": "Виберіть принаймні один канал для поширення.",
     "waitingForLora": "Очікування завантаження налаштувань LoRa цього радіопристрою. Посилання для заміни потребує їх, а для додавання — ні.",
     "sharableUrl": "Посилання для поширення",
-    "shareTitle": "Канали Meshtastic"
+    "shareTitle": "Канали MT_SW"
   },
   "reboot": {
     "title": "Перезавантажити пристрій",

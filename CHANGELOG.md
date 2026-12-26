@@ -39,6 +39,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - Przerwane pobieranie ustawień przy starcie nie jest uznawane za udane.
 - Żadne pytanie o dane radia nie czeka bez końca, gdy radio nie odpowiada.
 - Zbieranie danych działa na starszym Home Assistancie (przypisywanie urządzeń do bramki).
+- Klient web: nazwa MT_SW we wszystkich tekstach, złote przyciski w jasnym motywie, poprawiony nagłówek na telefonie, zgłoszenia błędów trafiają do repozytorium integracji.
 
 ### Ulepszenia
 - Historia panelu jest zapisywana na dysk najwyżej raz na minutę (mniejsze zużycie karty pamięci).
@@ -173,6 +174,7 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - A settings download interrupted at startup is no longer treated as successful.
 - No request for radio data waits forever when the radio does not answer.
 - Data collection works on older Home Assistant versions (linking devices to the gateway).
+- Web client: MT_SW name in all texts, gold buttons in the light theme, fixed header on phones, problem reports go to the integration repository.
 
 ### Security
 - Channel keys are given to administrators only by default; the panel can change this to all users.

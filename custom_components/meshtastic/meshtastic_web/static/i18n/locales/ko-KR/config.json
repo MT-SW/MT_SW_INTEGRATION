@@ -625,7 +625,7 @@
     },
     "isLicensed": {
       "label": "Licensed amateur radio (Ham)",
-      "description": "이 옵션을 활성화하면 암호화가 비활성화되며 기본 Meshtastic 네트워크와 호환되지 않습니다."
+      "description": "이 옵션을 활성화하면 암호화가 비활성화되며 기본 MT_SW 네트워크와 호환되지 않습니다."
     },
     "userConfig": {
       "label": "사용자 설정",
@@ -653,7 +653,7 @@
     "moduleDescription": "Optional features. Each module has its own settings.",
     "administrationDescription": "Restart or reset the connected radio.",
     "backupDescription": "Save this radio’s settings to a file, or restore them.",
-    "firmwareDescription": "Firmware is installed with the Meshtastic Web Flasher.",
+    "firmwareDescription": "Firmware is installed with the Web Flasher.",
     "cleanNodesDescription": "Remove old nodes so your node list and map stay useful.",
     "debugDescription": "Live logs from the radio, for troubleshooting.",
     "appDescription": "Preferences for this client. They stay in this browser and don’t change the radio.",

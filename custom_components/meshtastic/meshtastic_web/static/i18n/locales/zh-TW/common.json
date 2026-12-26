@@ -126,7 +126,7 @@
     "num": "？？"
   },
   "nodeUnknownPrefix": "！",
-  "fallbackName": "Meshtastic {{last4}}",
+  "fallbackName": "MT_SW {{last4}}",
   "node": "節點",
   "formValidation": {
     "unsavedChanges": "未儲存的變更",

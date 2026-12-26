@@ -7,7 +7,7 @@
     "title": "匯入頻道",
     "description": "Paste a channel link or the link from a channel QR code. Channel links start with \"<italic>https://meshtastic.org/e/</italic>\".",
     "error": {
-      "invalidUrl": "This isn't a Meshtastic channel link.",
+      "invalidUrl": "This isn't a MT_SW channel link.",
       "noChannels": "This link has no channels."
     },
     "channelSetUrl": "頻道組合／QR Code URL",
@@ -79,7 +79,7 @@
       "selectDevice": "選擇裝置",
       "selected": "已選擇藍牙裝置",
       "notSelected": "未選擇裝置",
-      "helperText": "使用 Meshtastic 藍牙服務進行探索。"
+      "helperText": "使用 MT_SW 藍牙服務進行探索。"
     },
     "serialConnection": {
       "namePlaceholder": "我的序列埠節點",
@@ -308,7 +308,7 @@
     "selectOne": "Select at least one channel to share.",
     "waitingForLora": "Waiting for this radio's LoRa settings to load. A Replace link needs them; an Add link doesn't.",
     "sharableUrl": "可分享的 URL",
-    "shareTitle": "Meshtastic channels"
+    "shareTitle": "MT_SW channels"
   },
   "reboot": {
     "title": "重新啟動裝置",

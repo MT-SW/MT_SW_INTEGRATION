@@ -7,14 +7,14 @@
     "tabExternalNotification": "Powiadom. zewn.",
     "tabMqtt": "MQTT",
     "tabNeighborInfo": "Sąsiedzi",
-    "tabPaxcounter": "Paxcounter",
+    "tabPaxcounter": "Licznik osób",
     "tabRangeTest": "Test zasięgu",
     "tabSerial": "Seryjny",
     "tabStoreAndForward": "S&F",
     "tabTelemetry": "Telemetria",
     "tabRemoteHardware": "Zdalny sprzęt",
     "tabTak": "TAK",
-    "tabMeshBeacon": "Mesh Beacon"
+    "tabMeshBeacon": "Radiolatarnia mesh"
   },
   "ambientLighting": {
     "title": "Ustawienia oświetlenia",
@@ -597,7 +597,7 @@
     }
   },
   "meshBeacon": {
-    "title": "Mesh Beacon",
+    "title": "Radiolatarnia mesh",
     "description": "Odbieraj i wysyłaj zaproszenia, dzięki którym pobliskie radia mogą dołączyć do kanału",
     "regionRequired": "Ustaw region radia, zanim skonfigurujesz beacon.",
     "requiresPreset": "Beacon rozgłasza preset modemu, do którego inni mogą dołączyć. To radio używa własnych ustawień LoRa zamiast standardowego presetu, więc beacon mógłby zapraszać na ustawienia, których nikt nie usłyszy. Nadawanie można tu wyłączyć, ale nie włączyć, dopóki radio nie użyje standardowego presetu.",

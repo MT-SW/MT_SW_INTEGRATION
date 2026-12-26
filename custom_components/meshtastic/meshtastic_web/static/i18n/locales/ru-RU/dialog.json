@@ -7,7 +7,7 @@
     "title": "Импорт каналов",
     "description": "Paste a channel link or the link from a channel QR code. Channel links start with \"<italic>https://meshtastic.org/e/</italic>\".",
     "error": {
-      "invalidUrl": "This isn't a Meshtastic channel link.",
+      "invalidUrl": "This isn't a MT_SW channel link.",
       "noChannels": "This link has no channels."
     },
     "channelSetUrl": "Установки канала/QR-код ссылка",
@@ -79,7 +79,7 @@
       "selectDevice": "Выберите устройство",
       "selected": "Устройство Bluetooth выбрано",
       "notSelected": "Устройство не выбрано",
-      "helperText": "Использует Meshtastic Bluetooth для обнаружения"
+      "helperText": "Использует MT_SW Bluetooth для обнаружения"
     },
     "serialConnection": {
       "namePlaceholder": "Моя нода по COM-порту",
@@ -308,7 +308,7 @@
     "selectOne": "Select at least one channel to share.",
     "waitingForLora": "Waiting for this radio's LoRa settings to load. A Replace link needs them; an Add link doesn't.",
     "sharableUrl": "URL-адрес для общего доступа",
-    "shareTitle": "Каналы Meshtastic"
+    "shareTitle": "Каналы MT_SW"
   },
   "reboot": {
     "title": "Перезагрузить устройство",

@@ -59,7 +59,7 @@
   },
   "noRadio": {
     "title": "No radio connected",
-    "description": "Connect your Meshtastic radio over Bluetooth, USB or the network to see your messages, nodes and map.",
+    "description": "Connect your MT_SW radio over Bluetooth, USB or the network to see your messages, nodes and map.",
     "connect": "Connect a radio",
     "reconnect": "Reconnect {{name}}",
     "connecting": "Connecting to {{name}}…"
@@ -93,16 +93,16 @@
     },
     "interrupted": {
       "title": "Your radio stopped answering",
-      "intro": "It connected, then dropped or stopped answering. The most common cause is another Meshtastic tab or app using it at the same time."
+      "intro": "It connected, then dropped or stopped answering. The most common cause is another MT_SW tab or app using it at the same time."
     },
     "closeOtherTabs": {
-      "serial": "Close other tabs or apps that use the radio's USB port, including Meshtastic tabs on another site or port.",
-      "bluetooth": "Close other Meshtastic tabs, including ones on another site or port. Two connected at once interfere with each other.",
-      "http": "Close other Meshtastic tabs or apps connected to this address, including ones on another site or port. Two at once interfere with each other."
+      "serial": "Close other tabs or apps that use the radio's USB port, including MT_SW tabs on another site or port.",
+      "bluetooth": "Close other MT_SW tabs, including ones on another site or port. Two connected at once interfere with each other.",
+      "http": "Close other MT_SW tabs or apps connected to this address, including ones on another site or port. Two at once interfere with each other."
     },
-    "quitApps": "Quit apps that use the port, such as the Meshtastic CLI, a serial monitor or Arduino IDE.",
+    "quitApps": "Quit apps that use the port, such as the MT_SW CLI, a serial monitor or Arduino IDE.",
     "retry": "Then try again.",
-    "elsewhere": "Meshtastic tabs on another site or port, and other apps, can't be switched from here. Close them yourself."
+    "elsewhere": "MT_SW tabs on another site or port, and other apps, can't be switched from here. Close them yourself."
   },
   "errors": {
     "certNotTrusted": "Self-signed certificate not trusted. Open {{url}} in a new tab, accept the security warning, then return here and try again.",
@@ -153,8 +153,8 @@
   },
   "firmwareUpdate": {
     "title": "Je k dispozici aktualizace firmwaru",
-    "message": "{{current}} is installed. Stable {{stable}} is available. Open Meshtastic Flasher to update this hardware.",
-    "action": "Otevřít Meshtastic Flasher",
-    "actionHint": "Opens Meshtastic Flasher in a new tab to update this radio to stable {{stable}}."
+    "message": "{{current}} is installed. Stable {{stable}} is available. Open Web Flasher to update this hardware.",
+    "action": "Otevřít Web Flasher",
+    "actionHint": "Opens Web Flasher in a new tab to update this radio to stable {{stable}}."
   }
 }

@@ -6,7 +6,7 @@
   },
   "header": {
     "frequency": "Częst.: {{frequency}} MHz",
-    "slot": "Slot: {{slot}}",
+    "slot": "Miejsce: {{slot}}",
     "slotAuto": "Slot: auto"
   },
   "legend": {

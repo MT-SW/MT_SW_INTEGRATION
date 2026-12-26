@@ -127,7 +127,7 @@
   },
   "nodeName": {
     "label": "Име/номер на възел",
-    "placeholder": "Meshtastic 1234"
+    "placeholder": "MT_SW 1234"
   },
   "airtimeUtilization": {
     "label": "Използване на ефира (%)",
@@ -345,7 +345,7 @@
       "notAvailable": "Not available"
     },
     "about": {
-      "whatIs": "Какво е Meshtastic?",
+      "whatIs": "Какво е MT_SW?",
       "whatIsDescription": "An open source, off-grid, decentralized mesh network that runs on affordable, low-power radios.",
       "github": "GitHub repository",
       "githubDescription": "Source code, issues and releases of this app.",
@@ -354,19 +354,19 @@
       "license": "Лиценз",
       "licenseDescription": "GNU General Public License v3.0",
       "needHardware": "Need hardware?",
-      "needHardwareDescription": "Meshtastic needs a compatible device. See the supported devices to find one.",
+      "needHardwareDescription": "MT_SW needs a compatible device. See the supported devices to find one.",
       "devices": "Supported devices",
       "copyright": "Meshtastic® Авторско право Meshtastic LLC",
       "licenseNotice": "Свободен софтуер, разпространяван под лиценза GNU General Public License v3, без гаранция. Можете да го разпространявате повторно при условията на същия лиценз.",
-      "poweredBy": "Hosting by <0>▲ Vercel</0>. Meshtastic® is a registered trademark of Meshtastic LLC.",
+      "poweredBy": "Meshtastic® is a registered trademark of Meshtastic LLC.",
       "cookies": "Cookies",
       "cookiesDescription": "Review or change which cookies this site may use.",
       "cookiesAction": "Cookie settings"
     }
   },
   "tabLock": {
-    "title": "Meshtastic is open in another tab",
-    "description": "Only one tab can use your radio and saved data at a time. Use it here to move Meshtastic to this tab and disconnect the other one.",
+    "title": "MT_SW is open in another tab",
+    "description": "Only one tab can use your radio and saved data at a time. Use it here to move MT_SW to this tab and disconnect the other one.",
     "useHere": "Use here",
     "claiming": "Switching to this tab…"
   },
@@ -436,7 +436,7 @@
     "details": "Подробности",
     "resizeDetails": "Resize {{name}}",
     "footer": {
-      "poweredBy": "Powered by <0>▲ Vercel</0>",
+      "poweredBy": "",
       "trademark": "Meshtastic® is a registered trademark of Meshtastic LLC.",
       "legal": "Legal Information"
     }

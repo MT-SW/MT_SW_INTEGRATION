@@ -358,7 +358,7 @@
       "devices": "Obsługiwane urządzenia",
       "copyright": "Meshtastic® Copyright Meshtastic LLC",
       "licenseNotice": "Wolne oprogramowanie na licencji GNU General Public License v3, bez gwarancji. Możesz je dalej rozpowszechniać na tej samej licencji.",
-      "poweredBy": "Hosting: <0>▲ Vercel</0>. Meshtastic® jest zastrzeżonym znakiem towarowym Meshtastic LLC.",
+      "poweredBy": "Meshtastic® jest zastrzeżonym znakiem towarowym Meshtastic LLC.",
       "cookies": "Ciasteczka",
       "cookiesDescription": "Sprawdź lub zmień, jakich ciasteczek może używać ta strona.",
       "cookiesAction": "Ustawienia ciasteczek"
@@ -436,7 +436,7 @@
     "details": "Szczegóły",
     "resizeDetails": "Zmień rozmiar: {{name}}",
     "footer": {
-      "poweredBy": "Działa na <0>▲ Vercel</0>",
+      "poweredBy": "",
       "trademark": "Meshtastic® jest zastrzeżonym znakiem towarowym Meshtastic LLC.",
       "legal": "Informacje prawne"
     }

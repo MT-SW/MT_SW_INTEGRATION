@@ -625,7 +625,7 @@
     },
     "isLicensed": {
       "label": "Licensed amateur radio (Ham)",
-      "description": "Enabling this option disables encryption and is not compatible with the default Meshtastic network."
+      "description": "Enabling this option disables encryption and is not compatible with the default MT_SW network."
     },
     "userConfig": {
       "label": "Gebruikersconfiguratie",
@@ -653,7 +653,7 @@
     "moduleDescription": "Optional features. Each module has its own settings.",
     "administrationDescription": "Restart or reset the connected radio.",
     "backupDescription": "Save this radio’s settings to a file, or restore them.",
-    "firmwareDescription": "Firmware is installed with the Meshtastic Web Flasher.",
+    "firmwareDescription": "Firmware is installed with the Web Flasher.",
     "cleanNodesDescription": "Remove old nodes so your node list and map stay useful.",
     "debugDescription": "Live logs from the radio, for troubleshooting.",
     "appDescription": "Preferences for this client. They stay in this browser and don’t change the radio.",

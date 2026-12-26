@@ -235,19 +235,91 @@ index 89baa57..3644dee 100644
        workerUrl={maplibreWorkerUrl}
        attributionControl={false}
        renderWorldCopies={false}
+diff --git a/apps/web/src/components/Onboarding/OnboardingWizard.tsx b/apps/web/src/components/Onboarding/OnboardingWizard.tsx
+index 3963a85..23114e5 100644
+--- a/apps/web/src/components/Onboarding/OnboardingWizard.tsx
++++ b/apps/web/src/components/Onboarding/OnboardingWizard.tsx
+@@ -510,7 +510,7 @@ export const OnboardingWizard = ({ onFinish }: OnboardingWizardProps) => {
+       key={step.name}
+       className="flex h-dvh flex-col overflow-y-auto bg-app pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-primary [container:onboarding/size]"
+     >
+-      <header className="flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between border-b border-subtle px-4 pt-[env(safe-area-inset-top)] md:px-8">
++      <header className="flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-3 border-b border-subtle px-4 pt-[env(safe-area-inset-top)] md:px-8">
+         <span className="flex items-center gap-2.5 text-title font-bold">
+           <span
+             aria-hidden="true"
+diff --git a/apps/web/src/components/Onboarding/steps/PairingStep.tsx b/apps/web/src/components/Onboarding/steps/PairingStep.tsx
+index 041f295..7d8cdec 100644
+--- a/apps/web/src/components/Onboarding/steps/PairingStep.tsx
++++ b/apps/web/src/components/Onboarding/steps/PairingStep.tsx
+@@ -16,7 +16,7 @@ import {
+  * so they aren't translated.
+  */
+ const EXAMPLE_DEVICES = {
+-  bluetooth: ["Meshtastic_1a2b", "Meshtastic_7c4e"],
++  bluetooth: ["MT_SW_1a2b", "MT_SW_7c4e"],
+   serial: [
+     "USB JTAG/serial debug unit",
+     "CP2102 USB to UART Bridge Controller",
+diff --git a/apps/web/src/components/Shell/ShellFooter.tsx b/apps/web/src/components/Shell/ShellFooter.tsx
+index a6e4627..57972c0 100644
+--- a/apps/web/src/components/Shell/ShellFooter.tsx
++++ b/apps/web/src/components/Shell/ShellFooter.tsx
+@@ -1,7 +1,6 @@
+ import type { ReactNode } from "react";
+-import { Trans, useTranslation } from "react-i18next";
++import { useTranslation } from "react-i18next";
+ 
+-const VERCEL_URL = "https://vercel.com/?utm_source=meshtastic&utm_campaign=oss";
+ const LEGAL_URL = "https://meshtastic.org/docs/legal";
+ 
+ const FooterLink = ({
+@@ -9,7 +8,6 @@ const FooterLink = ({
+   children,
+ }: {
+   href: string;
+-  /** Optional so `<Trans>` can supply the link text from the translation. */
+   children?: ReactNode;
+ }) => (
+   <a
+@@ -25,21 +23,13 @@ const FooterLink = ({
+ const Separator = () => <span aria-hidden="true">•</span>;
+ 
+ /**
+- * Hosting credit and trademark notice under the sidebar and the page, so
++ * Trademark notice under the sidebar and the page, so
+  * the device card and the composer above it stay level.
+  */
+ export const ShellFooter = () => {
+   const { t } = useTranslation("ui");
+   return (
+     <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-help text-muted">
+-      <span>
+-        <Trans
+-          t={t}
+-          i18nKey="shell.footer.poweredBy"
+-          components={[<FooterLink key="vercel" href={VERCEL_URL} />]}
+-        />
+-      </span>
+-      <Separator />
+       <span>{t("shell.footer.trademark")}</span>
+       <Separator />
+       <FooterLink href={LEGAL_URL}>{t("shell.footer.legal")}</FooterLink>
 diff --git a/apps/web/src/components/UI/ErrorPage.tsx b/apps/web/src/components/UI/ErrorPage.tsx
-index 4538d32..64d270c 100644
+index 4538d32..a23a281 100644
 --- a/apps/web/src/components/UI/ErrorPage.tsx
 +++ b/apps/web/src/components/UI/ErrorPage.tsx
-@@ -74,7 +74,7 @@ export function ErrorPage({ error }: Pick<FallbackProps, "error">) {
+@@ -74,8 +74,8 @@ export function ErrorPage({ error }: Pick<FallbackProps, "error">) {
  
          <div className="hidden md:block md:max-w-64 lg:max-w-80 w-full aspect-suqare">
            <img
 -            src="/chirpy.svg"
+-            alt="Chirpy the Meshtastic error"
 +            src={`${import.meta.env.BASE_URL}chirpy.svg`}
-             alt="Chirpy the Meshtastic error"
++            alt="MT_SW"
              className="max-w-full h-auto"
            />
+         </div>
 diff --git a/apps/web/src/components/generic/DeviceImage.tsx b/apps/web/src/components/generic/DeviceImage.tsx
 index ef96a42..3f5134c 100644
 --- a/apps/web/src/components/generic/DeviceImage.tsx
@@ -261,6 +333,32 @@ index ef96a42..3f5134c 100644
    const device = hardwareModelToFilename[deviceType] || "unknown.svg";
    return <img className={className} src={getPath(device)} alt={device} />;
  };
+diff --git a/apps/web/src/core/diagnostics/report.ts b/apps/web/src/core/diagnostics/report.ts
+index 8b2330f..a68ac25 100644
+--- a/apps/web/src/core/diagnostics/report.ts
++++ b/apps/web/src/core/diagnostics/report.ts
+@@ -111,7 +111,7 @@ export function formatDiagnostics(
+       ? context.connections.map(connectionLine)
+       : ["  (none)"];
+   return [
+-    "Meshtastic web client diagnostics",
++    "MT_SW web client diagnostics",
+     `Generated: ${iso(context.generatedAt)}`,
+     `App: ${appLine(context.build)}`,
+     `Browser: ${context.userAgent || "unknown"}`,
+diff --git a/apps/web/src/core/dto/NodeNumToNodeInfoDTO.ts b/apps/web/src/core/dto/NodeNumToNodeInfoDTO.ts
+index bfafa5a..069adc7 100644
+--- a/apps/web/src/core/dto/NodeNumToNodeInfoDTO.ts
++++ b/apps/web/src/core/dto/NodeNumToNodeInfoDTO.ts
+@@ -5,7 +5,7 @@ function createDefaultUser(num: number): Protobuf.Mesh.User {
+   const userIdHex = num.toString(16).toUpperCase().padStart(2, "0");
+   const userId = `!${userIdHex}`;
+   const last4 = userIdHex.slice(-4);
+-  const longName = `Meshtastic ${last4}`;
++  const longName = `MT_SW ${last4}`;
+   const shortName = last4;
+ 
+   return create(Protobuf.Mesh.UserSchema, {
 diff --git a/apps/web/src/core/hooks/useLang.ts b/apps/web/src/core/hooks/useLang.ts
 index be244f7..433d5ae 100644
 --- a/apps/web/src/core/hooks/useLang.ts
@@ -277,6 +375,19 @@ index be244f7..433d5ae 100644
      if (lang) {
        return lang;
      }
+diff --git a/apps/web/src/core/utils/profileExport.ts b/apps/web/src/core/utils/profileExport.ts
+index 236458f..0739dcf 100644
+--- a/apps/web/src/core/utils/profileExport.ts
++++ b/apps/web/src/core/utils/profileExport.ts
+@@ -351,7 +351,7 @@ export function deviceProfileFileName(
+     sanitizeExportNameSegment(longName) ??
+     sanitizeExportNameSegment(shortName) ??
+     FALLBACK_NODE_NAME;
+-  return `Meshtastic_${name}_${dateStamp(date)}_nodeConfig.cfg`;
++  return `MT_SW_${name}_${dateStamp(date)}_nodeConfig.cfg`;
+ }
+ 
+ /** What the import reads from the connected node. */
 diff --git a/apps/web/src/i18n-config.ts b/apps/web/src/i18n-config.ts
 index 4edf323..74db65b 100644
 --- a/apps/web/src/i18n-config.ts
@@ -308,7 +419,7 @@ index 4edf323..74db65b 100644
        sv: ["sv-SE", FALLBACK_LANGUAGE_CODE],
        de: ["de-DE", FALLBACK_LANGUAGE_CODE],
 diff --git a/apps/web/src/index.css b/apps/web/src/index.css
-index 7faeea9..f6de297 100644
+index 7faeea9..be69a79 100644
 --- a/apps/web/src/index.css
 +++ b/apps/web/src/index.css
 @@ -156,26 +156,26 @@
@@ -349,8 +460,14 @@ index 7faeea9..f6de297 100644
    --mt-bubble-failed: #3a1d22;
    --mt-on-bubble-failed: #ecfdf5;
  
-@@ -197,7 +197,7 @@
-   --mt-on-device-avatar: #ffffff;
+@@ -193,11 +193,11 @@
+   --mt-danger-strong: #f87171;
+   --mt-on-danger-strong: #0b1220;
+ 
+-  --mt-device-avatar: #3b5ba9;
+-  --mt-on-device-avatar: #ffffff;
++  --mt-device-avatar: #f5c839;
++  --mt-on-device-avatar: #2c2d3c;
    --mt-online: #67ea94;
    --mt-offline: #64748b;
 -  --mt-focus: #67ea94;
@@ -394,8 +511,14 @@ index 7faeea9..f6de297 100644
    --mt-bubble-failed: #fde2e4;
    --mt-on-bubble-failed: #450a0a;
  
-@@ -274,7 +274,7 @@
-   --mt-on-device-avatar: #ffffff;
+@@ -270,11 +270,11 @@
+   --mt-danger-strong: #c81e1e;
+   --mt-on-danger-strong: #ffffff;
+ 
+-  --mt-device-avatar: #3b5ba9;
+-  --mt-on-device-avatar: #ffffff;
++  --mt-device-avatar: #f5c839;
++  --mt-on-device-avatar: #2c2d3c;
    --mt-online: #15803d;
    --mt-offline: #64748b;
 -  --mt-focus: #11743a;
@@ -403,6 +526,43 @@ index 7faeea9..f6de297 100644
    --mt-avatar-ink-dark: #000000;
    --mt-avatar-ink-light: #ffffff;
  
+@@ -861,3 +861,10 @@ img {
+   top: calc(anchor(bottom) + 0.25rem);
+   right: 0.5rem;
+ }
++
++/* MT_SW: w jasnym motywie przyciski i kafelek logo są złote z granatem, jak w panelu;
++   ciemniejsze złoto (--mt-accent) zostaje tylko dla napisów, żeby były czytelne. */
++[data-theme="light"] .bg-accent {
++  background-color: #f5c839;
++  color: #2c2d3c;
++}
+diff --git a/apps/web/src/pages/Settings/DebugPanel.tsx b/apps/web/src/pages/Settings/DebugPanel.tsx
+index 242207b..62cf3f2 100644
+--- a/apps/web/src/pages/Settings/DebugPanel.tsx
++++ b/apps/web/src/pages/Settings/DebugPanel.tsx
+@@ -63,7 +63,7 @@ export const DebugPanel = (_props: ConfigProps) => {
+ 
+   const exportLogs = () =>
+     downloadTextFile(
+-      `Meshtastic_device_log_${new Date().toISOString().replace(/[:.]/g, "-")}.txt`,
++      `MT_SW_device_log_${new Date().toISOString().replace(/[:.]/g, "-")}.txt`,
+       `${shown.map(formatLogEntry).join("\n")}\n`,
+     );
+ 
+diff --git a/apps/web/src/pages/Settings/Help.tsx b/apps/web/src/pages/Settings/Help.tsx
+index 0362932..8dfb126 100644
+--- a/apps/web/src/pages/Settings/Help.tsx
++++ b/apps/web/src/pages/Settings/Help.tsx
+@@ -24,7 +24,7 @@ const LINKS = [
+   { key: "docs", url: `${DOCS_BASE}/` },
+   { key: "webClient", url: `${DOCS_BASE}/software/web-client/` },
+   { key: "gettingStarted", url: `${DOCS_BASE}/getting-started/` },
+-  { key: "issues", url: "https://github.com/meshtastic/web/issues" },
++  { key: "issues", url: "https://github.com/MT-SW/MT_SW_INTEGRATION/issues" },
+ ] as const;
+ 
+ /**
 diff --git a/apps/web/src/routes.tsx b/apps/web/src/routes.tsx
 index 6936860..fed6596 100644
 --- a/apps/web/src/routes.tsx
@@ -425,7 +585,7 @@ index 6936860..fed6596 100644
    context: {
      stores: {
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index f569a93..5c8f8d3 100644
+index f569a93..3bf24f2 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
 @@ -10,7 +10,7 @@ import { VitePWA } from "vite-plugin-pwa";
@@ -446,7 +606,7 @@ index f569a93..5c8f8d3 100644
      encoding: "utf8",
    }).trim();
  } catch (error) {
-@@ -66,14 +66,16 @@ export default defineConfig(({ mode }) => {
+@@ -66,18 +66,22 @@ export default defineConfig(({ mode }) => {
    const useHTTPS = env.VITE_USE_HTTPS === "true";
  
    return {
@@ -465,3 +625,9 @@ index f569a93..5c8f8d3 100644
          cookieYesClientId: isProd ? env.VITE_COOKIEYES_CLIENT_ID : undefined,
        }),
        VitePWA({
+         selfDestroying: true,
++        // MT_SW: manifest to public/site.webmanifest; wtyczka nie dokłada własnego (zielonego)
++        manifest: false,
+       }),
+     ],
+     optimizeDeps: {

@@ -7,7 +7,7 @@
     "title": "Import Channel Set",
     "description": "Paste a channel link or the link from a channel QR code. Channel links start with \"<italic>https://meshtastic.org/e/</italic>\".",
     "error": {
-      "invalidUrl": "This isn't a Meshtastic channel link.",
+      "invalidUrl": "This isn't a MT_SW channel link.",
       "noChannels": "This link has no channels."
     },
     "channelSetUrl": "频道设置/QR 代码 URL",
@@ -79,7 +79,7 @@
       "selectDevice": "选择设备",
       "selected": "已选择蓝牙设备",
       "notSelected": "未选择设备",
-      "helperText": "使用Meshtastic 蓝牙服务进行发现。"
+      "helperText": "使用MT_SW 蓝牙服务进行发现。"
     },
     "serialConnection": {
       "namePlaceholder": "我的串口节点",
@@ -308,7 +308,7 @@
     "selectOne": "Select at least one channel to share.",
     "waitingForLora": "Waiting for this radio's LoRa settings to load. A Replace link needs them; an Add link doesn't.",
     "sharableUrl": "可共享的网址",
-    "shareTitle": "Meshtastic channels"
+    "shareTitle": "MT_SW channels"
   },
   "reboot": {
     "title": "重启设备",

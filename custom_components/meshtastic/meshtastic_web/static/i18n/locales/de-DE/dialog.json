@@ -7,7 +7,7 @@
     "title": "Kanalsammlung importieren",
     "description": "Paste a channel link or the link from a channel QR code. Channel links start with \"<italic>https://meshtastic.org/e/</italic>\".",
     "error": {
-      "invalidUrl": "This isn't a Meshtastic channel link.",
+      "invalidUrl": "This isn't a MT_SW channel link.",
       "noChannels": "This link has no channels."
     },
     "channelSetUrl": "Kanalsammlung / QR-Code URL",
@@ -79,7 +79,7 @@
       "selectDevice": "Gerät auswählen",
       "selected": "Bluetooth Gerät ausgewählt",
       "notSelected": "Kein Gerät ausgewählt",
-      "helperText": "Verwendet den Meshtastic Bluetooth Dienst zur Erkennung."
+      "helperText": "Verwendet den MT_SW Bluetooth Dienst zur Erkennung."
     },
     "serialConnection": {
       "namePlaceholder": "Mein serieller Knoten",
@@ -308,7 +308,7 @@
     "selectOne": "Select at least one channel to share.",
     "waitingForLora": "Waiting for this radio's LoRa settings to load. A Replace link needs them; an Add link doesn't.",
     "sharableUrl": "Teilbare URL",
-    "shareTitle": "Meshtastic channels"
+    "shareTitle": "MT_SW channels"
   },
   "reboot": {
     "title": "Gerät neustarten",

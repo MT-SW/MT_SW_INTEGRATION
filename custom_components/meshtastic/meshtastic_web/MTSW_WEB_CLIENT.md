@@ -24,6 +24,8 @@ Integracja wysyła pliki klienta z nagłówkami COOP/COEP (izolacja cross-origin
 bo klient trzyma bazę w SQLite na OPFS. Bez izolacji działa dalej, tylko bez
 trwałej bazy.
 
+W widocznych tekstach wszystkich języków „Meshtastic” jest zastąpione przez „MT_SW” (poza znakiem towarowym i adresami stron). Stopka nie pokazuje hostingu Vercel, a „Zgłoś problem” prowadzi do repozytorium integracji.
+
 ## 🇬🇧 English
 
 `static/` is a build of [meshtastic/web](https://github.com/meshtastic/web)
@@ -47,3 +49,5 @@ Build: `pnpm install`, build `packages/sdk-kmp` (Gradle, JDK), then `vite build`
 The integration serves the client files with COOP/COEP headers (cross-origin
 isolation) because the client keeps its database in SQLite on OPFS. Without
 isolation it still works, just without a persistent database.
+
+In visible texts of all languages “Meshtastic” is replaced with “MT_SW” (except the trademark notice and web addresses). The footer no longer credits Vercel hosting, and “Report a problem” opens the integration repository.

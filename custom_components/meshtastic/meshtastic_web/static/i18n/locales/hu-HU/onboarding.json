@@ -1,6 +1,6 @@
 {
   "frame": {
-    "brand": "Meshtastic",
+    "brand": "MT_SW",
     "docs": "Docs",
     "skip": "Skip setup"
   },
@@ -31,7 +31,7 @@
     "restoreAndContinue": "Restore and continue"
   },
   "welcome": {
-    "title": "Üdvözöl a Meshtastic",
+    "title": "Üdvözöl a MT_SW",
     "body": "Send text messages over long-range LoRa radios, with no cell service or internet. This web client connects to your radio straight from the browser.",
     "connectedTitle": "Stay connected anywhere.",
     "connectedBody": "Kommunikálj a barátaiddal és a közösségeddel mobilhálózat nélkül, a hálózaton kívül is.",
@@ -135,10 +135,10 @@
     "newTitle": "Set up as new",
     "newBody": "The next pages set the region and the name other people see, then a channel.",
     "restoreTitle": "Restore from a backup",
-    "restoreBody": "A .cfg file exported from Meshtastic web or the apps' backup.",
+    "restoreBody": "A .cfg file exported from MT_SW web or the apps' backup.",
     "fileInput": "Backup file",
     "fileInvalidTitle": "Couldn't read that file",
-    "fileInvalid": "{{name}} isn't a Meshtastic backup. Choose a .cfg file exported from Meshtastic.",
+    "fileInvalid": "{{name}} isn't a MT_SW backup. Choose a .cfg file exported from MT_SW.",
     "reviewTitle": "Restore from a backup",
     "reviewBody": "Untick anything you don't want to bring back.",
     "fieldsLegend": "This file has:",
@@ -201,7 +201,7 @@
     "link": "Channel link",
     "linkPlaceholder": "https://meshtastic.org/e/#…",
     "linkEmpty": "Paste a channel link to add it.",
-    "linkInvalid": "This isn't a Meshtastic channel link.",
+    "linkInvalid": "This isn't a MT_SW channel link.",
     "linkNoChannels": "This link has no channels.",
     "linkChannels_one": "Link has {{count}} channel: {{names}}",
     "linkChannels_other": "Link has {{count}} channels: {{names}}",

@@ -126,7 +126,7 @@
     "num": "??"
   },
   "nodeUnknownPrefix": "!",
-  "fallbackName": "Meshtastic {{last4}}",
+  "fallbackName": "MT_SW {{last4}}",
   "node": "노드",
   "formValidation": {
     "unsavedChanges": "변경 내용이 저장되지 않았습니다",

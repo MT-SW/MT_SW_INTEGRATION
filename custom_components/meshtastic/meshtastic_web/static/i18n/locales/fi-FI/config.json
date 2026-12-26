@@ -625,7 +625,7 @@
     },
     "isLicensed": {
       "label": "Lisensoitu radioamatööri (HAM)",
-      "description": "Jos otat tämän asetuksen käyttöön, salaus poistetaan käytöstä, eikä laite ole enää yhteensopiva oletusasetuksilla toimivan Meshtastic-verkon kanssa."
+      "description": "Jos otat tämän asetuksen käyttöön, salaus poistetaan käytöstä, eikä laite ole enää yhteensopiva oletusasetuksilla toimivan MT_SW-verkon kanssa."
     },
     "userConfig": {
       "label": "Käyttäjäasetukset",
@@ -653,7 +653,7 @@
     "moduleDescription": "Valinnaiset ominaisuudet. Jokaisella moduulilla on omat asetuksensa.",
     "administrationDescription": "Käynnistä yhdistetty radio uudelleen tai palauta sen asetukset.",
     "backupDescription": "Tallenna radion asetukset tiedostoon tai palauta ne tiedostosta.",
-    "firmwareDescription": "Laiteohjelmisto asennetaan Meshtastic Web Flasher -työkalulla.",
+    "firmwareDescription": "Laiteohjelmisto asennetaan Web Flasher -työkalulla.",
     "cleanNodesDescription": "Poista vanhat radiot, jotta radioluettelo ja kartta pysyvät ajan tasalla.",
     "debugDescription": "Radion reaaliaikaiset lokit vianmääritystä varten.",
     "appDescription": "Tämän sovelluksen asetukset. Ne tallennetaan selaimeen eivätkä muuta radion asetuksia.",
