@@ -8,6 +8,11 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Na telefonie mapa otwiera się bliżej (na okolicy bramki), a nie oddalona tak, żeby zmieścić wszystkie węzły.
+
 ## 2.8.21.test.2
 
 ### Poprawione błędy
@@ -95,6 +100,11 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 # English
 
 Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant integration. Features: [README.md](README.md).
+
+## Next version
+
+### Fixes
+- On a phone the map now opens closer (around the gateway) instead of zoomed out to fit every node.
 
 ## 2.8.21.test.2
 

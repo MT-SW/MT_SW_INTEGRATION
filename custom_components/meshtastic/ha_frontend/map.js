@@ -246,6 +246,10 @@ const SPREAD_PX = 16;
 /* Powyżej tylu węzłów w jednym miejscu pojedyncze etykiety i tak nie dadzą
    się przeczytać — zwijamy je w jeden znacznik z liczbą, tak jak w apce. */
 const CLUSTER_COLLAPSE_MIN = 5;
+/* Startowy widok na telefonie: nie dalej niż to powiększenie (okolica ok. 30 km na ekranie). */
+const PHONE_MAX_WIDTH = 600;
+const PHONE_MIN_ZOOM = 11;
+
 /* Poniżej tego powiększenia markery zostają na prawdziwych pozycjach.
    Wcześniej rozsuwanie działało na każdym poziomie, więc z oddali grupa
    węzłów zamieniała się w okrąg kółek zamiast wyglądać jak jeden punkt. */
@@ -715,12 +719,30 @@ class MeshMapTab extends LitElement {
       if (nodes.length === 1) {
         this._map.setView([nodes[0].latitude, nodes[0].longitude], 13);
       } else {
-        this._map.fitBounds(
-          nodes.map((node) => [node.latitude, node.longitude]),
-          { padding: [40, 40], maxZoom: 13 }
-        );
+        this._fitNodes(nodes);
       }
     }
+  }
+
+  /* Na wąskim ekranie kadr obejmujący wszystkie węzły bywa tak oddalony, że nic
+     nie widać. Wtedy zamiast niego pokazujemy bliżej okolicę bramki (bez bramki
+     z pozycją: środek węzłów). Na komputerze zawsze mieszczą się wszystkie. */
+  _fitNodes(nodes) {
+    const points = nodes.map((node) => [node.latitude, node.longitude]);
+    const options = { padding: [40, 40], maxZoom: 13 };
+    if (this._map.getSize().x < PHONE_MAX_WIDTH) {
+      const bounds = window.L.latLngBounds(points);
+      if (this._map.getBoundsZoom(bounds, false, window.L.point(80, 80)) < PHONE_MIN_ZOOM) {
+        const gateway = nodes.find((node) => node.is_gateway);
+        const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+        const center = gateway
+          ? [gateway.latitude, gateway.longitude]
+          : [median(points.map((p) => p[0])), median(points.map((p) => p[1]))];
+        this._map.setView(center, PHONE_MIN_ZOOM);
+        return;
+      }
+    }
+    this._map.fitBounds(points, options);
   }
 
   /* Podgląd trasy traceroute (traceroute-layer.js) zastępuje zwykłe warstwy:
