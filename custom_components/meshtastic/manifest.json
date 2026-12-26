@@ -16,7 +16,7 @@
     }
   ],
   "codeowners": [
-    "@Spontaniczne_Majsterkowanie"
+    "@spontaniczne-majsterkowanie"
   ],
   "config_flow": true,
   "documentation": "https://github.com/MT-SW/MT_SW_INTEGRATION",
