@@ -8,7 +8,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 # Polski
 
-## Jeszcze niewydane
+## 2.8.21
 
 ### Ulepszenia
 - Mapa w ciemnym motywie: standardowa OpenStreetMap jest przyciemniona.
@@ -18,6 +18,9 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 - W eksporcie CSV (zdrowie sieci, sniffer, planer) nazwy i wiadomości z radia nie są już traktowane przez arkusz jak formuły.
 - Nazwy węzłów odebrane z radia są na mapie pokazywane jako zwykły tekst i nie mogą już uruchomić kodu w panelu.
 - Hasło Wi-Fi, klucz prywatny, hasło MQTT, PIN Bluetooth i klucze kanałów nie są już zapisywane w atrybutach encji ani w pliku diagnostyki.
+
+### Poprawione błędy
+- iPhone: panel mieści się na ekranie, a pole wiadomości jest widoczne bez przewijania.
 
 ## 2.8.20
 
@@ -64,7 +67,7 @@ Zmiany MT_SW_INTEGRATION względem oryginalnej integracji meshtastic/home-assist
 
 Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant integration. Features: [README.md](README.md).
 
-## Unreleased
+## 2.8.21
 
 ### Improvements
 - Map in the dark theme: the standard OpenStreetMap is darkened.
@@ -74,6 +77,9 @@ Changes in MT_SW_INTEGRATION compared to the original meshtastic/home-assistant 
 - In CSV exports (network health, sniffer, planner) names and messages from the radio are no longer treated as formulas by spreadsheets.
 - Node names received over the radio are shown on the map as plain text and can no longer run code in the panel.
 - The Wi-Fi password, private key, MQTT password, Bluetooth PIN and channel keys are no longer stored in entity attributes or in the diagnostics file.
+
+### Fixes
+- iPhone: the panel fits the screen and the message field is visible without scrolling.
 
 ## 2.8.20
 
