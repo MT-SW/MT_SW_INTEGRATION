@@ -6,7 +6,7 @@
 
 ## Po polsku
 
-MT_SW_INTEGRATION to nasza integracja (niezależny fork, patrz [README.md](README.md)). Błędy i pomysły możesz zgłosić:
+MT_SW_INTEGRATION to nasza integracja (opis: [README.md](README.md)). Błędy i pomysły możesz zgłosić:
 
 - na GitHubie: [nowe zgłoszenie](https://github.com/MT-SW/MT_SW_INTEGRATION/issues/new/choose),
 - przez nasze kanały: lokalne grupy, Discord, WhatsApp, Signal albo sieć mesh.
@@ -25,17 +25,17 @@ MT_SW_INTEGRATION to nasza integracja (niezależny fork, patrz [README.md](READM
 3. Sprawdź styl kodu: `scripts/lint` ([Ruff](https://docs.astral.sh/ruff/)).
 4. Przetestuj zmianę i wyślij pull request.
 
-Środowisko testowe: kontener dla Visual Studio Code z gotowym Home Assistantem i plikiem [`configuration.yaml`](./config/configuration.yaml). Projekt powstał na szablonie [integration_blueprint](https://github.com/ludeeus/integration_blueprint).
+Lokalny Home Assistant do testów uruchamia `scripts/develop` (ustawienia: [`config/configuration.yaml`](./config/configuration.yaml)).
 
 ### Licencja
 
-Wysyłając zmiany, zgadzasz się, że będą na [licencji MIT](LICENSE), tak jak cały projekt.
+Wysyłając zmiany, zgadzasz się, że będą na [licencji MIT](LICENSE), tak jak nasz kod.
 
 ---
 
 ## English
 
-MT_SW_INTEGRATION is our integration (an independent fork, see [README.md](README.md)). You can report bugs and ideas:
+MT_SW_INTEGRATION is our integration (see [README.md](README.md)). You can report bugs and ideas:
 
 - on GitHub: [new issue](https://github.com/MT-SW/MT_SW_INTEGRATION/issues/new/choose),
 - through our channels: local groups, Discord, WhatsApp, Signal or the mesh network.
@@ -54,8 +54,8 @@ MT_SW_INTEGRATION is our integration (an independent fork, see [README.md](READM
 3. Check the code style: `scripts/lint` ([Ruff](https://docs.astral.sh/ruff/)).
 4. Test your change and open a pull request.
 
-Test environment: a Visual Studio Code dev container with a ready Home Assistant instance and [`configuration.yaml`](./config/configuration.yaml). The project is based on the [integration_blueprint template](https://github.com/ludeeus/integration_blueprint).
+`scripts/develop` starts a local Home Assistant for testing (settings: [`config/configuration.yaml`](./config/configuration.yaml)).
 
 ### License
 
-By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE), like the whole project.
+By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE), like our code.
