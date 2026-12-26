@@ -56,6 +56,10 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
                     "name": "meshtastic-frontend",
                     "embed_iframe": False,
                     "trust_external": False,
+                    # Panel sam omija wycięcie i pasek gestów (ha-top-app-bar-fixed).
+                    # Bez tego HA dokłada te same odstępy drugi raz: pusty pas
+                    # u góry i ucięty dół na iPhonie.
+                    "handle_safe_area": True,
                     "module_url": f"{URL_BASE}/frontend/{_INTEGRATION_VERSION}/panel.js"
                     + (f"&t={time.time()}" if _DEBUG else ""),
                 }
