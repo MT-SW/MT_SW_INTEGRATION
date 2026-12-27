@@ -434,7 +434,7 @@ class MtswHealthMetrics extends LitElement {
       .dot.good { background: var(--success-color, #43a047); }
       .dot.ok { background: var(--warning-color, #ffa000); }
       .dot.bad { background: var(--error-color, #db4437); }
-      .card { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+      .card { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 10px 14px; margin: 10px 0; }
       .stats { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--secondary-text-color); margin-bottom: 6px; }
       .stats i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
       .filters label { font-size: 12px; color: var(--secondary-text-color); display: flex; flex-direction: column; gap: 2px; }

@@ -1477,7 +1477,7 @@ class MeshSettingsSniffer extends LitElement {
           position: relative;
           border: 1px solid var(--divider-color);
           border-left: 4px solid var(--port-color);
-          border-radius: 12px;
+          border-radius: 16px;
           padding: 10px 12px;
           background: var(--card-background-color);
           cursor: pointer;

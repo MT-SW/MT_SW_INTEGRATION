@@ -642,7 +642,7 @@ class MeshHealthTab extends LitElement {
       .ring .pct { font-size: 28px; font-weight: 600; fill: var(--primary-text-color); }
       .ring .sub { font-size: 10px; fill: var(--secondary-text-color); }
       .tiles { display: flex; gap: 12px; flex-wrap: wrap; }
-      .tile { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px 18px; min-width: 110px; display: flex; flex-direction: column; }
+      .tile { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 12px 18px; min-width: 110px; display: flex; flex-direction: column; }
       .tile b { font-size: 24px; }
       .tile span { font-size: 12px; color: var(--secondary-text-color); }
       .ranks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }

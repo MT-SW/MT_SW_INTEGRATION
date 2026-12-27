@@ -18,7 +18,7 @@ export const layoutStyles = css`
 
   .card {
     background: var(--card-background-color);
-    border-radius: 12px;
+    border-radius: 16px;
     border: 1px solid var(--divider-color);
     margin-bottom: 16px;
     overflow: hidden;

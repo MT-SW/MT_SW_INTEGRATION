@@ -1050,7 +1050,7 @@ class MeshMapTab extends LitElement {
         <div class="map-canvas"></div>
         ${this._extras.render()}
         ${this._tool
-          ? html`<div class="tool-pane" style="--mtsw-tab-height:auto;position:absolute;top:44px;right:8px;bottom:8px;width:min(620px,96%);z-index:1000;overflow:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.3)">
+          ? html`<div class="tool-pane" style="--mtsw-tab-height:auto;position:absolute;top:44px;right:8px;bottom:8px;width:min(620px,96%);z-index:1000;overflow:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.3)">
               <button class="map-settings-toggle" style="float:right;margin:8px" @click=${() => { this._tool = null; }}>✕</button>
               ${this._tool === "antenna"
                 ? html`<mtsw-antenna-tab .hass=${this.hass}></mtsw-antenna-tab>`

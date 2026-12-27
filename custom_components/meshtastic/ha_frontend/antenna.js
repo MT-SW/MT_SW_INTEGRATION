@@ -627,7 +627,7 @@ class MeshAntennaTab extends LitElement {
       th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--divider-color); white-space: nowrap; }
       th { font-size: 12px; color: var(--secondary-text-color); font-weight: 500; }
       .tiles { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
-      .tile { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 10px 18px; min-width: 120px; display: flex; flex-direction: column; }
+      .tile { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 10px 18px; min-width: 120px; display: flex; flex-direction: column; }
       .tile b { font-size: 20px; }
       .tile span { font-size: 12px; color: var(--secondary-text-color); }
       .notes { margin: 4px 0; padding-left: 20px; font-size: 14px; }

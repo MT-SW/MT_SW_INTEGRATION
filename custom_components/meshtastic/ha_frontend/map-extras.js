@@ -379,7 +379,7 @@ export class MapExtras {
 }
 
 export const MAP_EXTRAS_CSS = `
-.mtsw-map .x-pane { position: absolute; top: 56px; right: 8px; bottom: 8px; width: min(320px, 92%); z-index: 1000; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; font-size: 13px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,.3); }
+.mtsw-map .x-pane { position: absolute; top: 56px; right: 8px; bottom: 8px; width: min(320px, 92%); z-index: 1000; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; font-size: 13px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; box-shadow: 0 4px 18px rgba(0,0,0,.3); }
 .mtsw-map .x-pane > * { flex-shrink: 0; }
 .mtsw-map .x-row { display: flex; gap: 6px; align-items: center; }
 .mtsw-map .x-grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }

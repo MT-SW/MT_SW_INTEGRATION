@@ -491,7 +491,7 @@ class MtswFunctionsTab extends LitElement {
       h4 { margin: 18px 0 8px; font-weight: 500; color: var(--secondary-text-color); font-size: 14px; }
       .legend { font-size: 12px; color: var(--secondary-text-color); }
       .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-      .item { display: flex; gap: 12px; align-items: center; text-align: left; color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px 14px; }
+      .item { display: flex; gap: 12px; align-items: center; text-align: left; color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 12px 14px; }
       .item.link { cursor: pointer; }
       .item.link:hover { background: var(--secondary-background-color); }
       ha-icon { color: var(--secondary-text-color); flex: none; }
