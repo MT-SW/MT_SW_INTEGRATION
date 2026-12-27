@@ -843,6 +843,9 @@
       }
     },
     "binary_sensor": {
+      "node_presence": {
+        "name": "Active"
+      },
       "device_powered": {
         "name": "Powered"
       },

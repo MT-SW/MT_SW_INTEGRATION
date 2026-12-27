@@ -19,6 +19,7 @@ from homeassistant.components.binary_sensor import (
 
 from . import helpers
 from .entity import MeshtasticNodeEntity
+from .presence_entity import async_setup_presence, saved_presence_ids
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -121,7 +122,10 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the binary_sensor platform."""
+    # zapamiętane encje „Aktywny” czytamy przed sprzątaniem nieaktualnych (bramka może nie być śledzona)
+    saved_presence = saved_presence_ids(hass, entry)
     await helpers.setup_platform_entry(hass, entry, async_add_entities, _build_binary_sensors)
+    await async_setup_presence(hass, entry, async_add_entities, saved_presence)
 
 
 async def async_unload_entry(
