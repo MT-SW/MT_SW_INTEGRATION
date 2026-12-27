@@ -13,11 +13,6 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ### Poprawione błędy
 - Diagnostyka na żądanie otwiera się zaraz pod swoim przyciskiem.
 
-## Next version
-
-### Fixed
-- On-demand diagnostics open right under their button.
-
 ## 2.8.22.test.8
 
 ### Poprawione błędy
@@ -233,6 +228,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Fixed
+- On-demand diagnostics open right under their button.
 
 ## 2.8.22.test.8
 
