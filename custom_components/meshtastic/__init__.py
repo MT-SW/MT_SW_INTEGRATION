@@ -120,6 +120,8 @@ SCAN_INTERVAL = datetime.timedelta(hours=1)
 
 # Po tylu sekundach bez radia (mimo ponownego łączenia) wpis jest przeładowywany.
 _LINK_SUPERVISOR_SECONDS = 600
+# Tyle czekamy na listę węzłów, zanim powstaną urządzenia mimo jej braku.
+_NODE_DB_WAIT_SECONDS = 180
 
 _remove_listeners: MutableMapping[str, list[Callable[[], None]]] = defaultdict(list)
 _last_non_filter_options: dict[str, dict[str, Any]] = {}
@@ -332,11 +334,10 @@ async def async_setup_entry(
         entry.runtime_data.stats.enabled = False
         LOGGER.info("Statistics collection is disabled for %s — running the panel only", entry.title)
     else:
-        try:
-            await _async_setup_stats_layer(hass, entry)
-        except Exception:  # noqa: BLE001
-            LOGGER.exception("Statistics layer setup failed — the panel keeps working")
-            entry.runtime_data.stats.error = entry.runtime_data.stats.error or "setup"
+        # W tle: urządzenia i encje potrzebują listy węzłów, a ona nie może wstrzymywać startu HA.
+        entry.runtime_data.stats.pending = entry.async_create_background_task(
+            hass, _async_start_stats_when_ready(hass, entry), name=f"{DOMAIN}-stats-start"
+        )
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
@@ -439,6 +440,20 @@ async def _async_setup_app_layer(hass: HomeAssistant, entry: MeshtasticConfigEnt
 
     data.app_unsubscribers.append(data.client.add_connection_state_listener(_on_link_state))
     data.app_unsubscribers.append(_cancel_supervisor)
+
+
+async def _async_start_stats_when_ready(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> None:
+    """Poczekaj na listę węzłów z radia, potem zbuduj urządzenia i encje."""
+    data = entry.runtime_data
+    if not await data.client.async_wait_node_db(timeout=_NODE_DB_WAIT_SECONDS):
+        LOGGER.warning(
+            "Lista węzłów nie dotarła w %d s — tworzę urządzenia z tym, co już jest", _NODE_DB_WAIT_SECONDS
+        )
+    try:
+        await _async_setup_stats_layer(hass, entry)
+    except Exception:  # noqa: BLE001
+        LOGGER.exception("Statistics layer setup failed — the panel keeps working")
+        data.stats.error = data.stats.error or "setup"
 
 
 async def _async_setup_stats_layer(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> None:
@@ -1007,6 +1022,8 @@ async def async_unload_entry(
 ) -> bool:
     data = getattr(entry, "runtime_data", None)
     unload_ok = True
+    if data is not None:
+        await _async_cancel_stats_start(data)
     if data is not None and data.stats.platforms_forwarded:
         unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     await _async_teardown(hass, entry)
@@ -1112,10 +1129,20 @@ async def _async_apply_node_filter_change(hass: HomeAssistant, entry: Meshtastic
         await async_prune_stale_node_entities(hass, entry)
 
 
+async def _async_cancel_stats_start(data: Any) -> None:
+    """Przerwij budowanie encji, które jeszcze czeka na listę węzłów."""
+    pending = data.stats.pending
+    if pending is not None and not pending.done():
+        pending.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await pending
+
+
 async def _async_stop_stats_layer(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> None:
     """Zatrzymaj tylko zbieranie danych (urządzenia i encje zostają w rejestrze jako niedostępne)."""
     data = entry.runtime_data
     stats = data.stats
+    await _async_cancel_stats_start(data)
     if stats.cancel_retry is not None:
         stats.cancel_retry()
         stats.cancel_retry = None
@@ -1211,6 +1238,9 @@ async def _async_options_updated(hass: HomeAssistant, entry: MeshtasticConfigEnt
             # start jeszcze trwa (np. koordynator sam poprawił numer węzła
             # w opcjach) — start i tak zbuduje stan z aktualnych opcji
             return
+        pending = entry.runtime_data.stats.pending
+        if not changed and pending is not None and not pending.done():
+            return  # zmiana samej listy węzłów: urządzenia dopiero powstaną, z aktualnych opcji
         if not changed and entry.entry_id in _filter_apply_in_progress:
             # A filter-apply is already running for this entry — most likely
             # its own coordinator refresh self-healing a migrated node number

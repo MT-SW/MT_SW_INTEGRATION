@@ -194,6 +194,9 @@ class MeshtasticApiClient:
             exception = e
 
         if not ready:
+            self._logger.warning(
+                "Radio nie oddało konfiguracji w czasie; odebrane pakiety: %s", self._interface.config_progress()
+            )
             with contextlib.suppress(Exception):
                 await self._interface.stop()
             if exception:
@@ -298,6 +301,13 @@ class MeshtasticApiClient:
 
     def get_node_info(self, node_id: int) -> MeshNode | None:
         return self._interface.find_node(node_id=node_id)
+
+    async def async_wait_node_db(self, timeout: float) -> bool:  # noqa: ASYNC109
+        """Poczekaj na listę węzłów dociąganą w tle po połączeniu."""
+        try:
+            return await asyncio.wait_for(self._interface.node_db_ready(), timeout=timeout)
+        except TimeoutError:
+            return False
 
     async def async_get_all_nodes(self) -> Mapping[int, Mapping[str, Any]]:
         await self._node_ready()

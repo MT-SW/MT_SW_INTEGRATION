@@ -8,6 +8,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Ulepszenia
+- Home Assistant nie czeka już przy starcie na całą listę węzłów z radia: panel rusza od razu, a lista i urządzenia węzłów dochodzą w tle.
+
 ## 2.8.22.test.1
 
 ### Ulepszenia
@@ -133,6 +138,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Improvements
+- Home Assistant no longer waits at startup for the whole node list from the radio: the panel starts right away, the list and node devices follow in the background.
 
 ## 2.8.22.test.1
 

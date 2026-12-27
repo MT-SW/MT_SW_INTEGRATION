@@ -178,6 +178,10 @@ class MeshInterface:
 
         self.debug_out = debug_out
         self.no_nodes = no_nodes
+        # Lista węzłów dociąga się po starcie (jak w aplikacji); liczniki do logu, gdy radio nie zdąży.
+        self._node_db_ready = asyncio.Event()
+        self._node_infos_received = 0
+        self._config_packets: dict[str, int] = {}
         self.no_proto = no_proto
 
         self._connected_node_config_lock = asyncio.Lock()
@@ -495,7 +499,7 @@ class MeshInterface:
                 "pakietów POSITION_APP odebranych=%s (od własnego węzła=%s), ostatni własny pakiet=%s, "
                 "pozycja ustawiona przez nas=%s",
                 self.my_node_num(),
-                getattr(self, "_node_infos_received", 0),
+                self._node_infos_received,
                 len(self._node_database),
                 getattr(self, "_own_node_info_raw", "BRAK — radio nie przysłało wpisu własnego węzła"),
                 sorted(node.keys()),
@@ -1106,8 +1110,11 @@ class MeshInterface:
         variant = from_radio.WhichOneof("payload_variant")
         if variant not in ("queueStatus", "log_record", None):
             self._last_mesh_rx = time.monotonic()
+        if not self._node_db_ready.is_set() and variant is not None:
+            self._config_packets[variant] = self._config_packets.get(variant, 0) + 1
         if variant == "config_complete_id":
-            self._config_reply_cache_complete = True
+            # po etapie 1 nie ma jeszcze węzłów — klient web nie może dostać takiej kopii
+            self._config_reply_cache_complete = self._node_db_ready.is_set()
         elif variant == "channel":
             self._config_reply_cache[("channel", from_radio.channel.index)] = from_radio.SerializeToString()
         elif variant == "node_info":
@@ -1209,7 +1216,7 @@ class MeshInterface:
                 if "user" in node_info_dict:
                     _normalize_user_dict(node_info_dict["user"], node_info.num)
                 db_node = self._get_or_create_node(node_info.num)
-                self._node_infos_received = getattr(self, "_node_infos_received", 0) + 1
+                self._node_infos_received += 1
                 if node_id == self.my_node_num():
                     self._own_node_info_raw = node_info_dict
                 if node_id == self.my_node_num():
@@ -1453,12 +1460,69 @@ class MeshInterface:
             self._config_reply_cache_complete = False
 
             self._emit_node_changed(None)
-            # Zerwana w połowie konfiguracja to nie gotowość — inaczej lista węzłów byłaby niepełna.
-            if await self._connection.request_config(minimal=self.no_nodes):
+            self._node_db_ready.clear()
+            self._config_packets = {}
+            self._node_infos_received = 0
+            # Etap 1: sama konfiguracja, kanały i własny węzeł. Zerwana w połowie to nie gotowość.
+            if await self._connection.request_config(minimal=True):
                 self._connected_node_ready.set()
+                if self.no_nodes:
+                    self._node_db_ready.set()
+                    self._config_reply_cache_complete = True
+                else:
+                    self._add_background_task(self._load_node_db(), name="load-node-db")
             self._last_reboot_count = self._current_reboot_count()
         self._set_link_state("connected")
         self._add_background_task(self._ensure_own_position(), name="own-position")
+
+    async def _load_node_db(self) -> None:
+        """Etap 2: lista węzłów w tle. Czekamy tak długo, jak radio coś przysyła; po ciszy ponawiamy."""
+        started = time.monotonic()
+        attempt = 0
+        while self.is_running:
+            attempt += 1
+            ok = False
+            async with self._connected_node_config_lock:
+                request = asyncio.ensure_future(self._connection.request_config(node_info_only=True))
+                try:
+                    received = self._node_infos_received
+                    while not request.done():
+                        await asyncio.wait({request}, timeout=30)
+                        if not request.done():
+                            if self._node_infos_received == received:
+                                break
+                            received = self._node_infos_received
+                    ok = request.done() and request.result()
+                except Exception:  # noqa: BLE001
+                    self._logger.debug("Node list request failed", exc_info=True)
+                finally:
+                    if not request.done():
+                        request.cancel()
+            if ok:
+                self._node_db_ready.set()
+                self._config_reply_cache_complete = True
+                self._logger.info(
+                    "Lista węzłów pobrana z radia: %d wpisów w %.0f s (próba %d)",
+                    self._node_infos_received,
+                    time.monotonic() - started,
+                    attempt,
+                )
+                return
+            self._logger.warning(
+                "Lista węzłów z radia niepełna po %.0f s (próba %d, odebranych wpisów: %d) — ponawiam",
+                time.monotonic() - started,
+                attempt,
+                self._node_infos_received,
+            )
+            await asyncio.sleep(min(10 * attempt, 300))
+
+    async def node_db_ready(self) -> bool:
+        await self._node_db_ready.wait()
+        return True
+
+    def config_progress(self) -> str:
+        """Ile pakietów którego rodzaju przysłało radio w czasie startu (bez treści)."""
+        return ", ".join(f"{name}={count}" for name, count in sorted(self._config_packets.items())) or "nic"
 
     def _current_reboot_count(self) -> int | None:
         info = self._connected_node_info

@@ -40,6 +40,8 @@ class StatsLayerState:
     gateway_entities_added: bool = False
     ready: bool = False
     error: str | None = None
+    # budowanie encji czekające w tle na listę węzłów z radia
+    pending: Any = None
     attempts: int = 0
     cancel_retry: Any = None
     unsubscribers: list = field(default_factory=list)
