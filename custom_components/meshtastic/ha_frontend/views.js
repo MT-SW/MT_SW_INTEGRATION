@@ -239,11 +239,7 @@ class MeshRadioTab extends LitElement {
               : ""}
             ${title}
           </span>
-          <span class="badge ${gateway.available ? "badge-ok" : "badge-error"}">
-            ${gateway.available
-              ? t(this.hass, "radio.status.available")
-              : t(this.hass, "radio.status.unavailable")}
-          </span>
+          ${gateway.available ? "" : html`<span class="badge badge-error">${t(this.hass, "radio.status.unavailable")}</span>`}
         </div>
 
         ${gateway.stats_saved_at
