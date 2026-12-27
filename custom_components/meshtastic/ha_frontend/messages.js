@@ -1520,8 +1520,8 @@ class MeshMessagesTab extends LitElement {
           margin: 2px 8px;
           padding: 10px 12px;
           border: none;
-          border-radius: 8px;
-          background: none;
+          border-radius: 16px;
+          background: var(--secondary-background-color);
           font-family: inherit;
           text-align: start;
           cursor: pointer;
@@ -1529,7 +1529,7 @@ class MeshMessagesTab extends LitElement {
         }
 
         .conversation:hover {
-          background: var(--secondary-background-color);
+          filter: brightness(1.08);
         }
 
         .conversation.active {
