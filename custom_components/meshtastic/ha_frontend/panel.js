@@ -13,6 +13,7 @@ import { t } from "./i18n.js";
 import { setSignalPresetFromConfig, setLnaGain } from "./signal-quality.js";
 
 import "./views.js";
+import "./sos.js";
 import "./messages.js";
 import "./nodes.js";
 import "./map.js";
@@ -422,6 +423,9 @@ class MeshtasticPanel extends LitElement {
     if (!incoming) {
       return;
     }
+    if (event.kind === "sos") {
+      return; // alarm i stan SOS obsługuje <mtsw-sos>
+    }
     if (event.kind === "outbox") {
       this._outbox = incoming;
       return;
@@ -813,6 +817,14 @@ class MeshtasticPanel extends LitElement {
               )}
             </select>`
           : ""}
+        <mtsw-sos
+          slot="actionItems"
+          .hass=${this.hass}
+          .gateways=${this._gateways}
+          .entryId=${this._primaryEntryId}
+          .channels=${this._channels[this._primaryEntryId] || []}
+          .nodes=${this._nodes}
+        ></mtsw-sos>
         <ha-icon-button
           slot="actionItems"
           .label=${t(this.hass, "common.refresh")}

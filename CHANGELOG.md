@@ -10,6 +10,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## Następna wersja
 
+- **SOS w panelu** (czerwony przycisk na górnym pasku): wysyłanie po przytrzymaniu, powtarzanie z przerwaniem, lista odpowiedzi, alarm z dźwiękiem po odebraniu SOS i zdarzenie `meshtastic_sos` do automatyzacji. Działa w obie strony z aplikacją MT_SW. Nie zastępuje numeru 112.
+
 ### Ulepszenia
 - Home Assistant nie czeka już przy starcie na całą listę węzłów z radia: panel rusza od razu, a lista i urządzenia węzłów dochodzą w tle.
 - Wiadomości: reakcje emoji — widać je pod wiadomością, a kliknięcie dymka otwiera pasek, z którego dodasz własną.
@@ -161,6 +163,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 # English
 
 ## Next version
+
+- **SOS in the panel** (red button in the top bar): send by holding, repeating that can be stopped, list of answers, audible alarm on a received SOS and the `meshtastic_sos` event for automations. Works both ways with the MT_SW app. It does not replace the emergency number 112.
 
 ### Improvements
 - Home Assistant no longer waits at startup for the whole node list from the radio: the panel starts right away, the list and node devices follow in the background.

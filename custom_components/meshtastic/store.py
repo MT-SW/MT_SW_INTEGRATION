@@ -55,6 +55,7 @@ from .mqtt_sniffer import MqttSniffer
 from .node_watch import NodeWatch
 from .weekly_report import WeeklyReport
 from .outbox import Outbox
+from .sos import Sos
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -245,6 +246,7 @@ class PanelStore:
         self._mqtt_sniffer = MqttSniffer(hass, lambda: getattr(entry.runtime_data, "client", None))
         self._mqtt_sniffer_stored: bool | None = None
         self.outbox = Outbox(hass, self, entry)
+        self.sos = Sos(hass, self, entry)
         self.archive = MessageArchive(hass, self, entry_id)
         self.watch = NodeWatch(hass, self, entry)
         self.report = WeeklyReport(hass, self, entry)
@@ -293,6 +295,7 @@ class PanelStore:
         self.watch.load(data.get("node_watch"))
         self.report.load(data.get("weekly_report"))
         self.outbox.load(data.get("outbox"))
+        self.sos.load(data.get("sos"))
         self.archive.load(data.get("archive"))
         saved_notes = data.get("channel_notes")
         self.channel_notes = saved_notes if isinstance(saved_notes, dict) else {}
@@ -363,6 +366,7 @@ class PanelStore:
         await self._mqtt_sniffer.stop()
         await self.history.async_stop()
         self.outbox.stop()
+        self.sos.stop()
         self.archive.stop()
         self.watch.stop()
         self.report.stop()
@@ -387,6 +391,7 @@ class PanelStore:
             "weekly_report": self.report.dump(),
             "history": self.history.dump(),
             "outbox": self.outbox.dump(),
+            "sos": self.sos.dump(),
             "archive": self.archive.config,
             "quick_chat": self.quick_chat,
             "channel_notes": self.channel_notes,
@@ -440,6 +445,9 @@ class PanelStore:
         """Zapisz kolejkę i odśwież otwarte panele."""
         self._schedule_save()
         self._notify("outbox", self.outbox.public())
+
+    def notify_sos(self, payload: dict[str, Any]) -> None:
+        self._notify("sos", payload)
 
     def add_history(self, rows: list[dict[str, Any]], channel: int) -> int:
         """Wstaw wiadomości z internetu w ich czasie; te, które już mamy, pomijamy."""
@@ -772,6 +780,7 @@ class PanelStore:
             # Ta sama wiadomość mogła już przyjść jako zaległa ze Store & Forward.
             if not self._has_message(message, replayed_only=True):
                 self._append_message(message)
+            self.sos.note_message(message, event.data.get("rx_time"))
             if "xeddsa_signed" in message:
                 self._remember_signed(message.get("from"), message["xeddsa_signed"])
 

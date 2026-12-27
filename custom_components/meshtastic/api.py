@@ -508,6 +508,7 @@ class MeshtasticApiClient:
         )
 
         event_data["message_id"] = packet.mesh_packet.id
+        event_data["rx_time"] = packet.rx_time
         if packet.mesh_packet and packet.mesh_packet.hop_start > 0:
             event_data["hops_away"] = packet.mesh_packet.hop_start - packet.mesh_packet.hop_limit
         if packet.mesh_packet:

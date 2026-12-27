@@ -35,6 +35,7 @@ from . import (
     outbox,
     node_watch,
     quick_chat,
+    sos,
     share,
     vanity_key,
     weekly_report,
@@ -777,7 +778,7 @@ def ws_subscribe_messages(
         return
 
     def _forward(kind: str, payload: dict[str, Any]) -> None:
-        if kind == "outbox" and not connection.user.is_admin:
+        if kind in ("outbox", "sos") and not connection.user.is_admin:
             return
         connection.send_message(websocket_api.event_message(msg["id"], {"kind": kind, "message": payload}))
 
@@ -2597,6 +2598,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     internet_history.async_register_commands(hass)
     outbox.async_register_commands(hass)
     quick_chat.async_register_commands(hass)
+    sos.async_register_commands(hass)
     node_watch.async_register_commands(hass)
     share.async_register_commands(hass)
     vanity_key.async_register_commands(hass)
