@@ -97,6 +97,7 @@ class MeshSettingsSniffer extends LitElement {
       config: { type: Object },
       _status: { type: Object, state: true },
       _checking: { type: Boolean, state: true },
+      _settingsOpen: { type: Boolean, state: true },
       _busy: { type: Boolean, state: true },
       _mqttBusy: { type: Boolean, state: true },
       _error: { type: String, state: true },
@@ -1070,17 +1071,32 @@ class MeshSettingsSniffer extends LitElement {
     `;
   }
 
-  _renderCapacity() {
+  _renderSettings() {
+    if (!this._settingsOpen) return "";
     const value = this._capacity || (this._meta && this._meta.capacity) || 25000;
+    const close = () => { this._settingsOpen = false; };
     return html`
-      <label class="cap" title="Ile ostatnich wpisów trzyma integracja w pamięci. Zmniejszenie usuwa najstarsze.">
-        <span>Bufor</span>
-        <select .value=${String(value)} @change=${(e) => this._onCapacityChange(e.target.value)}>
-          ${CAPACITY_CHOICES.map(
-            (size) => html`<option value=${size} ?selected=${size === value}>${thousands(size)}</option>`
-          )}
-        </select>
-      </label>
+      <div class="sniffer-scrim" @click=${(e) => { if (e.target === e.currentTarget) close(); }}>
+        <div class="sniffer-dialog">
+          <div class="dialog-title">
+            <span>${PL("Sniffer settings")}</span>
+            <button class="icon-btn" title=${PL("Close")} @click=${close}><ha-icon icon="mdi:close"></ha-icon></button>
+          </div>
+          ${this._renderControls()}
+          <div class="dialog-label">${PL("How many recent packets to keep")}</div>
+          <div class="segmented wide">
+            ${CAPACITY_CHOICES.map(
+              (size) => html`<button class=${size === value ? "active" : ""} @click=${() => this._onCapacityChange(size)}>${thousands(size)}</button>`
+            )}
+          </div>
+          <mesh-toggle
+            .label=${PL("Group duplicates")}
+            .description=${PL("Show the same packet heard more than once as one row")}
+            .checked=${this._grouped}
+            @change=${(e) => { this._grouped = e.detail.checked; this._restartQuery(); }}
+          ></mesh-toggle>
+        </div>
+      </div>
     `;
   }
 
@@ -1101,16 +1117,10 @@ class MeshSettingsSniffer extends LitElement {
           ${thousands(this._total)} ${PL("packets")} · ${thousands(this._receptionsTotal)} ${PL("receptions")}${meta ? ` · ${PL("buffer")} ${thousands(meta.count)}/${thousands(meta.capacity)}` : ""}
         </span>
         <span class="spacer"></span>
-        ${this._renderCapacity()}
         ${this._renderLiveButton(this._newCount)}
-        <button
-          class="icon-btn danger"
-          title=${PL("Clear log")}
-          aria-label=${PL("Clear log")}
-          ?disabled=${!hasEntries}
-          @click=${() => { this._clearConfirmOpen = true; }}
-        >
-          <ha-icon icon="mdi:trash-can-outline"></ha-icon>
+        <button class="icon-btn" title=${PL("Sniffer settings")} aria-label=${PL("Sniffer settings")}
+          @click=${() => { this._settingsOpen = true; }}>
+          <ha-icon icon="mdi:cog-outline"></ha-icon>
         </button>
       </div>
 
@@ -1139,10 +1149,6 @@ class MeshSettingsSniffer extends LitElement {
             >${label}</button>`
           )}
         </div>
-        <label class="toggle">
-          <input type="checkbox" .checked=${this._grouped} @change=${(e) => { this._grouped = e.target.checked; this._restartQuery(); }} />
-          ${PL("Group duplicates")}
-        </label>
       </div>
 
       ${this._total > 0
@@ -1179,8 +1185,8 @@ class MeshSettingsSniffer extends LitElement {
           <p>${PL("MT_SW firmware extension: forward packets overheard but not addressed to this node.")}</p>
         </div>
         <div class="settings-panel-body">
-          ${this._renderControls()}
           <div class="settings-section">${this._renderLog()}</div>
+          ${this._renderSettings()}
         </div>
       </div>
 
@@ -1331,6 +1337,18 @@ class MeshSettingsSniffer extends LitElement {
           gap: 10px;
         }
 
+        .sniffer-scrim {
+          position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6);
+          padding: calc(64px + env(safe-area-inset-top, 0px)) 12px calc(72px + env(safe-area-inset-bottom, 0px));
+        }
+        .sniffer-dialog {
+          width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 16px;
+          border-radius: 24px; background: var(--card-background-color); border: 1px solid var(--divider-color);
+        }
+        .dialog-title { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+        .dialog-label { font-size: 14px; font-weight: 600; margin: 12px 0 8px; }
+        .segmented.wide { display: flex; margin-bottom: 12px; }
+        .segmented.wide button { flex: 1; }
         .log-head h4 { margin: 0; font-size: 15px; }
         .count { font-size: 12px; color: var(--secondary-text-color); }
         .spacer { flex: 1; }

@@ -12,6 +12,7 @@
  * które trafiają do automatyzacji.
  */
 
+import { PL } from "./pl-settings.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatUptime, formatRelative, formatHops } from "./i18n.js";
@@ -927,9 +928,10 @@ class MeshNodesTab extends LitElement {
     if (category.id === "traceroute") {
       this._resetViews();
       this._activeCategory = "traceroute";
+      const started = performance.now();
       const route = await this._call("traceroute", payload);
       if (route && typeof route === "object") {
-        this._traceroute = route;
+        this._traceroute = { ...route, seconds: (performance.now() - started) / 1000 };
       }
       return;
     }
@@ -1139,6 +1141,9 @@ class MeshNodesTab extends LitElement {
       html`
       ${this._renderChain("nodes.traceroute.towards", towards, route.snrTowards, route.modemPreset)}
       ${route.routeBack ? this._renderChain("nodes.traceroute.back", back, route.snrBack, route.modemPreset) : ""}
+      ${route.seconds
+        ? html`<div class="route-note">${PL("Route time: {s} s").replace("{s}", route.seconds.toFixed(1))}</div>`
+        : ""}
       ${direct
         ? html`<div class="route-note">${t(this.hass, "nodes.traceroute.direct")}</div>`
         : ""}
