@@ -32,6 +32,7 @@ export const ONDEMAND_QUERIES = [
   "rx_packet_history",
   "fw_plus_version",
   "presence",
+  "lan_stats",
 ];
 
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
@@ -452,6 +453,21 @@ class MeshNodeOnDemand extends LitElement {
     `;
   }
 
+  _renderLanStats(d) {
+    const tr = (key) => t(this.hass, key);
+    const yes = (value) => t(this.hass, value ? "common.yes" : "common.no");
+    const ip = d.ipAddress;
+    // pierwszy oktet w najmłodszym bajcie
+    const address = isNumber(ip) && ip !== 0 ? [0, 8, 16, 24].map((shift) => (ip >>> shift) & 255).join(".") : tr("lan.no_address");
+    return html`
+      ${this._row(tr("lan.address"), address)}
+      ${this._row(tr("lan.link"), { WIFI: "Wi-Fi", ETHERNET: "Ethernet" }[d.link] || tr("lan.none"))}
+      ${this._row(tr("lan.udp"), yes(d.udpEnabled))}
+      ${this._row(tr("lan.mqtt"), yes(d.mqttEnabled))}
+      ${this._row(tr("lan.mqtt_connected"), yes(d.mqttConnected))}
+    `;
+  }
+
   _renderBody(result) {
     const d = result.data || {};
     switch (result.kind) {
@@ -475,6 +491,8 @@ class MeshNodeOnDemand extends LitElement {
         return this._series(d.rxPacketHistory || []);
       case "presence":
         return this._renderPresence(d);
+      case "lan_stats":
+        return this._renderLanStats(d);
       case "fw_plus_version":
         return this._renderFwPlus(d);
       default:
