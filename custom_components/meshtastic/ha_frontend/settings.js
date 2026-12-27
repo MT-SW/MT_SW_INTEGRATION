@@ -1521,6 +1521,73 @@ class MeshSettingsActions extends LitElement {
     ];
   }
 
+  _tx(pl, en) {
+    return (document.querySelector("home-assistant")?.hass?.language || "pl").startsWith("pl") ? pl : en;
+  }
+
+  /* Kopia konfiguracji do pliku. Sekcji Bezpieczeństwo (klucze) nie zapisujemy ani nie wczytujemy. */
+  async _saveBackup() {
+    const config = await this.wsCommand("meshtastic_ui/get_config", {});
+    this._feedbackError = !config?.local_config;
+    if (this._feedbackError) {
+      this._feedback = this._tx("Nie udało się pobrać konfiguracji.", "Could not read the configuration.");
+      return;
+    }
+    const { security: _security, ...local } = config.local_config;
+    const data = { format: "mtsw-config", version: 1, local_config: local, module_config: config.module_config };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `konfiguracja-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this._feedback = this._tx("Zapisano plik. Może zawierać hasła (Wi-Fi, MQTT) — nie udostępniaj go.", "File saved. It may contain passwords (Wi-Fi, MQTT) — do not share it.");
+  }
+
+  /* Zapisujemy tylko sekcje różne od bieżących; LoRa i sieć na końcu. */
+  async _loadBackup(input) {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.format !== "mtsw-config") throw new Error("format");
+      const current = await this.wsCommand("meshtastic_ui/get_config", {});
+      const late = ["network", "bluetooth", "lora"];
+      const changes = [];
+      for (const part of ["local_config", "module_config"]) {
+        for (const [section, values] of Object.entries(data[part] || {})) {
+          if (section === "security" || section === "version" || typeof values !== "object") continue;
+          if (JSON.stringify(current?.[part]?.[section]) !== JSON.stringify(values)) changes.push({ section, values });
+        }
+      }
+      changes.sort((a, b) => late.indexOf(a.section) - late.indexOf(b.section));
+      const question = this._tx(
+        `Zapisać do radia zmienione sekcje: ${changes.map((c) => c.section).join(", ")}? Radio może się uruchomić ponownie.`,
+        `Write the changed sections to the radio: ${changes.map((c) => c.section).join(", ")}? The radio may restart.`
+      );
+      if (!changes.length) {
+        this._feedbackError = false;
+        this._feedback = this._tx("Plik nie różni się od ustawień radia.", "The file matches the radio settings.");
+        return;
+      }
+      if (!window.confirm(question)) return;
+      const failed = [];
+      for (const change of changes) {
+        const result = await this.wsCommand("meshtastic_ui/set_config", change);
+        if (!result?.success) failed.push(change.section);
+      }
+      this._feedbackError = failed.length > 0;
+      this._feedback = failed.length
+        ? this._tx(`Nie zapisano sekcji: ${failed.join(", ")}.`, `Sections not saved: ${failed.join(", ")}.`)
+        : this._tx("Konfiguracja zapisana.", "Configuration written.");
+    } catch (err) {
+      console.error("MT_SW: wczytywanie konfiguracji", err);
+      this._feedbackError = true;
+      this._feedback = this._tx("To nie jest plik konfiguracji MT_SW.", "This is not an MT_SW configuration file.");
+    }
+  }
+
   _actions() {
     return [
       {
@@ -1588,6 +1655,11 @@ class MeshSettingsActions extends LitElement {
                 <span class="action-desc">${a.desc}</span>
               </div>
             `)}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+            <button class="btn" @click=${() => this._saveBackup()}>${this._tx("Zapisz konfigurację do pliku", "Save configuration to file")}</button>
+            <button class="btn" @click=${() => this.renderRoot.querySelector("#backup-file").click()}>${this._tx("Wczytaj konfigurację z pliku", "Load configuration from file")}</button>
+            <input id="backup-file" type="file" accept=".json" hidden @change=${(e) => this._loadBackup(e.target)} />
           </div>
           ${this._feedback ? html`
             <div class="feedback ${this._feedbackError ? "error" : "success"}">
