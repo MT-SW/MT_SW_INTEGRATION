@@ -33,6 +33,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Kanały: edycja w oknie, „Dodaj kanał”, przeciąganie kolejności, usuwanie.
 - Ustawienia sniffera w osobnym oknie, czas trasy, planowanie sieci w skrótach.
 - Ustawienia modułów jak w aplikacji: brakujące pola (m.in. włącznik telemetrii, sąsiedzi przez LoRa, dzwonek, flagi położenia), moduł TAK; bez skrótów 5/10/30 minut; widoczne ramki przełączników.
+- Na karcie węzła liczby mają podpisy: aktywne węzły i sąsiedzi.
 - Nazwy i opisy pól w ustawieniach takie jak w aplikacji; poprawiona ostatnia wydana wersja oprogramowania w szczegółach węzła.
 
 ### Poprawione błędy
@@ -277,6 +278,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Channels: editing in a window, “Add channel”, drag to reorder, delete.
 - Sniffer settings in their own window, route time, network planning tools under shortcuts.
 - Module settings like the app: missing fields (telemetry switch, neighbours over LoRa, ringtone, position flags and more), TAK module; 5/10/30 minute shortcuts removed; visible switch outlines.
+- Node card numbers are labelled: online nodes and neighbours.
 - Setting names and descriptions as in the app; latest released firmware shown correctly in node details.
 
 ## 2.8.22

@@ -677,14 +677,15 @@ class MeshNodesTab extends LitElement {
                 ? html`<span><ha-icon icon="mdi:timer-outline"></ha-icon>${formatUptime(this.hass, node.uptime_seconds)}</span>`
                 : ""}
               ${typeof node.nodes_online === "number"
-                ? html`<span><ha-icon icon="mdi:lan"></ha-icon>${node.nodes_online}</span>`
+                ? html`<span title=${(this.hass.language || "").startsWith("pl") ? "Aktywne węzły widziane przez to urządzenie (także przez przekaźniki)" : "Active nodes seen by this device (also through relays)"}
+                    ><ha-icon icon="mdi:lan"></ha-icon>${(this.hass.language || "").startsWith("pl") ? "aktywne" : "online"}: ${node.nodes_online}</span>`
                 : ""}
               ${node.neighbors && node.neighbors.length
                 ? html`<span
                     class="nb-count"
                     title=${t(this.hass, "nodes.cat.neighbors")}
                     @click=${(e) => { e.stopPropagation(); this._neighborSheet = node.node_id; }}
-                    ><ha-icon icon="mdi:account-group"></ha-icon>${node.neighbors.length}</span
+                    ><ha-icon icon="mdi:account-group"></ha-icon>${(this.hass.language || "").startsWith("pl") ? "sąsiedzi" : "neighbours"}: ${node.neighbors.length}</span
                   >`
                 : ""}
             </div>
