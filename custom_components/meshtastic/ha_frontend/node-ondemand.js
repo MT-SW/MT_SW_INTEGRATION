@@ -35,6 +35,21 @@ export const ONDEMAND_QUERIES = [
   "lan_stats",
 ];
 
+const QUERY_ICONS = {
+  node_stats: "mdi:chip",
+  ping: "mdi:navigation-variant-outline",
+  nodes_online: "mdi:graph-outline",
+  routing_errors: "mdi:alert-circle-outline",
+  port_counters: "mdi:code-brackets",
+  air_activity: "mdi:waves",
+  exchange: "mdi:hub-outline",
+  rx_avg_time: "mdi:history",
+  rx_packet_history: "mdi:chart-line",
+  fw_plus_version: "mdi:radio-handheld",
+  presence: "mdi:account-outline",
+  lan_stats: "mdi:lan",
+};
+
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
 
 class MeshNodeOnDemand extends LitElement {
@@ -511,8 +526,6 @@ class MeshNodeOnDemand extends LitElement {
         ? ` · ${t(this.hass, "ondemand.parts", { got: result.parts, total: result.expected_parts })}`
         : "";
     return html`
-      <div class="detail-section">${t(this.hass, `ondemand.q.${query}`)}</div>
-      <div class="route-note">${t(this.hass, `ondemand.desc.${query}`)}</div>
       <div class="route-note">
         ${t(this.hass, "ondemand.received", { time, rtt: this._rtt(result.rtt_ms) })}${parts}
       </div>
@@ -520,32 +533,62 @@ class MeshNodeOnDemand extends LitElement {
     `;
   }
 
+  /* Układ jak w aplikacji: nagłówek z postępem i skrótami, pod nim karta na każde pytanie. */
   render() {
     if (!this.hass) {
       return html``;
     }
-    const answered = ONDEMAND_QUERIES.filter((query) => this._results[query]);
+    const pl = (this.hass.language || "").startsWith("pl");
+    const done = ONDEMAND_QUERIES.filter((query) => this._results[query]).length;
+    const total = ONDEMAND_QUERIES.length;
+    const cards = ONDEMAND_QUERIES.filter((query) => query !== "ping_ack");
 
     return html`
-      <div class="detail-section">${t(this.hass, "ondemand.title")}</div>
-      <div class="route-note">${t(this.hass, "ondemand.hint")}</div>
-      <div class="buttons">
-        ${ONDEMAND_QUERIES.map(
-          (query) => html`
-            <button
-              class="query ${this._results[query] ? "done" : ""}"
-              ?disabled=${Boolean(this._busy)}
-              @click=${() => this._run(query)}
+      <div class="hero">
+        <div class="progress" style="--v:${(done / total) * 100}"><span>${done}/${total}</span></div>
+        <div>
+          <b>${t(this.hass, "ondemand.title")}</b>
+          <small>${t(this.hass, "ondemand.hint")}</small>
+        </div>
+        <div class="chips">
+          ${cards.map(
+            (query) => html`<button
+              class=${this._results[query] ? "done" : ""}
+              @click=${() => this.renderRoot.querySelector(`#q-${query}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
             >
-              ${t(this.hass, `ondemand.q.${query}`)}
-            </button>
-          `
-        )}
+              <ha-icon icon=${QUERY_ICONS[query] || "mdi:help-circle"}></ha-icon>${t(this.hass, `ondemand.q.${query}`)}
+            </button>`
+          )}
+        </div>
       </div>
       ${this._busy ? html`<div class="status">${t(this.hass, "ondemand.waiting")}</div>` : ""}
       ${this._error ? html`<div class="status error">${this._error}</div>` : ""}
-      ${answered.map((query) => this._renderResult(query))}
-      ${answered.length
+      ${cards.map((query) => {
+        const asks = query === "ping" ? ["ping", "ping_ack"] : [query];
+        return html`<div class="qcard" id="q-${query}">
+          <div class="qhead">
+            <ha-icon icon=${QUERY_ICONS[query] || "mdi:help-circle"}></ha-icon>
+            <div>
+              <b>${t(this.hass, `ondemand.q.${query}`)}</b>
+              <small>${t(this.hass, `ondemand.desc.${query}`)}</small>
+            </div>
+          </div>
+          <div class="asks">
+            ${asks.map(
+              (ask) => html`<button class="ask" ?disabled=${Boolean(this._busy)} @click=${() => this._run(ask)}>
+                <ha-icon icon="mdi:send-outline"></ha-icon>${asks.length > 1
+                  ? t(this.hass, `ondemand.q.${ask}`)
+                  : pl ? "Zapytaj" : "Ask"}
+              </button>`
+            )}
+            ${asks.some((ask) => this._results[ask])
+              ? ""
+              : html`<span class="noanswer">${pl ? "Brak odpowiedzi" : "No answer yet"}</span>`}
+          </div>
+          ${asks.map((ask) => this._renderResult(ask))}
+        </div>`;
+      })}
+      ${done
         ? html`<div class="buttons">
             <button class="query" @click=${() => { this._results = {}; }}>${t(this.hass, "ondemand.clear")}</button>
           </div>`
@@ -713,6 +756,22 @@ class MeshNodeOnDemand extends LitElement {
         font-size: 12px;
         overflow: auto;
       }
+      .hero { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; margin: 0 8px 12px; padding: 16px; border-radius: 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--primary-color) 28%, var(--secondary-background-color)), var(--secondary-background-color)); }
+      .progress { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--primary-color) calc(var(--v) * 1%), var(--divider-color) 0); }
+      .progress span { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--card-background-color); font-weight: 700; }
+      .hero b { display: block; font-size: 18px; }
+      .hero small, .qhead small { display: block; font-size: 13px; color: var(--secondary-text-color); margin-top: 2px; }
+      .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+      .chips button { display: inline-flex; align-items: center; gap: 6px; border: none; border-radius: 18px; padding: 8px 12px; background: var(--card-background-color); color: var(--primary-text-color); font: inherit; font-size: 13px; cursor: pointer; }
+      .chips button.done { color: var(--primary-color); }
+      ha-icon { --mdc-icon-size: 18px; }
+      .qcard { margin: 0 8px 12px; padding: 14px 4px 8px; border-radius: 22px; background: var(--secondary-background-color); }
+      .qhead { display: flex; gap: 12px; padding: 0 12px 10px; }
+      .qhead > ha-icon { --mdc-icon-size: 24px; color: var(--primary-color); background: var(--card-background-color); border-radius: 50%; padding: 9px; height: 24px; flex: none; }
+      .asks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 12px 6px; }
+      .ask { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 130px; padding: 10px 16px; border-radius: 24px; border: 1px solid var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); font: inherit; font-weight: 600; cursor: pointer; }
+      .ask:disabled { opacity: 0.5; }
+      .noanswer { font-size: 13px; color: var(--secondary-text-color); }
     `;
   }
 }
