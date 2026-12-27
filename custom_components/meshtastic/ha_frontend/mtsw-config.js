@@ -4,12 +4,13 @@
  * SPDX-License-Identifier: MIT
  *
  * Ustawienia funkcji MT_SW własnego radia (MT_SW_FIRMWARE v3), czytane i
- * zapisywane przez OnDemand: status aktywności.
+ * zapisywane przez OnDemand: status aktywności i statystyki lokalne.
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
 import "./components.js";
+import { MIN_DEVICE_METRICS_SECS } from "./intervals.js";
 
 class MeshMtswConfig extends LitElement {
   static get properties() {
@@ -84,7 +85,35 @@ class MeshMtswConfig extends LitElement {
     return html`${body}${this._error ? html`<div class="error">${this._error}</div>` : ""}`;
   }
 
+  _renderLocalStats(tr) {
+    const draft = this._draft;
+    const all = (change) => {
+      const next = { ...draft, ...change };
+      this._draft = next;
+      // radio zapisuje obie pary naraz
+      this._save({
+        local_stats_enabled: next.localStatsEnabled === true,
+        local_stats_interval_secs: next.localStatsIntervalSecs || 0,
+        local_stats_extended_enabled: next.localStatsExtendedEnabled === true,
+        local_stats_extended_interval_secs: next.localStatsExtendedIntervalSecs || 0,
+      });
+    };
+    const pair = (enabledKey, intervalKey, label, description, intervalLabel) => html`
+      <mesh-toggle .label=${tr(label)} .description=${tr(description)} .checked=${draft[enabledKey] === true}
+        @change=${(e) => all({ [enabledKey]: e.detail.checked })}></mesh-toggle>
+      <mesh-interval-select kind="broadcast_short" .minSecs=${MIN_DEVICE_METRICS_SECS} .label=${tr(intervalLabel)}
+        .language=${(this.hass.language || "").startsWith("pl") ? "pl" : "en"} .value=${draft[intervalKey] || 0}
+        @change=${(e) => all({ [intervalKey]: e.detail.value })}></mesh-interval-select>
+    `;
+    return html`
+      <h4>${tr("local_stats.title")}</h4>
+      ${pair("localStatsEnabled", "localStatsIntervalSecs", "local_stats.basic", "local_stats.basic_desc", "local_stats.basic_interval")}
+      ${pair("localStatsExtendedEnabled", "localStatsExtendedIntervalSecs", "local_stats.extended", "local_stats.extended_desc", "local_stats.extended_interval")}
+    `;
+  }
+
   _renderForm(tr) {
+    if (this.kind === "local_stats") return this._renderLocalStats(tr);
     return html`<mesh-toggle
       .label=${tr("presence.title")}
       .description=${tr("presence.device_summary")}

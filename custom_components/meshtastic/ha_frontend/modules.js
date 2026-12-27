@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import "./mtsw-config.js";
 import {
   LitElement,
   html,
@@ -572,6 +573,10 @@ if (!customElements.get("mesh-settings-range-test")) {
    ══════════════════════════════════════════════════════════ */
 
 class MeshSettingsTelemetry extends ModuleConfigPanel {
+  static get properties() {
+    return { ...super.properties, hass: { attribute: false } };
+  }
+
   get _section() { return "telemetry"; }
 
   render() {
@@ -657,6 +662,8 @@ class MeshSettingsTelemetry extends ModuleConfigPanel {
               </div>
             ` : ""}
           </div>
+
+          <mesh-mtsw-config kind="local_stats" .hass=${this.hass} .wsCommand=${this.wsCommand}></mesh-mtsw-config>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>

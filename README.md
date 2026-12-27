@@ -223,6 +223,7 @@ Klient webowy i proxy TCP są domyślnie wyłączone.
 <summary><b>Funkcje radia z MT_SW_FW (wersja 2 lub nowsza)</b></summary>
 
 - Diagnostyka na żądanie (OnDemand, port 354) w szczegółach węzła: statystyki węzła (bateria, czas pracy, CPU, pamięć, liczniki), ping także z potwierdzeniem, węzły online, błędy routingu, liczniki portów, aktywność eteru, log wymiany pakietów, historia odbioru i wersja MT_SW Firmware. Nazwy portów i błędów są takie same jak w aplikacji na Androida
+- **Statystyki lokalne** (MT_SW_FIRMWARE v3): w Ustawieniach → Telemetria włączasz dodatkową i rozszerzoną telemetrię własnego radia i ustawiasz, co ile ją wysyłać.
 - **Status aktywności** (MT_SW_FIRMWARE v3): kropka przy węźle (aktywny / nieaktywny), filtr i sortowanie, pytanie o status w diagnostyce (samoczynne pytanie przy otwarciu węzła tylko po włączeniu), przełącznik w Ustawieniach → Użytkownik. Do własnych powiadomień jest zdarzenie `meshtastic_node_presence`.
 - **Sniffer radiowy (Ustawienia → Inne → Sniffer):** włączanie i wyłączanie przez OnDemand, z ostrzeżeniem przed włączeniem. Stan sniffera jest w pamięci RAM radia, więc po restarcie zawsze jest wyłączony, a włączyć go można tylko na bramce podłączonej do Home Assistanta
 
@@ -542,6 +543,7 @@ The web client and the TCP proxy are disabled by default.
 <summary><b>Features for radios with MT_SW_FW (version 2 or newer)</b></summary>
 
 - On-demand diagnostics (OnDemand, port 354) in the node details: node stats (battery, uptime, CPU, memory, counters), ping including the acknowledged variant, nodes online, routing errors, port counters, air activity, packet exchange log, RX history and MT_SW Firmware version. Port and error names are the same as in the Android app
+- **Local statistics** (MT_SW_FIRMWARE v3): in Settings → Telemetry you switch on your radio's extra and extended telemetry and set how often it is sent.
 - **Activity status** (MT_SW_FIRMWARE v3): a dot next to the node (active / inactive), filter and sorting, asking for the status in diagnostics (asking automatically when a node is opened only if you switch it on), a switch in Settings → User. The `meshtastic_node_presence` event is there for your own notifications.
 - **Radio sniffer (Settings → Other → Sniffer):** enabled and disabled through OnDemand, with a warning before enabling. The sniffer state lives in the radio's RAM, so it is always off after a reboot, and it can only be enabled on the gateway connected to Home Assistant
 

@@ -662,7 +662,7 @@ export class MeshSettingsTab extends LitElement {
       case "range_test":
         return html`<mesh-settings-range-test .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-range-test>`;
       case "telemetry":
-        return html`<mesh-settings-telemetry .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-telemetry>`;
+        return html`<mesh-settings-telemetry .hass=${this.hass} .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-telemetry>`;
       case "canned_message":
         return html`<mesh-settings-canned-message .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-canned-message>`;
       case "audio":
