@@ -134,6 +134,9 @@ _LAST_TELEMETRY_KEYS = {
     EventMeshtasticApiTelemetryType.DEVICE_METRICS: "deviceMetrics",
     EventMeshtasticApiTelemetryType.LOCAL_STATS: "localStats",
     EventMeshtasticApiTelemetryType.LOCAL_STATS_EXTENDED: "localStatsExtended",
+    # napięcie, prąd i czujniki na kartach węzłów
+    EventMeshtasticApiTelemetryType.ENVIRONMENT_METRICS: "environmentMetrics",
+    EventMeshtasticApiTelemetryType.POWER_METRICS: "powerMetrics",
 }
 
 # SENT < ACK: późne niejawne potwierdzenie nie zdejmuje potwierdzenia adresata

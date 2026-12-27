@@ -378,6 +378,50 @@ class _NodePayloadContext:
             _LOGGER.debug("Nie udało się ustalić pozycji bramki", exc_info=True)
 
 
+def _card_stats(node: Mapping[str, Any], saved_state: Mapping[str, Any]) -> dict[str, Any]:
+    """Dodatkowe odczyty na kartę węzła (jak w aplikacji): zasilanie, pakiety i zasoby."""
+    saved = saved_state.get("telemetry") or {}
+
+    def latest(key: str) -> Mapping[str, Any]:
+        return node.get(key) or (saved.get(key) or {}).get("data") or {}
+
+    stats = {**latest("localStats"), **latest("localStatsExtended")}
+    env = latest("environmentMetrics")
+    power = latest("powerMetrics")
+
+    def used_percent(total: Any, free: Any = None, used: Any = None) -> int | None:
+        total = _as_int(total)
+        if not total:
+            return None
+        if used is None:
+            if (free := _as_int(free)) is None:
+                return None
+            used = total - free
+        return round(100 * _as_int(used) / total)
+
+    supply = env.get("voltage", power.get("ch1Voltage"))
+    current = env.get("current", power.get("ch1Current"))
+    return {
+        "supply_voltage": _as_float(supply),
+        "current": _as_float(current),
+        # 0 to u firmware "brak odczytu"
+        "noise_floor": _as_float(stats.get("noiseFloor")) or None,
+        "nodes_online": _as_int(stats.get("numOnlineNodes")),
+        "packets_tx": _as_int(stats.get("numPacketsTx")),
+        "packets_rx": _as_int(stats.get("numPacketsRx")),
+        "packets_rx_bad": _as_int(stats.get("numPacketsRxBad")),
+        "packets_rx_dupe": _as_int(stats.get("numRxDupe")),
+        "packets_tx_relay": _as_int(stats.get("numTxRelay")),
+        "cpu_usage": _as_float(stats.get("cpuUsagePercent")),
+        "ram_percent": used_percent(
+            stats.get("heapTotalBytes") or stats.get("memoryTotal"),
+            stats.get("heapFreeBytes") or stats.get("memoryFreeCheap"),
+        ),
+        "flash_percent": used_percent(stats.get("flashTotalBytes"), used=stats.get("flashUsedBytes")),
+        "psram_percent": used_percent(stats.get("memoryPsramTotal"), stats.get("memoryPsramFree")),
+    }
+
+
 def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str, Any]) -> dict[str, Any]:
     """Jeden wiersz listy węzłów panelu — wspólny dla ws_nodes i subskrypcji na żywo."""
     gateway_id = context.gateway_id
@@ -479,6 +523,7 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "humidity": _as_float(environment_metrics.get("relativeHumidity")),
         "pressure": _as_float(environment_metrics.get("barometricPressure")),
         "neighbors": neighbors,
+        **_card_stats(node, saved_state),
     }
 
 
