@@ -376,6 +376,12 @@ class MeshMapTab extends LitElement {
       _maxHops: { type: Number },
       _maxKm: { type: Number },
       _tiles: { type: Object },
+      _showFilters: { state: true },
+      _showStyles: { state: true },
+      _favOnly: { state: true },
+      _maxAge: { state: true },
+      _hideInactive: { state: true },
+      _hiddenRoles: { state: true },
       _showTileSettings: { type: Boolean },
     };
   }
@@ -391,6 +397,8 @@ class MeshMapTab extends LitElement {
     this.showMqtt = true;
     this._maxHops = -1; // -1 = bez limitu
     this._maxKm = 0; // 0 = bez limitu
+    this._maxAge = 0; // godziny, 0 = dowolny
+    this._hiddenRoles = new Set();
     this._tiles = loadTileSettings();
     this._showTileSettings = false;
     this._extras = new MapExtras(this);
@@ -467,6 +475,12 @@ class MeshMapTab extends LitElement {
      Węzeł bez znanej liczby skoków albo bez bramki z pozycją nie jest chowany. */
   _passesFilters(node, gateway) {
     if (node.is_gateway) return true;
+    if (this._favOnly && !node.is_favorite) return false;
+    if (node.role && this._hiddenRoles.has(node.role)) return false;
+    const heard = typeof node.last_heard === "number" ? node.last_heard * 1000 : Date.parse(node.last_heard);
+    const age = Number.isFinite(heard) ? (Date.now() - heard) / 3600000 : Infinity;
+    if (this._maxAge && age > this._maxAge) return false;
+    if (this._hideInactive && age > 2) return false;
     if (this._maxHops >= 0 && Number.isFinite(node.hops_away) && node.hops_away > this._maxHops) return false;
     if (this._maxKm > 0 && gateway && window.L) {
       const m = window.L.latLng(gateway.latitude, gateway.longitude).distanceTo([node.latitude, node.longitude]);
@@ -553,7 +567,8 @@ class MeshMapTab extends LitElement {
       return;
     }
 
-    this._map = L.map(container, { preferCanvas: true }).setView([50.87, 20.63], 9);
+    this._map = L.map(container, { preferCanvas: true, zoomControl: false }).setView([50.87, 20.63], 9);
+    L.control.zoom({ position: "bottomright" }).addTo(this._map);
     this._applyTileLayer(L);
     this._extras.attach(L, this._map);
     this._markerLayer = L.layerGroup().addTo(this._map);
@@ -977,6 +992,34 @@ class MeshMapTab extends LitElement {
     return html`
       <div class="mtsw-map" style="position:relative">
         <div class="map-toolbar">
+          <button class="mbtn ${this._showFilters ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Filtry" : "Filters"} @click=${() => { this._showFilters = !this._showFilters; this._showStyles = false; }}><ha-icon icon="mdi:filter-variant"></ha-icon></button>
+          <button class="mbtn ${this._showStyles ? "on" : ""}" title=${t(this.hass, "map.tiles.toggle")} @click=${() => { this._showStyles = !this._showStyles; this._showFilters = false; }}><ha-icon icon="mdi:map-outline"></ha-icon></button>
+          <button class="mbtn ${this._extras.open ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Warstwy" : "Layers"} @click=${() => { this._extras.open = !this._extras.open; this.requestUpdate(); }}><ha-icon icon="mdi:layers-outline"></ha-icon></button>
+          <span class="mlp-slot"></span>
+          <button class="mbtn ${this._tool === "horizon" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"} @click=${() => this._toggleTool("horizon")}><ha-icon icon="mdi:image-filter-hdr"></ha-icon></button>
+          <button class="mbtn ${this._tool === "antenna" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"} @click=${() => this._toggleTool("antenna")}><ha-icon icon="mdi:calculator-variant-outline"></ha-icon></button>
+          <button class="mbtn" title=${(this.hass.language || "pl").startsWith("pl") ? "Pokaż całą sieć" : "Show whole network"} @click=${() => { this._fitted = false; this._redraw(); }}><ha-icon icon="mdi:crosshairs-gps"></ha-icon></button>
+        </div>
+        ${this._showStyles
+          ? html`<div class="map-styles">
+              ${Object.entries(TILE_PRESETS).map(
+                ([id, cfg]) => html`<button @click=${() => { this._updateTiles({ preset: id }); this._showStyles = false; this._showTileSettings = Boolean(cfg.isCustom || cfg.needsKey); }}>
+                  <span>${t(this.hass, cfg.labelKey)}</span>${id === this._tiles.preset ? html`<ha-icon icon="mdi:check"></ha-icon>` : ""}
+                </button>`
+              )}
+              <button @click=${() => { this._showTileSettings = !this._showTileSettings; this._showStyles = false; }}><span>${(this.hass.language || "pl").startsWith("pl") ? "Własne źródło i klucze" : "Custom source and keys"}</span></button>
+            </div>`
+          : ""}
+        ${this._showFilters
+          ? html`<div class="map-filters">
+          <div class="fhead"><b>${(this.hass.language || "pl").startsWith("pl") ? "Filtruj mapę" : "Filter map"}</b>
+            <button @click=${() => { this._showFilters = false; }}><ha-icon icon="mdi:close"></ha-icon></button></div>
+          <h5>${(this.hass.language || "pl").startsWith("pl") ? "Wyświetlanie" : "Display"}</h5>
+          <label><input type="checkbox" .checked=${Boolean(this._favOnly)} @change=${(e) => { this._favOnly = e.target.checked; this._redraw(); }} />${(this.hass.language || "pl").startsWith("pl") ? "Tylko ulubione" : "Favourites only"}</label>
+          <label>${(this.hass.language || "pl").startsWith("pl") ? "Ostatnia aktywność" : "Last heard"}
+            <select @change=${(e) => { this._maxAge = Number(e.target.value); this._redraw(); }}>
+              ${[0, 1, 2, 8, 24, 72, 168].map((v) => html`<option value=${v} ?selected=${v === this._maxAge}>${v ? (v < 48 ? `≤ ${v} h` : `≤ ${v / 24} d`) : (this.hass.language || "pl").startsWith("pl") ? "dowolna" : "any"}</option>`)}
+            </select></label>
           <label>
             <input
               type="checkbox"
@@ -1029,28 +1072,28 @@ class MeshMapTab extends LitElement {
             <select @change=${(e) => { this._maxKm = Number(e.target.value); this._redraw(); }}>
               ${[0, 1, 5, 10, 25, 50, 100, 250].map((v) => html`<option value=${v} ?selected=${v === this._maxKm}>${v ? `≤ ${v} km` : ((this.hass.language || "pl").startsWith("pl") ? "bez limitu" : "any")}</option>`)}
             </select></label>
-          <span class="map-toolbar-right">
-            <button class="map-settings-toggle" @click=${() => this._toggleTool("antenna")}>${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"}</button>
-            <button class="map-settings-toggle" @click=${() => this._toggleTool("horizon")}>${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"}</button>
-            <button class="map-settings-toggle" @click=${() => { this._extras.open = !this._extras.open; this.requestUpdate(); }}>${(this.hass.language || "pl").startsWith("pl") ? "Warstwy" : "Layers"}</button>
-            <span class="mlp-slot"></span>
-            <span class="map-count">${t(this.hass, "map.count", { n: positioned, total })}</span>
-            <button
-              class="map-settings-toggle"
-              @click=${() => {
-                this._showTileSettings = !this._showTileSettings;
-              }}
-            >
-              ${t(this.hass, "map.tiles.toggle")}
-            </button>
-          </span>
-        </div>
+          <h5>${(this.hass.language || "pl").startsWith("pl") ? "Role węzłów" : "Node roles"}</h5>
+          <div class="roles">
+            ${[...new Set((this.nodes || []).map((x) => x.role).filter(Boolean))].sort().map(
+              (role) => html`<button class=${this._hiddenRoles.has(role) ? "" : "on"} @click=${() => {
+                const next = new Set(this._hiddenRoles);
+                if (!next.delete(role)) next.add(role);
+                this._hiddenRoles = next;
+                this._redraw();
+              }}>${role}</button>`
+            )}
+          </div>
+          <h5>${(this.hass.language || "pl").startsWith("pl") ? "Węzeł" : "Node"}</h5>
+          <label><input type="checkbox" .checked=${Boolean(this._hideInactive)} @change=${(e) => { this._hideInactive = e.target.checked; this._redraw(); }} />${(this.hass.language || "pl").startsWith("pl") ? "Schowaj nieaktywne węzły" : "Hide inactive nodes"}</label>
+          </div>`
+          : ""}
+        <span class="map-count">${t(this.hass, "map.count", { n: positioned, total })}</span>
         ${this._showTileSettings ? this._renderTileSettings() : ""}
         ${this._error ? html`<div class="map-error">${this._error}</div>` : ""}
         <div class="map-canvas"></div>
         ${this._extras.render()}
         ${this._tool
-          ? html`<div class="tool-pane" style="--mtsw-tab-height:auto;position:absolute;top:44px;right:8px;bottom:8px;width:min(620px,96%);z-index:1000;overflow:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.3)">
+          ? html`<div class="tool-pane" style="--mtsw-tab-height:auto;position:absolute;top:64px;right:8px;bottom:8px;width:min(620px,96%);z-index:1000;overflow:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.3)">
               <button class="map-settings-toggle" style="float:right;margin:8px" @click=${() => { this._tool = null; }}>✕</button>
               ${this._tool === "antenna"
                 ? html`<mtsw-antenna-tab .hass=${this.hass}></mtsw-antenna-tab>`
@@ -1183,18 +1226,27 @@ class MeshMapTab extends LitElement {
           font-family: inherit;
           background: var(--secondary-background-color);
         }
+        .mtsw-map .map-toolbar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1001; display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 4px; margin: 0; padding: 6px 8px; max-width: calc(100% - 100px); overflow-x: auto; border: 1px solid var(--divider-color); border-radius: 30px; background: var(--card-background-color); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+        .mtsw-map .mbtn { flex: none; width: 44px; height: 44px; border: none; border-radius: 50%; background: none; color: var(--primary-text-color); cursor: pointer; display: grid; place-items: center; }
+        .mtsw-map .mbtn.on { background: color-mix(in srgb, var(--primary-color) 22%, transparent); color: var(--primary-color); }
+        .mtsw-map .map-filters { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 1001; width: min(320px, 92%); max-height: calc(100% - 90px); overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; border-radius: 22px; background: var(--card-background-color); box-shadow: 0 4px 18px rgba(0,0,0,.35); font-size: 14px; }
+        .mtsw-map .map-filters label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; cursor: pointer; }
+        .mtsw-map .map-filters select { background: var(--card-background-color); color: inherit; font: inherit; border: 1px solid var(--divider-color); border-radius: 12px; padding: 4px 8px; }
+        .mtsw-map .map-filters input { width: 18px; height: 18px; accent-color: var(--primary-color); order: 2; }
+        .mtsw-map .map-toolbar .mlp-open { flex: none; width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%; display: grid; place-items: center; background: none; color: var(--primary-text-color); position: relative; }
+        .mtsw-map .map-toolbar .mlp-open > span:not(.mlp-badge) { display: none; }
+        .mtsw-map .map-toolbar .mlp-open[aria-pressed="true"] { background: color-mix(in srgb, var(--primary-color) 22%, transparent); color: var(--primary-color); }
+        .mtsw-map .map-toolbar .mlp-slot { display: contents; }
+        .mtsw-map .map-styles { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 1002; width: min(300px, 92%); max-height: calc(100% - 90px); overflow: auto; border-radius: 22px; background: var(--card-background-color); box-shadow: 0 4px 18px rgba(0,0,0,.35); padding: 8px 0; }
+        .mtsw-map .map-styles button { display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; color: var(--primary-text-color); font: inherit; padding: 12px 18px; cursor: pointer; text-align: start; }
+        .mtsw-map .map-filters .fhead { display: flex; justify-content: space-between; align-items: center; font-size: 20px; }
+        .mtsw-map .map-filters .fhead button { border: none; background: none; color: inherit; cursor: pointer; }
+        .mtsw-map .map-filters h5 { margin: 12px 0 2px; font-size: 13px; color: var(--primary-color); }
+        .mtsw-map .map-filters .roles { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0; }
+        .mtsw-map .map-filters .roles button { border: 1px solid var(--divider-color); border-radius: 12px; background: none; color: var(--secondary-text-color); font: inherit; font-size: 13px; padding: 7px 12px; cursor: pointer; }
+        .mtsw-map .map-filters .roles button.on { border-color: var(--primary-color); color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 12%, transparent); }
+        .mtsw-map .map-count { position: absolute; left: 10px; bottom: 10px; z-index: 1000; padding: 5px 12px; border-radius: 14px; background: var(--card-background-color); color: var(--secondary-text-color); font-size: 12px; }
       </style>
-        .mtsw-map .map-toolbar { justify-content: flex-start; gap: 8px; margin: 8px; padding: 8px; border: none; border-radius: 24px; background: var(--card-background-color); }
-        .mtsw-map .map-toolbar label { border: 1px solid var(--divider-color); border-radius: 18px; padding: 7px 12px; font-size: 13px; }
-        .mtsw-map .map-toolbar label:has(input:checked) { border-color: var(--primary-color); color: var(--primary-color); }
-        .mtsw-map .map-toolbar label input[type="checkbox"] { position: absolute; opacity: 0; pointer-events: none; }
-        .mtsw-map .map-toolbar label:has(input:focus-visible) { outline: 2px solid var(--primary-color); }
-        .mtsw-map .map-toolbar select { border: none; background: var(--card-background-color); color: inherit; font: inherit; }
-        .mtsw-map .map-toolbar .map-settings-toggle { border: 1px solid var(--divider-color); border-radius: 18px; padding: 7px 12px; background: none; color: var(--primary-text-color); }
-        @media (max-width: 640px) {
-          .mtsw-map .map-toolbar, .mtsw-map .map-toolbar-right { flex-wrap: nowrap; overflow-x: auto; }
-          .mtsw-map .map-toolbar > *, .mtsw-map .map-toolbar-right > * { flex: none; white-space: nowrap; }
-        }
     `;
   }
 }

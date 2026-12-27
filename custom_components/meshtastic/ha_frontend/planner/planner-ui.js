@@ -224,7 +224,9 @@ class PlannerController {
     this.btn = h('button', { class: 'map-settings-toggle mlp-open', type: 'button', 'aria-pressed': 'false', onClick: () => this.toggle() });
     this._btnLabel = h('span', null, this.tr('title'));
     this._badge = h('span', { class: 'mlp-badge mlp-hidden', title: this.tr('ha_layers_badge', 0) }, '0');
-    this.btn.append(this._btnLabel, this._badge);
+    const icon = document.createElement('ha-icon');
+    icon.setAttribute('icon', 'mdi:transmission-tower');
+    this.btn.append(icon, this._btnLabel, this._badge);
     this.btn.title = this.tr('ha_open_planner');
     if (slot) slot.prepend(this.btn);
     else this.mount.prepend(this.btn);
