@@ -59,6 +59,7 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - Węzły: prywatna notatka o węźle (wyszukiwarka listy też ją przeszukuje) i ręczne dodanie węzła do radia po ID.
 - Ustawienia → Bezpieczeństwo: kolor węzła — szukanie nowego klucza w wybranym kolorze i zapis do radia (firmware 2.8+).
 
+- Udostępnianie kanałów (Ustawienia → Kanały) i kontaktu (szczegóły węzła): kod QR i link w formacie aplikacji, tworzone lokalnie.
 <details>
 <summary><b>Radio i wiadomości</b></summary>
 
@@ -352,6 +353,7 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 - Integracja zawiera kod z meshtastic/home-assistant (© Pascal Brogle, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — z tego projektu pochodzi zakładka Ustawienia; pozostałe zakładki panelu są własne
 - „Uzupełnij z sieci” czyta (tylko na życzenie) publiczne strony: MeshView, lorastats.pl, MeshMap (meshtastic.liamcottle.net), PotatoMesh. Działa jak w aplikacji MT_SW; kod jest własny.
+- Kody QR tworzy biblioteka [segno](https://github.com/heuer/segno) (BSD-3-Clause), instalowana przez Home Assistanta; działa lokalnie
 
 ---
 
@@ -395,6 +397,7 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - Nodes: a private note about a node (the list search looks through it too) and adding a node to the radio by ID.
 - Settings → Security: node color — find a new key with the chosen color and write it to the radio (firmware 2.8+).
 
+- Sharing channels (Settings → Channels) and a contact (node details): a QR code and link in the app's format, made locally.
 <details>
 <summary><b>Radio and messages</b></summary>
 
@@ -687,3 +690,4 @@ MT_SW is free and built by the community in their spare time. If you want to hel
 - The integration contains code from meshtastic/home-assistant (© Pascal Brogle, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — the Settings tab comes from that project; the other panel tabs are our own
 - "Fill in from the internet" reads public pages (only on request): MeshView, lorastats.pl, MeshMap (meshtastic.liamcottle.net), PotatoMesh. It works like in the MT_SW app; the code is our own.
+- QR codes are made by the [segno](https://github.com/heuer/segno) library (BSD-3-Clause), installed by Home Assistant; it works locally

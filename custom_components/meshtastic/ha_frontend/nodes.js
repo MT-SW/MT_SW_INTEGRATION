@@ -25,6 +25,7 @@ import "./node-ondemand.js";
 import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnOpen } from "./presence.js";
 import "./remote-admin.js";
 import "./node-watch.js";
+import "./share.js";
 import { buildTraceView, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import { signalValue } from "./signal-quality.js";
 
@@ -1169,6 +1170,9 @@ class MeshNodesTab extends LitElement {
           <div class="dialog-body">
             ${this._renderActions(node)}
             ${this._renderQuickCommands(node)}
+            ${node.has_public_key && this.hass.user && this.hass.user.is_admin
+              ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
+              : ""}
 
             ${this._detailRow("nodes.status_message", this._statusText(node))}
             ${this._detailRow("nodes.col.id", node.node_hex)}

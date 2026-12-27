@@ -179,3 +179,8 @@ Pełny tekst / Full text: [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)
 - `meshtastic_web/static/` — zbudowany klient [meshtastic/web](https://github.com/meshtastic/web) (GPL-3.0) z naszymi zmianami; źródła i zmiany: [meshtastic_web/MTSW_WEB_CLIENT.md](meshtastic_web/MTSW_WEB_CLIENT.md). / Built web client (GPL-3.0) with our changes; sources and changes are described there.
 
 Meshtastic® jest zarejestrowanym znakiem towarowym Meshtastic LLC. / Meshtastic® is a registered trademark of Meshtastic LLC.
+
+## segno (kody QR / QR codes)
+
+Zależność instalowana przez Home Assistanta, kod nie jest dołączony. / Dependency installed by Home Assistant, not bundled.
+BSD-3-Clause, © Lars Heuer — https://github.com/heuer/segno

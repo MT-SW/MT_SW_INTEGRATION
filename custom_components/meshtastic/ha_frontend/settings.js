@@ -13,6 +13,7 @@ import {
 } from "./vendor/lit/lit-element.js";
 import "./components.js";
 import "./node-color.js";
+import "./share.js";
 import "./intervals.js";
 import { registerVersionClick, intervalsUnlocked } from "./intervals.js";
 import { PL } from "./pl-settings.js";
@@ -593,7 +594,9 @@ export class MeshSettingsTab extends LitElement {
           @config-saved=${this._onSaved}
         ></mesh-settings-lora>`;
       case "channels":
-        return html`<mesh-settings-channels
+        return html`${!this.remote && this.hass.user && this.hass.user.is_admin
+            ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId}></mesh-share>`
+            : ""}<mesh-settings-channels
           .config=${this._config}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}

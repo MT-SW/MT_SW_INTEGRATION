@@ -25,7 +25,8 @@
   "issue_tracker": "https://github.com/MT-SW/MT_SW_INTEGRATION/issues",
   "requirements": [
     "pyserial-asyncio-fast",
-    "aiomqtt"
+    "aiomqtt",
+    "segno>=1.6"
   ],
   "usb": [
     {
