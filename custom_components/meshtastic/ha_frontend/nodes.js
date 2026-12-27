@@ -1117,6 +1117,26 @@ class MeshNodesTab extends LitElement {
     );
   }
 
+  /* Dodawanie kontaktu w okienku, jak inne okna panelu. */
+  _renderAddContact() {
+    if (!this._adding) return "";
+    const field = (name, key, extra) => html`<label class="add-field">
+      <span>${t(this.hass, key)}</span>
+      <input name=${name} ?required=${extra.required} maxlength=${extra.max} autocomplete="off" />
+    </label>`;
+    return this._renderSheet(
+      t(this.hass, "contact.add"),
+      html`<form class="add-form" @submit=${(e) => this._addContact(e)}>
+        ${field("id", "contact.id", { required: true, max: 12 })}
+        ${field("long", "contact.long", { required: true, max: 39 })}
+        ${field("short", "contact.short", { max: 4 })}
+        ${this._addResult ? html`<div class="status">${t(this.hass, this._addResult)}</div>` : ""}
+        <button class="sheet-button" type="submit">${t(this.hass, "contact.save")}</button>
+      </form>`,
+      () => (this._adding = false)
+    );
+  }
+
   _renderNeighborSheet() {
     const node = (this.nodes || []).find((n) => n.node_id === this._neighborSheet);
     if (!node || !node.neighbors?.length) return "";
@@ -1796,6 +1816,17 @@ class MeshNodesTab extends LitElement {
               this._filter = e.target.value;
             }}
           />
+          ${this._filter
+            ? html`<button
+                title=${(this.hass.language || "").startsWith("pl") ? "Wyczyść" : "Clear"}
+                @click=${() => {
+                  this._filter = "";
+                  this.renderRoot.querySelector(".search-bar input").focus();
+                }}
+              >
+                <ha-icon icon="mdi:close"></ha-icon>
+              </button>`
+            : ""}
           ${this.hass.user && this.hass.user.is_admin
             ? html`<button
                 title=${t(this.hass, "contact.add")}
@@ -1812,16 +1843,6 @@ class MeshNodesTab extends LitElement {
             <ha-icon icon="mdi:filter-variant"></ha-icon>
           </button>
         </div>
-        ${this._adding
-          ? html`<form class="actions" @submit=${(e) => this._addContact(e)}>
-              <input name="id" required placeholder=${t(this.hass, "contact.id")} />
-              <input name="long" required maxlength="39" placeholder=${t(this.hass, "contact.long")} />
-              <input name="short" maxlength="4" placeholder=${t(this.hass, "contact.short")} />
-              <button class="action primary" type="submit">${t(this.hass, "contact.save")}</button>
-              ${this._addResult ? html`<div class="status">${t(this.hass, this._addResult)}</div>` : ""}
-            </form>`
-          : ""}
-
         ${(this.nodes || []).some((n) => n.silent_since)
           ? html`<div class="status error">
               🔕 ${t(this.hass, "watch.banner")}
@@ -1879,6 +1900,7 @@ class MeshNodesTab extends LitElement {
       </div>
       ${this._renderNeighborSheet()}
       ${this._renderOnlineSheet()}
+      ${this._renderAddContact()}
       ${this._current()
         ? this._renderDetail()
         : html`<div class="pick">${(this.hass.language || "").startsWith("pl") ? "Wybierz węzeł z listy" : "Pick a node from the list"}</div>`}
@@ -2443,6 +2465,13 @@ class MeshNodesTab extends LitElement {
         .search-bar { display: flex; align-items: center; gap: 8px; max-width: 900px; margin: 0 auto 10px; padding: 6px 10px 6px 16px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 28px; }
         .search-bar input { flex: 1 1 auto; width: 100%; max-width: none; margin: 0; min-width: 0; border: none; background: none; outline: none; color: var(--primary-text-color); font: inherit; font-size: 15px; padding: 8px 0; }
         .search-bar button { border: none; background: none; color: var(--secondary-text-color); border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; }
+        input[type="search"]::-webkit-search-cancel-button { display: none; }
+        .add-form { display: flex; flex-direction: column; gap: 14px; }
+        .add-field { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--divider-color); border-radius: 22px; padding: 8px 16px; }
+        .add-field:focus-within { border-color: var(--primary-color); }
+        .add-field span { font-size: 12px; color: var(--secondary-text-color); }
+        .add-field input { border: none; background: none; outline: none; color: var(--primary-text-color); font: inherit; font-size: 15px; width: 100%; padding: 2px 0; }
+        .add-form .sheet-button { align-self: flex-end; }
         .search-bar button.on { background: var(--secondary-background-color); color: var(--primary-color); }
         .filter-shade { position: fixed; inset: 0; z-index: 7; }
         .filter-anchor { position: relative; max-width: 900px; margin: -6px auto 0; height: 0; z-index: 8; }
