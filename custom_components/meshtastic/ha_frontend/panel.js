@@ -158,6 +158,10 @@ class MeshtasticPanel extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    if (this._onReconnect) {
+      this._readyConnection.removeEventListener?.("ready", this._onReconnect);
+      this._onReconnect = null;
+    }
     window.removeEventListener("location-changed", this._onLocationChanged);
     this.removeEventListener("mtsw-refresh", this._onRefreshRequest);
     this.removeEventListener("mtsw-config-saved", this._onConfigSaved);
@@ -416,6 +420,11 @@ class MeshtasticPanel extends LitElement {
       return;
     }
     this._unsubscribeMessages();
+    if (!this._onReconnect) {
+      this._onReconnect = () => this._reloadMessages();
+      this._readyConnection = this.hass.connection;
+      this._readyConnection.addEventListener?.("ready", this._onReconnect);
+    }
 
     try {
       const result = await this.hass.callWS({
@@ -437,6 +446,19 @@ class MeshtasticPanel extends LitElement {
       this._subscribedEntryId = entryId;
     } catch (err) {
       console.warn("MT_SW: subskrypcja wiadomości nie powiodła się", err);
+    }
+  }
+
+  /* Po zerwaniu i powrocie połączenia z HA subskrypcja wraca sama, ale wiadomości z przerwy
+     trzeba dociągnąć. */
+  async _reloadMessages() {
+    const entryId = this._subscribedEntryId;
+    if (!entryId) return;
+    try {
+      const result = await this.hass.callWS({ type: "meshtastic/messages", entry_id: entryId });
+      if (entryId === this._subscribedEntryId) this._messages = result.messages || [];
+    } catch (err) {
+      console.warn("MT_SW: nie udało się dociągnąć wiadomości", err);
     }
   }
 
