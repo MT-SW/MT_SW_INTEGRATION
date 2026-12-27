@@ -56,8 +56,6 @@ const COLUMNS = [
   { key: "name", labelKey: "nodes.col.name", numeric: false },
   { key: "signal", labelKey: "nodes.col.signal", numeric: true },
   { key: "hops_away", labelKey: "nodes.col.hops", numeric: true },
-  { key: "battery_level", labelKey: "nodes.col.battery", numeric: true },
-  { key: "uptime_seconds", labelKey: "nodes.col.uptime", numeric: true },
   { key: "last_heard", labelKey: "nodes.col.last_heard", numeric: true },
 ];
 
@@ -421,27 +419,51 @@ class MeshNodesTab extends LitElement {
     >`;
   }
 
-  /* Dodatkowa linia pod nazwą: to, co węzeł sam podał, i odległość od bramki. */
-  _renderExtraLine(node) {
+  /* Jedna linijka odczytów pod wierszem węzła (na całą szerokość tabeli), z ikonami. */
+  _renderExtraLine(node, open) {
     const parts = [
-      ["radio.battery", node.battery_level, " %", 0],
-      ["radio.voltage", node.voltage, " V", 2],
-      ["nodes.temperature", node.temperature, " °C", 1],
-      ["nodes.humidity", node.humidity, " %", 0],
-      ["nodes.pressure", node.pressure, " hPa", 0],
-      ["radio.channel_utilization", node.channel_utilization, " %", 1],
-      ["radio.air_util_tx", node.air_util_tx, " %", 1],
+      ["mdi:battery", "radio.battery", node.battery_level, " %", 0],
+      ["mdi:flash", "radio.voltage", node.voltage, " V", 2],
+      ["mdi:thermometer", "nodes.temperature", node.temperature, " °C", 1],
+      ["mdi:water-percent", "nodes.humidity", node.humidity, " %", 0],
+      ["mdi:gauge", "nodes.pressure", node.pressure, " hPa", 0],
+      ["mdi:chart-donut", "radio.channel_utilization", node.channel_utilization, " %", 1],
+      ["mdi:upload-network", "radio.air_util_tx", node.air_util_tx, " %", 1],
     ]
-      .filter(([, value]) => typeof value === "number")
-      .map(([key, value, unit, digits]) => html`<span title=${t(this.hass, key)}>${this._formatValue(value, unit, digits)}</span>`);
+      .filter(([, , value]) => typeof value === "number")
+      .map(([icon, key, value, unit, digits]) => [icon, key, this._formatValue(value, unit, digits)]);
     const distance = this._distanceText(node);
-    if (distance) parts.push(html`<span>${distance}</span>`);
-    return parts.length ? html`<div class="extra-line">${parts}</div>` : "";
+    if (distance) parts.push(["mdi:map-marker-distance", "nodes.distance", distance]);
+    if (typeof node.uptime_seconds === "number" && node.uptime_seconds > 0) {
+      parts.push(["mdi:timer-outline", "radio.uptime", formatUptime(this.hass, node.uptime_seconds)]);
+    }
+    if (!parts.length) return "";
+    return html`<tr class="extra-row ${node.is_ignored ? "ignored" : ""}" @click=${open}>
+      <td></td>
+      <td colspan=${COLUMNS.length}>
+        <div class="extra-line">
+          ${parts.map(
+            ([icon, key, text]) =>
+              html`<span title=${t(this.hass, key)}><ha-icon icon=${icon}></ha-icon>${text}</span>`
+          )}
+        </div>
+      </td>
+    </tr>`;
+  }
+
+  /* Status aktywności jak w aplikacji: ludzik obok tarczy i globusa. */
+  _renderPresence(node) {
+    const state = presenceState(node);
+    if (!state) return "";
+    return html`<ha-icon
+      class="row-icon presence ${state}"
+      icon=${state === "online" ? "mdi:account-check" : "mdi:account-off-outline"}
+      title=${presenceText(this.hass, node)}
+    ></ha-icon>`;
   }
 
   _renderRow(node) {
-    return html`
-      <tr class=${node.is_ignored ? "ignored" : ""} @click=${() => {
+    const open = () => {
         this._detail = node;
         this._traceHistory = [];
         this._neighborHistory = [];
@@ -453,16 +475,16 @@ class MeshNodesTab extends LitElement {
         this._neighborsShown = false;
         this._ensureCapabilities();
         if (!node.is_gateway) askPresenceOnOpen(this.hass, this.entryId, node.node_id);
-      }}>
+    };
+    return html`
+      <tr class=${node.is_ignored ? "ignored" : ""} @click=${open}>
         <td class="star-cell">${this._renderStar(node)}</td>
         <td class="short" data-label=${t(this.hass, "nodes.col.short_name")}>${node.short_name || "—"}</td>
         <td>
+          <div class="name-line">
           <span class="name">${this._displayName(node)}</span>
           ${node.silent_since
             ? html`<span title=${t(this.hass, "watch.silent_badge")}>🔕</span>`
-            : ""}
-          ${presenceState(node)
-            ? html`<span class="presence ${presenceState(node)}" title=${presenceText(this.hass, node)}></span>`
             : ""}
           ${node.is_gateway ? html`<span class="tag">${t(this.hass, "nodes.gateway")}</span>` : ""}
           ${node.via_mqtt ? html`<span class="tag mqtt">MQTT</span>` : ""}
@@ -470,8 +492,9 @@ class MeshNodesTab extends LitElement {
           ${node.is_tracked ? html`<span class="dot" title=${t(this.hass, "nodes.tracked_hint")}></span>` : ""}
           ${node.signed ? html`<ha-icon class="row-icon" icon="mdi:shield-check" title=${t(this.hass, "nodes.signed_hint")}></ha-icon>` : ""}
           ${typeof node.latitude === "number" ? html`<ha-icon class="row-icon" icon="mdi:earth" title=${t(this.hass, "nodes.positioned_hint")}></ha-icon>` : ""}
+          ${this._renderPresence(node)}
+          </div>
           <span class="hex">${node.node_hex}</span>
-          ${this._renderExtraLine(node)}
         </td>
         <td class="num" data-label=${t(this.hass, "nodes.col.signal")}>
           ${this._renderSignal(node)}
@@ -479,18 +502,11 @@ class MeshNodesTab extends LitElement {
         <td class="num" data-label=${t(this.hass, "nodes.col.hops")}>
           ${this._renderHops(node)}
         </td>
-        <td class="num" data-label=${t(this.hass, "nodes.col.battery")}>
-          ${this._formatValue(node.battery_level, " %")}
-        </td>
-        <td class="num" data-label=${t(this.hass, "nodes.col.uptime")}>
-          ${typeof node.uptime_seconds === "number" && node.uptime_seconds > 0
-            ? formatUptime(this.hass, node.uptime_seconds)
-            : t(this.hass, "common.unknown")}
-        </td>
         <td class="num" data-label=${t(this.hass, "nodes.col.last_heard")} title=${this._absoluteTime(node.last_heard)}>
           ${this._formatLastHeard(node.last_heard)}
         </td>
       </tr>
+      ${this._renderExtraLine(node, open)}
     `;
   }
 
@@ -1403,20 +1419,23 @@ class MeshNodesTab extends LitElement {
         .hop-bars { display: inline-flex; align-items: center; gap: 2px; margin: 0 4px; vertical-align: middle; }
         .hop-bars i { width: 3px; height: 8px; border-radius: 1px; background: var(--divider-color); }
         .hop-bars i.lit { width: 4px; height: 14px; }
-        .extra-line { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--secondary-text-color); }
-        .presence {
-          display: inline-block;
-          width: 9px;
-          height: 9px;
-          margin-left: 4px;
-          border-radius: 50%;
-          border: 1.5px solid var(--secondary-text-color);
-          vertical-align: middle;
+        .name-line { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .name-line ha-icon { --mdc-icon-size: 16px; }
+        .extra-line {
+          display: flex;
+          flex-wrap: nowrap;
+          gap: 8px;
+          white-space: nowrap;
+          font-size: 12px;
+          color: var(--secondary-text-color);
+          font-variant-numeric: tabular-nums;
         }
-        .presence.online {
-          border-color: var(--success-color);
-          background: var(--success-color);
-        }
+        .extra-line span { display: inline-flex; align-items: center; gap: 2px; }
+        .extra-line ha-icon { --mdc-icon-size: 13px; }
+        tr.extra-row td { border-top: none; padding-top: 0; }
+        tr.extra-row { cursor: pointer; }
+        .presence.online { color: var(--success-color); }
+        .presence.offline { color: var(--secondary-text-color); }
         .tab-content {
           flex: 1;
           min-height: 0;
