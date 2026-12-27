@@ -31,6 +31,8 @@ class MeshShare extends LitElement {
   }
 
   updated(changed) {
+    // rozwinięty kod zajmuje cały wiersz akcji
+    this.toggleAttribute("opened", !this.renderRoot.querySelector("button.qr"));
     if (changed.has("nodeId") || changed.has("entryId")) {
       this._result = null;
       this._channels = null;
@@ -66,17 +68,14 @@ class MeshShare extends LitElement {
     this._result = channels.length ? await this._call({ type: "meshtastic/share", channels }) : null;
   }
 
-  updated() {
-    this.toggleAttribute("opened", !this.renderRoot.querySelector("button.qr"));
-  }
-
   render() {
     if (!this.hass) return html``;
     const contact = this.nodeId !== null;
     if (!this._result && !this._channels) {
       return this.compact
-        ? html`<button class="qr" title=${t(this.hass, "share.contact")} @click=${() => this._open()}><ha-icon icon="mdi:qrcode"></ha-icon></button>`
-        : html`<button @click=${() => this._open()}>${t(this.hass, contact ? "share.contact" : "share.channels")}</button>`
+        ? html`<button class="qr" title=${t(this.hass, "share.contact")} @click=${() => this._open()}><ha-icon icon="mdi:qrcode"></ha-icon></button>
+            ${this._status ? html`<div>${t(this.hass, this._status)}</div>` : ""}`
+        : html`<button @click=${() => this._open()}>${t(this.hass, contact ? "share.contact" : "share.channels")}</button>
         ${this._status ? html`<div>${t(this.hass, this._status)}</div>` : ""}`;
     }
     return html`
