@@ -149,7 +149,8 @@ export class MapExtras {
 
   async send(action) {
     const f = this.form;
-    const data = { action, id: f.id };
+    const data = { action };
+    if (f.id) data.waypoint_id = f.id;
     if (action === "save") {
       const expire = f.hours === null ? f.expire || 0 : f.hours ? Math.floor(Date.now() / 1000) + f.hours * 3600 : 0;
       Object.assign(data, {
@@ -161,7 +162,6 @@ export class MapExtras {
         channel: f.channel,
         expire,
       });
-      if (!data.id) delete data.id;
     }
     try {
       const result = await this.ws(data);

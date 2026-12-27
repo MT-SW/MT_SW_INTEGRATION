@@ -77,7 +77,8 @@ def _cut(text: str, limit: int) -> str:
         vol.Required("type"): "meshtastic/waypoints",
         vol.Required("entry_id"): str,
         vol.Required("action"): vol.In(["list", "save", "delete"]),
-        vol.Optional("id"): int,
+        # nie „id”: tak HA numeruje polecenia
+        vol.Optional("waypoint_id"): int,
         vol.Optional("latitude"): vol.All(vol.Coerce(float), vol.Range(min=-90, max=90)),
         vol.Optional("longitude"): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
         vol.Optional("name", default=""): str,
@@ -104,13 +105,13 @@ async def ws_waypoints(hass: HomeAssistant, connection: websocket_api.ActiveConn
     if action != "list":
         entry = hass.config_entries.async_get_entry(msg["entry_id"])
         client = getattr(getattr(entry, "runtime_data", None), "client", None)
-        old = points.get(str(msg.get("id")))
+        old = points.get(str(msg.get("waypoint_id")))
         if client is None or (action == "delete" and old is None) or (action == "save" and "latitude" not in msg):
             connection.send_error(msg["id"], "not_sent", "Nie wysłano punktu")
             return
         source = msg if action == "save" else old
         waypoint = mesh_pb2.Waypoint(
-            id=msg.get("id") or random.randint(1, 0x7FFFFFFF),  # noqa: S311
+            id=msg.get("waypoint_id") or random.randint(1, 0x7FFFFFFF),  # noqa: S311
             latitude_i=round(source.get("latitude", 0) * 1e7),
             longitude_i=round(source.get("longitude", 0) * 1e7),
             name=_cut(source["name"], NAME_BYTES),
