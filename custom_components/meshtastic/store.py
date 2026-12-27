@@ -50,6 +50,7 @@ from .ondemand import presence_from_packet
 from .sniffer import CAPACITY_CHOICES, DEFAULT_CAPACITY, SnifferLog
 from .sniffer_decode import ChannelKeys
 from .internet_history import History
+from .message_archive import MessageArchive
 from .mqtt_sniffer import MqttSniffer
 from .outbox import Outbox
 
@@ -242,6 +243,7 @@ class PanelStore:
         self._mqtt_sniffer = MqttSniffer(hass, lambda: getattr(entry.runtime_data, "client", None))
         self._mqtt_sniffer_stored: bool | None = None
         self.outbox = Outbox(hass, self, entry)
+        self.archive = MessageArchive(hass, self, entry_id)
         self.quick_chat: list[dict[str, Any]] | None = None  # None = domyślne
         self.history = History(
             hass,
@@ -284,6 +286,7 @@ class PanelStore:
         self._purge_removed_tracked()
         self.history.load(data.get("history"))
         self.outbox.load(data.get("outbox"))
+        self.archive.load(data.get("archive"))
         saved_quick = data.get("quick_chat")
         self.quick_chat = saved_quick if isinstance(saved_quick, list) else None
         saved_mutes = data.get("mutes")
@@ -339,6 +342,7 @@ class PanelStore:
             self._mqtt_sniffer.start(self._handle_mqtt_entry)
         self._hass.async_create_task(self.history.async_apply_mqtt())
         self.outbox.async_start()
+        self.archive.async_start()
 
     async def async_stop(self) -> None:
         for unsub in self._unsubscribes:
@@ -348,6 +352,7 @@ class PanelStore:
         await self._mqtt_sniffer.stop()
         await self.history.async_stop()
         self.outbox.stop()
+        self.archive.stop()
         # wymuś zapis oczekujących zmian, zanim wpis zniknie
         self._save_pending = False
         await self._store.async_save(self._as_dict())
@@ -367,6 +372,7 @@ class PanelStore:
             "mutes": self._mutes,
             "history": self.history.dump(),
             "outbox": self.outbox.dump(),
+            "archive": self.archive.config,
             "quick_chat": self.quick_chat,
             "presence": self._presence,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,

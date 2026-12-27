@@ -60,6 +60,7 @@ class MeshMessagesTab extends LitElement {
       _outbox: { type: Object },
       _later: { type: Object },
       _quick: { type: Boolean },
+      _recent: { type: Boolean },
       _fetchOpen: { type: Object },
       _heardFor: { type: Object },
     };
@@ -978,6 +979,36 @@ class MeshMessagesTab extends LitElement {
     }
   }
 
+  /* Odebrane z ostatnich 24 godzin ze wszystkich rozmów, najnowsze na górze. */
+  _renderRecent(conversations) {
+    if (!this._recent) {
+      return "";
+    }
+    const since = Date.now() - 24 * 3600 * 1000;
+    const items = conversations
+      .flatMap((c) => c.messages.filter((m) => m.direction === "in" && m.ts >= since).map((m) => ({ c, m })))
+      .sort((a, b) => b.m.ts - a.m.ts)
+      .slice(0, 200)
+      .map(({ c, m }) => ({
+        id: `${c.key}#${this._messageKey(m)}`,
+        icon: c.kind === "channel" ? "mdi:pound" : "mdi:account",
+        label: `${new Date(m.ts).toLocaleTimeString(this.hass.language, { hour: "2-digit", minute: "2-digit" })} ${this._senderName(m)}: ${m.text}`,
+      }));
+    return html`<mesh-sheet
+      .heading=${t(this.hass, items.length ? "recent.title" : "recent.empty")}
+      .items=${items}
+      @close=${() => (this._recent = false)}
+      @pick=${async (e) => {
+        this._recent = false;
+        const [key, messageKey] = e.detail.split("#");
+        this._selected = key;
+        await this.updateComplete;
+        const [ts, id] = messageKey.split(":");
+        this._scrollTo({ ts: Number(ts), id: Number(id) });
+      }}
+    ></mesh-sheet>`;
+  }
+
   async _loadMutes() {
     if (!this.hass || !this.entryId || this._mutesEntry === this.entryId) {
       return;
@@ -1070,6 +1101,9 @@ class MeshMessagesTab extends LitElement {
           localStorage.setItem("mtsw-quick-chat", this._quick ? "1" : "0");
         }}
       ><ha-icon icon=${this._quick ? "mdi:lightning-bolt" : "mdi:lightning-bolt-outline"}></ha-icon></button>
+      <button title=${t(this.hass, "recent.title")} @click=${() => (this._recent = true)}>
+        <ha-icon icon="mdi:history"></ha-icon>
+      </button>
       <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
         <ha-icon icon="mdi:magnify"></ha-icon>
       </button>
@@ -1271,6 +1305,7 @@ class MeshMessagesTab extends LitElement {
       ${this._renderForward(conversations)}
       ${this._renderMute()}
       ${this._renderLater()}
+      ${this._renderRecent(conversations)}
       ${this._fetchOpen
         ? html`<mtsw-history-fetch
             .hass=${this.hass}

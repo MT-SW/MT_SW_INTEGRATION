@@ -24,6 +24,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Wiadomości: „Wyślij później” — o wybranej godzinie albo w rozmowie prywatnej, gdy osoba będzie dostępna.
 - Wiadomości: automatyczne ponawianie nieudanych wiadomości (przycisk nad rozmową), gdy sieć znów będzie słychać.
 - Wiadomości: szybkie odpowiedzi (szablony) nad polem pisania, z dzwonkiem; można je zmieniać.
+- Wiadomości: archiwum w folderze Home Assistanta i pobieranie do pliku (tekst, tabela, Markdown; Ustawienia → Funkcje MT_SW) oraz lista odebranych z ostatnich 24 godzin.
 
 ## 2.8.22.test.1
 
@@ -167,6 +168,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Messages: "Send later" — at a chosen time, or in a direct chat when the person is available.
 - Messages: automatic retry of failed messages (button above the chat) once the mesh is heard again.
 - Messages: quick replies (templates) above the text field, with a bell; editable.
+- Messages: archive in a Home Assistant folder and download as a file (text, table, Markdown; Settings → MT_SW functions), and a list of what was received in the last 24 hours.
 
 ## 2.8.22.test.1
 
