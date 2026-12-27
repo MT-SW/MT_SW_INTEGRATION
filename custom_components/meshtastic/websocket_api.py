@@ -42,6 +42,7 @@ from . import (
     weekly_report,
 )
 from .aiomeshtastic.interface import TelemetryType
+from .api import EventMeshtasticApiTelemetryType
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN
 from .helpers import panel_enabled, preset_channel_name
 from .planner_proxy import async_register_planner_proxy
@@ -378,7 +379,9 @@ class _NodePayloadContext:
             _LOGGER.debug("Nie udało się ustalić pozycji bramki", exc_info=True)
 
 
-def _card_stats(node: Mapping[str, Any], saved_state: Mapping[str, Any]) -> dict[str, Any]:
+def _card_stats(
+    node: Mapping[str, Any], saved_state: Mapping[str, Any], store: Any, node_id: int
+) -> dict[str, Any]:
     """Dodatkowe odczyty na kartę węzła (jak w aplikacji): zasilanie, pakiety i zasoby."""
     saved = saved_state.get("telemetry") or {}
 
@@ -386,8 +389,11 @@ def _card_stats(node: Mapping[str, Any], saved_state: Mapping[str, Any]) -> dict
         return node.get(key) or (saved.get(key) or {}).get("data") or {}
 
     stats = {**latest("localStats"), **latest("localStatsExtended")}
-    env = latest("environmentMetrics")
-    power = latest("powerMetrics")
+    env: Mapping[str, Any] = latest("environmentMetrics")
+    power: Mapping[str, Any] = latest("powerMetrics")
+    if store is not None:
+        env = {**store.last_point(node_id, EventMeshtasticApiTelemetryType.ENVIRONMENT_METRICS), **env}
+        power = {**store.last_point(node_id, EventMeshtasticApiTelemetryType.POWER_METRICS), **power}
 
     def used_percent(total: Any, free: Any = None, used: Any = None) -> int | None:
         total = _as_int(total)
@@ -402,6 +408,9 @@ def _card_stats(node: Mapping[str, Any], saved_state: Mapping[str, Any]) -> dict
     supply = env.get("voltage", power.get("ch1Voltage"))
     current = env.get("current", power.get("ch1Current"))
     return {
+        "temperature": _as_float(env.get("temperature")),
+        "humidity": _as_float(env.get("relativeHumidity")),
+        "pressure": _as_float(env.get("barometricPressure")),
         "supply_voltage": _as_float(supply),
         "current": _as_float(current),
         # 0 to u firmware "brak odczytu"
@@ -476,7 +485,8 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "long_name": user.get("longName"),
         "short_name": user.get("shortName"),
         "hw_model": user.get("hwModel"),
-        "role": user.get("role"),
+        # domyślna rola (CLIENT) nie jest wysyłana przez radio
+        "role": user.get("role") or ("CLIENT" if user.get("longName") else None),
         "is_gateway": node_id == gateway_id,
         "is_tracked": node_id in tracked,
         "is_favorite": bool(node.get("isFavorite")),
@@ -523,7 +533,7 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "humidity": _as_float(environment_metrics.get("relativeHumidity")),
         "pressure": _as_float(environment_metrics.get("barometricPressure")),
         "neighbors": neighbors,
-        **_card_stats(node, saved_state),
+        **_card_stats(node, saved_state, store, node_id),
     }
 
 

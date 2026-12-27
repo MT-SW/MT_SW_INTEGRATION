@@ -862,6 +862,11 @@ class PanelStore:
             return
         self._record_node_point(node_id, telemetry_type.value, dict(data))
 
+    def last_point(self, node_id: int, kind: EventMeshtasticApiTelemetryType) -> dict[str, Any]:
+        """Ostatni odczyt z historii węzła — zostaje po restarcie, zanim węzeł przyśle nowy."""
+        series = self._node_history.get(str(node_id), {}).get(kind.value) or []
+        return series[-1] if series else {}
+
     @callback
     def _handle_packet(self, event: Event) -> None:
         """Każdy pakiet: zapamiętaj, którędy dotarł; a gdy sniffer włączony — dołóż do jego logu."""
