@@ -191,6 +191,7 @@ class MeshRadioTab extends LitElement {
     const empty = t(this.hass, "radio.chart.empty");
 
     return html`
+      <section class="box">
       <div class="section-title">${t(this.hass, "radio.chart.airtime")}</div>
       <div class="chart-wrap">
         <mesh-line-chart
@@ -204,7 +205,9 @@ class MeshRadioTab extends LitElement {
           ]}
         ></mesh-line-chart>
       </div>
+      </section>
 
+      <section class="box">
       <div class="section-title">${t(this.hass, "radio.chart.packets")}</div>
       <div class="chart-wrap">
         <mesh-line-chart
@@ -221,6 +224,7 @@ class MeshRadioTab extends LitElement {
           ]}
         ></mesh-line-chart>
       </div>
+      </section>
     `;
   }
 
@@ -298,12 +302,12 @@ class MeshRadioTab extends LitElement {
           ${this._renderStat("radio.tracked_nodes", gateway.tracked_nodes)}
         </div>
           </section>
+          ${this._renderCharts()}
+          <section class="box">
+            <div class="section-title">${t(this.hass, "radio.section.channels")}</div>
+            ${this._renderChannels(gateway)}
+          </section>
         </div>
-
-        ${this._renderCharts()}
-
-        <div class="section-title">${t(this.hass, "radio.section.channels")}</div>
-        ${this._renderChannels(gateway)}
       </div>
       ${this._renderWebClient(gateway)}
     `;
@@ -379,7 +383,11 @@ class MeshRadioTab extends LitElement {
         .stat-grid.big .stat-value { font-size: 34px; color: var(--primary-color); }
         .bar, .bar i { height: 14px; border-radius: 7px; }
         .chart-wrap { background: var(--secondary-background-color); border-radius: 16px; margin: 0 12px 12px; padding: 8px; }
-        .boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 12px; padding: 0 12px 12px; }
+        .boxes { columns: 2 360px; column-gap: 12px; padding: 0 12px 4px; }
+        .boxes > .box { display: inline-block; width: 100%; box-sizing: border-box; break-inside: avoid; margin-bottom: 12px; }
+        .box .chart-wrap { margin: 0; padding: 4px 8px 12px; background: none; }
+        .box .section-title { border-top: none; color: var(--primary-color); }
+        .box .channel-tiles { grid-template-columns: 1fr; }
         .box { background: var(--secondary-background-color); border-radius: 16px; padding-top: 10px; min-width: 0; }
         .box .stat { background: var(--card-background-color); border-radius: 12px; padding: 8px 10px; }
         .box .stat-value { font-size: 16px; font-weight: 600; }
@@ -472,10 +480,6 @@ class MeshRadioTab extends LitElement {
         .web-client-name {
           flex: 1;
           font-size: 14px;
-        }
-
-        .chart-wrap {
-          padding: 8px 16px 16px;
         }
 
         a {
