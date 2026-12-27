@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.22.test.4
 
 ### Ulepszenia
 - Lista węzłów: numer ID w jednej linijce z nazwą.
@@ -194,7 +194,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
+## 2.8.22.test.4
 
 ### Improvements
 - Node list: the ID sits on the same line as the name.
