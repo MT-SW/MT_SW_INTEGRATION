@@ -49,21 +49,63 @@ class MeshRadioTab extends LitElement {
   /* Okrągłe wskaźniki najważniejszych odczytów naszego radia. */
   _renderGauges(gateway) {
     const gauges = [
-      ["radio.battery", gateway.battery_level],
-      ["radio.channel_utilization", gateway.channel_utilization],
-      ["radio.air_util_tx", gateway.air_util_tx],
-      ["radio.cpu_usage", gateway.cpu_usage],
+      ["radio.battery", gateway.battery_level, "#3ddc84"],
+      ["radio.channel_utilization", gateway.channel_utilization, "#f7b500"],
+      ["radio.air_util_tx", gateway.air_util_tx, "#4fc3f7"],
+      ["radio.cpu_usage", gateway.cpu_usage, "#b388ff"],
     ].filter(([, value]) => typeof value === "number");
     if (!gauges.length) return "";
     return html`<div class="gauges">
       ${gauges.map(
-        ([key, value]) => html`<div class="gauge">
-          <div class="ring" style="--v:${Math.max(0, Math.min(100, value))}">
+        ([key, value, color]) => html`<div class="gauge">
+          <div class="ring" style="--c:${color};--v:${Math.max(0, Math.min(100, value))}">
             <span>${Math.round(Math.min(100, value) * 10) / 10}%</span>
           </div>
           <span>${t(this.hass, key)}</span>
         </div>`
       )}
+    </div>`;
+  }
+
+  /* Kolor plakietki z numeru węzła (!abcd1234), jak w aplikacji. */
+  _chipStyle(hex) {
+    const num = parseInt(String(hex || "").replace("!", ""), 16) >>> 0;
+    const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+    return `background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}`;
+  }
+
+  /* Słupki pakietów — widać proporcje zamiast samych liczb. */
+  _renderBars(gateway) {
+    const rows = [
+      "packets_tx",
+      "packets_rx",
+      "packets_rx_bad",
+      "packets_tx_relay",
+      "packets_tx_dropped",
+      "packets_rx_dupe",
+      "packets_tx_relay_canceled",
+    ];
+    const max = Math.max(1, ...rows.map((key) => Number(gateway[key]) || 0));
+    const colors = ["#81c784", "#9575cd", "#e57373", "#4fc3f7", "#ff8a65", "#f7b500", "#90a4ae"];
+    return html`<div class="bars">
+      ${rows.map(
+        (key, i) => html`<div class="bar-row">
+          <span>${t(this.hass, `radio.${key}`)}</span>
+          <div class="bar"><i style="width:${((Number(gateway[key]) || 0) / max) * 100}%;background:${colors[i]}"></i></div>
+          <b>${this._value(gateway[key])}</b>
+        </div>`
+      )}
+    </div>`;
+  }
+
+  /* Pasek zajętości pamięci. */
+  _renderUsage(labelKey, used, total) {
+    if (typeof used !== "number" || !total) return "";
+    const percent = Math.round(Math.max(0, Math.min(100, (used / total) * 100)));
+    return html`<div class="usage">
+      <span>${t(this.hass, labelKey)}: ${percent}%</span>
+      <div class="bar"><i style="width:${percent}%"></i></div>
     </div>`;
   }
 
@@ -197,10 +239,12 @@ class MeshRadioTab extends LitElement {
     const title = gateway.long_name || gateway.title || gateway.node_hex || "";
     return html`
       <div class="card">
-        <div class="card-header">
+        <div class="card-header hero" style="--node:#${String(gateway.node_hex || "").slice(-6) || "f7d464"}">
           <span class="gateway-title">
+            ${gateway.short_name
+              ? html`<span class="chip" style=${this._chipStyle(gateway.node_hex)}>${gateway.short_name}</span>`
+              : ""}
             ${title}
-            ${gateway.short_name ? html`<span class="muted">${gateway.short_name}</span>` : ""}
           </span>
           <span class="badge ${gateway.available ? "badge-ok" : "badge-error"}">
             ${gateway.available
@@ -217,6 +261,8 @@ class MeshRadioTab extends LitElement {
             </div>`
           : ""}
 
+        <div class="boxes">
+          <section class="box">
         <div class="section-title">${t(this.hass, "radio.section.device")}</div>
         ${this._renderGauges(gateway)}
         <div class="stat-grid">
@@ -229,7 +275,8 @@ class MeshRadioTab extends LitElement {
             <span class="stat-value">${formatUptime(this.hass, gateway.uptime_seconds)}</span>
           </div>
         </div>
-
+          </section>
+          <section class="box">
         <div class="section-title">${t(this.hass, "radio.section.power")}</div>
         <div class="stat-grid">
           ${this._renderStat("radio.battery", gateway.battery_level, " %")}
@@ -238,31 +285,30 @@ class MeshRadioTab extends LitElement {
           ${this._renderStat("radio.air_util_tx", gateway.air_util_tx, " %")}
           ${this._renderStat("radio.noise_floor", gateway.noise_floor, " dB")}
         </div>
-
+          </section>
+          <section class="box">
         <div class="section-title">${t(this.hass, "radio.section.packets")}</div>
-        <div class="stat-grid">
-          ${this._renderStat("radio.packets_tx", gateway.packets_tx)}
-          ${this._renderStat("radio.packets_rx", gateway.packets_rx)}
-          ${this._renderStat("radio.packets_rx_bad", gateway.packets_rx_bad)}
-          ${this._renderStat("radio.packets_tx_relay", gateway.packets_tx_relay)}
-          ${this._renderStat("radio.packets_tx_dropped", gateway.packets_tx_dropped)}
-          ${this._renderStat("radio.packets_rx_dupe", gateway.packets_rx_dupe)}
-          ${this._renderStat("radio.packets_tx_relay_canceled", gateway.packets_tx_relay_canceled)}
-        </div>
-
+        ${this._renderBars(gateway)}
+                    </section>
+          <section class="box">
         <div class="section-title">${t(this.hass, "radio.section.resources")}</div>
         <div class="stat-grid">
           ${this._renderStat("radio.cpu_usage", gateway.cpu_usage, " %")}
+          ${this._renderUsage("radio.heap", gateway.heap_total && gateway.heap_total - gateway.heap_free, gateway.heap_total)}
+          ${this._renderUsage("radio.flash", gateway.flash_used, gateway.flash_total)}
           ${this._renderStat("radio.heap", this._formatBytes(gateway.heap_free, gateway.heap_total))}
           ${this._renderStat("radio.flash", this._formatBytes(gateway.flash_used, gateway.flash_total))}
           ${this._renderStat("radio.psram", this._formatBytes(gateway.psram_free, gateway.psram_total))}
         </div>
-
+          </section>
+          <section class="box">
         <div class="section-title">${t(this.hass, "radio.section.mesh")}</div>
-        <div class="stat-grid">
+        <div class="stat-grid big">
           ${this._renderStat("radio.nodes_online", gateway.nodes_online)}
           ${this._renderStat("radio.nodes_total", gateway.nodes_total)}
           ${this._renderStat("radio.tracked_nodes", gateway.tracked_nodes)}
+        </div>
+          </section>
         </div>
 
         ${this._renderCharts()}
@@ -334,8 +380,27 @@ class MeshRadioTab extends LitElement {
 
         .gauges { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 12px; padding: 12px; }
         .gauge { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); text-align: center; max-width: 110px; }
-        .ring { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--primary-color) calc(var(--v) * 1%), var(--divider-color) 0); }
-        .ring span { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--card-background-color); color: var(--primary-text-color); font-size: 15px; font-weight: 600; }
+        .ring { width: 124px; height: 124px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c, var(--primary-color)) calc(var(--v) * 1%), var(--card-background-color) 0); }
+        .ring span { width: 98px; height: 98px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary-background-color); color: var(--c, var(--primary-text-color)); font-size: 24px; font-weight: 700; }
+        .gauge { font-size: 13px; }
+        .card-header.hero { border-radius: 16px; margin: 8px 12px 14px; padding: 22px 20px; font-size: 26px; background: linear-gradient(120deg, color-mix(in srgb, var(--node) 55%, transparent), color-mix(in srgb, var(--primary-color) 18%, transparent)); border: 1px solid var(--node); }
+        .card-header.hero .chip { font-size: 22px; padding: 8px 16px; background: var(--card-background-color) !important; color: var(--primary-text-color) !important; }
+        .box { border-top: 3px solid var(--primary-color); }
+        .stat-grid.big .stat { align-items: center; }
+        .stat-grid.big .stat-value { font-size: 34px; color: var(--primary-color); }
+        .bar, .bar i { height: 14px; border-radius: 7px; }
+        .chart-wrap { background: var(--secondary-background-color); border-radius: 16px; margin: 0 12px 12px; padding: 8px; }
+        .boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 12px; padding: 0 12px 12px; }
+        .box { background: var(--secondary-background-color); border-radius: 16px; padding-top: 10px; min-width: 0; }
+        .box .stat { background: var(--card-background-color); border-radius: 12px; padding: 8px 10px; }
+        .box .stat-value { font-size: 16px; font-weight: 600; }
+        .box .stat-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+        .chip { border-radius: 10px; padding: 3px 10px; margin-inline-end: 8px; font-weight: 600; }
+        .bars { display: flex; flex-direction: column; gap: 8px; padding: 6px 16px 14px; font-size: 12px; }
+        .bar-row { display: grid; grid-template-columns: 1.2fr 2fr auto; gap: 10px; align-items: center; }
+        .bar { height: 10px; border-radius: 5px; background: var(--card-background-color); overflow: hidden; }
+        .bar i { display: block; height: 100%; border-radius: 5px; background: var(--primary-color); }
+        .usage { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
         .stat-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));

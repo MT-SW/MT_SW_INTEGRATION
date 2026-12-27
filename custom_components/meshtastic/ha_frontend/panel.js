@@ -853,6 +853,7 @@ class MeshtasticPanel extends LitElement {
           <ha-icon icon="mdi:refresh"></ha-icon>
         </ha-icon-button>
 
+        <div class="layout">
         <div class="tab-bar">
           ${this._fromMtsw && this._activeTab !== "settings"
             ? html`<button
@@ -879,7 +880,8 @@ class MeshtasticPanel extends LitElement {
           )}
         </div>
 
-        ${this._renderTab()}
+        <div class="layout-content">${this._renderTab()}</div>
+        </div>
         <div class="tab-spacer"></div>
         ${this._renderStatusBanner()}
       </ha-top-app-bar-fixed>
@@ -1009,6 +1011,54 @@ class MeshtasticPanel extends LitElement {
         }
         .status-banner {
           bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+        }
+      }
+
+      /* Na komputerze menu z boku, jak w aplikacji. */
+      @media (min-width: 900px) {
+        :host {
+          --mtsw-tab-height: calc(
+            100vh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
+              var(--safe-area-inset-bottom, 0px)
+          );
+        }
+        .layout {
+          display: flex;
+          align-items: flex-start;
+        }
+        .layout-content {
+          flex: 1;
+          min-width: 0;
+        }
+        .tab-bar {
+          position: sticky;
+          top: var(--header-height, 56px);
+          flex: none;
+          flex-direction: column;
+          box-sizing: border-box;
+          width: 96px;
+          height: var(--mtsw-tab-height);
+          padding: 8px 6px;
+          gap: 6px;
+          overflow-y: auto;
+          border-bottom: none;
+          border-right: 1px solid var(--divider-color);
+        }
+        .tab {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 4px;
+          padding: 10px 4px;
+          border: none;
+          border-radius: 16px;
+          font-size: 12px;
+          white-space: normal;
+          text-align: center;
+        }
+        .tab ha-icon {
+          --mdc-icon-size: 24px;
+          margin: 0;
         }
       }
 

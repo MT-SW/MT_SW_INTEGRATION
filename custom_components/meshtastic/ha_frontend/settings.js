@@ -258,6 +258,33 @@ const NAV_ITEMS = [
 const INTEGRATION_VERSION = (import.meta.url.match(/\/frontend\/([^/~]+)[^/]*\//) || [])[1] || "?";
 
 /* „Funkcje MT_SW”: powrót w to samo miejsce, z tymi samymi rozwiniętymi pozycjami. */
+const NAV_ICONS = {
+  lora: "mdi:radio-tower",
+  user: "mdi:account",
+  channels: "mdi:forum",
+  security: "mdi:shield-lock",
+  device: "mdi:cellphone-cog",
+  position: "mdi:map-marker",
+  power: "mdi:flash",
+  network: "mdi:wifi",
+  display: "mdi:monitor",
+  bluetooth: "mdi:bluetooth",
+  mtsw_functions: "mdi:star-four-points",
+  status_message: "mdi:message-badge",
+  screen: "mdi:cellphone",
+  mqtt: "mdi:cloud-sync",
+  serial: "mdi:serial-port",
+  ext_notification: "mdi:bell-ring",
+  store_forward: "mdi:archive-arrow-down",
+  range_test: "mdi:map-marker-distance",
+  telemetry: "mdi:chart-line",
+  canned_message: "mdi:message-flash",
+  audio: "mdi:volume-high",
+  neighbor_info: "mdi:account-group",
+  detection_sensor: "mdi:motion-sensor",
+  actions: "mdi:power",
+};
+
 export const mtswNav = { back: false, open: new Set() };
 
 export class MeshSettingsTab extends LitElement {
@@ -332,6 +359,11 @@ export class MeshSettingsTab extends LitElement {
           color: #f44336;
           font-size: 14px;
         }
+        .settings-nav-group { background: var(--card-background-color); border-radius: 16px; padding: 6px; margin: 0 8px 10px; }
+        .settings-nav-header { color: var(--primary-color); }
+        .settings-nav-item { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 10px 12px; }
+        .settings-nav-item ha-icon { --mdc-icon-size: 20px; flex: none; opacity: 0.85; }
+        .settings-content .card, .settings-content .section { border-radius: 16px; }
       `,
     ];
   }
@@ -412,7 +444,7 @@ export class MeshSettingsTab extends LitElement {
                       this._selectPanel(item.id);
                     }
                   }}
-                >${item.label}</div>
+                ><ha-icon icon=${NAV_ICONS[item.id] || "mdi:tune"}></ha-icon><span>${item.label}</span></div>
               `)}
             </div>
           `)}
