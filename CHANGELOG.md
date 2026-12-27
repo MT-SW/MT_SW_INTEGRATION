@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.22.test.5
 
 ### Ulepszenia
 - Lista węzłów: nazwa stoi tuż obok skrótu.
@@ -202,7 +202,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
+## 2.8.22.test.5
 
 ### Improvements
 - Node list: the name sits right next to the short name.
