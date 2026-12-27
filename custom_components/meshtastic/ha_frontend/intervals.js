@@ -189,6 +189,10 @@ export class MeshIntervalSelect extends LitElement {
         color: var(--secondary-text-color);
         opacity: 0.8;
       }
+      :host { position: relative; padding-top: 8px; }
+      label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
+      select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
+      .description { padding: 0 16px; }
     `;
   }
 

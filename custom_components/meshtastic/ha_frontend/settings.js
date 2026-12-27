@@ -283,40 +283,6 @@ const NAV_ICONS = {
   actions: "mdi:power",
 };
 
-const NAV_DESC = {
-  user: ["Nazwa długa i krótka, rola w sieci", "Long and short name"],
-  lora: ["Region, preset, moc i skoki", "Region, preset, power and hops"],
-  channels: ["Kanały, klucze i udostępnianie pozycji", "Channels, keys and position sharing"],
-  security: ["Klucze i dostęp do urządzenia", "Keys and device access"],
-  _device: ["Urządzenie, pozycja, zasilanie, sieć, ekran, Bluetooth", "Device, position, power, network, display, Bluetooth"],
-  _modules: ["MQTT, telemetria, sąsiedzi i pozostałe moduły", "MQTT, telemetry, neighbours and other modules"],
-  actions: ["Restart, wyłączenie i resety", "Reboot, shutdown and resets"],
-  mtsw_functions: ["Wszystko, co dodaliśmy od siebie", "Everything we added ourselves"],
-  device: ["Rola i zachowanie urządzenia", "Device role and behaviour"],
-  position: ["GPS, pozycja stała i wysyłanie pozycji", "GPS, fixed position and position broadcast"],
-  power: ["Oszczędzanie energii i bateria", "Power saving and battery"],
-  network: ["WiFi, czas i logi", "WiFi, time and logs"],
-  display: ["Ekran urządzenia", "Device display"],
-  bluetooth: ["Parowanie i kod PIN", "Pairing and PIN"],
-  screen: ["Wygląd ekranu urządzenia", "Device screen layout"],
-  status_message: ["Krótki status widoczny u innych", "Short status others can see"],
-  mqtt: ["Serwer, szyfrowanie i mapa", "Server, encryption and map"],
-  serial: ["Port szeregowy", "Serial port"],
-  ext_notification: ["Dzwonek, dioda i wibracje", "Buzzer, LED and vibration"],
-  store_forward: ["Przechowywanie i ponowne wysyłanie", "Storing and resending"],
-  range_test: ["Test zasięgu", "Range test"],
-  telemetry: ["Co i jak często wysyłać", "What to send and how often"],
-  canned_message: ["Gotowe wiadomości", "Predefined messages"],
-  audio: ["Dźwięk", "Audio"],
-  remote_hardware: ["Zdalne sterowanie pinami", "Remote pin control"],
-  neighbor_info: ["Lista słyszanych sąsiadów", "List of heard neighbours"],
-  ambient_lighting: ["Podświetlenie", "Lighting"],
-  detection_sensor: ["Czujnik wykrywania", "Detection sensor"],
-  paxcounter: ["Liczenie urządzeń w pobliżu", "Counting nearby devices"],
-  traffic_management: ["Ograniczanie ruchu w sieci", "Limiting mesh traffic"],
-  mesh_beacon: ["Nadawanie i nasłuch sygnału", "Beacon transmit and listen"],
-};
-
 export const mtswNav = { back: false, open: new Set() };
 
 export class MeshSettingsTab extends LitElement {
@@ -402,6 +368,9 @@ export class MeshSettingsTab extends LitElement {
         .settings-nav-item .nav-text small { font-size: 12px; color: var(--secondary-text-color); white-space: normal; }
         .settings-nav-item.active { background: color-mix(in srgb, var(--primary-color) 18%, transparent); color: var(--primary-text-color); }
         .settings-nav-item .nav-more { margin-inline-start: auto; --mdc-icon-size: 20px; opacity: 0.6; }
+        .settings-nav-item.danger, .settings-nav-item.danger ha-icon { color: var(--error-color, #db4437); }
+        .nav-search { display: flex; align-items: center; gap: 10px; margin: 4px 8px 12px; padding: 0 16px; border: 1px solid var(--divider-color); border-radius: 18px; background: var(--card-background-color); }
+        .nav-search input { flex: 1; min-width: 0; height: 48px; border: none; outline: none; background: none; color: var(--primary-text-color); font: inherit; }
         .settings-nav-item.nav-up { font-weight: 600; font-size: 18px; color: var(--primary-color); }
         .settings-content .card, .settings-content .section { border-radius: 16px; }
         .phone-back { display: none; }
@@ -446,15 +415,31 @@ export class MeshSettingsTab extends LitElement {
   }
 
   /* W podmenu (urządzenie, moduły) widać tylko jego pozycje i powrót. */
+  /* Szukanie po nazwach, także w podmenu urządzenia i modułów. */
+  _navMatches() {
+    const query = (this._navQuery || "").trim().toLowerCase();
+    if (!query) return this._navItems();
+    return this._navItems()
+      .map((group) => ({
+        ...group,
+        items: group.items
+          .flatMap((item) => [item, ...(item.sub || []).map((sub) => ({ ...sub, parentId: item.id }))])
+          .filter((item) => String(item.label).toLowerCase().includes(query)),
+      }))
+      .filter((group) => group.items.length);
+  }
+
   _navRow(item, top) {
-    const desc = NAV_DESC[item.id];
     const active = this._activePanel === item.id || this._sub === item.id;
-    return html`<div class="settings-nav-item ${active ? "active" : ""}" @click=${() => {
-        if (top && !item.sub) this._sub = null;
+    return html`<div class="settings-nav-item ${active ? "active" : ""} ${item.id === "actions" ? "danger" : ""}" @click=${() => {
+        if (item.parentId) {
+          this._sub = item.parentId;
+          this._navQuery = "";
+        } else if (top && !item.sub) this._sub = null;
         this._navClick(item);
       }}>
       <ha-icon icon=${NAV_ICONS[item.id] || item.icon || "mdi:tune"}></ha-icon>
-      <span class="nav-text"><b>${item.label}</b>${desc ? html`<small>${desc[(this.hass?.language || "pl").startsWith("pl") ? 0 : 1]}</small>` : ""}</span>
+      <span class="nav-text"><b>${item.label}</b></span>
       <ha-icon class="nav-more" icon="mdi:chevron-right"></ha-icon>
     </div>`;
   }
@@ -521,10 +506,16 @@ export class MeshSettingsTab extends LitElement {
       ${this._error ? html`<div class="error-banner">${this._error}</div>` : ""}
       <div class="settings-layout ${this._open ? "open" : "closed"}">
         <div class="settings-nav ${parent ? "has-sub" : ""}">
-          ${this._navItems().map((group) => html`
+          <label class="nav-search">
+            <ha-icon icon="mdi:magnify"></ha-icon>
+            <input type="search" .value=${this._navQuery || ""}
+              placeholder=${(this.hass?.language || "pl").startsWith("pl") ? "Szukaj w ustawieniach" : "Search settings"}
+              @input=${(e) => { this._navQuery = e.target.value; this.requestUpdate(); }} />
+          </label>
+          ${this._navMatches().map((group) => html`
             <div class="settings-nav-header">${PL(group.group)}</div>
             <div class="settings-nav-group">
-              ${group.items.map((item) => this._navRow(item, true))}
+              ${group.items.map((item) => this._navRow(item, !item.parentId))}
             </div>
           `)}
           <div class="version-box" @click=${this._onVersionClick}>
@@ -1377,11 +1368,17 @@ class MeshSettingsChannels extends LitElement {
       <div class="channel-card">
         <div class="channel-card-header"
           @click=${() => { this._expandedIndex = isExpanded ? null : index; this.requestUpdate(); }}>
-          <span class="channel-card-title">
-            ${PL("Channel")} ${index}${draft.role !== "DISABLED" && (draft.name || this._presetName(index)) ? ` — ${draft.name || this._presetName(index)}` : ""}
+          <span class="channel-index">${index}</span>
+          <span class="channel-card-title ${draft.role === "PRIMARY" ? "main" : ""}">
+            ${draft.role !== "DISABLED" ? draft.name || this._presetName(index) || `${PL("Channel")} ${index}` : roleName}
             ${isDirty ? html` <span style="color: var(--primary-color);">*</span>` : ""}
           </span>
-          <span class="badge ${draft.role === "PRIMARY" ? "primary" : draft.role === "SECONDARY" ? "secondary" : ""}">${roleName}</span>
+          ${draft.role === "DISABLED" ? "" : html`
+            ${draft.uplink_enabled ? html`<ha-icon icon="mdi:cloud-upload-outline" title=${PL("Uplink Enabled")}></ha-icon>` : ""}
+            ${draft.downlink_enabled ? html`<ha-icon icon="mdi:cloud-download-outline" title=${PL("Downlink Enabled")}></ha-icon>` : ""}
+            <ha-icon class=${String(draft.psk || "").length > 4 ? "lock-own" : "lock-open"}
+              icon=${String(draft.psk || "").length > 4 ? "mdi:lock" : "mdi:lock-open-alert"}></ha-icon>`}
+          <ha-icon icon=${isExpanded ? "mdi:chevron-up" : "mdi:chevron-right"}></ha-icon>
         </div>
         ${isExpanded ? html`
           <div class="channel-card-body">

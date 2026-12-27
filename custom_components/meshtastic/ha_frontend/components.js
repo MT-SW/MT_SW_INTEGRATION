@@ -71,71 +71,23 @@ export class MeshToggle extends LitElement {
 
   static get styles() {
     return css`
-      :host {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 0;
-        border-top: 1px solid var(--divider-color);
-      }
-      .label-area {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        flex: 1;
-        margin-right: 12px;
-      }
-      .label-text {
-        font-size: 14px;
-      }
-      .description {
-        font-size: 12px;
-        color: var(--secondary-text-color);
-      }
-      .switch {
-        position: relative;
-        width: 44px;
-        height: 24px;
-        flex-shrink: 0;
-      }
-      .switch input {
-        opacity: 0;
-        width: 0;
-        height: 0;
-      }
-      .slider {
-        position: absolute;
-        cursor: pointer;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: var(--divider-color);
-        border-radius: 24px;
-        transition: 0.2s;
-      }
-      .slider:before {
-        content: "";
-        position: absolute;
-        height: 18px;
-        width: 18px;
-        left: 3px;
-        bottom: 3px;
-        background: white;
-        border-radius: 50%;
-        transition: 0.2s;
-      }
-      input:disabled + .slider {
-        cursor: default;
-        opacity: 0.4;
-      }
-      input:checked + .slider {
-        background: var(--primary-color);
-      }
-      input:checked + .slider:before {
-        transform: translateX(20px);
-      }
+      :host { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid transparent; border-bottom-color: var(--divider-color); border-radius: 18px; }
+      :host([on]) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
+      .label-area { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+      .label-text { font-size: 15px; font-weight: 600; }
+      .description { font-size: 13px; color: var(--secondary-text-color); }
+      .switch { position: relative; width: 54px; height: 32px; flex-shrink: 0; align-self: flex-start; }
+      .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; position: relative; z-index: 1; }
+      .slider { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid var(--primary-text-color); border-radius: 32px; transition: 0.2s; }
+      .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 4px; top: 4px; box-sizing: border-box; border: 2px solid var(--primary-text-color); border-radius: 50%; transition: 0.2s; }
+      input:disabled + .slider { opacity: 0.4; }
+      input:checked + .slider { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 25%, transparent); }
+      input:checked + .slider:before { transform: translateX(22px); border-color: var(--primary-color); }
     `;
+  }
+
+  updated() {
+    this.toggleAttribute("on", Boolean(this.checked));
   }
 
   render() {
@@ -213,6 +165,10 @@ export class MeshSelect extends LitElement {
         color: var(--secondary-text-color);
         opacity: 0.8;
       }
+      :host { position: relative; padding-top: 8px; }
+      label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
+      select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
+      .description { padding: 0 16px; }
     `;
   }
 
@@ -291,6 +247,10 @@ export class MeshNumberInput extends LitElement {
         color: var(--secondary-text-color);
         opacity: 0.8;
       }
+      :host { position: relative; padding-top: 8px; }
+      label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
+      select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
+      .description { padding: 0 16px; }
     `;
   }
 
@@ -398,6 +358,10 @@ export class MeshTextInput extends LitElement {
         color: var(--secondary-text-color);
         opacity: 0.8;
       }
+      :host { position: relative; padding-top: 8px; }
+      label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
+      select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
+      .description { padding: 0 16px; }
     `;
   }
 

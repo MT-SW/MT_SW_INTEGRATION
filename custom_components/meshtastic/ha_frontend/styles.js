@@ -385,23 +385,14 @@ export const settingsStyles = css`
     min-width: 0;
   }
 
-  .settings-panel {
-    background: var(--card-background-color);
-    border-radius: 22px;
-    border: none;
-    overflow: hidden;
-  }
-
   .settings-panel-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--divider-color);
+    padding: 4px 16px 10px;
   }
 
   .settings-panel-header h3 {
     margin: 0 0 4px;
-    color: var(--primary-color);
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 22px;
+    font-weight: 700;
   }
 
   .settings-panel-header p {
@@ -411,7 +402,17 @@ export const settingsStyles = css`
   }
 
   .settings-panel-body {
-    padding: 20px;
+    padding: 16px;
+    background: var(--card-background-color);
+    border-radius: 22px;
+  }
+
+  .gen-btn {
+    border-radius: 24px !important;
+    border: 1px solid var(--primary-color) !important;
+    color: var(--primary-color);
+    padding: 10px 18px !important;
+    font-weight: 600;
   }
 
   .settings-section + .settings-section {
@@ -499,18 +500,18 @@ export const badgeStyles = css`
 /* ── Channel Editor ── */
 export const channelStyles = css`
   .channel-card {
-    background: var(--primary-background-color);
     border: 1px solid var(--divider-color);
-    border-radius: 8px;
-    margin-bottom: 12px;
+    border-radius: 18px;
+    margin-bottom: 10px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
     overflow: hidden;
   }
 
   .channel-card-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
+    gap: 12px;
+    padding: 12px 14px;
     cursor: pointer;
     user-select: none;
   }
@@ -519,10 +520,11 @@ export const channelStyles = css`
     background: var(--secondary-background-color);
   }
 
-  .channel-card-title {
-    font-size: 14px;
-    font-weight: 600;
-  }
+  .channel-index { flex: none; min-width: 40px; height: 38px; display: grid; place-items: center; border: 1px solid var(--divider-color); border-radius: 12px; font-weight: 600; }
+  .channel-card-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .channel-card-title.main { color: var(--primary-color); }
+  .lock-own { color: var(--primary-color); }
+  .lock-open { color: #b03cff; }
 
   .channel-card-body {
     padding: 14px;

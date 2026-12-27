@@ -24,7 +24,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Wiadomości i okno doręczenia wyglądem jak w aplikacji; menu ustawień w kartach z opisami, na komputerze dwie listy obok siebie.
 - Czaty jak w aplikacji: karty kanałów i rozmów, na telefonie najpierw lista, potem rozmowa z ikonami u góry.
 - Liczba sąsiadów na karcie węzła, okno z sąsiadami i widok na mapie; wyznaczona trasa w osobnym oknie.
-- Ustawienia: pola i przełączniki jedno pod drugim, w jednym stylu.
+- Ustawienia: pola i przełączniki jedno pod drugim, w stylu aplikacji (podpis na ramce pola, włączony przełącznik podświetlony), wyszukiwarka w menu, kanały jako karty z kłódką i ikonami.
 - Szczegóły węzła na telefonie mieszczą się na ekranie i dają się zamknąć.
 - Karty węzłów pokazują wszystkie czujniki jak aplikacja: wiatr, deszcz, światło, UV, promieniowanie, odległość, wagę, glebę, IAQ, PAX, kanały zasilania, sygnał Wi-Fi i Bluetooth.
 - Mapa: Wędrówki i badanie sygnału z pozycji bramki, z zapisem trasy do GPX.
@@ -289,7 +289,7 @@ Full release: all changes from test releases 2.8.22.test.1–8 (below).
 - Messages and the delivery window look like the app; settings menu in cards with descriptions, two lists side by side on a computer.
 - Chats like the app: channel and conversation cards; on a phone the list first, then the chat with icons on top.
 - Neighbour count on the node card, a neighbours window and map view; traceroute results in their own window.
-- Settings: fields and switches one below another, in one style.
+- Settings: fields and switches one below another, styled like the app (label on the field border, highlighted switch when on), search in the menu, channels as cards with lock and icons.
 - Node details fit on a phone screen and can be closed.
 - Node cards show every sensor like the app: wind, rain, light, UV, radiation, distance, weight, soil, IAQ, PAX, power channels, Wi-Fi and Bluetooth signal.
 - Map: hikes and signal survey from the gateway position, with GPX export.
