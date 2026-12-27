@@ -8,7 +8,10 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.9.0
+
+### Ulepszenia
+- Nowy wygląd w stylu aplikacji: barwy, karty węzłów w kolorach węzłów z większą liczbą danych, okrągłe wskaźniki radia.
 
 ### Poprawione błędy
 - Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
@@ -234,7 +237,10 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 # English
 
-## Next version
+## 2.9.0
+
+### Improved
+- New app-like look: colours, node cards in node colours with more data, round gauges for the radio.
 
 ### Fixed
 - Channel entities and notifications stay on their channel when channels are reordered on the radio.

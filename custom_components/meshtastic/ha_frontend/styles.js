@@ -22,6 +22,7 @@ export const layoutStyles = css`
     border: 1px solid var(--divider-color);
     margin-bottom: 16px;
     overflow: hidden;
+    border-radius: var(--ha-card-border-radius, 12px);
   }
 
   .card-header {

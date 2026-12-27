@@ -419,8 +419,8 @@ class MeshNodesTab extends LitElement {
     >`;
   }
 
-  /* Jedna linijka odczytów pod wierszem węzła (na całą szerokość tabeli), z ikonami. */
-  _renderExtraLine(node, open) {
+  /* Odczyty na karcie węzła, z ikonami — jak w aplikacji. */
+  _renderExtraLine(node) {
     const parts = [
       ["mdi:battery", "radio.battery", node.battery_level, " %", 0],
       ["mdi:flash", "radio.voltage", node.voltage, " V", 2],
@@ -438,17 +438,19 @@ class MeshNodesTab extends LitElement {
       parts.push(["mdi:timer-outline", "radio.uptime", formatUptime(this.hass, node.uptime_seconds)]);
     }
     if (!parts.length) return "";
-    return html`<tr class="extra-row ${node.is_ignored ? "ignored" : ""}" @click=${open}>
-      <td></td>
-      <td colspan=${COLUMNS.length}>
-        <div class="extra-line">
-          ${parts.map(
-            ([icon, key, text]) =>
-              html`<span title=${t(this.hass, key)}><ha-icon icon=${icon}></ha-icon>${text}</span>`
-          )}
-        </div>
-      </td>
-    </tr>`;
+    return html`<div class="extra-line">
+      ${parts.map(
+        ([icon, key, text]) => html`<span title=${t(this.hass, key)}><ha-icon icon=${icon}></ha-icon>${text}</span>`
+      )}
+    </div>`;
+  }
+
+  /* Kolor węzła z jego numeru, tak samo jak w aplikacji. */
+  _chipStyle(node) {
+    const num = node.node_id >>> 0;
+    const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    const dark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+    return `background:rgb(${r},${g},${b});color:${dark ? "#000" : "#fff"}`;
   }
 
   /* Status aktywności jak w aplikacji: ludzik obok tarczy i globusa. */
@@ -477,14 +479,16 @@ class MeshNodesTab extends LitElement {
         if (!node.is_gateway) askPresenceOnOpen(this.hass, this.entryId, node.node_id);
     };
     return html`
-      <tr class=${node.is_ignored ? "ignored" : ""} @click=${open}>
-        <td class="star-cell">${this._renderStar(node)}</td>
-        <td class="short" data-label=${t(this.hass, "nodes.col.short_name")}>${node.short_name || "—"}</td>
-        <td>
+      <div
+        class="node-card ${node.is_ignored ? "ignored" : ""}"
+        style="--node:rgb(${(node.node_id >>> 16) & 255},${(node.node_id >>> 8) & 255},${node.node_id & 255})"
+        @click=${open}
+      >
+        <div class="node-head">
+          <span class="chip" style=${this._chipStyle(node)}>${node.short_name || "—"}</span>
           <div class="name-line">
           <span class="name">${this._displayName(node)}</span>
-          <span class="hex">${node.node_hex}</span>
-          ${node.silent_since
+                    ${node.silent_since
             ? html`<span title=${t(this.hass, "watch.silent_badge")}>🔕</span>`
             : ""}
           ${node.is_gateway ? html`<span class="tag">${t(this.hass, "nodes.gateway")}</span>` : ""}
@@ -495,18 +499,20 @@ class MeshNodesTab extends LitElement {
           ${typeof node.latitude === "number" ? html`<ha-icon class="row-icon" icon="mdi:earth" title=${t(this.hass, "nodes.positioned_hint")}></ha-icon>` : ""}
           ${this._renderPresence(node)}
           </div>
-        </td>
-        <td class="num" data-label=${t(this.hass, "nodes.col.signal")}>
-          ${this._renderSignal(node)}
-        </td>
-        <td class="num" data-label=${t(this.hass, "nodes.col.hops")}>
-          ${this._renderHops(node)}
-        </td>
-        <td class="num" data-label=${t(this.hass, "nodes.col.last_heard")} title=${this._absoluteTime(node.last_heard)}>
-          ${this._formatLastHeard(node.last_heard)}
-        </td>
-      </tr>
-      ${this._renderExtraLine(node, open)}
+          <span class="heard" title=${this._absoluteTime(node.last_heard)}>${this._formatLastHeard(node.last_heard)}</span>
+          ${this._renderStar(node)}
+        </div>
+        ${this._renderExtraLine(node)}
+        <div class="node-radio">
+          <span class="sig">${this._renderSignal(node)}</span>
+          <span>${this._renderHops(node)}</span>
+        </div>
+        <div class="node-foot">
+          <span>${node.hw_model || ""}</span>
+          <span>${node.role || ""}</span>
+          <span class="hex">${node.node_hex}</span>
+        </div>
+      </div>
     `;
   }
 
@@ -1382,29 +1388,17 @@ class MeshNodesTab extends LitElement {
         ${nodes.length === 0
           ? html`<div class="empty-state">${t(this.hass, "nodes.empty")}</div>`
           : html`
-              <div class="card">
-                <table>
-                  <thead>
-                    <tr>
-                      <th class="star-cell"></th>
-                      ${COLUMNS.map(
-                        (column) => html`
-                          <th
-                            class=${column.numeric ? "num" : ""}
-                            @click=${() => this._toggleSort(column.key)}
-                          >
-                            ${t(this.hass, column.labelKey)}
-                            ${this._sortKey === column.key ? (this._sortAsc ? " ▲" : " ▼") : ""}
-                          </th>
-                        `
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${nodes.map((node) => this._renderRow(node))}
-                  </tbody>
-                </table>
+              <div class="sort-bar">
+                ${COLUMNS.map(
+                  (column) => html`<button
+                    class=${this._sortKey === column.key ? "on" : ""}
+                    @click=${() => this._toggleSort(column.key)}
+                  >
+                    ${t(this.hass, column.labelKey)}${this._sortKey === column.key ? (this._sortAsc ? " ▲" : " ▼") : ""}
+                  </button>`
+                )}
               </div>
+              <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
             `}
       </div>
       ${this._renderDetail()}
@@ -1416,6 +1410,20 @@ class MeshNodesTab extends LitElement {
       layoutStyles,
       emptyStateStyles,
       css`
+        .sort-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+        .sort-bar button { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+        .sort-bar button.on { border-color: var(--primary-color); color: var(--primary-text-color); }
+        .node-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 10px; }
+        .node-card { background: var(--card-background-color); border: 1px solid var(--node, var(--divider-color)); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; min-width: 0; }
+        .node-card:hover { background: var(--secondary-background-color); }
+        .node-card.ignored { opacity: 0.45; }
+        .node-head { display: flex; align-items: center; gap: 8px; }
+        .node-head .name-line { flex: 1; min-width: 0; }
+        .chip { border-radius: 8px; padding: 3px 8px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+        .heard { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
+        .node-radio, .node-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13px; }
+        .node-radio .sig { display: flex; gap: 10px; }
+        .node-foot { border-top: 1px solid var(--divider-color); padding-top: 6px; font-size: 12px; color: var(--secondary-text-color); }
         .hop-bars { display: inline-flex; align-items: center; gap: 2px; margin: 0 4px; vertical-align: middle; }
         .hop-bars i { width: 3px; height: 8px; border-radius: 1px; background: var(--divider-color); }
         .hop-bars i.lit { width: 4px; height: 14px; }

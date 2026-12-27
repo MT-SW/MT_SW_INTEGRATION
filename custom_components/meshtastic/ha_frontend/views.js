@@ -46,6 +46,27 @@ class MeshRadioTab extends LitElement {
     return total ? `${kb(value)} / ${kb(total)} kB` : `${kb(value)} kB`;
   }
 
+  /* Okrągłe wskaźniki najważniejszych odczytów naszego radia. */
+  _renderGauges(gateway) {
+    const gauges = [
+      ["radio.battery", gateway.battery_level],
+      ["radio.channel_utilization", gateway.channel_utilization],
+      ["radio.air_util_tx", gateway.air_util_tx],
+      ["radio.cpu_usage", gateway.cpu_usage],
+    ].filter(([, value]) => typeof value === "number");
+    if (!gauges.length) return "";
+    return html`<div class="gauges">
+      ${gauges.map(
+        ([key, value]) => html`<div class="gauge">
+          <div class="ring" style="--v:${Math.max(0, Math.min(100, value))}">
+            <span>${Math.round(Math.min(100, value) * 10) / 10}%</span>
+          </div>
+          <span>${t(this.hass, key)}</span>
+        </div>`
+      )}
+    </div>`;
+  }
+
   _renderStat(labelKey, raw, suffix) {
     return html`
       <div class="stat">
@@ -209,6 +230,7 @@ class MeshRadioTab extends LitElement {
           : ""}
 
         <div class="section-title">${t(this.hass, "radio.section.device")}</div>
+        ${this._renderGauges(gateway)}
         <div class="stat-grid">
           ${this._renderStat("radio.hw_model", gateway.hw_model)}
           ${this._renderStat("radio.role", gateway.role)}
@@ -321,6 +343,10 @@ class MeshRadioTab extends LitElement {
           border-top: 1px solid var(--divider-color);
         }
 
+        .gauges { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 12px; padding: 12px; }
+        .gauge { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); text-align: center; max-width: 110px; }
+        .ring { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--primary-color) calc(var(--v) * 1%), var(--divider-color) 0); }
+        .ring span { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--card-background-color); color: var(--primary-text-color); font-size: 15px; font-weight: 600; }
         .stat-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
