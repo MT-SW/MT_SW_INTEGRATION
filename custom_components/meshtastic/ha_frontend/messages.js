@@ -51,6 +51,8 @@ class MeshMessagesTab extends LitElement {
       _forward: { type: Object },
       _mutes: { type: Object },
       _muteFor: { type: Object },
+      _search: { type: Object },
+      _search: { type: Object },
     };
   }
 
@@ -80,6 +82,7 @@ class MeshMessagesTab extends LitElement {
     this._mutes = {}; // klucz -> koniec wyciszenia w ms (0 = zawsze)
     this._muteFor = null; // { key, name } — co wyciszamy
     this._mutesEntry = null;
+    this._search = null; // { key: rozmowa, query, index: numer trafienia od najstarszego albo null }
     this._shownImages = new Set(); // obrazki załadowane ręcznie, gdy automatyka jest wyłączona
     this._failedImages = new Set();
     this._settingsRequested = false;
@@ -126,13 +129,86 @@ class MeshMessagesTab extends LitElement {
     return globalThis.location ? globalThis.location.protocol : "https:";
   }
 
-  /* Tekst wiadomości z klikalnymi linkami (nowa karta, bez przekazywania źródła). */
-  _renderText(text) {
+  /* Tekst wiadomości z klikalnymi linkami (nowa karta, bez przekazywania źródła);
+     przy szukaniu trafienia są zaznaczone. */
+  _renderText(text, query = "") {
     return html`${splitLinks(text).map((part) =>
       part.type === "link"
-        ? html`<a class="msg-link" href=${part.value} target="_blank" rel="noopener noreferrer" @click=${(e) => e.stopPropagation()}>${part.value}</a>`
-        : part.value
+        ? html`<a class="msg-link" href=${part.value} target="_blank" rel="noopener noreferrer" @click=${(e) => e.stopPropagation()}>${this._highlight(part.value, query)}</a>`
+        : this._highlight(part.value, query)
     )}`;
+  }
+
+  _highlight(text, query) {
+    if (!query) {
+      return text;
+    }
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // split z grupą: nieparzyste elementy to trafienia
+    return text.split(new RegExp(`(${escaped})`, "giu")).map((piece, i) => (i % 2 ? html`<mark>${piece}</mark>` : piece));
+  }
+
+  _searchFor(conversation) {
+    return conversation && this._search && this._search.key === conversation.key ? this._search : null;
+  }
+
+  _matches(conversation) {
+    const query = this._searchFor(conversation)?.query.trim().toLocaleLowerCase();
+    return query ? conversation.messages.filter((m) => m.text.toLocaleLowerCase().includes(query)) : [];
+  }
+
+  _toggleSearch(conversation) {
+    if (this._searchFor(conversation)) {
+      this._search = null;
+      return;
+    }
+    this._search = { key: conversation.key, query: "", index: null };
+    this.updateComplete.then(() => this.renderRoot.querySelector(".search-bar input")?.focus());
+  }
+
+  /* step: -1 starsze, +1 nowsze. Pierwsze zatwierdzenie idzie do najnowszego trafienia (jak w aplikacji). */
+  _searchStep(conversation, step) {
+    const matches = this._matches(conversation);
+    if (!matches.length) {
+      return;
+    }
+    const current = this._search.index;
+    const index = current === null ? matches.length - 1 : (current + step + matches.length) % matches.length;
+    this._search = { ...this._search, index };
+    this._scrollTo(matches[index]);
+  }
+
+  _renderSearchBar(conversation) {
+    const search = this._searchFor(conversation);
+    if (!search) {
+      return "";
+    }
+    const total = this._matches(conversation).length;
+    const current = search.index === null || !total ? 0 : total - Math.min(search.index, total - 1);
+    return html`<div class="search-bar">
+      <input
+        type="search"
+        .value=${search.query}
+        placeholder=${t(this.hass, "messages.search")}
+        @input=${(e) => (this._search = { ...search, query: e.target.value, index: null })}
+        @keydown=${(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            this._searchStep(conversation, e.shiftKey ? 1 : -1);
+          } else if (e.key === "Escape") {
+            this._search = null;
+          }
+        }}
+      />
+      <span class="search-count">${search.query.trim() ? (total ? `${current}/${total}` : t(this.hass, "messages.search_none")) : ""}</span>
+      <button title=${t(this.hass, "messages.search_older")} ?disabled=${!total} @click=${() => this._searchStep(conversation, -1)}>
+        <ha-icon icon="mdi:chevron-up"></ha-icon>
+      </button>
+      <button title=${t(this.hass, "messages.search_newer")} ?disabled=${!total} @click=${() => this._searchStep(conversation, 1)}>
+        <ha-icon icon="mdi:chevron-down"></ha-icon>
+      </button>
+      <button title=${t(this.hass, "messages.search_close")} @click=${() => (this._search = null)}>✕</button>
+    </div>`;
   }
 
   /* Podglądy obrazków z linków. Wyłączona automatyka nie ładuje nic bez kliknięcia —
@@ -697,7 +773,7 @@ class MeshMessagesTab extends LitElement {
             <ha-icon icon="mdi:trash-can-outline"></ha-icon>
           </button>
           ${this._renderQuote(conversation, message)}
-          <div class="text">${this._renderText(message.text)}</div>
+          <div class="text">${this._renderText(message.text, this._searchFor(conversation)?.query.trim())}</div>
           ${this._renderSplitNote(message)}
           ${this._renderImages(message.text)}
           <div class="meta">
@@ -788,6 +864,9 @@ class MeshMessagesTab extends LitElement {
     const channel = (this.channels || []).find((c) => c.index === conversation.channelIndex);
     return html`<div class="thread-header">
       <span>${conversation.kind === "channel" ? "#" : ""}${conversation.name}</span>
+      <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
+        <ha-icon icon="mdi:magnify"></ha-icon>
+      </button>
       <button
         title=${t(this.hass, muted ? "messages.muted" : "messages.mute")}
         @click=${() => (this._muteFor = { key: conversation.key, name: conversation.name, radioMuted: Boolean(channel?.is_muted) })}
@@ -811,7 +890,8 @@ class MeshMessagesTab extends LitElement {
     }
     if (changed.has("messages") || changed.has("_selected") || changed.has("selectKey")) {
       const thread = this.renderRoot && this.renderRoot.querySelector(".thread");
-      if (thread) {
+      // w trakcie przeglądania trafień nowe wiadomości nie zrzucają widoku na dół
+      if (thread && !(this._search && this._search.index !== null && !changed.has("_selected"))) {
         thread.scrollTop = thread.scrollHeight;
       }
     }
@@ -883,6 +963,7 @@ class MeshMessagesTab extends LitElement {
 
         <section class="pane">
           ${this._renderThreadHeader(active)}
+          ${this._renderSearchBar(active)}
           <div class="thread">
             ${active && active.messages.length
               ? active.messages.map((message) => this._renderMessage(active, message))
@@ -1133,6 +1214,51 @@ class MeshMessagesTab extends LitElement {
           cursor: pointer;
         }
 
+        .search-bar {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 4px 8px;
+          border-bottom: 1px solid var(--divider-color);
+          background: var(--card-background-color);
+        }
+
+        .search-bar input {
+          flex: 1;
+          min-width: 0;
+          padding: 8px 10px;
+          border-radius: 8px;
+          border: 1px solid var(--divider-color);
+          background: var(--primary-background-color);
+          color: var(--primary-text-color);
+          font-size: 16px;
+        }
+
+        .search-bar button {
+          width: 36px;
+          height: 36px;
+          flex-shrink: 0;
+          border: none;
+          background: none;
+          color: var(--secondary-text-color);
+          cursor: pointer;
+        }
+
+        .search-bar button[disabled] { opacity: 0.4; cursor: default; }
+
+        .search-count {
+          font-size: 12px;
+          color: var(--secondary-text-color);
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+
+        mark {
+          background: #ffd54f;
+          color: #000;
+          border-radius: 2px;
+        }
+
         .muted-icon {
           --mdc-icon-size: 14px;
           flex-shrink: 0;
@@ -1141,7 +1267,6 @@ class MeshMessagesTab extends LitElement {
         }
 
         .sheet-note {
-          order: -1;
           padding: 4px 16px 8px;
           font-size: 12px;
           color: var(--secondary-text-color);

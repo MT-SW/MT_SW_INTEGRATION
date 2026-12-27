@@ -15,6 +15,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Wiadomości: reakcje emoji — widać je pod wiadomością, a kliknięcie dymka otwiera pasek, z którego dodasz własną.
 - Wiadomości: menu wiadomości — odpowiedź z cytatem, kopiowanie (także bez HTTPS i na iPhonie), ponowne wysłanie, przekazanie dalej, szczegóły i usuwanie.
 - Wiadomości: wyciszanie rozmowy, kanału i urządzenia na kanale (na czas albo na zawsze).
+- Wiadomości: wyszukiwanie w rozmowie z zaznaczaniem trafień i strzałkami.
 
 ## 2.8.22.test.1
 
@@ -149,6 +150,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Messages: emoji reactions are shown under the message, and clicking a bubble opens a bar to add your own.
 - Messages: message menu — reply with a quote, copy (also without HTTPS and on iPhone), retry, forward, details and delete.
 - Messages: mute a conversation, a channel or a device on a channel (for a time or forever).
+- Messages: search inside a conversation with highlighted matches and arrows.
 
 ## 2.8.22.test.1
 

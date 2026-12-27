@@ -60,6 +60,7 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - **Reakcje:** pod wiadomością widać reakcje emoji z licznikiem; kliknięcie dymka otwiera pasek z przyciskiem menu, wyborem emoji i ostatnio używanymi.
 - **Menu wiadomości** (trzy kropki na pasku reakcji): odpowiedz z cytatem, kopiuj (także bez HTTPS i na iPhonie), ponów wysyłanie nieudanej wiadomości, przekaż do innej rozmowy, szczegóły, usuń.
 - **Wyciszanie:** rozmowę i kanał wyciszysz głośnikiem nad wątkiem, a jedno urządzenie na kanale z menu jego wiadomości; na 1 godzinę, 24 godziny, 2 dni, tydzień, 2 tygodnie, miesiąc albo na zawsze. Wyciszone są oznaczone ikoną. Panel sam nie wysyła powiadomień, więc to oznaczenie — nie zmienia ustawień radia ani automatyzacji.
+- **Szukanie w rozmowie:** lupa nad wątkiem; trafienia są zaznaczone, Enter i strzałki przechodzą od najnowszego do starszych.
 
 </details>
 
@@ -377,6 +378,7 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - **Reactions:** emoji reactions with a counter are shown under a message; clicking a bubble opens a bar with the menu button, the emoji picker and the recently used ones.
 - **Message menu** (three dots on the reaction bar): reply with a quote, copy (also without HTTPS and on iPhone), retry a failed message, forward to another conversation, details, delete.
 - **Muting:** mute a conversation or a channel with the speaker button above the thread, or a single device on a channel from its message menu; for 1 hour, 24 hours, 2 days, 1 week, 2 weeks, 1 month or forever. Muted items are marked with an icon. The panel itself sends no notifications, so this is a marker — it changes neither radio settings nor automations.
+- **Search in a conversation:** the magnifier above the thread; matches are highlighted, Enter and the arrows step from the newest to older ones.
 
 </details>
 

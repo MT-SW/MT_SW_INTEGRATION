@@ -92,12 +92,12 @@ class MeshSheet extends LitElement {
             <button class="close" @click=${() => this._emit("close")}>✕</button>
           </div>
           <div class="dialog-body">
+            <slot></slot>
             ${(this.items || []).map(
               (item) => html`<button class="item" @click=${() => this._emit("pick", item.id)}>
                 ${item.icon ? html`<ha-icon icon=${item.icon}></ha-icon>` : ""}<span>${item.label}</span>
               </button>`
             )}
-            <slot></slot>
           </div>
         </div>
       </div>
