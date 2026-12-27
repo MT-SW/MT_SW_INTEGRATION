@@ -62,6 +62,7 @@ export class MeshToggle extends LitElement {
       label: { type: String },
       description: { type: String },
       checked: { type: Boolean },
+      disabled: { type: Boolean },
     };
   }
 
@@ -125,6 +126,10 @@ export class MeshToggle extends LitElement {
         border-radius: 50%;
         transition: 0.2s;
       }
+      input:disabled + .slider {
+        cursor: default;
+        opacity: 0.4;
+      }
       input:checked + .slider {
         background: var(--primary-color);
       }
@@ -144,6 +149,7 @@ export class MeshToggle extends LitElement {
         <input
           type="checkbox"
           .checked=${this.checked}
+          ?disabled=${this.disabled}
           @change=${this._onChange}
         />
         <span class="slider"></span>

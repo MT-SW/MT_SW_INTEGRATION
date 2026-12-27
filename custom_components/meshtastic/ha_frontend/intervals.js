@@ -126,6 +126,7 @@ export function registerVersionClick() {
 export class MeshIntervalSelect extends LitElement {
   static get properties() {
     return {
+      disabled: { type: Boolean },
       label: { type: String },
       description: { type: String },
       value: { type: Number },
@@ -214,7 +215,7 @@ export class MeshIntervalSelect extends LitElement {
     const current = Number(this.value) || 0;
     return html`
       ${label ? html`<label>${label}</label>` : ""}
-      <select @change=${this._onChange}>
+      <select ?disabled=${this.disabled} @change=${this._onChange}>
         ${this._options().map(
           (opt) => html`<option value=${opt.value} ?selected=${opt.value === current}>${opt.label}</option>`
         )}
