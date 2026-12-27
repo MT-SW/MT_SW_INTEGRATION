@@ -419,6 +419,7 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "is_favorite": bool(node.get("isFavorite")),
         "is_ignored": bool(node.get("isIgnored")),
         "is_muted": bool(node.get("isMuted")),
+        "presence": store.presence(node_id) if store is not None and node_id != gateway_id else None,
         "heard_on_current_lora": node.get("heardOnCurrentLora"),
         "channel": _as_int(node.get("channel")),
         # późniejszy z czasów: z bazy radia i z własnej obserwacji pakietów (także z innych kanałów)
@@ -1613,6 +1614,11 @@ async def ws_ondemand(
     if entry is None:
         connection.send_error(msg["id"], "not_found", "Nie znaleziono załadowanego wpisu konfiguracyjnego")
         return
+    if msg["query"] in ondemand.V3_QUERIES:
+        refusal = await _refuse_old_node(entry, msg["node_id"])
+        if refusal is not None:
+            connection.send_error(msg["id"], "ondemand_failed", refusal)
+            return
     try:
         result = await ondemand.request_on_demand(
             entry.runtime_data.client.interface,
@@ -1628,6 +1634,76 @@ async def ws_ondemand(
         connection.send_error(msg["id"], "ondemand_failed", str(err))
         return
     connection.send_result(msg["id"], {**result, "query": msg["query"], "node_id": msg["node_id"]})
+
+
+NODE_FW_RECHECK_SECONDS = 7 * 24 * 60 * 60
+
+
+async def _refuse_old_node(entry: ConfigEntry, node_id: int) -> str | None:
+    """Kod odmowy, gdy węzeł nie ma MT_SW_FIRMWARE v3 (starszej wersji pytamy ponownie po tygodniu)."""
+    store = get_store(entry.entry_id)
+    known = store.node_fw.get(node_id) if store is not None else None
+    if known is None or (
+        known[0] < ondemand.V3_FW_PLUS_VERSION and time.monotonic() - known[1] > NODE_FW_RECHECK_SECONDS
+    ):
+        try:
+            version = await ondemand.query_fw_plus_version(entry.runtime_data.client.interface, node_id, timeout=20)
+        except OnDemandError as err:
+            return "no_version" if err.code == "timeout" else err.code
+        known = (version, time.monotonic())
+        if store is not None:
+            store.node_fw[node_id] = known
+    return None if known[0] >= ondemand.V3_FW_PLUS_VERSION else f"old_firmware:{known[0]}"
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/mtsw_config",
+        vol.Required("entry_id"): str,
+        vol.Required("kind"): vol.In(list(ondemand.CONFIGS)),
+        vol.Optional("values"): {
+            vol.Optional("enabled"): bool,
+            vol.Optional("local_stats_enabled"): bool,
+            vol.Optional("local_stats_interval_secs"): vol.All(int, vol.Range(min=0)),
+            vol.Optional("local_stats_extended_enabled"): bool,
+            vol.Optional("local_stats_extended_interval_secs"): vol.All(int, vol.Range(min=0)),
+        },
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_mtsw_config(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Odczyt (bez `values`) albo zapis ustawień funkcji MT_SW własnego radia."""
+    target = _sniffer_target(hass, connection, msg)
+    if target is None:
+        return
+    entry, store, node_id = target
+    version, _error = await _fw_plus_version(entry, store, node_id)
+    if version is None or version < ondemand.V3_FW_PLUS_VERSION:
+        connection.send_result(msg["id"], {"supported": False})
+        return
+    read_type, write_type, field = ondemand.CONFIGS[msg["kind"]]
+    values = msg.get("values")
+    try:
+        result = await ondemand.request_on_demand(
+            entry.runtime_data.client.interface,
+            node_id,
+            read_type if values is None else write_type,
+            fields=None if values is None else {field: values},
+        )
+    except OnDemandError as err:
+        _LOGGER.warning("Ustawienia MT_SW (%s): %s nieudany: %s", msg["kind"], "odczyt" if values is None else "zapis", err.code)
+        connection.send_error(msg["id"], "ondemand_failed", err.code)
+        return
+    except Exception as err:  # noqa: BLE001 - błąd radia nie może zerwać połączenia WS
+        _LOGGER.warning("Ustawienia MT_SW (%s) nie powiodły się: %s", msg["kind"], err)
+        connection.send_error(msg["id"], "ondemand_failed", str(err))
+        return
+    connection.send_result(msg["id"], {"supported": True, "config": result["data"]})
 
 
 def _sniffer_target(
@@ -2425,6 +2501,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_node_history,
         ws_ondemand,
         ws_capabilities,
+        ws_mtsw_config,
         ws_sniffer_state,
         ws_sniffer_set,
         ws_sniffer_mqtt_set,

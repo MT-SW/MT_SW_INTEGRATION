@@ -547,6 +547,8 @@ class MeshtasticPanel extends LitElement {
               : { is_unmessagable: Boolean(data.is_unmessagable ?? data.isUnmessagable) }),
           });
           return { success: true };
+        case "mtsw_config":
+          return this._softWs({ type: "meshtastic/mtsw_config", entry_id: entryId, ...data });
         case "set_channel":
           await this.hass.callWS({
             type: "meshtastic/set_channel",

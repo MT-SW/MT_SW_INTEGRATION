@@ -46,6 +46,7 @@ from .aiomeshtastic.protobuf import mesh_pb2, storeforward_pb2
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, EVENT_MESHTASTIC_MESSAGE_ACK, LOGGER, CONF_OPTION_MQTT_SNIFFER, CONF_OPTION_MQTT_SNIFFER_ENABLE, CONF_OPTION_MQTT_SNIFFER_ENABLE_DEFAULT
 from .nodedb_cleanup import DAY_SECONDS, CleanupJob, normalize_auto, select_candidates
 from . import debug_logs
+from .ondemand import presence_from_packet
 from .sniffer import CAPACITY_CHOICES, DEFAULT_CAPACITY, SnifferLog
 from .sniffer_decode import ChannelKeys
 from .mqtt_sniffer import MqttSniffer
@@ -189,6 +190,10 @@ def _apply_ack(message: dict[str, Any], data: Any, now: int) -> None:
             message["ack_error"] = data["error"]
 
 
+EVENT_MESHTASTIC_NODE_PRESENCE = f"{DOMAIN}_node_presence"
+PRESENCE_WINDOW_MS = 2 * 24 * 60 * 60 * 1000
+
+
 class PanelStore:
     """Historia wiadomości i telemetrii dla jednego wpisu konfiguracyjnego."""
 
@@ -219,6 +224,10 @@ class PanelStore:
         # Wyciszenia z panelu: klucz rozmowy („ch:1”, „dm:123”, nadawca na kanale „ch:1|123”)
         # -> koniec wyciszenia w ms, 0 = zawsze.
         self._mutes: dict[str, int] = {}
+        # Status aktywności węzłów (MT_SW_FIRMWARE v3): numer -> {state, since, at} w ms.
+        self._presence: dict[str, dict[str, Any]] = {}
+        # Wersje MT_SW_FIRMWARE innych węzłów, tylko w pamięci: numer -> (wersja, kiedy sprawdzona).
+        self.node_fw: dict[int, tuple[int, float]] = {}
         # Log sniffera żyje tylko w pamięci (patrz sniffer.py).
         self.sniffer = SnifferLog()
         # klucze kanałów bramki + publiczne kanały domyślne — do odszyfrowania
@@ -266,6 +275,8 @@ class PanelStore:
         self._purge_removed_tracked()
         saved_mutes = data.get("mutes")
         self._mutes = saved_mutes if isinstance(saved_mutes, dict) else {}
+        saved_presence = data.get("presence")
+        self._presence = saved_presence if isinstance(saved_presence, dict) else {}
         self._mqtt_sniffer_stored = data.get("mqtt_sniffer_enabled")
         stored_capacity = data.get("log_capacity") or {}
         for kind in self.log_capacity:
@@ -337,6 +348,7 @@ class PanelStore:
             "retention_days": self.retention_days,
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
+            "presence": self._presence,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,
             "log_capacity": self.log_capacity,
         }
@@ -765,9 +777,41 @@ class PanelStore:
         self._remember_status(packet, local_node)
         self._remember_replay(packet, local_node)
         self._remember_key(packet, local_node)
+        self._remember_presence(packet, local_node)
         self._spot_own_position(packet, local_node)
         if self.sniffer.enabled:
             self.sniffer.add_packet(packet, _now_ms(), local_node)
+
+    def _remember_presence(self, packet: dict[str, Any], local_node: int | None) -> None:
+        found = presence_from_packet(packet)
+        if found is None:
+            return
+        node, state, seconds = found
+        if not node or node == local_node:
+            return
+        key = str(node)
+        previous = self._presence.get(key)
+        if state is None:
+            if self._presence.pop(key, None) is not None:
+                self._schedule_save()
+            return
+        now = _now_ms()
+        self._presence[key] = {"state": state, "since": now - seconds * 1000, "at": now}
+        self._schedule_save()
+        LOGGER.debug("Status aktywności: odebrany (%s)", state)
+        if previous is not None and previous.get("state") != state:
+            # Do automatyzacji w HA (np. powiadomienia) — sam z siebie nic nie wyświetla.
+            self._hass.bus.async_fire(
+                EVENT_MESHTASTIC_NODE_PRESENCE,
+                {"config_entry_id": self._entry_id, "node_id": node, "state": state},
+            )
+
+    def presence(self, node_id: int) -> dict[str, Any] | None:
+        """Ostatni status węzła; po dwóch dobach bez nowego uznajemy, że nic nie wiemy."""
+        entry = self._presence.get(str(node_id))
+        if entry is None or _now_ms() - entry.get("at", 0) > PRESENCE_WINDOW_MS:
+            return None
+        return entry
 
     def _spot_own_position(self, packet: dict[str, Any], local_node: int | None) -> None:
         """Pakiet POSITION_APP od własnej bramki (z łącza albo MQTT) — źródło pozycji bramki."""

@@ -22,6 +22,7 @@ REQUEST_FW_PLUS_VERSION. Od wersji 2 firmware ma wszystkie funkcje MT_SW naraz
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import time
 import weakref
@@ -55,6 +56,27 @@ QUERIES: dict[str, int] = {
     "rx_avg_time": ondemand_pb2.REQUEST_RX_AVG_TIME,
     "rx_packet_history": ondemand_pb2.REQUEST_PACKET_RX_HISTORY,
     "fw_plus_version": ondemand_pb2.REQUEST_FW_PLUS_VERSION,
+    "presence": ondemand_pb2.REQUEST_PRESENCE,
+    "lan_stats": ondemand_pb2.REQUEST_LAN_STATS,
+    "favorite_ignored": ondemand_pb2.REQUEST_FAVORITE_IGNORED_NODES,
+}
+
+# Funkcje dostępne od MT_SW_FIRMWARE v3 — starszym węzłom nie wysyłamy tych zapytań.
+V3_FW_PLUS_VERSION = 3
+V3_QUERIES = {"presence", "lan_stats", "favorite_ignored"}
+
+# Ustawienia funkcji MT_SW: (odczyt, zapis, pole żądania, pole odpowiedzi)
+CONFIGS = {
+    "presence": (
+        ondemand_pb2.REQUEST_PRESENCE_CONFIG,
+        ondemand_pb2.REQUEST_SET_PRESENCE_CONFIG,
+        "presence_config",
+    ),
+    "local_stats": (
+        ondemand_pb2.REQUEST_LOCAL_STATS_BROADCAST_CONFIG,
+        ondemand_pb2.REQUEST_SET_LOCAL_STATS_BROADCAST_CONFIG,
+        "local_stats_broadcast_config",
+    ),
 }
 
 _SNIFFER_REQUESTS = {
@@ -79,7 +101,7 @@ def expected_response(request_type: int) -> int:
     if request_type in _SNIFFER_REQUESTS:
         return ondemand_pb2.RESPONSE_SNIFFER_STATE
     name = ondemand_pb2.OnDemandType.Name(request_type)
-    return ondemand_pb2.OnDemandType.Value(name.replace("REQUEST_", "RESPONSE_", 1))
+    return ondemand_pb2.OnDemandType.Value(name.replace("REQUEST_SET_", "REQUEST_", 1).replace("REQUEST_", "RESPONSE_", 1))
 
 
 def _to_dict(message: Any) -> dict[str, Any]:
@@ -135,6 +157,7 @@ async def request_on_demand(
     *,
     timeout: float = 20.0,  # noqa: ASYNC109
     part_timeout: float = 5.0,
+    fields: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Wyślij zapytanie OnDemand do węzła i zaczekaj na (wieloczęściową) odpowiedź.
 
@@ -143,7 +166,9 @@ async def request_on_demand(
     firmware go nie ustawi, po nadawcy i typie odpowiedzi.
     """
     async with _lock_for(interface):
-        return await _request(interface, node_id, request_type, timeout=timeout, part_timeout=part_timeout)
+        return await _request(
+            interface, node_id, request_type, timeout=timeout, part_timeout=part_timeout, fields=fields
+        )
 
 
 async def _request(  # noqa: PLR0912, PLR0915
@@ -153,6 +178,7 @@ async def _request(  # noqa: PLR0912, PLR0915
     *,
     timeout: float,  # noqa: ASYNC109
     part_timeout: float,
+    fields: dict[str, Any] | None,
 ) -> dict[str, Any]:
     connection = interface._connection  # noqa: SLF001
     expected = expected_response(request_type)
@@ -167,7 +193,7 @@ async def _request(  # noqa: PLR0912, PLR0915
     mesh_packet.decoded.portnum = ON_DEMAND_PORT
     mesh_packet.decoded.want_response = True
     mesh_packet.decoded.payload = ondemand_pb2.OnDemand(
-        request=ondemand_pb2.OnDemandRequest(request_type=request_type)
+        request=ondemand_pb2.OnDemandRequest(request_type=request_type, **(fields or {}))
     ).SerializeToString()
 
     loop = asyncio.get_running_loop()
@@ -274,6 +300,25 @@ async def _request(  # noqa: PLR0912, PLR0915
 async def query_fw_plus_version(interface: Any, node_id: int, *, timeout: float = 8.0) -> int:  # noqa: ASYNC109
     result = await request_on_demand(interface, node_id, ondemand_pb2.REQUEST_FW_PLUS_VERSION, timeout=timeout)
     return int(result["data"].get("versionNumber", 0))
+
+
+def presence_from_packet(packet: dict[str, Any]) -> tuple[int, str | None, int] | None:
+    """Status aktywności z pakietu (słownik z MessageToDict): (nadawca, "online" / "offline" / None, sekundy w tym stanie).
+
+    None jako stan oznacza, że węzeł wyłączył udostępnianie. Cały wynik None — to nie jest taki pakiet.
+    """
+    decoded = packet.get("decoded") or {}
+    if decoded.get("portnum") != ON_DEMAND_PORT:
+        return None
+    try:
+        message = ondemand_pb2.OnDemand.FromString(base64.b64decode(decoded.get("payload") or ""))
+    except (DecodeError, ValueError):
+        return None
+    if message.WhichOneof("variant") != "response" or message.response.WhichOneof("response_data") != "presence":
+        return None
+    presence = message.response.presence
+    state = {ondemand_pb2.Presence.ONLINE: "online", ondemand_pb2.Presence.OFFLINE: "offline"}.get(presence.state)
+    return packet.get("from"), state, presence.secs_since_change if presence.HasField("secs_since_change") else 0
 
 
 async def query_sniffer_state(interface: Any, node_id: int, *, timeout: float = 8.0) -> bool:  # noqa: ASYNC109

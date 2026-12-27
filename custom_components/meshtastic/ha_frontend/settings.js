@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+import "./mtsw-config.js";
 import {
   LitElement,
   html,
@@ -596,6 +597,7 @@ export class MeshSettingsTab extends LitElement {
         ></mesh-settings-channels>`;
       case "user":
         return html`<mesh-settings-user
+          .hass=${this.hass}
           .config=${this._config}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}
@@ -1331,6 +1333,7 @@ if (!customElements.get("mesh-settings-channels")) {
 class MeshSettingsUser extends LitElement {
   static get properties() {
     return {
+      hass: { attribute: false },
       config: { type: Object },
       wsCommand: { type: Object },
     };
@@ -1426,6 +1429,8 @@ class MeshSettingsUser extends LitElement {
               @change=${(e) => this._updateField("shortName", e.detail.value)}
             ></mesh-text-input>
           </div>
+
+          <mesh-mtsw-config kind="presence" .hass=${this.hass} .wsCommand=${this.wsCommand}></mesh-mtsw-config>
 
           <div class="settings-section">
             <mesh-toggle

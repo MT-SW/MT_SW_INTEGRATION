@@ -16,6 +16,7 @@ import { preparePhoto } from "./photo.js";
 import "./components.js";
 import "./image-viewer.js";
 import "./message-info.js";
+import { askPresenceOnOpen } from "./presence.js";
 import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText, MUTE_OPTIONS, isMuted } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { reassemble, byteLength, splitPartCount, COMPOSER_MAX_BYTES } from "./message-split.js";
@@ -877,6 +878,9 @@ class MeshMessagesTab extends LitElement {
   }
 
   updated(changed) {
+    if (changed.has("_selected") && this._selected && this._selected.startsWith("dm:")) {
+      askPresenceOnOpen(this.hass, this.entryId, Number(this._selected.slice(3)));
+    }
     if (changed.has("hass")) {
       this._loadUiSettings();
     }

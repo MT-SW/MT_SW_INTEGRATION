@@ -22,6 +22,7 @@ import { validPoint } from "./minimap.js";
 import { buildTelemetryCharts } from "./telemetry-charts.js";
 import "./node-stats.js";;
 import "./node-ondemand.js";
+import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnOpen } from "./presence.js";
 import "./remote-admin.js";
 import { buildTraceView, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import { signalValue } from "./signal-quality.js";
@@ -65,6 +66,8 @@ const FILTERS = [
   { key: "tracked", labelKey: "nodes.filter.tracked" },
   { key: "hideMqtt", labelKey: "nodes.filter.hide_mqtt" },
   { key: "showIgnored", labelKey: "nodes.filter.show_ignored" },
+  { key: "activeOnly", labelKey: "presence.filter_active" },
+  { key: "byActivity", labelKey: "presence.sort" },
 ];
 
 class MeshNodesTab extends LitElement {
@@ -165,6 +168,7 @@ class MeshNodesTab extends LitElement {
       if (on.positioned && typeof node.latitude !== "number") return false;
       if (on.tracked && !node.is_tracked) return false;
       if (on.hideMqtt && node.via_mqtt) return false;
+      if (on.activeOnly && presenceState(node) !== "online") return false;
       if (needle) {
         const haystack = [node.long_name, node.short_name, node.node_hex, node.role]
           .filter(Boolean)
@@ -180,6 +184,10 @@ class MeshNodesTab extends LitElement {
       // Ulubione zawsze na górze, niezależnie od wybranego sortowania.
       if (a.is_favorite !== b.is_favorite) {
         return a.is_favorite ? -1 : 1;
+      }
+      if (on.byActivity) {
+        const rank = (node) => ({ online: 0, offline: 1 })[presenceState(node)] ?? 2;
+        if (rank(a) !== rank(b)) return rank(a) - rank(b);
       }
       const va = this._sortValue(a, this._sortKey);
       const vb = this._sortValue(b, this._sortKey);
@@ -381,11 +389,15 @@ class MeshNodesTab extends LitElement {
         this._activeCategory = null;
         this._neighborsShown = false;
         this._ensureCapabilities();
+        if (!node.is_gateway) askPresenceOnOpen(this.hass, this.entryId, node.node_id);
       }}>
         <td class="star-cell">${this._renderStar(node)}</td>
         <td class="short" data-label=${t(this.hass, "nodes.col.short_name")}>${node.short_name || "—"}</td>
         <td>
           <span class="name">${this._displayName(node)}</span>
+          ${presenceState(node)
+            ? html`<span class="presence ${presenceState(node)}" title=${presenceText(this.hass, node)}></span>`
+            : ""}
           ${node.is_gateway ? html`<span class="tag">${t(this.hass, "nodes.gateway")}</span>` : ""}
           ${node.via_mqtt ? html`<span class="tag mqtt">MQTT</span>` : ""}
           ${node.is_ignored ? html`<span class="tag muted">${t(this.hass, "nodes.ignored")}</span>` : ""}
@@ -1105,6 +1117,7 @@ class MeshNodesTab extends LitElement {
                 )
               : ""}
             ${this._detailRow("nodes.tracked", node.is_tracked ? t(this.hass, "common.yes") : t(this.hass, "common.no"))}
+            ${presenceState(node) ? this._detailRow("presence.title", presenceText(this.hass, node)) : ""}
             ${this._renderMiniMap(node)}
 
             ${this._renderTraceroute(node)}
@@ -1193,6 +1206,16 @@ class MeshNodesTab extends LitElement {
               </button>
             `
           )}
+          <button
+            class="chip ${autoAskEnabled() ? "on" : ""}"
+            title=${t(this.hass, "presence.ask_summary")}
+            @click=${() => {
+              setAutoAsk(!autoAskEnabled());
+              this.requestUpdate();
+            }}
+          >
+            ${t(this.hass, "presence.ask")}
+          </button>
         </div>
 
         ${nodes.length === 0
@@ -1232,6 +1255,19 @@ class MeshNodesTab extends LitElement {
       layoutStyles,
       emptyStateStyles,
       css`
+        .presence {
+          display: inline-block;
+          width: 9px;
+          height: 9px;
+          margin-left: 4px;
+          border-radius: 50%;
+          border: 1.5px solid var(--secondary-text-color);
+          vertical-align: middle;
+        }
+        .presence.online {
+          border-color: var(--success-color);
+          background: var(--success-color);
+        }
         .tab-content {
           flex: 1;
           min-height: 0;

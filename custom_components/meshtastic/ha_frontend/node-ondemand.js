@@ -31,6 +31,7 @@ export const ONDEMAND_QUERIES = [
   "rx_avg_time",
   "rx_packet_history",
   "fw_plus_version",
+  "presence",
 ];
 
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
@@ -90,6 +91,12 @@ class MeshNodeOnDemand extends LitElement {
     }
     if (code === "not_connected") {
       return t(this.hass, "ondemand.error.not_connected");
+    }
+    if (code === "no_version") {
+      return t(this.hass, "ondemand.error.no_version");
+    }
+    if (code.startsWith("old_firmware:")) {
+      return t(this.hass, "ondemand.error.old_firmware", { n: code.slice("old_firmware:".length) });
     }
     if (code.startsWith("routing:")) {
       return t(this.hass, "ondemand.error.routing", { error: code.slice("routing:".length) });
@@ -435,6 +442,16 @@ class MeshNodeOnDemand extends LitElement {
     `;
   }
 
+  _renderPresence(d) {
+    const state = { ONLINE: "presence.active", OFFLINE: "presence.inactive" }[d.state] || "presence.unknown";
+    return html`
+      ${this._row(t(this.hass, "presence.title"), t(this.hass, state))}
+      ${d.secsSinceChange !== undefined && d.state !== undefined
+        ? this._row(t(this.hass, "presence.since"), formatUptime(this.hass, d.secsSinceChange))
+        : ""}
+    `;
+  }
+
   _renderBody(result) {
     const d = result.data || {};
     switch (result.kind) {
@@ -456,6 +473,8 @@ class MeshNodeOnDemand extends LitElement {
         return this._series(d.rxAvgHistory || []);
       case "rx_packet_history":
         return this._series(d.rxPacketHistory || []);
+      case "presence":
+        return this._renderPresence(d);
       case "fw_plus_version":
         return this._renderFwPlus(d);
       default:
