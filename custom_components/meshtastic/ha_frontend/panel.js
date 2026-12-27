@@ -1032,7 +1032,7 @@ class MeshtasticPanel extends LitElement {
         }
         .tab-bar {
           position: sticky;
-          top: var(--header-height, 56px);
+          top: 0;
           flex: none;
           flex-direction: column;
           box-sizing: border-box;
