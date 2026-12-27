@@ -117,6 +117,7 @@ class MeshSettingsSniffer extends LitElement {
       _newCount: { type: Number, state: true },
       _loaded: { type: Boolean, state: true },
       _exporting: { type: Object, state: true },
+      _file: { type: Object, state: true },
       _copied: { type: String, state: true },
     };
   }
@@ -687,6 +688,40 @@ class MeshSettingsSniffer extends LitElement {
     return { name: (id) => this._name(id) };
   }
 
+  /* Wczytanie zapisu (plik „Eksport JSON”) — tylko do przeglądania, nic nie trafia do bufora ani radia. */
+  async _loadFile(input) {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.entries)) throw new Error("format");
+      this._file = { name: file.name, entries: data.entries };
+      this._error = "";
+    } catch (err) {
+      console.error("MT_SW: wczytywanie zapisu sniffera", err);
+      const pl = (document.querySelector("home-assistant")?.hass?.language || "pl").startsWith("pl");
+      this._error = pl ? "To nie jest zapis sniffera (plik JSON)." : "This is not a sniffer capture (JSON file).";
+    }
+  }
+
+  _renderFile() {
+    if (!this._file) return "";
+    const { name, entries } = this._file;
+    const shown = entries.slice(0, 1000);
+    return html`<div style="border:1px solid var(--divider-color);border-radius:12px;margin:8px 0;padding:8px;max-height:50vh;overflow:auto;font-size:13px">
+      <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${name} (${shown.length}/${entries.length})</b>
+        <button class="btn" @click=${() => (this._file = null)}>✕</button></div>
+      <table style="width:100%;border-collapse:collapse;white-space:nowrap">
+        ${shown.map((e) => html`<tr>
+          <td>${e.time ? new Date(e.time).toLocaleString() : ""}</td>
+          <td>${e.from_name || e.from || ""} → ${e.to_name || e.to || ""}</td>
+          <td>${portLabel("pl", e.port)}</td>
+          <td>${e.snr ?? ""}${e.snr != null ? " dB" : ""}</td>
+          <td>${e.rssi ?? ""}${e.rssi != null ? " dBm" : ""}</td></tr>`)}
+      </table></div>`;
+  }
+
   /* Cały przefiltrowany bufor, porcjami po 1000 wpisów; plik składany z kawałków. */
   async _export(kind) {
     if (this._exporting) {
@@ -1121,9 +1156,12 @@ class MeshSettingsSniffer extends LitElement {
                 : collecting ? PL("Waiting for packets…") : PL("Enable the sniffer to start collecting packets.")}</div>
           </div>`}
 
+      ${this._renderFile()}
       <div class="toolbar bottom">
         <button class="btn" ?disabled=${!hasEntries || busy} @click=${() => this._export("json")}>${PL("Export JSON")}</button>
         <button class="btn" ?disabled=${!hasEntries || busy} @click=${() => this._export("csv")}>${PL("Export CSV")}</button>
+        <button class="btn" @click=${() => this.renderRoot.querySelector("#sniffer-file").click()}>${(document.querySelector("home-assistant")?.hass?.language || "pl").startsWith("pl") ? "Wczytaj zapis" : "Load capture"}</button>
+        <input id="sniffer-file" type="file" accept=".json" hidden @change=${(e) => this._loadFile(e.target)} />
         ${busy ? html`<span class="count">Eksport… ${thousands(this._exporting.count)} wpisów</span>` : ""}
         <button class="btn danger" ?disabled=${!hasEntries} @click=${() => { this._clearConfirmOpen = true; }}>
           <ha-icon icon="mdi:trash-can-outline"></ha-icon>${PL("Clear log")}
