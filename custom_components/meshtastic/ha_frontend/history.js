@@ -356,64 +356,9 @@ class MtswHistoryFetch extends MtswHistoryBase {
   }
 }
 
-class MtswHistoryHeard extends MtswHistoryBase {
-  static get properties() {
-    return {
-      hass: { type: Object },
-      entryId: { type: String },
-      packetId: { type: Number },
-      known: { type: Object },
-      nameOf: { type: Object },
-      _gateways: { type: Array },
-      _error: { type: Boolean },
-    };
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    this._gateways = null;
-    // zapamiętane pokazujemy od razu, bez ponownego pytania stron
-    Promise.resolve().then(() => (this.known ? (this._gateways = this.known) : this._load()));
-  }
-
-  async _load() {
-    this._gateways = null;
-    const result = await this._ws("history_heard", { packet_id: this.packetId });
-    this._gateways = result ? result.gateways : [];
-    if (result) {
-      this._changed();
-    }
-  }
-
-  render() {
-    const found = this._gateways;
-    return html`<div class="backdrop" @click=${() => this._close()}>
-      <div class="dialog" @click=${(e) => e.stopPropagation()}>
-        <h3>${this._text("check")}</h3>
-        ${found === null
-          ? html`<p>…</p>`
-          : found.length
-            ? html`<p>${this._text("received", found.length)}</p>
-                <div class="chips">${found.map((num) => html`<button disabled style="opacity: 1">${this.nameOf(num)}</button>`)}</div>`
-            : html`<p>${this._text("not_found")}</p>`}
-        ${this._error ? html`<div class="error">${this._text("failed")}</div>` : ""}
-        <div class="actions">
-          <button ?disabled=${found === null} @click=${() => this._load()}>${this._text("again")}</button>
-          <button @click=${() => this._close()}>${this._text("close")}</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  static get styles() {
-    return sharedStyles;
-  }
-}
-
 for (const [name, element] of [
   ["mtsw-history-settings", MtswHistorySettings],
   ["mtsw-history-fetch", MtswHistoryFetch],
-  ["mtsw-history-heard", MtswHistoryHeard],
 ]) {
   if (!customElements.get(name)) {
     customElements.define(name, element);

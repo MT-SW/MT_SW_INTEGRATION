@@ -8,6 +8,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Ulepszenia
+- Lista węzłów: numer ID w jednej linijce z nazwą.
+- Sprawdzanie bramek przeniesione na dół okna szczegółów wiadomości.
+
 ## 2.8.22.test.3
 
 ### Poprawione błędy
@@ -186,6 +192,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Improvements
+- Node list: the ID sits on the same line as the name.
+- The gateway check moved to the bottom of the message details window.
 
 ## 2.8.22.test.3
 

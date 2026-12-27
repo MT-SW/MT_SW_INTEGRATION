@@ -483,6 +483,7 @@ class MeshNodesTab extends LitElement {
         <td>
           <div class="name-line">
           <span class="name">${this._displayName(node)}</span>
+          <span class="hex">${node.node_hex}</span>
           ${node.silent_since
             ? html`<span title=${t(this.hass, "watch.silent_badge")}>🔕</span>`
             : ""}
@@ -494,7 +495,6 @@ class MeshNodesTab extends LitElement {
           ${typeof node.latitude === "number" ? html`<ha-icon class="row-icon" icon="mdi:earth" title=${t(this.hass, "nodes.positioned_hint")}></ha-icon>` : ""}
           ${this._renderPresence(node)}
           </div>
-          <span class="hex">${node.node_hex}</span>
         </td>
         <td class="num" data-label=${t(this.hass, "nodes.col.signal")}>
           ${this._renderSignal(node)}
@@ -1593,7 +1593,7 @@ class MeshNodesTab extends LitElement {
         }
 
         .hex {
-          margin-inline-start: 8px;
+          margin-inline-start: 4px;
           font-size: 12px;
           color: var(--secondary-text-color);
           font-family: var(--code-font-family, monospace);

@@ -64,7 +64,6 @@ class MeshMessagesTab extends LitElement {
       _notes: { type: Object },
       _noteFor: { type: Object },
       _fetchOpen: { type: Object },
-      _heardFor: { type: Object },
     };
   }
 
@@ -101,7 +100,6 @@ class MeshMessagesTab extends LitElement {
     this._history = null; // „Uzupełnij z sieci”: źródła, luka, znalezione bramki
     this._historyEntry = null;
     this._fetchOpen = null; // { channelIndex, name }
-    this._heardFor = null; // numer pakietu dla „Sprawdź w sieci”
     this._shownImages = new Set(); // obrazki załadowane ręcznie, gdy automatyka jest wyłączona
     this._failedImages = new Set();
     this._settingsRequested = false;
@@ -265,30 +263,11 @@ class MeshMessagesTab extends LitElement {
     return `!${(nodeId >>> 0).toString(16).padStart(8, "0")}`;
   }
 
-  /* Bramki w „Sprawdź w sieci” pokazujemy samymi krótkimi nazwami. */
-  _gatewayName(nodeId) {
-    const node = (this.nodes || []).find((n) => n.node_id === nodeId);
-    return node?.short_name || (nodeId >>> 0).toString(16).padStart(8, "0").slice(-4);
-  }
-
   _canCheckHeard(conversation, message) {
     return Boolean(
       conversation.kind === "channel" && message.id && this._hasSources()
         && this._history.sources.some((s) => ["meshview", "lorastats", "mqtt"].includes(s.type))
     );
-  }
-
-  _renderHeard(conversation, message) {
-    if (!this._canCheckHeard(conversation, message)) return "";
-    const found = this._history?.heard?.[message.id];
-    return html`<button
-      class="key-only heard"
-      title=${historyText(this.hass, "check")}
-      @click=${(e) => {
-        e.stopPropagation();
-        this._heardFor = message.id;
-      }}
-    ><ha-icon icon=${found ? "mdi:cloud-check-outline" : "mdi:cloud-search-outline"}></ha-icon>${found ? found.length : ""}</button>`;
   }
 
   /* Klucz rozmowy: "ch:<index>" dla kanału, "dm:<node_id>" dla rozmowy prywatnej. */
@@ -836,7 +815,6 @@ class MeshMessagesTab extends LitElement {
             ${message.replayed
               ? html`<span class="dot">·</span><span>${t(this.hass, "messages.replayed")}</span>`
               : ""}
-            ${this._renderHeard(conversation, message)}
             ${message.xeddsa_signed
               ? html`<ha-icon class="signed-icon" icon="mdi:shield-check" title=${t(this.hass, "messages.signed")}></ha-icon>`
               : ""}
@@ -1398,22 +1376,15 @@ class MeshMessagesTab extends LitElement {
             @close=${() => (this._fetchOpen = null)}
           ></mtsw-history-fetch>`
         : ""}
-      ${this._heardFor
-        ? html`<mtsw-history-heard
-            .hass=${this.hass}
-            .entryId=${this.entryId}
-            .packetId=${this._heardFor}
-            .known=${this._history?.heard?.[this._heardFor]}
-            .nameOf=${(num) => this._gatewayName(num)}
-            @mtsw-history-changed=${() => this._loadHistory(true)}
-            @close=${() => (this._heardFor = null)}
-          ></mtsw-history-heard>`
-        : ""}
       ${this._info
         ? html`<mesh-message-info
             .hass=${this.hass}
             .nodes=${this.nodes}
             .message=${conversations.flatMap((c) => c.messages).find((m) => m.ts === this._info.ts && m.id === this._info.id)}
+            .entryId=${this.entryId}
+            .canCheck=${conversations.some((c) => c.messages.some((m) => m.ts === this._info.ts && m.id === this._info.id && this._canCheckHeard(c, m)))}
+            .known=${this._history?.heard?.[this._info.id]}
+            @mtsw-history-changed=${() => this._loadHistory(true)}
             @close=${() => (this._info = null)}
           ></mesh-message-info>`
         : ""}
@@ -1439,8 +1410,6 @@ class MeshMessagesTab extends LitElement {
         .bubble.waiting .meta button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0 6px; }
         .key-only { background: none; border: none; padding: 0 2px; cursor: pointer; }
         .key-only ha-icon { color: var(--error-color); --mdc-icon-size: 14px; }
-        .key-only.heard { display: inline-flex; align-items: center; gap: 2px; color: inherit; font: inherit; }
-        .key-only.heard ha-icon { color: inherit; }
         .gap-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 13px; background: var(--secondary-background-color); }
         .gap-bar span { flex: 1; }
         .gap-bar button { font: inherit; cursor: pointer; background: none; border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 10px; color: var(--primary-text-color); }

@@ -21,6 +21,7 @@ import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { t, resolveLanguage } from "./i18n.js";
 import { signalValue } from "./signal-quality.js";
+import { historyText } from "./history.js";
 
 class MeshMessageInfo extends LitElement {
   static get properties() {
@@ -28,7 +29,61 @@ class MeshMessageInfo extends LitElement {
       hass: { attribute: false },
       message: { attribute: false },
       nodes: { attribute: false },
+      entryId: { attribute: false },
+      canCheck: { attribute: false }, // „Uzupełnij z sieci” włączone dla tej wiadomości
+      known: { attribute: false }, // zapamiętane bramki z wcześniejszego sprawdzenia
+      _checking: { state: true },
+      _found: { state: true },
+      _failed: { state: true },
     };
+  }
+
+  async _check() {
+    this._checking = true;
+    this._failed = false;
+    try {
+      const result = await this.hass.callWS({
+        type: "meshtastic/history_heard",
+        entry_id: this.entryId,
+        packet_id: this.message.id,
+      });
+      this._found = result.gateways;
+      this.dispatchEvent(new CustomEvent("mtsw-history-changed"));
+    } catch (error) {
+      console.error("history_heard", error);
+      this._failed = true;
+    }
+    this._checking = false;
+  }
+
+  /* Bramki samymi krótkimi nazwami. */
+  _gatewayName(nodeId) {
+    const node = (this.nodes || []).find((n) => n.node_id === nodeId);
+    return node?.short_name || (nodeId >>> 0).toString(16).padStart(8, "0").slice(-4);
+  }
+
+  _renderGateways() {
+    const found = this._found ?? this.known;
+    if (!found && !this.canCheck) return "";
+    return html`
+      <div class="detail-section gateways-head">
+        <span>${historyText(this.hass, "check")}</span>
+        ${this.canCheck
+          ? html`<button class="cloud" title=${historyText(this.hass, found ? "again" : "check")} ?disabled=${this._checking} @click=${() => this._check()}>
+              <ha-icon icon=${found ? "mdi:cloud-check-outline" : "mdi:cloud-search-outline"}></ha-icon>
+            </button>`
+          : ""}
+      </div>
+      ${this._checking
+        ? html`<div class="note">…</div>`
+        : !found
+          ? ""
+          : found.length
+            ? html`<div class="note">${historyText(this.hass, "received", found.length)}</div>
+                <div class="gateways">${found.map((num) => html`<span>${this._gatewayName(num)}</span>`)}</div>`
+            : html`<div class="note">${historyText(this.hass, "not_found")}</div>`}
+      ${this._failed ? html`<div class="note failed">${historyText(this.hass, "failed")}</div>` : ""}
+    `;
   }
 
   _close() {
@@ -178,6 +233,7 @@ class MeshMessageInfo extends LitElement {
           </div>
           <div class="dialog-body">
             ${this.message.direction === "out" ? this._renderOut(this.message) : this._renderIn(this.message)}
+            ${this._renderGateways()}
           </div>
         </div>
       </div>
@@ -259,6 +315,37 @@ class MeshMessageInfo extends LitElement {
         font-size: 14px;
         font-variant-numeric: tabular-nums;
         text-align: end;
+      }
+
+      .gateways-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .cloud {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--primary-text-color);
+      }
+
+      .gateways {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0 16px 8px;
+      }
+
+      .gateways span {
+        border: 1px solid var(--divider-color);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+
+      .failed {
+        color: var(--error-color);
       }
 
       .note {
