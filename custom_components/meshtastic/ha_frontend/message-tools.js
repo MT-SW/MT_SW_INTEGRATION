@@ -204,3 +204,21 @@ export async function copyText(text) {
   area.remove();
   return ok;
 }
+
+const HOUR = 60 * 60 * 1000;
+/* Czasy wyciszenia jak w aplikacji; null = zawsze, 0 = wyłącz wyciszenie. */
+export const MUTE_OPTIONS = [
+  ["1h", HOUR],
+  ["24h", 24 * HOUR],
+  ["2d", 48 * HOUR],
+  ["1w", 7 * 24 * HOUR],
+  ["2w", 14 * 24 * HOUR],
+  ["1m", 30 * 24 * HOUR],
+  ["always", null],
+];
+
+/* Wpis serwera: koniec wyciszenia w ms, 0 = zawsze. */
+export function isMuted(mutes, key, now = Date.now()) {
+  const until = (mutes || {})[key];
+  return until !== undefined && (until === 0 || until > now);
+}

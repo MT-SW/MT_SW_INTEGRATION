@@ -1380,6 +1380,45 @@ async def ws_delete_conversation(
     connection.send_result(msg["id"], {"deleted": store.delete_conversation(msg["key"])})
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{WS_PREFIX}/mutes", vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_mutes(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Czynne wyciszenia rozmów i nadawców."""
+    store = get_store(msg["entry_id"])
+    if store is None:
+        connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
+        return
+    connection.send_result(msg["id"], {"mutes": store.mutes()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/set_mute",
+        vol.Required("entry_id"): str,
+        vol.Required("key"): vol.Match(r"^(ch:[0-7]|dm:\d{1,10})(\|\d{1,10})?$"),
+        # czas w ms; None = zawsze, 0 = wyłącz wyciszenie
+        vol.Required("duration"): vol.Any(None, vol.All(int, vol.Range(min=0, max=366 * 86400 * 1000))),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_set_mute(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Wycisz rozmowę albo nadawcę na kanale (tylko w panelu, radia nie zmienia)."""
+    store = get_store(msg["entry_id"])
+    if store is None:
+        connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
+        return
+    connection.send_result(msg["id"], {"mutes": store.set_mute(msg["key"], msg["duration"])})
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{WS_PREFIX}/set_owner",
@@ -2404,6 +2443,8 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_set_config,
         ws_delete_message,
         ws_delete_conversation,
+        ws_mutes,
+        ws_set_mute,
         ws_set_owner,
         ws_set_channel,
         ws_device_action,

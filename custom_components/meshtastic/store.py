@@ -216,6 +216,9 @@ class PanelStore:
         self.retention_days: int = DEFAULT_RETENTION_DAYS
         self.grace_days: int = DEFAULT_GRACE_DAYS
         self.removed_tracked: dict[str, dict[str, Any]] = {}
+        # Wyciszenia z panelu: klucz rozmowy („ch:1”, „dm:123”, nadawca na kanale „ch:1|123”)
+        # -> koniec wyciszenia w ms, 0 = zawsze.
+        self._mutes: dict[str, int] = {}
         # Log sniffera żyje tylko w pamięci (patrz sniffer.py).
         self.sniffer = SnifferLog()
         # klucze kanałów bramki + publiczne kanały domyślne — do odszyfrowania
@@ -261,6 +264,8 @@ class PanelStore:
         saved_removed = data.get("removed_tracked")
         self.removed_tracked = saved_removed if isinstance(saved_removed, dict) else {}
         self._purge_removed_tracked()
+        saved_mutes = data.get("mutes")
+        self._mutes = saved_mutes if isinstance(saved_mutes, dict) else {}
         self._mqtt_sniffer_stored = data.get("mqtt_sniffer_enabled")
         stored_capacity = data.get("log_capacity") or {}
         for kind in self.log_capacity:
@@ -331,6 +336,7 @@ class PanelStore:
             "watch_since": self.watch_since,
             "retention_days": self.retention_days,
             "removed_tracked": self.removed_tracked,
+            "mutes": self._mutes,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,
             "log_capacity": self.log_capacity,
         }
@@ -372,6 +378,26 @@ class PanelStore:
         if limit is None or limit >= len(self._messages):
             return list(self._messages)
         return self._messages[-limit:]
+
+    def mutes(self) -> dict[str, int]:
+        """Czynne wyciszenia; przeterminowane znikają."""
+        now = _now_ms()
+        expired = [key for key, until in self._mutes.items() if until and until <= now]
+        for key in expired:
+            del self._mutes[key]
+        if expired:
+            self._schedule_save()
+        return dict(self._mutes)
+
+    def set_mute(self, key: str, duration_ms: int | None) -> dict[str, int]:
+        """Wycisz na podany czas; None = zawsze, 0 = wyłącz wyciszenie."""
+        if duration_ms == 0:
+            self._mutes.pop(key, None)
+        else:
+            self._mutes[key] = 0 if duration_ms is None else _now_ms() + duration_ms
+        LOGGER.debug("Panel: wyciszenie %s, czas %s ms", "nadawcy" if "|" in key else "rozmowy", duration_ms)
+        self._schedule_save()
+        return self.mutes()
 
     def timeseries(self) -> list[dict[str, Any]]:
         return list(self._timeseries)

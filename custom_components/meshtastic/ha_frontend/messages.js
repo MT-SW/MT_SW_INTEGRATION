@@ -16,7 +16,7 @@ import { preparePhoto } from "./photo.js";
 import "./components.js";
 import "./image-viewer.js";
 import "./message-info.js";
-import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText } from "./message-tools.js";
+import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText, MUTE_OPTIONS, isMuted } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { reassemble, byteLength, splitPartCount, COMPOSER_MAX_BYTES } from "./message-split.js";
 
@@ -49,6 +49,8 @@ class MeshMessagesTab extends LitElement {
       _menuFor: { type: Object },
       _replyTo: { type: Object },
       _forward: { type: Object },
+      _mutes: { type: Object },
+      _muteFor: { type: Object },
     };
   }
 
@@ -75,6 +77,9 @@ class MeshMessagesTab extends LitElement {
     this._menuFor = null; // wiadomość, dla której otwarte jest menu
     this._replyTo = null; // { key: rozmowa, message } — odpowiedź z cytatem
     this._forward = null; // wiadomość do przekazania (wybór rozmowy)
+    this._mutes = {}; // klucz -> koniec wyciszenia w ms (0 = zawsze)
+    this._muteFor = null; // { key, name } — co wyciszamy
+    this._mutesEntry = null;
     this._shownImages = new Set(); // obrazki załadowane ręcznie, gdy automatyka jest wyłączona
     this._failedImages = new Set();
     this._settingsRequested = false;
@@ -85,6 +90,8 @@ class MeshMessagesTab extends LitElement {
     // Ustawienie zmienia się w Ustawieniach → Inne → Czat, więc czytamy je przy każdym otwarciu zakładki.
     this._settingsRequested = false;
     this._loadUiSettings();
+    this._mutesEntry = null;
+    this._loadMutes();
     this._tick = setInterval(() => this.requestUpdate(), TICK_MS);
   }
 
@@ -321,6 +328,9 @@ class MeshMessagesTab extends LitElement {
       { id: "copy", icon: "mdi:content-copy", label: t(this.hass, "messages.copy") },
       retry ? { id: "retry", icon: "mdi:refresh", label: t(this.hass, "messages.retry") } : null,
       { id: "forward", icon: "mdi:share", label: t(this.hass, "messages.forward") },
+      conversation.kind === "channel" && message.direction === "in"
+        ? { id: "mute", icon: "mdi:account-voice-off", label: t(this.hass, "messages.mute_sender") }
+        : null,
       { id: "info", icon: "mdi:information-outline", label: t(this.hass, "messages.details") },
       { id: "delete", icon: "mdi:trash-can-outline", label: t(this.hass, "messages.delete") },
     ].filter(Boolean);
@@ -344,6 +354,8 @@ class MeshMessagesTab extends LitElement {
       this._toast(t(this.hass, ok ? "messages.copied" : "messages.copy_failed"));
     } else if (action === "retry") {
       await this._retry(conversation, message);
+    } else if (action === "mute") {
+      this._muteFor = { key: this._senderMuteKey(conversation, message), name: this._senderName(message) };
     } else if (action === "forward") {
       this._forward = message;
     } else if (action === "info") {
@@ -666,7 +678,12 @@ class MeshMessagesTab extends LitElement {
           @click=${() => (this._bar = this._bar === key ? null : key)}
         >
           ${message.direction === "in"
-            ? html`<div class="sender">${message.from_name || this._nodeName(message.from)}</div>`
+            ? html`<div class="sender">
+                ${message.from_name || this._nodeName(message.from)}
+                ${conversation.kind === "channel" && isMuted(this._mutes, this._senderMuteKey(conversation, message))
+                  ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
+                  : ""}
+              </div>`
             : ""}
           <button
             class="bubble-delete"
@@ -702,9 +719,90 @@ class MeshMessagesTab extends LitElement {
     `;
   }
 
+  async _loadMutes() {
+    if (!this.hass || !this.entryId || this._mutesEntry === this.entryId) {
+      return;
+    }
+    this._mutesEntry = this.entryId;
+    try {
+      const result = await this.hass.callWS({ type: "meshtastic/mutes", entry_id: this.entryId });
+      this._mutes = result.mutes || {};
+    } catch (err) {
+      console.warn("MT_SW: nie udało się pobrać wyciszeń", err);
+      this._mutesEntry = null;
+    }
+  }
+
+  async _setMute(key, duration) {
+    this._muteFor = null;
+    try {
+      const result = await this.hass.callWS({ type: "meshtastic/set_mute", entry_id: this.entryId, key, duration });
+      this._mutes = result.mutes || {};
+    } catch (err) {
+      console.error("MT_SW: nie udało się zmienić wyciszenia", err);
+      this._error = t(this.hass, "messages.mute_failed");
+    }
+  }
+
+  _muteStatus(key) {
+    if (!isMuted(this._mutes, key)) {
+      return t(this.hass, "messages.mute_off");
+    }
+    const until = this._mutes[key];
+    return until === 0
+      ? t(this.hass, "messages.mute_on_always")
+      : t(this.hass, "messages.mute_on_until", { time: new Date(until).toLocaleString(this.hass.language) });
+  }
+
+  _renderMute() {
+    const target = this._muteFor;
+    if (!target) {
+      return "";
+    }
+    const items = [
+      isMuted(this._mutes, target.key) ? { id: "off", icon: "mdi:volume-high", label: t(this.hass, "messages.unmute") } : null,
+      ...MUTE_OPTIONS.map(([id]) => ({ id, icon: "mdi:volume-off", label: t(this.hass, `messages.mute_${id}`) })),
+    ].filter(Boolean);
+    return html`<mesh-sheet
+      .heading=${t(this.hass, "messages.mute_title", { name: target.name })}
+      .items=${items}
+      @close=${() => (this._muteFor = null)}
+      @pick=${(e) => this._setMute(target.key, e.detail === "off" ? 0 : MUTE_OPTIONS.find(([id]) => id === e.detail)[1])}
+    >
+      <div class="sheet-note">
+        ${this._muteStatus(target.key)}
+        ${target.radioMuted ? html`<br />${t(this.hass, "messages.mute_radio")}` : ""}
+      </div>
+    </mesh-sheet>`;
+  }
+
+  _senderMuteKey(conversation, message) {
+    return `${conversation.key}|${message.from}`;
+  }
+
+  _renderThreadHeader(conversation) {
+    if (!conversation) {
+      return "";
+    }
+    const muted = isMuted(this._mutes, conversation.key);
+    const channel = (this.channels || []).find((c) => c.index === conversation.channelIndex);
+    return html`<div class="thread-header">
+      <span>${conversation.kind === "channel" ? "#" : ""}${conversation.name}</span>
+      <button
+        title=${t(this.hass, muted ? "messages.muted" : "messages.mute")}
+        @click=${() => (this._muteFor = { key: conversation.key, name: conversation.name, radioMuted: Boolean(channel?.is_muted) })}
+      >
+        <ha-icon icon=${muted ? "mdi:volume-off" : "mdi:volume-high"}></ha-icon>
+      </button>
+    </div>`;
+  }
+
   updated(changed) {
     if (changed.has("hass")) {
       this._loadUiSettings();
+    }
+    if (changed.has("hass") || changed.has("entryId")) {
+      this._loadMutes();
     }
     // Przejście z listy węzłów: rozmowa może jeszcze nie istnieć w historii,
     // więc tworzymy ją pusto przy pierwszym wyborze.
@@ -732,6 +830,9 @@ class MeshMessagesTab extends LitElement {
         <span class="conversation-name">
           ${conversation.kind === "channel" ? "#" : ""}${conversation.name}
         </span>
+        ${isMuted(this._mutes, conversation.key)
+          ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
+          : ""}
         <span
           class="conversation-delete"
           title=${t(this.hass, "messages.delete_conversation")}
@@ -781,6 +882,7 @@ class MeshMessagesTab extends LitElement {
         </aside>
 
         <section class="pane">
+          ${this._renderThreadHeader(active)}
           <div class="thread">
             ${active && active.messages.length
               ? active.messages.map((message) => this._renderMessage(active, message))
@@ -858,6 +960,7 @@ class MeshMessagesTab extends LitElement {
       ${this._renderEmojiPicker(active)}
       ${this._renderMenu(active)}
       ${this._renderForward(conversations)}
+      ${this._renderMute()}
       ${this._info
         ? html`<mesh-message-info
             .hass=${this.hass}
@@ -1000,6 +1103,48 @@ class MeshMessagesTab extends LitElement {
           display: flex;
           flex-direction: column;
           min-height: 0;
+        }
+
+        .thread-header {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 2px 8px 2px 16px;
+          border-bottom: 1px solid var(--divider-color);
+          background: var(--card-background-color);
+        }
+
+        .thread-header span {
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-weight: 500;
+          font-size: 14px;
+        }
+
+        .thread-header button {
+          width: 40px;
+          height: 40px;
+          border: none;
+          background: none;
+          color: var(--secondary-text-color);
+          cursor: pointer;
+        }
+
+        .muted-icon {
+          --mdc-icon-size: 14px;
+          flex-shrink: 0;
+          opacity: 0.7;
+          vertical-align: middle;
+        }
+
+        .sheet-note {
+          order: -1;
+          padding: 4px 16px 8px;
+          font-size: 12px;
+          color: var(--secondary-text-color);
         }
 
         .thread {
