@@ -29,6 +29,7 @@ export class MapExtras {
     this.error = "";
     this.form = null;
     this.points = [];
+    this.track = { node: null, hours: 24, info: "", list: [] };
     this.channels = [];
     this.files = read(STORE_LAYERS, []);
     this.overlays = { shade: false, radar: false, ...read(STORE_OVERLAYS, {}) };
@@ -48,6 +49,7 @@ export class MapExtras {
     this.L = L;
     this.map = map;
     this.shown = new Map();
+    this.trackLayer = L.layerGroup().addTo(map);
     this.pointLayer = L.layerGroup().addTo(map);
     map.createPane("mtswShade");
     Object.assign(map.getPane("mtswShade").style, { zIndex: 250, mixBlendMode: "multiply", pointerEvents: "none" });
@@ -173,6 +175,91 @@ export class MapExtras {
     }
   }
 
+  /* ── trasa węzła i pomiar zasięgu (z historii zapisywanej przez panel) ── */
+
+  async showTrack() {
+    const t = this.track;
+    if (!t.node) return;
+    this.error = "";
+    try {
+      const get = (kind) => this.tab.hass.callWS({ type: "meshtastic/node_history", entry_id: this.tab.entryId, node_id: t.node, kind });
+      const [pos, sig] = await Promise.all([get("position"), get("signal")]);
+      const from = t.hours ? Date.now() - t.hours * 3600000 : 0;
+      t.list = (pos.points || []).filter((p) => p.ts >= from && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && (p.latitude || p.longitude));
+      this.trackLayer.clearLayers();
+      const line = t.list.map((p) => [p.latitude, p.longitude]);
+      if (!line.length) {
+        t.info = this.tr("Brak zapisanych pozycji w tym czasie.", "No positions saved in this period.");
+        this.update();
+        return;
+      }
+      const path = this.L.polyline(line, { color: "#7048e8", weight: 3 }).addTo(this.trackLayer);
+      // pomiar zasięgu: punkt trasy dostaje sygnał odebrany najbliżej w czasie (do 5 min)
+      const signal = (sig.points || []).filter((s) => Number.isFinite(s.snr));
+      let measured = 0;
+      for (const p of t.list) {
+        let best = null;
+        for (const s of signal) {
+          const gap = Math.abs(s.ts - p.ts);
+          if (gap <= 300000 && (!best || gap < Math.abs(best.ts - p.ts))) best = s;
+        }
+        if (best) measured++;
+        const color = !best ? "#868e96" : best.snr >= 5 ? "#2e9e4f" : best.snr >= -7 ? "#f08c00" : "#d6453d";
+        this.L.circleMarker([p.latitude, p.longitude], { radius: 5, color, fillOpacity: 0.9 })
+          .bindPopup(`${escapeHtml(new Date(p.ts).toLocaleString())}${best ? `<br>SNR ${escapeHtml(best.snr)} dB` : ""}`)
+          .addTo(this.trackLayer);
+      }
+      t.info = this.tr(`Punktów: ${t.list.length}, z pomiarem sygnału: ${measured}`, `Points: ${t.list.length}, with signal: ${measured}`);
+      this.map.fitBounds(path.getBounds(), { maxZoom: 15, padding: [20, 20] });
+    } catch (err) {
+      console.error("MT_SW: trasa węzła", err);
+      this.error = this.tr("Nie udało się pobrać trasy.", "Could not load the track.");
+    }
+    this.update();
+  }
+
+  clearTrack() {
+    this.trackLayer.clearLayers();
+    this.track.list = [];
+    this.track.info = "";
+    this.update();
+  }
+
+  exportGpx() {
+    const points = this.track.list
+      .map((p) => `<trkpt lat="${p.latitude}" lon="${p.longitude}">${Number.isFinite(p.altitude) ? `<ele>${p.altitude}</ele>` : ""}<time>${new Date(p.ts).toISOString()}</time></trkpt>`)
+      .join("");
+    const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MT_SW" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>${points}</trkseg></trk></gpx>`;
+    const url = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `trasa-${new Date().toISOString().slice(0, 10)}.gpx`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  renderTrack() {
+    const t = this.track;
+    const nodes = (this.tab.nodes || []).filter((n) => Number.isFinite(n.latitude));
+    return html`<b>${this.tr("Trasa i pomiar zasięgu", "Track and range test")}</b>
+      <div class="x-hint">${this.tr("Panel sam zapisuje pozycje węzłów. Kolor punktu pokazuje siłę sygnału (szary = brak pomiaru).", "The panel records node positions by itself. Point colour shows signal strength (grey = no reading).")}</div>
+      <div class="x-row">
+        <select class="x-grow" @change=${(e) => (t.node = Number(e.target.value) || null)}>
+          <option value="">${this.tr("wybierz węzeł", "pick a node")}</option>
+          ${nodes.map((n) => html`<option value=${n.node_id} ?selected=${n.node_id === t.node}>${n.long_name || n.short_name || n.node_hex}</option>`)}
+        </select>
+        <select @change=${(e) => (t.hours = Number(e.target.value))}>
+          ${[1, 24, 168, 0].map((h) => html`<option value=${h} ?selected=${h === t.hours}>${h ? (h < 48 ? `${h} h` : `${h / 24} ${this.tr("dni", "days")}`) : this.tr("wszystko", "all")}</option>`)}
+        </select>
+      </div>
+      <div class="x-row">
+        <button class="map-settings-toggle" @click=${() => this.showTrack()}>${this.tr("Pokaż", "Show")}</button>
+        <button class="map-settings-toggle" ?disabled=${!t.list.length} @click=${() => this.exportGpx()}>${this.tr("Zapisz GPX", "Save GPX")}</button>
+        <button class="map-settings-toggle" ?disabled=${!t.list.length} @click=${() => this.clearTrack()}>${this.tr("Wyczyść", "Clear")}</button>
+      </div>
+      ${t.info ? html`<div class="x-hint">${t.info}</div>` : ""}`;
+  }
+
   /* ── pliki ── */
 
   showFile(file) {
@@ -281,6 +368,7 @@ export class MapExtras {
       <button class="map-settings-toggle" @click=${() => this.newPoint(this.map.getCenter())}>${this.tr("Dodaj na środku mapy", "Add at map centre")}</button>
       ${this.points.map((p) => html`<div class="x-row">
         <button class="x-link x-grow" @click=${() => { this.map.setView([p.latitude, p.longitude], 14); this.edit(p); }}>${p.icon ? String.fromCodePoint(p.icon) : "📍"} ${p.name || this.tr("bez nazwy", "unnamed")}</button></div>`)}
+      ${this.renderTrack()}
       <b>${this.tr("Własne warstwy (KML, KMZ, GeoJSON)", "Your layers (KML, KMZ, GeoJSON)")}</b>
       <input type="file" accept=".kml,.kmz,.geojson,.json" @change=${(e) => this.addFile(e.target)} />
       ${this.files.map((f) => html`<div class="x-row">
