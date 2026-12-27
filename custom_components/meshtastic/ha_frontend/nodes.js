@@ -437,25 +437,24 @@ class MeshNodesTab extends LitElement {
     };
     const distance = this._distanceText(node);
     return html`
-      ${row([
-        has(node.battery_level) || has(node.voltage)
-          ? html`<span class="r"
-              >${has(node.battery_level) ? html`<ha-icon icon="mdi:battery"></ha-icon><b>${node.battery_level} %</b>` : ""}
-              ${has(node.voltage) ? this._formatValue(node.voltage, " V", 2) : ""}</span
-            >`
-          : null,
-        distance
-          ? html`<span class="r"
-              ><ha-icon icon="mdi:map-marker-distance"></ha-icon>${pl ? "Odległość" : "Distance"} <b>${distance}</b></span
-            >`
-          : null,
-        item("mdi:image-filter-hdr", pl ? "Wys." : "Alt.", node.altitude, " m n.p.m."),
-      ])}
-      ${this._renderLink(node)}
-      ${row([
-        item("mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, " %", 1),
-        item("mdi:waves", "AirUtil", node.air_util_tx, " %", 1),
-        item("mdi:waveform", pl ? "Szum" : "Noise", node.noise_floor, " dBm"),
+      <div class="stat-row">
+        <span class="r"
+          >${has(node.battery_level) ? html`<ha-icon icon="mdi:battery"></ha-icon><b>${node.battery_level} %</b>` : ""}
+          ${has(node.voltage) ? this._formatValue(node.voltage, " V", 2) : ""}</span
+        >
+        <span class="place">
+          ${distance
+            ? html`<span class="r"
+                ><ha-icon icon="mdi:map-marker-distance"></ha-icon>${pl ? "Odległość" : "Distance"} <b>${distance}</b></span
+              >`
+            : ""}
+          ${item("mdi:image-filter-hdr", pl ? "Wys." : "Alt.", node.altitude, " m n.p.m.")}
+        </span>
+      </div>
+      ${this._renderLink(node, [
+        ["mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, " %", 1],
+        ["mdi:waves", "AirUtil", node.air_util_tx, " %", 1],
+        ["mdi:waveform", pl ? "Szum" : "Noise", node.noise_floor, " dBm", 0],
       ])}
       ${row([
         item("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2),
@@ -479,21 +478,40 @@ class MeshNodesTab extends LitElement {
         item("mdi:chart-donut", "RAM", node.ram_percent, " %"),
         item("mdi:harddisk", "Flash", node.flash_percent, " %"),
         item("mdi:memory", "PSRAM", node.psram_percent, " %"),
-      ])}
+      ], "resources")}
     `;
   }
 
-  /* Skoki (z przekaźnikiem) albo, przy bezpośrednim połączeniu, SNR i RSSI. */
-  _renderLink(node) {
-    const { hops } = viaInfo(node);
-    if (node.is_gateway || hops === null) return "";
-    const info = signalInfo(node);
-    return html`<div class="node-radio">
-      <span><ha-icon icon="mdi:rabbit"></ha-icon>${this._renderHops(node)}</span>
-      ${hops === 0 && info && (info.snr !== null || info.rssi !== null)
-        ? html`<span class="sig">${this._renderSignal(node)}</span>`
+  /* Jak w aplikacji: przy skokach eter (same ikony) w tym samym wierszu, przy bezpośrednim
+     połączeniu osobno SNR, RSSI i jakość, a eter z podpisami pod spodem. */
+  _renderLink(node, ether) {
+    const hops = node.is_gateway ? null : viaInfo(node).hops;
+    const inHops = hops !== null && hops > 0;
+    const readings = ether
+      .filter(([, , value]) => typeof value === "number")
+      .map(
+        ([icon, label, value, unit, digits]) =>
+          html`<span class="r" title=${label}
+            ><ha-icon icon=${icon}></ha-icon>${inHops ? "" : label} <b>${this._formatValue(value, unit, digits)}</b></span
+          >`
+      );
+    const info = hops === 0 && !node.via_mqtt ? signalInfo(node) : null;
+    return html`
+      ${info && (info.snr !== null || info.rssi !== null)
+        ? html`<div class="stat-row signal">
+            <span>${info.snr !== null ? html`SNR: ${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)}` : ""}</span>
+            <span>${info.rssi !== null ? html`RSSI: ${signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`)}` : ""}</span>
+          </div>`
         : ""}
-    </div>`;
+      ${inHops
+        ? html`<div class="stat-row">
+            <span class="r"><ha-icon icon="mdi:rabbit"></ha-icon>${this._renderHops(node)}</span>
+            <span class="place">${readings}</span>
+          </div>`
+        : readings.length
+          ? html`<div class="stat-row">${readings}</div>`
+          : ""}
+    `;
   }
 
   /* Kolor węzła z jego numeru, tak samo jak w aplikacji. */
@@ -2064,6 +2082,8 @@ class MeshNodesTab extends LitElement {
         .stat-row b { color: var(--primary-text-color); font-weight: 600; }
         .stat-row .r { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
         .stat-row.sensors { justify-content: flex-start; }
+        .stat-row .place { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
+        .stat-row.resources { justify-content: flex-end; }
         .stat-row.packets { justify-content: flex-end; font-size: 12px; }
         .node-foot ha-icon { --mdc-icon-size: 14px; }
       `,
