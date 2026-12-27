@@ -892,24 +892,24 @@ class MeshtasticPanel extends LitElement {
     return css`
       /* Kolory i zaokrąglenia jak w aplikacji; dziedziczą je wszystkie zakładki. */
       :host {
-        --primary-color: #aa8309;
+        --primary-color: #9a6f00;
         --text-primary-color: #ffffff;
         --primary-background-color: #f5f6fa;
         --secondary-background-color: #ecedf3;
         --card-background-color: #ffffff;
         --ha-card-background: #ffffff;
         --ha-card-border-radius: 16px;
-        --mdc-theme-primary: #aa8309;
+        --mdc-theme-primary: #9a6f00;
         background: var(--primary-background-color);
       }
       :host([dark]) {
-        --primary-color: #f7d464;
+        --primary-color: #ecb31c;
         --text-primary-color: #3a2c00;
         --primary-background-color: #131313;
         --secondary-background-color: #2a2a31;
         --card-background-color: #1f1f24;
         --ha-card-background: #1f1f24;
-        --mdc-theme-primary: #f7d464;
+        --mdc-theme-primary: #ecb31c;
       }
       :host {
         display: block;
