@@ -12,6 +12,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ### Ulepszenia
 - Nowy wygląd w stylu aplikacji: barwy, karty węzłów w kolorach węzłów z większą liczbą danych, okrągłe wskaźniki radia.
+- Karty węzłów jak w aplikacji: zasilanie, pakiety i zasoby; jeden pasek wyszukiwania z filtrami pod ikoną.
 - Na komputerze menu z boku; nowa karta radia ze wskaźnikami i słupkami; menu ustawień z ikonami; kolorowe plakietki w wiadomościach.
 
 ### Poprawione błędy
@@ -242,6 +243,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ### Improved
 - New app-like look: colours, node cards in node colours with more data, round gauges for the radio.
+- Node cards like in the app: power, packets and resources; one search bar with filters behind an icon.
 - Side menu on a computer; new radio card with gauges and bars; settings menu with icons; coloured badges in messages.
 
 ### Fixed

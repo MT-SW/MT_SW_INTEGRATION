@@ -79,6 +79,7 @@ class MeshNodesTab extends LitElement {
       _filter: { type: String },
       _toggles: { type: Object },
       _sortKey: { type: String },
+      _filtersOpen: { state: true },
       _sortAsc: { type: Boolean },
       _detail: { type: Object },
       _adding: { state: true },
@@ -1379,7 +1380,12 @@ class MeshNodesTab extends LitElement {
 
     return html`
       <div class="tab-content">
-        <div class="toolbar">
+        <div class="counts">
+          <span>${t(this.hass, "nodes.count", { n: nodes.length })}</span>
+          <span>${(this.hass.language || "").startsWith("pl") ? "łącznie" : "total"} ${(this.nodes || []).length}</span>
+        </div>
+        <div class="search-bar">
+          <ha-icon icon="mdi:magnify"></ha-icon>
           <input
             type="search"
             .value=${this._filter}
@@ -1388,12 +1394,21 @@ class MeshNodesTab extends LitElement {
               this._filter = e.target.value;
             }}
           />
-          <span class="count">${t(this.hass, "nodes.count", { n: nodes.length })}</span>
           ${this.hass.user && this.hass.user.is_admin
-            ? html`<button class="chip" @click=${() => ((this._adding = !this._adding), (this._addResult = null))}>
-                ＋ ${t(this.hass, "contact.add")}
+            ? html`<button
+                title=${t(this.hass, "contact.add")}
+                @click=${() => ((this._adding = !this._adding), (this._addResult = null))}
+              >
+                <ha-icon icon="mdi:account-plus"></ha-icon>
               </button>`
             : ""}
+          <button
+            class=${this._filtersOpen || Object.values(this._toggles).some(Boolean) ? "on" : ""}
+            title=${(this.hass.language || "").startsWith("pl") ? "Filtry i sortowanie" : "Filters and sorting"}
+            @click=${() => (this._filtersOpen = !this._filtersOpen)}
+          >
+            <ha-icon icon="mdi:filter-variant"></ha-icon>
+          </button>
         </div>
         ${this._adding
           ? html`<form class="actions" @submit=${(e) => this._addContact(e)}>
@@ -1416,6 +1431,8 @@ class MeshNodesTab extends LitElement {
             </div>`
           : ""}
 
+        ${this._filtersOpen
+          ? html`<div class="filter-box">
         <div class="chips">
           ${FILTERS.map(
             (filter) => html`
@@ -1438,10 +1455,6 @@ class MeshNodesTab extends LitElement {
             ${t(this.hass, "presence.ask")}
           </button>
         </div>
-
-        ${nodes.length === 0
-          ? html`<div class="empty-state">${t(this.hass, "nodes.empty")}</div>`
-          : html`
               <div class="sort-bar">
                 ${COLUMNS.map(
                   (column) => html`<button
@@ -1452,6 +1465,12 @@ class MeshNodesTab extends LitElement {
                   </button>`
                 )}
               </div>
+            </div>`
+          : ""}
+
+        ${nodes.length === 0
+          ? html`<div class="empty-state">${t(this.hass, "nodes.empty")}</div>`
+          : html`
               <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
             `}
       </div>
@@ -2012,6 +2031,13 @@ class MeshNodesTab extends LitElement {
           letter-spacing: 0.04em;
           color: var(--secondary-text-color);
         }
+        .counts { display: flex; gap: 16px; font-size: 13px; color: var(--secondary-text-color); max-width: 900px; margin: 0 auto 6px; padding: 0 4px; }
+        .search-bar { display: flex; align-items: center; gap: 8px; max-width: 900px; margin: 0 auto 10px; padding: 6px 10px 6px 16px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 28px; }
+        .search-bar input { flex: 1; min-width: 0; border: none; background: none; outline: none; color: var(--primary-text-color); font: inherit; font-size: 15px; padding: 8px 0; }
+        .search-bar button { border: none; background: none; color: var(--secondary-text-color); border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; }
+        .search-bar button.on { background: var(--secondary-background-color); color: var(--primary-color); }
+        .filter-box { max-width: 900px; margin: 0 auto 10px; padding: 10px 12px; background: var(--card-background-color); border-radius: 16px; }
+        .filter-box .sort-bar { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--divider-color); }
         .node-card { background: linear-gradient(180deg, color-mix(in srgb, var(--node) 16%, var(--card-background-color)), var(--card-background-color) 65%); border-width: 2px; }
         .node-card ha-icon { --mdc-icon-size: 16px; margin-inline-end: 4px; flex: none; }
         .head-main { flex: 1; min-width: 0; }
