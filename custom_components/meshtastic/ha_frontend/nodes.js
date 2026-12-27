@@ -511,6 +511,50 @@ class MeshNodesTab extends LitElement {
     return `!${(nodeId >>> 0).toString(16).padStart(8, "0")}`;
   }
 
+  /* Szybkie komendy z aplikacji: prywatna wiadomość, tylko po wymianie kluczy. */
+  _renderQuickCommands(node) {
+    if (node.is_gateway || !(this.hass.user && this.hass.user.is_admin)) return "";
+    const ready = node.has_public_key && !node.key_mismatch;
+    return html`
+      <div class="detail-section">${t(this.hass, "commands.title")}</div>
+      <div class="route-note">${t(this.hass, "commands.hint")}</div>
+      ${ready ? "" : html`<div class="status error">🔒 ${t(this.hass, "commands.need_keys")}</div>`}
+      <div class="actions">
+        ${["/ping", "/hello", "/test"].map(
+          (command) => html`<button
+            class="action"
+            title=${t(this.hass, `commands.${command.slice(1)}`)}
+            ?disabled=${!ready || Boolean(this._busy)}
+            @click=${() => this._sendCommand(node, command)}
+          >
+            ${command}
+          </button>`
+        )}
+      </div>
+    `;
+  }
+
+  async _sendCommand(node, text) {
+    this._busy = text;
+    this._notice = null;
+    this._error = null;
+    try {
+      const result = await this.hass.callWS({
+        type: "meshtastic/send_message",
+        entry_id: this.entryId,
+        node_id: node.node_id,
+        text,
+      });
+      if (result.outcome === "queued") this._notice = t(this.hass, "commands.sent");
+      else this._error = t(this.hass, "commands.failed");
+    } catch (err) {
+      console.error("MT_SW: szybka komenda", err);
+      this._error = t(this.hass, "commands.failed");
+    } finally {
+      this._busy = null;
+    }
+  }
+
   _renderActions(node) {
     const busy = Boolean(this._busy);
     const tr = (key) => t(this.hass, key);
@@ -1092,6 +1136,7 @@ class MeshNodesTab extends LitElement {
           </div>
           <div class="dialog-body">
             ${this._renderActions(node)}
+            ${this._renderQuickCommands(node)}
 
             ${this._detailRow("nodes.status_message", this._statusText(node))}
             ${this._detailRow("nodes.col.id", node.node_hex)}
