@@ -23,6 +23,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Wiadomości: „Uzupełnij z sieci” — kanał można uzupełnić o wiadomości z publicznych stron (MeshView, lorastats.pl, MeshMap, PotatoMesh) i z bufora MQTT, z oznaczeniem „z internetu”; „Sprawdź w sieci” pokazuje, które bramki odebrały wiadomość. Źródła dodajesz w Ustawienia → Funkcje MT_SW.
 - Wiadomości: „Wyślij później” — o wybranej godzinie albo w rozmowie prywatnej, gdy osoba będzie dostępna.
 - Wiadomości: automatyczne ponawianie nieudanych wiadomości (przycisk nad rozmową), gdy sieć znów będzie słychać.
+- Wiadomości: szybkie odpowiedzi (szablony) nad polem pisania, z dzwonkiem; można je zmieniać.
 
 ## 2.8.22.test.1
 
@@ -165,6 +166,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Messages: "Fill in from the internet" — a channel can be filled in with messages from public pages (MeshView, lorastats.pl, MeshMap, PotatoMesh) and from an MQTT buffer, marked "from the internet"; "Check on the internet" shows which gateways received a message. Add the sources in Settings → MT_SW functions.
 - Messages: "Send later" — at a chosen time, or in a direct chat when the person is available.
 - Messages: automatic retry of failed messages (button above the chat) once the mesh is heard again.
+- Messages: quick replies (templates) above the text field, with a bell; editable.
 
 ## 2.8.22.test.1
 

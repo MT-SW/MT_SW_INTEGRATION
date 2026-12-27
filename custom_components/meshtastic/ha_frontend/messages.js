@@ -17,6 +17,7 @@ import "./components.js";
 import "./image-viewer.js";
 import "./message-info.js";
 import { historyText } from "./history.js";
+import "./quick-chat.js";
 import { askPresenceOnOpen } from "./presence.js";
 import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText, MUTE_OPTIONS, isMuted } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
@@ -58,6 +59,7 @@ class MeshMessagesTab extends LitElement {
       outboxEvent: { type: Object },
       _outbox: { type: Object },
       _later: { type: Object },
+      _quick: { type: Boolean },
       _fetchOpen: { type: Object },
       _heardFor: { type: Object },
     };
@@ -90,6 +92,7 @@ class MeshMessagesTab extends LitElement {
     this._muteFor = null; // { key, name } — co wyciszamy
     this._mutesEntry = null;
     this._search = null; // { key: rozmowa, query, index: numer trafienia od najstarszego albo null }
+    this._quick = localStorage.getItem("mtsw-quick-chat") === "1"; // domyślnie schowane, jak w aplikacji
     this._history = null; // „Uzupełnij z sieci”: źródła, luka, znalezione bramki
     this._historyEntry = null;
     this._fetchOpen = null; // { channelIndex, name }
@@ -962,6 +965,19 @@ class MeshMessagesTab extends LitElement {
     );
   }
 
+  async _quickPick(conversation, { message, instant }) {
+    if (instant) {
+      if (!this._sending) {
+        await this._sendText(conversation, message);
+      }
+      return;
+    }
+    const next = this._draft ? `${this._draft} ${message}` : message;
+    if (byteLength(next) <= COMPOSER_MAX_BYTES) {
+      this._draft = next;
+    }
+  }
+
   async _loadMutes() {
     if (!this.hass || !this.entryId || this._mutesEntry === this.entryId) {
       return;
@@ -1047,6 +1063,13 @@ class MeshMessagesTab extends LitElement {
             }}
           ><ha-icon icon="mdi:autorenew"></ha-icon></button>`
         : ""}
+      <button
+        title=${t(this.hass, this._quick ? "quick.hide" : "quick.show")}
+        @click=${() => {
+          this._quick = !this._quick;
+          localStorage.setItem("mtsw-quick-chat", this._quick ? "1" : "0");
+        }}
+      ><ha-icon icon=${this._quick ? "mdi:lightning-bolt" : "mdi:lightning-bolt-outline"}></ha-icon></button>
       <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
         <ha-icon icon="mdi:magnify"></ha-icon>
       </button>
@@ -1177,6 +1200,13 @@ class MeshMessagesTab extends LitElement {
                 </div>
                 <button title=${t(this.hass, "messages.reply_cancel")} @click=${() => (this._replyTo = null)}>✕</button>
               </div>`
+            : ""}
+          ${this._quick
+            ? html`<mtsw-quick-chat
+                .hass=${this.hass}
+                .entryId=${this.entryId}
+                @pick=${(e) => this._quickPick(active, e.detail)}
+              ></mtsw-quick-chat>`
             : ""}
           <div class="composer">
             <button

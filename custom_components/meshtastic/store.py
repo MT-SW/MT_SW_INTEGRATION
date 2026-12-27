@@ -242,6 +242,7 @@ class PanelStore:
         self._mqtt_sniffer = MqttSniffer(hass, lambda: getattr(entry.runtime_data, "client", None))
         self._mqtt_sniffer_stored: bool | None = None
         self.outbox = Outbox(hass, self, entry)
+        self.quick_chat: list[dict[str, Any]] | None = None  # None = domyślne
         self.history = History(
             hass,
             lambda: getattr(entry.runtime_data, "client", None),
@@ -283,6 +284,8 @@ class PanelStore:
         self._purge_removed_tracked()
         self.history.load(data.get("history"))
         self.outbox.load(data.get("outbox"))
+        saved_quick = data.get("quick_chat")
+        self.quick_chat = saved_quick if isinstance(saved_quick, list) else None
         saved_mutes = data.get("mutes")
         self._mutes = saved_mutes if isinstance(saved_mutes, dict) else {}
         saved_presence = data.get("presence")
@@ -364,6 +367,7 @@ class PanelStore:
             "mutes": self._mutes,
             "history": self.history.dump(),
             "outbox": self.outbox.dump(),
+            "quick_chat": self.quick_chat,
             "presence": self._presence,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,
             "log_capacity": self.log_capacity,
