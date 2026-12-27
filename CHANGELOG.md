@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.22.test.7
 
 ### Ulepszenia
 - Wiadomości: pasek ikon nad rozmową zastąpiony menu pod trzema kropkami przy kanale, z opisami; szersze nazwy kanałów na telefonie; w tym menu jest też „Wyczyść wiadomości”.
@@ -216,7 +216,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
+## 2.8.22.test.7
 
 ### Improvements
 - Messages: the icon bar above the conversation is now a three-dot menu next to the channel, with labels; wider channel names on phones; “Clear messages” is in that menu too.
