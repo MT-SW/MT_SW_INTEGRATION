@@ -126,6 +126,7 @@ class MeshNodesTab extends LitElement {
       _mtsw: { type: Boolean },
       _neighborsShown: { type: Boolean },
       _neighborSheet: { state: true },
+      _onlineSheet: { state: true },
     };
   }
 
@@ -677,15 +678,16 @@ class MeshNodesTab extends LitElement {
                 ? html`<span><ha-icon icon="mdi:timer-outline"></ha-icon>${formatUptime(this.hass, node.uptime_seconds)}</span>`
                 : ""}
               ${typeof node.nodes_online === "number"
-                ? html`<span title=${(this.hass.language || "").startsWith("pl") ? "Aktywne węzły widziane przez to urządzenie (także przez przekaźniki)" : "Active nodes seen by this device (also through relays)"}
-                    ><ha-icon icon="mdi:lan"></ha-icon>${(this.hass.language || "").startsWith("pl") ? "aktywne" : "online"}: ${node.nodes_online}</span>`
+                ? html`<span class="nb-count" @click=${(e) => { e.stopPropagation(); this._onlineSheet = node.node_id; }}
+                    title=${(this.hass.language || "").startsWith("pl") ? "Aktywne węzły widziane przez to urządzenie (także przez przekaźniki)" : "Active nodes seen by this device (also through relays)"}
+                    ><ha-icon icon="mdi:lan"></ha-icon>${node.nodes_online}</span>`
                 : ""}
               ${node.neighbors && node.neighbors.length
                 ? html`<span
                     class="nb-count"
                     title=${t(this.hass, "nodes.cat.neighbors")}
                     @click=${(e) => { e.stopPropagation(); this._neighborSheet = node.node_id; }}
-                    ><ha-icon icon="mdi:account-group"></ha-icon>${(this.hass.language || "").startsWith("pl") ? "sąsiedzi" : "neighbours"}: ${node.neighbors.length}</span
+                    ><ha-icon icon="mdi:account-group"></ha-icon>${node.neighbors.length}</span
                   >`
                 : ""}
             </div>
@@ -1085,6 +1087,25 @@ class MeshNodesTab extends LitElement {
     this._neighborSheet = null;
     this._closeDetail();
     this.dispatchEvent(new CustomEvent("mtsw-show-neighbors", { detail: { nodeId }, bubbles: true, composed: true }));
+  }
+
+  /* Urządzenie przysyła tylko liczbę aktywnych węzłów, bez ich listy. */
+  _renderOnlineSheet() {
+    const node = (this.nodes || []).find((n) => n.node_id === this._onlineSheet);
+    if (!node || typeof node.nodes_online !== "number") return "";
+    const pl = (this.hass.language || "pl").startsWith("pl");
+    return this._renderSheet(
+      pl ? "Aktywne węzły" : "Online nodes",
+      html`
+        <p>${pl
+          ? `To urządzenie widzi ${node.nodes_online} aktywnych węzłów: słyszanych bezpośrednio i przez przekaźniki. Samo je liczy i przysyła tylko liczbę, bez listy.`
+          : `This device sees ${node.nodes_online} online nodes, heard directly or through relays. It counts them itself and sends only the number, not the list.`}</p>
+        <p>${pl
+          ? "Węzły słyszane bezpośrednio to sąsiedzi (ikonka z ludzikami)."
+          : "Directly heard nodes are the neighbours (the people icon)."}</p>
+      `,
+      () => (this._onlineSheet = null)
+    );
   }
 
   _renderNeighborSheet() {
@@ -1796,6 +1817,7 @@ class MeshNodesTab extends LitElement {
             `}
       </div>
       ${this._renderNeighborSheet()}
+      ${this._renderOnlineSheet()}
       ${this._current()
         ? this._renderDetail()
         : html`<div class="pick">${(this.hass.language || "").startsWith("pl") ? "Wybierz węzeł z listy" : "Pick a node from the list"}</div>`}
