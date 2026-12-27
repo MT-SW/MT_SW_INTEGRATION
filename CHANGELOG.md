@@ -8,6 +8,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Diagnostyka na żądanie: status aktywności i statystyki sieci LAN mają nazwy i opisy.
+
 ## 2.8.22.test.7
 
 ### Ulepszenia
@@ -218,6 +223,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Fixed
+- On-demand diagnostics: activity status and LAN statistics have names and descriptions.
 
 ## 2.8.22.test.7
 
