@@ -304,6 +304,8 @@ export class MeshSettingsTab extends LitElement {
     this._parts = {}; // zdalny węzeł: zakładka -> "loading" | "done" | "failed"
     this._activePanel = mtswNav.back ? "mtsw_functions" : "lora";
     this._fromMtsw = false;
+    // telefon: najpierw lista pozycji, po wybraniu sam panel (jak w aplikacji)
+    this._open = mtswNav.back;
     this._config = null;
     this._loading = true;
     this._error = null;
@@ -364,6 +366,18 @@ export class MeshSettingsTab extends LitElement {
         .settings-nav-item { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 10px 12px; }
         .settings-nav-item ha-icon { --mdc-icon-size: 20px; flex: none; opacity: 0.85; }
         .settings-content .card, .settings-content .section { border-radius: 16px; }
+        .phone-back { display: none; }
+        @media (max-width: 600px) {
+          .settings-layout.closed .settings-content { display: none; }
+          .settings-layout.open .settings-nav { display: none; }
+          .settings-layout .settings-nav { display: block; width: 100%; overflow: visible; padding: 8px 0; }
+          .settings-layout .settings-nav-group { display: block; margin: 0 8px 12px; }
+          .settings-layout .settings-nav-header { display: block; padding: 6px 12px; }
+          .settings-layout .settings-nav-item { padding: 14px 12px; font-size: 15px; white-space: normal; }
+          .settings-layout .settings-nav-item.active { background: none; color: inherit; }
+          .settings-layout .version-box { display: block; }
+          .phone-back { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; color: var(--primary-text-color); font: inherit; font-size: 18px; font-weight: 500; padding: 12px 16px; cursor: pointer; }
+        }
       `,
     ];
   }
@@ -426,7 +440,7 @@ export class MeshSettingsTab extends LitElement {
 
     return html`
       ${this._error ? html`<div class="error-banner">${this._error}</div>` : ""}
-      <div class="settings-layout">
+      <div class="settings-layout ${this._open ? "open" : "closed"}">
         <div class="settings-nav">
           ${this._navItems().map((group) => html`
             <div class="settings-nav-group">
@@ -436,6 +450,8 @@ export class MeshSettingsTab extends LitElement {
                   class="settings-nav-item ${this._activePanel === item.id ? "active" : ""}"
                   @click=${() => {
                     this._fromMtsw = false;
+                    this._open = true;
+                    this.requestUpdate();
                     if (item.goto) {
                       mtswNav.back = false;
                       this._gotoTab(item.goto);
@@ -455,6 +471,16 @@ export class MeshSettingsTab extends LitElement {
           </div>
         </div>
         <div class="settings-content">
+          <button
+            class="phone-back"
+            @click=${() => {
+              this._open = false;
+              this.requestUpdate();
+            }}
+          >
+            <ha-icon icon="mdi:arrow-left"></ha-icon>
+            ${this._navItems().flatMap((g) => g.items).find((i) => i.id === this._activePanel)?.label || ""}
+          </button>
           ${this._fromMtsw && this._activePanel !== "mtsw_functions"
             ? html`<button
                 class="mtsw-back"

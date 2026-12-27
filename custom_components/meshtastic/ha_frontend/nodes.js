@@ -15,7 +15,7 @@
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatUptime, formatRelative, formatHops } from "./i18n.js";
-import { viaInfo, relayLabel, signalInfo } from "./hops.js";
+import { viaInfo, relayLabel, relayNodes, signalInfo } from "./hops.js";
 import "./chart.js";
 import "./minimap.js";
 import { validPoint } from "./minimap.js";
@@ -529,8 +529,14 @@ class MeshNodesTab extends LitElement {
   _renderRelay(node) {
     const { relay } = viaInfo(node);
     if (!relay) return "";
-    return html`${t(this.hass, "nodes.via") === "via" ? "via" : "przez"}
-      <span class="relay">${relayLabel(this.nodes, node, relay)}</span>`;
+    const pool = relayNodes(this.nodes, node, relay);
+    const word = (this.hass.language || "").startsWith("pl") ? "przez" : "via";
+    return html`${word}
+    ${pool.length
+      ? pool.slice(0, 2).map(
+          (n) => html`<span class="relay" style=${this._chipStyle(n)}>${n.short_name || n.node_hex}</span>`
+        )
+      : html`<span class="relay">${relayLabel(this.nodes, node, relay)}</span>`}`;
   }
 
   /* Nazwy ról jak w aplikacji. */

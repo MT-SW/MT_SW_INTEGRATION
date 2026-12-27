@@ -43,7 +43,8 @@ export function viaInfo(node) {
  * Nazwy węzłów pasujących do bajtu przekaźnika (krótkie nazwy, do dwóch);
  * gdy nikt nie pasuje, sam bajt w zapisie szesnastkowym.
  */
-export function relayLabel(nodes, node, byte) {
+/* Do dwóch kandydatów na przekaźnik (ostatni bajt numeru), najpierw bezpośredni. */
+export function relayNodes(nodes, node, byte) {
   const candidates = (nodes || []).filter(
     (n) =>
       typeof n.node_id === "number" &&
@@ -52,7 +53,11 @@ export function relayLabel(nodes, node, byte) {
       !n.is_gateway
   );
   const direct = candidates.filter((n) => n.hops_away === 0);
-  const pool = direct.length ? direct : candidates;
+  return direct.length ? direct : candidates;
+}
+
+export function relayLabel(nodes, node, byte) {
+  const pool = relayNodes(nodes, node, byte);
   if (!pool.length) {
     return `0x${byte.toString(16).padStart(2, "0")}`;
   }

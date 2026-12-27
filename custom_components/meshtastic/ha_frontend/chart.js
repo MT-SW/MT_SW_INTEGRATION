@@ -323,6 +323,15 @@ class MeshLineChart extends LitElement {
         dots.push(`<circle class="dot" cx="${cx}" cy="${cy}" r="2.5" fill="${esc(s.color)}"/>`);
       }
       if (d) {
+        // wypełnienie pod każdym ciągłym odcinkiem linii
+        const bottom = (PADDING.top + innerH).toFixed(1);
+        for (const piece of d.trim().split("M").filter(Boolean)) {
+          const xy = piece.trim().split(/ ?L/);
+          if (xy.length < 2) continue;
+          const first = xy[0].split(",")[0];
+          const last = xy[xy.length - 1].split(",")[0];
+          parts.push(`<path d="M${piece.trim()} L${last},${bottom} L${first},${bottom} Z" fill="${esc(s.color)}" fill-opacity="0.22" stroke="none"/>`);
+        }
         parts.push(`<path class="line" d="${d.trim()}" stroke="${esc(s.color)}"/>`);
         // Kropki tylko przy małej liczbie próbek, żeby nie zasłaniały linii.
         if (dots.length <= 80) {

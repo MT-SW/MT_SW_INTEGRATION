@@ -254,6 +254,15 @@ class MeshMessagesTab extends LitElement {
   }
 
   /* Plakietka z krótką nazwą w kolorze węzła — tym samym co na liście węzłów i w aplikacji. */
+  _bubbleStyle(message) {
+    const own = (this.nodes || []).find((n) => n.is_gateway)?.node_id;
+    const num = Number(message.direction === "out" ? own : message.from) >>> 0;
+    if (!num) return "";
+    const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    const color = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5 ? "#000" : "#fff";
+    return `background:rgb(${r},${g},${b});color:${color};border-color:transparent`;
+  }
+
   _renderChip(nodeId) {
     const num = Number(nodeId) >>> 0;
     if (!num) return "";
@@ -808,7 +817,7 @@ class MeshMessagesTab extends LitElement {
         ${this._bar === key ? this._renderQuickBar(conversation, message) : ""}
         <div
           class="bubble"
-          style="cursor: pointer"
+          style="cursor: pointer;${this._bubbleStyle(message)}"
           @click=${() => (this._bar = this._bar === key ? null : key)}
         >
           ${message.direction === "in"
@@ -1817,6 +1826,9 @@ class MeshMessagesTab extends LitElement {
           font-weight: 600;
           white-space: nowrap;
         }
+
+        .bubble[style*="background:rgb"] .sender { color: inherit; }
+        .bubble .chip { border: 1px solid rgba(255, 255, 255, 0.5); }
 
         .sender {
           font-size: 12px;

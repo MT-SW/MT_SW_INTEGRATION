@@ -123,22 +123,23 @@ class MeshRadioTab extends LitElement {
    * Adres trasy to /meshtastic/web/gateway_<id wpisu>. Lista pochodzi z WS, a nie
    * z encji bramek, więc przycisk działa także przy wyłączonym zbieraniu danych.
    */
+  /* Osobny kafel: cały prowadzi do klienta webowego. */
   _renderWebClient(gateway) {
     // Panel działa też bez klienta webowego — wtedy nie ma dokąd prowadzić.
     if (!gateway.web_client) {
       return html``;
     }
-    return html`
-      <div class="web-client-item">
-        <img alt="" src="/meshtastic/web/icon.svg" />
-        <span class="web-client-name">${t(this.hass, "radio.web_client")}</span>
-        ${!gateway.connected
-          ? html`<ha-button unelevated disabled>${t(this.hass, "radio.web_client.unavailable")}</ha-button>`
-          : html`<a href="/meshtastic/web/gateway_${gateway.entry_id}" target="_blank" rel="noopener">
-              <ha-button unelevated>${t(this.hass, "radio.web_client.open")}</ha-button>
-            </a>`}
+    const body = html`<img alt="" src="/meshtastic/web/icon.svg" />
+      <div>
+        <b>${t(this.hass, "radio.web_client")}</b>
+        <small>${t(this.hass, gateway.connected ? "radio.web_client.open" : "radio.web_client.unavailable")}</small>
       </div>
-    `;
+      <ha-icon icon="mdi:open-in-new"></ha-icon>`;
+    return gateway.connected
+      ? html`<a class="card web-tile" href="/meshtastic/web/gateway_${gateway.entry_id}" target="_blank" rel="noopener"
+          >${body}</a
+        >`
+      : html`<div class="card web-tile off">${body}</div>`;
   }
 
   /* Rola kanału przychodzi z radia jako nazwa enuma (PRIMARY, SECONDARY). */
@@ -164,36 +165,24 @@ class MeshRadioTab extends LitElement {
     }
 
     return html`
-      <table class="channel-table">
-        <thead>
-          <tr>
-            <th class="num">${t(this.hass, "radio.channels.index")}</th>
-            <th>${t(this.hass, "radio.channels.name")}</th>
-            <th>${t(this.hass, "radio.channels.role")}</th>
-            <th>${t(this.hass, "radio.channels.psk")}</th>
-            <th>${t(this.hass, "radio.channels.uplink")}</th>
-            <th>${t(this.hass, "radio.channels.downlink")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${usable.map(
-            (channel) => html`
-              <tr>
-                <td class="num">${channel.index}</td>
-                <td>${channel.display_name || channel.name || html`<span class="muted">${t(this.hass, "radio.channels.unnamed")}</span>`}</td>
-                <td>${this._roleLabel(channel.role)}</td>
-                <td>
-                  ${channel.has_psk
-                    ? t(this.hass, "radio.channels.encrypted")
-                    : t(this.hass, "radio.channels.open")}
-                </td>
-                <td>${channel.uplink_enabled ? t(this.hass, "common.yes") : t(this.hass, "common.no")}</td>
-                <td>${channel.downlink_enabled ? t(this.hass, "common.yes") : t(this.hass, "common.no")}</td>
-              </tr>
-            `
-          )}
-        </tbody>
-      </table>
+      <div class="channel-tiles">
+        ${usable.map(
+          (channel) => html`<div class="channel-tile">
+            <span class="num">${channel.index}</span>
+            <div>
+              <b>${channel.display_name || channel.name || t(this.hass, "radio.channels.unnamed")}</b>
+              <small>${this._roleLabel(channel.role)}</small>
+              <small
+                ><ha-icon icon=${channel.has_psk ? "mdi:lock" : "mdi:lock-open-variant"}></ha-icon>${channel.has_psk
+                  ? t(this.hass, "radio.channels.encrypted")
+                  : t(this.hass, "radio.channels.open")}
+                ${channel.uplink_enabled ? html`<ha-icon icon="mdi:cloud-upload"></ha-icon>${t(this.hass, "radio.channels.uplink")}` : ""}
+                ${channel.downlink_enabled ? html`<ha-icon icon="mdi:cloud-download"></ha-icon>${t(this.hass, "radio.channels.downlink")}` : ""}</small
+              >
+            </div>
+          </div>`
+        )}
+      </div>
     `;
   }
 
@@ -315,8 +304,8 @@ class MeshRadioTab extends LitElement {
 
         <div class="section-title">${t(this.hass, "radio.section.channels")}</div>
         ${this._renderChannels(gateway)}
-        ${this._renderWebClient(gateway)}
       </div>
+      ${this._renderWebClient(gateway)}
     `;
   }
 
@@ -401,6 +390,18 @@ class MeshRadioTab extends LitElement {
         .bar { height: 10px; border-radius: 5px; background: var(--card-background-color); overflow: hidden; }
         .bar i { display: block; height: 100%; border-radius: 5px; background: var(--primary-color); }
         .usage { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--secondary-text-color); }
+        .web-tile { display: flex; align-items: center; gap: 16px; padding: 18px 20px; text-decoration: none; color: var(--primary-text-color); border: 1px solid var(--primary-color); }
+        .web-tile img { width: 48px; height: 48px; }
+        .web-tile div { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 17px; }
+        .web-tile small { font-size: 13px; color: var(--primary-color); }
+        .web-tile ha-icon { color: var(--primary-color); }
+        .web-tile.off { opacity: 0.5; }
+        .channel-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; padding: 0 12px 14px; }
+        .channel-tile { display: flex; gap: 12px; align-items: center; background: var(--secondary-background-color); border-radius: 16px; padding: 12px; }
+        .channel-tile .num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-color); color: var(--text-primary-color); font-weight: 700; flex: none; }
+        .channel-tile div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .channel-tile small { font-size: 12px; color: var(--secondary-text-color); }
+        .channel-tile ha-icon { --mdc-icon-size: 14px; margin: 0 3px; }
         .stat-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
