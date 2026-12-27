@@ -202,11 +202,20 @@ export function signalLabel(hass, quality) {
  * albo "rssi" (własne progi RSSI) — tak jak Snr() i Rssi() w aplikacji. Brak
  * pomiaru -> zwykły tekst. Tytuł (tooltip) zawiera słowo jakości.
  */
+/* Korekta LNA własnego radia (dB): zmienia tylko pokazywane RSSI, ocena jakości liczy z surowego. */
+let lnaGain = 0;
+export function setLnaGain(gain) {
+  lnaGain = Number(gain) || 0;
+}
+
 export function signalValue(hass, kind, value, text, preset) {
   if (!isNum(value) || (kind === "rssi" && value === 0)) {
     return text;
   }
   const quality = kind === "rssi" ? rssiQuality(value) : rateSnr(value, preset);
+  if (kind === "rssi" && lnaGain) {
+    text = String(text).replace(String(value), String(value - lnaGain));
+  }
   return html`<span class="mtsw-signal" style="color:${signalColor(quality)};" title="${signalLabel(hass, quality)}"
     >${text}</span
   >`;

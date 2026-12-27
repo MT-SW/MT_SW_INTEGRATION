@@ -410,6 +410,35 @@ class MeshNodesTab extends LitElement {
     `;
   }
 
+  /* Siedem kresek skoków jak w aplikacji: świeci tylko ta z numerem skoku, w kolorze od żółtego po fioletowy. */
+  _renderHopBars(hops) {
+    const colors = ["#EBB60C", "#F59E0B", "#F97316", "#F4581E", "#F4212E", "#D230A0", "#B03CFF"];
+    const lit = Math.min(7, hops);
+    return html`<span class="hop-bars" aria-hidden="true"
+      >${colors.map(
+        (color, i) => html`<i class=${i + 1 === lit ? "lit" : ""} style=${i + 1 === lit ? `background:${color}` : ""}></i>`
+      )}</span
+    >`;
+  }
+
+  /* Dodatkowa linia pod nazwą: to, co węzeł sam podał, i odległość od bramki. */
+  _renderExtraLine(node) {
+    const parts = [
+      ["radio.battery", node.battery_level, " %", 0],
+      ["radio.voltage", node.voltage, " V", 2],
+      ["nodes.temperature", node.temperature, " °C", 1],
+      ["nodes.humidity", node.humidity, " %", 0],
+      ["nodes.pressure", node.pressure, " hPa", 0],
+      ["radio.channel_utilization", node.channel_utilization, " %", 1],
+      ["radio.air_util_tx", node.air_util_tx, " %", 1],
+    ]
+      .filter(([, value]) => typeof value === "number")
+      .map(([key, value, unit, digits]) => html`<span title=${t(this.hass, key)}>${this._formatValue(value, unit, digits)}</span>`);
+    const distance = this._distanceText(node);
+    if (distance) parts.push(html`<span>${distance}</span>`);
+    return parts.length ? html`<div class="extra-line">${parts}</div>` : "";
+  }
+
   _renderRow(node) {
     return html`
       <tr class=${node.is_ignored ? "ignored" : ""} @click=${() => {
@@ -442,6 +471,7 @@ class MeshNodesTab extends LitElement {
           ${node.signed ? html`<ha-icon class="row-icon" icon="mdi:shield-check" title=${t(this.hass, "nodes.signed_hint")}></ha-icon>` : ""}
           ${typeof node.latitude === "number" ? html`<ha-icon class="row-icon" icon="mdi:earth" title=${t(this.hass, "nodes.positioned_hint")}></ha-icon>` : ""}
           <span class="hex">${node.node_hex}</span>
+          ${this._renderExtraLine(node)}
         </td>
         <td class="num" data-label=${t(this.hass, "nodes.col.signal")}>
           ${this._renderSignal(node)}
@@ -498,7 +528,7 @@ class MeshNodesTab extends LitElement {
     if (hops === 0) {
       return t(this.hass, "hops.direct");
     }
-    return html`${formatHops(this.hass, hops)}${relay
+    return html`${formatHops(this.hass, hops)} ${this._renderHopBars(hops)}${relay
       ? html`<span class="via">${t(this.hass, "nodes.via")} (${relayLabel(this.nodes, node, relay)})</span>`
       : ""}`;
   }
@@ -1370,6 +1400,10 @@ class MeshNodesTab extends LitElement {
       layoutStyles,
       emptyStateStyles,
       css`
+        .hop-bars { display: inline-flex; align-items: center; gap: 2px; margin: 0 4px; vertical-align: middle; }
+        .hop-bars i { width: 3px; height: 8px; border-radius: 1px; background: var(--divider-color); }
+        .hop-bars i.lit { width: 4px; height: 14px; }
+        .extra-line { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--secondary-text-color); }
         .presence {
           display: inline-block;
           width: 9px;

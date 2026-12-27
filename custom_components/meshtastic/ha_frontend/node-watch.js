@@ -8,6 +8,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t, formatUptime } from "./i18n.js";
+import { setLnaGain } from "./signal-quality.js";
 
 const CHOICES = [60, 120, 180, 360, 720, 1440, 2880, 4320, 7200, 10080, 20160, 43200];
 const MAX_HOURS = 24 * 90;
@@ -20,6 +21,7 @@ class MeshNodeWatch extends LitElement {
       hass: {},
       entryId: {},
       nodeId: {},
+      lnaOnly: {},
       _state: { state: true },
       _days: { state: true },
       _hours: { state: true },
@@ -34,7 +36,7 @@ class MeshNodeWatch extends LitElement {
   }
 
   updated(changed) {
-    if ((changed.has("nodeId") || changed.has("entryId")) && this.hass && this.entryId) {
+    if ((changed.has("nodeId") || changed.has("entryId")) && this.hass && this.entryId && this.nodeId !== undefined) {
       this._state = null;
       this._call("watch_get");
     }
@@ -51,6 +53,7 @@ class MeshNodeWatch extends LitElement {
         ...data,
       });
       if (node === this.nodeId) this._state = state;
+      if (node === 0) setLnaGain(state.lna);
     } catch (err) {
       console.error("MT_SW: strażnik węzła", err);
       this._error = true;
@@ -131,6 +134,25 @@ class MeshNodeWatch extends LitElement {
     `;
   }
 
+  _renderLna() {
+    const own = Boolean(this.lnaOnly);
+    return html`
+      <div class="title">${t(this.hass, own ? "lna.title" : "lna.node_title")}</div>
+      <div class="hint">${t(this.hass, own ? "lna.hint" : "lna.node_hint")}</div>
+      <input
+        type="number"
+        min="0"
+        max="60"
+        aria-label=${t(this.hass, "lna.db")}
+        ?disabled=${!(this.hass.user && this.hass.user.is_admin)}
+        .value=${String(this._state.lna)}
+        @change=${(e) =>
+          this._call("watch_set", { lna: Math.min(60, Math.max(0, Math.round(Number(e.target.value) || 0))) })}
+      />
+      ${t(this.hass, "lna.db")}
+    `;
+  }
+
   _renderAvailability() {
     const [days, step] = RANGES.find(([d]) => d === this._days);
     const count = (days * 24) / step;
@@ -176,6 +198,7 @@ class MeshNodeWatch extends LitElement {
 
   render() {
     if (!this.hass) return html``;
+    if (this.lnaOnly) return this._state ? this._renderLna() : html``;
     const admin = Boolean(this.hass.user && this.hass.user.is_admin);
     return html`
       ${this._error ? html`<div class="alarm">${t(this.hass, "watch.error")}</div>` : ""}
@@ -190,7 +213,7 @@ class MeshNodeWatch extends LitElement {
               @change=${(e) => this._call("watch_set", { note: e.target.value })}
             ></textarea>`
         : ""}
-      ${this._state ? html`${this._renderWatch()} ${this._renderAvailability()}` : ""}
+      ${this._state ? html`${this._renderWatch()} ${this._renderAvailability()} ${this._renderLna()}` : ""}
     `;
   }
 

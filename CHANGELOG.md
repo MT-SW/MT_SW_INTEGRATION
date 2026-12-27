@@ -32,6 +32,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Węzły: prywatna notatka o węźle (wyszukiwarka listy też ją przeszukuje) i ręczne dodanie węzła do radia po ID.
 - Ustawienia → Bezpieczeństwo: kolor węzła — szukanie nowego klucza w wybranym kolorze i zapis do radia (firmware 2.8+).
 - Udostępnianie kanałów (Ustawienia → Kanały) i kontaktu (szczegóły węzła): kod QR i link w formacie aplikacji, tworzone lokalnie.
+- Węzły: kreski skoków, dodatkowa linia z odczytami pod nazwą na liście oraz korekta wzmocnienia LNA (własnego radia w Ustawienia → LoRa, szumu innego węzła w jego szczegółach).
 
 ## 2.8.22.test.1
 
@@ -183,6 +184,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Nodes: a private note about a node (the list search looks through it too) and adding a node to the radio by ID.
 - Settings → Security: node color — find a new key with the chosen color and write it to the radio (firmware 2.8+).
 - Sharing channels (Settings → Channels) and a contact (node details): a QR code and link in the app's format, made locally.
+- Nodes: hop bars, an extra line of readings under the name in the list, and LNA gain correction (your radio in Settings → LoRa, another node's noise floor in its details).
 
 ## 2.8.22.test.1
 

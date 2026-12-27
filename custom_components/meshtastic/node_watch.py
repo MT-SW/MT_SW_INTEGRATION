@@ -43,6 +43,8 @@ class NodeWatch:
         self._entry = entry
         self._watched: dict[str, dict[str, Any]] = {}
         self._notes: dict[str, str] = {}
+        # Wzmocnienie LNA w dB: numer węzła -> wartość, „0” = własne radio. Korekta tylko przy wyświetlaniu.
+        self._lna: dict[str, int] = {}
         self._hours: dict[str, dict[str, int]] = {}
         self.quiet: dict[str, int] | None = None
         self.count_relayed = False
@@ -55,6 +57,7 @@ class NodeWatch:
         self._hours = data.get("hours") or {}
         self.quiet = data.get("quiet")
         self._notes = data.get("notes") or {}
+        self._lna = data.get("lna") or {}
         self.count_relayed = bool(data.get("count_relayed"))
 
     def dump(self) -> dict[str, Any]:
@@ -64,6 +67,7 @@ class NodeWatch:
             "quiet": self.quiet,
             "count_relayed": self.count_relayed,
             "notes": self._notes,
+            "lna": self._lna,
         }
 
     def clear(self) -> None:
@@ -154,6 +158,7 @@ class NodeWatch:
         watched = self._watched.get(str(node_id)) or {}
         return {
             "note": self.note(node_id),
+            "lna": self.lna(node_id),
             "minutes": watched.get("minutes", 0),
             "silent_since": watched.get("silent"),
             "quiet": self.quiet,
@@ -177,6 +182,15 @@ class NodeWatch:
             self._notes[str(node_id)] = text
         else:
             self._notes.pop(str(node_id), None)
+
+    def lna(self, node_id: int) -> int:
+        return self._lna.get(str(node_id), 0)
+
+    def set_lna(self, node_id: int, gain: int) -> None:
+        if gain:
+            self._lna[str(node_id)] = gain
+        else:
+            self._lna.pop(str(node_id), None)
 
     def test(self, node_id: int) -> None:
         watched = self._watched.get(str(node_id)) or {"minutes": 0}
@@ -213,6 +227,7 @@ async def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Optional("count_relayed"): bool,
         vol.Optional("test"): bool,
         vol.Optional("note"): vol.All(str, vol.Length(max=1000)),
+        vol.Optional("lna"): vol.All(int, vol.Range(min=0, max=60)),
     }
 )
 @websocket_api.require_admin
@@ -228,6 +243,8 @@ async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         watch.count_relayed = msg["count_relayed"]
     if "note" in msg:
         watch.set_note(msg["node_id"], msg["note"])
+    if "lna" in msg:
+        watch.set_lna(msg["node_id"], msg["lna"])
     if msg.get("test"):
         watch.test(msg["node_id"])
     watch._store.schedule_save()  # noqa: SLF001

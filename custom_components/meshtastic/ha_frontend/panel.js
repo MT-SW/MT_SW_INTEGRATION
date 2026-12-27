@@ -10,7 +10,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
-import { setSignalPresetFromConfig } from "./signal-quality.js";
+import { setSignalPresetFromConfig, setLnaGain } from "./signal-quality.js";
 
 import "./views.js";
 import "./messages.js";
@@ -314,7 +314,20 @@ class MeshtasticPanel extends LitElement {
     }
   }
 
+  async _loadLna() {
+    try {
+      const state = await this.hass.callWS({ type: "meshtastic/watch_get", entry_id: this._primaryEntryId, node_id: 0 });
+      setLnaGain(state.lna);
+    } catch (err) {
+      console.error("MT_SW: korekta LNA", err);
+    }
+  }
+
   _publishNodes() {
+    if (this._lnaEntry !== this._primaryEntryId && this._primaryEntryId) {
+      this._lnaEntry = this._primaryEntryId;
+      this._loadLna();
+    }
     const list = Array.from(this._nodeMap.values());
     const key = (node) => (node.long_name || node.node_hex || "").toLowerCase();
     list.sort((a, b) => key(a).localeCompare(key(b)));

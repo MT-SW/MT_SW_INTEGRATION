@@ -14,6 +14,7 @@ import {
 import "./components.js";
 import "./node-color.js";
 import "./share.js";
+import "./node-watch.js";
 import "./intervals.js";
 import { registerVersionClick, intervalsUnlocked } from "./intervals.js";
 import { PL } from "./pl-settings.js";
@@ -588,7 +589,9 @@ export class MeshSettingsTab extends LitElement {
   _renderPanel() {
     switch (this._activePanel) {
       case "lora":
-        return html`<mesh-settings-lora
+        return html`${this.remote
+            ? ""
+            : html`<mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${0} .lnaOnly=${true}></mesh-node-watch>`}<mesh-settings-lora
           .config=${this._config}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}

@@ -213,7 +213,11 @@ def _gateway_payload(entry: ConfigEntry) -> Mapping[str, Any]:
         "packets_tx_relay_canceled": _as_int(local_stats.get("numTxRelayCanceled")),
         "nodes_online": _as_int(local_stats.get("numOnlineNodes")),
         "nodes_total": _as_int(local_stats.get("numTotalNodes")),
-        "noise_floor": _as_float(local_stats.get("noiseFloor")),
+        # node 0 w korekcie LNA to własne radio
+        "lna": (lna := store.watch.lna(0) if (store := get_store(entry.entry_id)) is not None else 0),
+        "noise_floor": None
+        if (noise := _as_float(local_stats.get("noiseFloor"))) is None
+        else noise - lna,
         "heap_free": _as_int(local_stats.get("heapFreeBytes") or local_stats.get("memoryFreeCheap")),
         "heap_total": _as_int(local_stats.get("heapTotalBytes") or local_stats.get("memoryTotal")),
         "cpu_usage": _as_float(local_stats.get("cpuUsagePercent")),
@@ -1576,7 +1580,12 @@ async def ws_node_history(hass, connection, msg) -> None:
     if store is None:
         connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
         return
-    connection.send_result(msg["id"], {"points": store.node_history(msg["node_id"], msg["kind"])})
+    points = store.node_history(msg["node_id"], msg["kind"])
+    entry = _entry_by_id(hass, msg["entry_id"])
+    own = ((entry.runtime_data.gateway_node or {}).get("num")) if entry is not None else None
+    if gain := store.watch.lna(0 if msg["node_id"] == own else msg["node_id"]):
+        points = [{**p, "noiseFloor": p["noiseFloor"] - gain} if p.get("noiseFloor") else p for p in points]
+    connection.send_result(msg["id"], {"points": points})
 
 @websocket_api.websocket_command(
     {
