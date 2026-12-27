@@ -26,6 +26,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Wiadomości: szybkie odpowiedzi (szablony) nad polem pisania, z dzwonkiem; można je zmieniać.
 - Wiadomości: archiwum w folderze Home Assistanta i pobieranie do pliku (tekst, tabela, Markdown; Ustawienia → Funkcje MT_SW) oraz lista odebranych z ostatnich 24 godzin.
 - Wiadomości: własna notatka o kanale; czerwona otwarta kłódka, gdy prywatna odpowiedź przyszła tylko z kluczem kanału.
+- Węzły: strażnik węzła — gdy wybrany węzeł milczy dłużej niż ustawiony czas, panel to pokazuje i wysyła zdarzenie `meshtastic_node_silence` do automatyzacji; godziny ciszy i przycisk testowy. W szczegółach węzła wykres jego dostępności z 24 godz. do 30 dni.
 
 ## 2.8.22.test.1
 
@@ -171,6 +172,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Messages: quick replies (templates) above the text field, with a bell; editable.
 - Messages: archive in a Home Assistant folder and download as a file (text, table, Markdown; Settings → MT_SW functions), and a list of what was received in the last 24 hours.
 - Messages: your own note about a channel; a red open lock when a private reply came with the channel key only.
+- Nodes: node watchdog — when a chosen node stays silent longer than the set time, the panel shows it and fires a `meshtastic_node_silence` event for automations; quiet hours and a test button. Node details show its availability chart for 24 h up to 30 days.
 
 ## 2.8.22.test.1
 

@@ -33,6 +33,7 @@ from . import (
     nodedb_cleanup,
     ondemand,
     outbox,
+    node_watch,
     quick_chat,
 )
 from .aiomeshtastic.interface import TelemetryType
@@ -428,6 +429,7 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "is_favorite": bool(node.get("isFavorite")),
         "is_ignored": bool(node.get("isIgnored")),
         "is_muted": bool(node.get("isMuted")),
+        "silent_since": store.watch.silent_since(node_id) if store is not None else None,
         "presence": store.presence(node_id) if store is not None and node_id != gateway_id else None,
         "heard_on_current_lora": node.get("heardOnCurrentLora"),
         "channel": _as_int(node.get("channel")),
@@ -2580,4 +2582,5 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     internet_history.async_register_commands(hass)
     outbox.async_register_commands(hass)
     quick_chat.async_register_commands(hass)
+    node_watch.async_register_commands(hass)
     message_archive.async_register_commands(hass)

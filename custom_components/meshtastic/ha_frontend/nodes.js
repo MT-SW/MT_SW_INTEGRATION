@@ -24,6 +24,7 @@ import "./node-stats.js";;
 import "./node-ondemand.js";
 import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnOpen } from "./presence.js";
 import "./remote-admin.js";
+import "./node-watch.js";
 import { buildTraceView, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import { signalValue } from "./signal-quality.js";
 
@@ -395,6 +396,9 @@ class MeshNodesTab extends LitElement {
         <td class="short" data-label=${t(this.hass, "nodes.col.short_name")}>${node.short_name || "—"}</td>
         <td>
           <span class="name">${this._displayName(node)}</span>
+          ${node.silent_since
+            ? html`<span title=${t(this.hass, "watch.silent_badge")}>🔕</span>`
+            : ""}
           ${presenceState(node)
             ? html`<span class="presence ${presenceState(node)}" title=${presenceText(this.hass, node)}></span>`
             : ""}
@@ -1120,6 +1124,10 @@ class MeshNodesTab extends LitElement {
             ${presenceState(node) ? this._detailRow("presence.title", presenceText(this.hass, node)) : ""}
             ${this._renderMiniMap(node)}
 
+            ${node.is_gateway
+              ? ""
+              : html`<mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-node-watch>`}
+
             ${this._renderTraceroute(node)}
             ${this._renderTraceHistory()}
             ${this._renderNeighborHistory()}
@@ -1195,6 +1203,17 @@ class MeshNodesTab extends LitElement {
           />
           <span class="count">${t(this.hass, "nodes.count", { n: nodes.length })}</span>
         </div>
+
+        ${(this.nodes || []).some((n) => n.silent_since)
+          ? html`<div class="status error">
+              🔕 ${t(this.hass, "watch.banner")}
+              ${this.nodes
+                .filter((n) => n.silent_since)
+                .map(
+                  (n) => html`<button class="chip" @click=${() => (this._detail = n)}>${this._displayName(n)}</button>`
+                )}
+            </div>`
+          : ""}
 
         <div class="chips">
           ${FILTERS.map(

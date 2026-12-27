@@ -51,6 +51,7 @@ Integracja składa się z dwóch niezależnych części: **panelu** i **zbierani
 ### 📟 Panel w pasku bocznym
 
 Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko administratorzy.
+- Węzły: strażnik węzła — gdy wybrany węzeł milczy dłużej niż ustawiony czas, panel to pokazuje i wysyła zdarzenie `meshtastic_node_silence` do automatyzacji; godziny ciszy i przycisk testowy. W szczegółach węzła wykres jego dostępności z 24 godz. do 30 dni.
 
 <details>
 <summary><b>Radio i wiadomości</b></summary>
@@ -380,6 +381,7 @@ The integration has two independent parts: the **panel** and **data collection**
 ### 📟 Sidebar panel
 
 Works like the phone app, in Polish and English. Visible to administrators only.
+- Nodes: node watchdog — when a chosen node stays silent longer than the set time, the panel shows it and fires a `meshtastic_node_silence` event for automations; quiet hours and a test button. Node details show its availability chart for 24 h up to 30 days.
 
 <details>
 <summary><b>Radio and messages</b></summary>

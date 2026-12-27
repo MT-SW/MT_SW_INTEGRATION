@@ -52,6 +52,7 @@ from .sniffer_decode import ChannelKeys
 from .internet_history import History
 from .message_archive import MessageArchive
 from .mqtt_sniffer import MqttSniffer
+from .node_watch import NodeWatch
 from .outbox import Outbox
 
 if TYPE_CHECKING:
@@ -244,6 +245,7 @@ class PanelStore:
         self._mqtt_sniffer_stored: bool | None = None
         self.outbox = Outbox(hass, self, entry)
         self.archive = MessageArchive(hass, self, entry_id)
+        self.watch = NodeWatch(hass, self, entry)
         self.quick_chat: list[dict[str, Any]] | None = None  # None = domyślne
         self.channel_notes: dict[str, str] = {}
         self.history = History(
@@ -286,6 +288,7 @@ class PanelStore:
         self.removed_tracked = saved_removed if isinstance(saved_removed, dict) else {}
         self._purge_removed_tracked()
         self.history.load(data.get("history"))
+        self.watch.load(data.get("node_watch"))
         self.outbox.load(data.get("outbox"))
         self.archive.load(data.get("archive"))
         saved_notes = data.get("channel_notes")
@@ -346,6 +349,7 @@ class PanelStore:
         self._hass.async_create_task(self.history.async_apply_mqtt())
         self.outbox.async_start()
         self.archive.async_start()
+        self.watch.async_start()
 
     async def async_stop(self) -> None:
         for unsub in self._unsubscribes:
@@ -356,6 +360,7 @@ class PanelStore:
         await self.history.async_stop()
         self.outbox.stop()
         self.archive.stop()
+        self.watch.stop()
         # wymuś zapis oczekujących zmian, zanim wpis zniknie
         self._save_pending = False
         await self._store.async_save(self._as_dict())
@@ -373,6 +378,7 @@ class PanelStore:
             "retention_days": self.retention_days,
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
+            "node_watch": self.watch.dump(),
             "history": self.history.dump(),
             "outbox": self.outbox.dump(),
             "archive": self.archive.config,
@@ -648,6 +654,7 @@ class PanelStore:
 
 
     def clear_node_data(self) -> None:
+        self.watch.clear()
         """Usuń zapisane trasy, historię węzłów, sąsiadów i zapamiętane statystyki."""
         self._traceroutes = {}
         self._node_history = {}
@@ -849,6 +856,7 @@ class PanelStore:
         self._remember_replay(packet, local_node)
         self._remember_key(packet, local_node)
         self._remember_presence(packet, local_node)
+        self.watch.note_packet(packet, local_node)
         self.outbox.note_packet(packet, local_node)
         if self.history.note_connected(_now_ms()):
             self._schedule_save()
