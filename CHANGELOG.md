@@ -13,6 +13,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS w panelu** (czerwony przycisk na górnym pasku): wysyłanie po przytrzymaniu, powtarzanie z przerwaniem, lista odpowiedzi, alarm z dźwiękiem po odebraniu SOS i zdarzenie `meshtastic_sos` do automatyzacji. Działa w obie strony z aplikacją MT_SW. Nie zastępuje numeru 112.
 
 ### Ulepszenia
+- Kalkulator anten: „Moje anteny” — zapis i szybkie przywracanie ustawień anteny.
 - Mapa: punkty (waypointy) — odbieranie, dodawanie, edycja i usuwanie; przycisk „Warstwy”: własne pliki KML, KMZ i GeoJSON, cieniowanie rzeźby terenu i radar pogodowy (tylko USA, jak w aplikacji).
 - Mapa: filtry liczby skoków i odległości od bramki.
 - Panorama terenu: obracanie i przybliżanie myszką (kółko) i palcami.
@@ -170,6 +171,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS in the panel** (red button in the top bar): send by holding, repeating that can be stopped, list of answers, audible alarm on a received SOS and the `meshtastic_sos` event for automations. Works both ways with the MT_SW app. It does not replace the emergency number 112.
 
 ### Improvements
+- Antenna calculator: “My antennas” — save and restore antenna settings.
 - Map: waypoints — receive, add, edit and delete; a “Layers” button: your KML, KMZ and GeoJSON files, terrain hillshade and weather radar (USA only, as in the app).
 - Map: filters by hop count and distance from the gateway.
 - Terrain panorama: turn and zoom with the mouse (wheel) and fingers.

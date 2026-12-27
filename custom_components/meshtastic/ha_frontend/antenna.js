@@ -403,12 +403,15 @@ const TEXT = {
 
 const fmtLen = (m) => (m >= 1 ? `${m.toFixed(3)} m` : `${(m * 1000).toFixed(1)} mm`);
 
+const MY_ANTENNAS = "mtsw.antennas";
+
 class MeshAntennaTab extends LitElement {
   static get properties() {
     return {
       hass: { type: Object },
       _in: { type: Object },
       _feed: { type: Object },
+      _mine: { type: Array },
     };
   }
 
@@ -419,6 +422,37 @@ class MeshAntennaTab extends LitElement {
       metalBoom: true, cable: "RG58", sections: 4, turns: 8, epsR: 4.4, substrateMm: 1.6, foldedSpacingMm: 0,
     };
     this._feed = { txDbm: 22, swr: 1.0, cable: "none", cableM: 3, connectors: { SMA: 2 }, gainOverride: "" };
+    try {
+      this._mine = JSON.parse(localStorage.getItem(MY_ANTENNAS)) || [];
+    } catch (e) {
+      this._mine = [];
+    }
+  }
+
+  _storeMine(list) {
+    this._mine = list;
+    localStorage.setItem(MY_ANTENNAS, JSON.stringify(list));
+  }
+
+  /* „Moje anteny”: zapamiętane w tej przeglądarce komplety ustawień kalkulatora. */
+  _myAntennas() {
+    const pl = ((this.hass && this.hass.language) || "pl").startsWith("pl");
+    const save = () => {
+      const field = this.renderRoot.querySelector("#mine-name");
+      const name = field.value.trim();
+      if (!name) return;
+      this._storeMine([...this._mine.filter((a) => a.name !== name), { name, in: this._in, feed: this._feed }]);
+      field.value = "";
+    };
+    return html`<h4>${pl ? "Moje anteny" : "My antennas"}</h4>
+      <div class="bar">
+        <label class="f">${pl ? "Nazwa" : "Name"}<input id="mine-name" maxlength="40" /></label>
+        <button class="chip" @click=${save}>${pl ? "Zapisz obecną" : "Save current"}</button>
+      </div>
+      <div class="bar">${this._mine.map((a) => html`<span>
+        <button class="chip" @click=${() => { this._in = { ...this._in, ...a.in }; this._feed = { ...this._feed, ...a.feed }; }}>${a.name}</button>
+        <button class="chip" title=${pl ? "Usuń" : "Delete"} @click=${() => this._storeMine(this._mine.filter((x) => x !== a))}>✕</button>
+      </span>`)}</div>`;
   }
 
   _tr(key, fallback) {
@@ -555,6 +589,7 @@ class MeshAntennaTab extends LitElement {
       <div class="wrap">
         <h3>${this._tr("title")}</h3>
         <p class="legend">${this._tr("help")}</p>
+        ${this._myAntennas()}
         ${this._inputs()}
         <h4>${this._tr("dims")}</h4>
         <div class="table-wrap"><table>
