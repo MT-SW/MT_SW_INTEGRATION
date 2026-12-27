@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.22.test.6
 
 ### Poprawione błędy
 - Panel nie zgłasza błędu po aktualizacji, gdy strona nie była przeładowana.
@@ -208,7 +208,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
+## 2.8.22.test.6
 
 ### Fixed
 - The panel no longer reports an error after an update when the page was not reloaded.
