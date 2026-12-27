@@ -372,7 +372,18 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         else:
             # Checks that the device is actually unique, otherwise abort
             await self.async_set_unique_id(str(gateway_node["num"]))
-            self._abort_if_unique_id_configured(updates=user_input)
+            # znana bramka dodana inną drogą: nie dopisujemy nowego adresu do starych ustawień
+            updates = user_input
+            existing = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, str(gateway_node["num"]))
+            if existing and existing.data.get(CONF_CONNECTION_TYPE) != self.data.get(CONF_CONNECTION_TYPE):
+                connection_keys = (
+                    CONF_CONNECTION_TCP_HOST,
+                    CONF_CONNECTION_TCP_PORT,
+                    CONF_CONNECTION_BLUETOOTH_ADDRESS,
+                    CONF_CONNECTION_SERIAL_PORT,
+                )
+                updates = {key: value for key, value in (user_input or {}).items() if key not in connection_keys}
+            self._abort_if_unique_id_configured(updates=updates)
 
             self.gateway_node = gateway_node
             self.nodes = nodes
