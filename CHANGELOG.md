@@ -16,6 +16,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Wiadomości: pasek ikon nad rozmową zastąpiony menu pod trzema kropkami przy kanale, z opisami; szersze nazwy kanałów na telefonie; w tym menu jest też „Wyczyść wiadomości”.
 
 ### Poprawione błędy
+- Po zapisie ustawień znów widać „Zapisano na radiu”.
 - Szybkie odpowiedzi (błyskawica) wczytują się także zaraz po otwarciu panelu.
 
 ## 2.8.22.test.6
@@ -226,6 +227,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Messages: the icon bar above the conversation is now a three-dot menu next to the channel, with labels; wider channel names on phones; “Clear messages” is in that menu too.
 
 ### Fixed
+- After saving settings it says “Saved to the radio” again.
 - Quick replies (lightning) load also right after the panel opens.
 
 ## 2.8.22.test.6
