@@ -1215,6 +1215,14 @@ class MeshNodesTab extends LitElement {
           </div>
           <div class="dialog-body">
             ${this._renderActions(node)}
+            ${this._ondemandOpen && this._mtsw
+              ? html`<mesh-node-ondemand
+                  .hass=${this.hass}
+                  .entryId=${this.entryId}
+                  .nodeId=${node.node_id}
+                  .nodes=${this.nodes}
+                ></mesh-node-ondemand>`
+              : ""}
             ${this._renderQuickCommands(node)}
             ${node.has_public_key && this.hass.user && this.hass.user.is_admin
               ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
@@ -1268,14 +1276,6 @@ class MeshNodesTab extends LitElement {
                   .nodeId=${node.node_id}
                   .request=${this._statsRequest}
                 ></mesh-node-stats>`
-              : ""}
-            ${this._ondemandOpen && this._mtsw
-              ? html`<mesh-node-ondemand
-                  .hass=${this.hass}
-                  .entryId=${this.entryId}
-                  .nodeId=${node.node_id}
-                  .nodes=${this.nodes}
-                ></mesh-node-ondemand>`
               : ""}
 
             ${node.is_gateway
