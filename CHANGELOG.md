@@ -8,6 +8,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Panel nie zgłasza błędu po aktualizacji, gdy strona nie była przeładowana.
+- Czujnik kierunku wiatru nie jest już oznaczany jako prędkość wiatru.
+
 ## 2.8.22.test.5
 
 ### Ulepszenia
@@ -201,6 +207,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Fixed
+- The panel no longer reports an error after an update when the page was not reloaded.
+- The wind direction sensor is no longer marked as wind speed.
 
 ## 2.8.22.test.5
 

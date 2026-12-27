@@ -861,7 +861,15 @@ def _build_environment_metrics_sensors(
             add_sensor("irLux", SensorDeviceClass.ILLUMINANCE, LIGHT_LUX)
             add_sensor("uvLux", SensorDeviceClass.ILLUMINANCE, LIGHT_LUX)
 
-            add_sensor("windDirection", SensorDeviceClass.WIND_SPEED, DEGREE, suggested_display_precision=0)
+            # kierunek to kąt, nie prędkość; starsze HA nie zna klasy „kierunek wiatru”
+            wind_direction_class = getattr(SensorDeviceClass, "WIND_DIRECTION", None)
+            add_sensor(
+                "windDirection",
+                wind_direction_class,
+                DEGREE,
+                state_class=getattr(SensorStateClass, "MEASUREMENT_ANGLE", SensorStateClass.MEASUREMENT),
+                suggested_display_precision=0,
+            )
             add_sensor("windSpeed", SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND)
             add_sensor("windGust", SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND)
             add_sensor("windLull", SensorDeviceClass.WIND_SPEED, UnitOfSpeed.METERS_PER_SECOND)
