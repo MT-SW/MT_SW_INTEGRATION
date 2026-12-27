@@ -259,8 +259,8 @@ class MeshMessagesTab extends LitElement {
     const num = Number(message.direction === "out" ? own : message.from) >>> 0;
     if (!num) return "";
     const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
-    const color = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5 ? "#000" : "#fff";
-    return `background:rgb(${r},${g},${b});color:${color};border-color:transparent`;
+    const node = `rgb(${r},${g},${b})`;
+    return `background:linear-gradient(180deg, color-mix(in srgb, ${node} 22%, var(--card-background-color)), color-mix(in srgb, ${node} 6%, var(--card-background-color)));color:var(--primary-text-color);border:2px solid ${node}`;
   }
 
   _renderChip(nodeId) {
