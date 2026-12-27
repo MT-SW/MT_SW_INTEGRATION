@@ -8,12 +8,13 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.22.test.2
 
+### Nowe funkcje
 - **SOS w panelu** (czerwony przycisk na górnym pasku): wysyłanie po przytrzymaniu, powtarzanie z przerwaniem, lista odpowiedzi, alarm z dźwiękiem po odebraniu SOS i zdarzenie `meshtastic_sos` do automatyzacji. Działa w obie strony z aplikacją MT_SW. Nie zastępuje numeru 112.
 
 ### Ulepszenia
-- Zbieranie danych: encja „Aktywny” dla węzłów z MT_SW_FIRMWARE v3 — pojawia się sama, gdy węzeł przyśle status aktywności.
+- Zbieranie danych: encja „Aktywny” dla węzłów z MT_SW_FIRMWARE v3 — pojawia się sama, gdy węzeł przyśle status aktywności. „Tak” trzyma się pół godziny od ostatniego znaku życia.
 - Aktualizacja radia: wybór „Nasze MT_SW / Oryginalne” z listą wersji i modeli, pobieranie z kontrolą sumy; przed aktualizacją zapisuje się kopia ustawień.
 - Okno „Nowości” po aktualizacji.
 - Akcje urządzenia: zapis konfiguracji radia do pliku i wczytanie z pliku (bez kluczy bezpieczeństwa).
@@ -174,8 +175,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
+## 2.8.22.test.2
 
+### New features
 - **SOS in the panel** (red button in the top bar): send by holding, repeating that can be stopped, list of answers, audible alarm on a received SOS and the `meshtastic_sos` event for automations. Works both ways with the MT_SW app. It does not replace the emergency number 112.
 
 ### Improvements

@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: MIT
  *
  * Status aktywności węzłów (czy ktoś jest przy węźle) — zasady jak w aplikacji:
- * „aktywny” trzyma się godzinę od ostatniego znaku życia, „nieaktywny” do nowej
+ * „aktywny” trzyma się pół godziny od ostatniego znaku życia, „nieaktywny” do nowej
  * informacji. Węzeł, który nie udostępnia statusu, nie ma żadnej ikony.
  */
 
 import { t } from "./i18n.js";
 
-const EXPIRY_MS = 60 * 60 * 1000;
+const EXPIRY_MS = 30 * 60 * 1000;
 const ASK_EVERY_MS = 10 * 60 * 1000;
 const ASK_KEY = "mtsw_presence_ask";
 const askedAt = new Map();

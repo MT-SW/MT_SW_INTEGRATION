@@ -225,7 +225,7 @@ Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wycisz
 - **Pytanie o scalenie:** gdy zbierany węzeł milknie, a pojawia się węzeł o tej samej nazwie z innym kluczem lub numerem (np. po zmianie klucza albo oprogramowania), w Ustawieniach → Naprawy pojawia się pytanie, czy scalić urządzenia. Po zgodzie zostają encje, historia, nazwa, obszar i ustawienia zbierania. Po odmowie nic się nie zmienia i pytanie o tę parę nie wraca.
 - **Scalanie urządzeń (ustawienia integracji):** lista proponowanych par (stary → nowy) z wyborem „scal / nie scalaj” oraz ręczny wybór starego urządzenia i nowego węzła, także gdy nazwy się różnią.
 - **Zbieranie danych osobno od panelu:** w Ustawieniach → Pamięć ustawiasz, ile dni panel trzyma historię węzłów (do 60) (ustawienie panelu). Usunięcie węzła z radia (ręcznie albo czyszczeniem bazy) kończy jego zbieranie bez błędów i usuwa z Home Assistanta jego urządzenie i encje, a integracja pamięta taki węzeł stałe 30 dni (bez ustawiania); jeśli wróci w tym czasie, zbieranie wznawia się samo. Przestanie zbierać węzeł (przycisk „Śledź w Home Assistancie” lub grupa) usuwa go też z urządzenia, więc znika z listy w panelu.
-- **Czujnik „Aktywny”:** dla węzłów z MT_SW_FIRMWARE v3 (śledzonych i własnej bramki) pojawia się sam, gdy węzeł przyśle status aktywności; „tak” trzyma się godzinę od ostatniego znaku życia. Integracja sama węzłów nie odpytuje.
+- **Czujnik „Aktywny”:** dla węzłów z MT_SW_FIRMWARE v3 (śledzonych i własnej bramki) pojawia się sam, gdy węzeł przyśle status aktywności; „tak” trzyma się pół godziny od ostatniego znaku życia. Integracja sama węzłów nie odpytuje.
 
 </details>
 
@@ -574,7 +574,7 @@ Entities and services: telemetry and statistics sensors, binary sensors (e.g. mu
 - **Merge question:** when a collected node goes silent and a node with the same name appears with a different key or number (e.g. after changing the key or the firmware), Settings → Repairs asks whether to merge the devices. If you agree, entities, history, name, area and collection settings are kept. If you refuse, nothing changes and you are not asked about that pair again.
 - **Merge devices (integration settings):** a list of suggested pairs (old → new) with "merge / do not merge", and choosing the old device and the new node by hand, also when the names differ.
 - **Data collection separate from the panel:** in Settings → Storage you set how many days the panel keeps node history (up to 60) (a panel setting). Removing a node from the radio (by hand or by cleaning the database) ends its collection without errors and removes its device and entities from Home Assistant, and the integration remembers such a node for a fixed 30 days (not configurable); if it comes back in that time, collection resumes by itself. Stopping collection for a node (the "Track in Home Assistant" button or a group) also removes it from the device, so it disappears from the panel list.
-- **“Active” sensor:** for MT_SW_FIRMWARE v3 nodes (tracked ones and your gateway) it appears by itself once a node sends its activity status; “on” lasts an hour from the last sign of life. The integration never asks nodes itself.
+- **“Active” sensor:** for MT_SW_FIRMWARE v3 nodes (tracked ones and your gateway) it appears by itself once a node sends its activity status; “on” lasts half an hour from the last sign of life. The integration never asks nodes itself.
 
 </details>
 

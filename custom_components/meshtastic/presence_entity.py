@@ -5,7 +5,7 @@
 """Encja „Aktywny” — status aktywności węzła (OnDemand, MT_SW_FIRMWARE v3).
 
 Powstaje dopiero, gdy węzeł przyśle status (sam albo w odpowiedzi na pytanie);
-integracja sama nie odpytuje. „Aktywny” trzyma się godzinę od ostatniego znaku życia,
+integracja sama nie odpytuje. „Aktywny” trzyma się pół godziny od ostatniego znaku życia,
 jak w panelu. Logi bez nazw i numerów węzłów.
 """
 
@@ -28,7 +28,7 @@ from .helpers import get_nodes
 from .ondemand import presence_from_packet
 
 KEY = "node_presence"
-EXPIRY_SECONDS = 3600
+EXPIRY_SECONDS = 30 * 60
 DESCRIPTION = BinarySensorEntityDescription(key=KEY, translation_key=KEY, icon="mdi:account-check")
 
 
