@@ -92,6 +92,7 @@ class MeshNodesTab extends LitElement {
       _filter: { type: String },
       _toggles: { type: Object },
       firmware: { type: String },
+      _manage: { state: true },
       _sortKey: { type: String },
       _filtersOpen: { state: true },
       _sortAsc: { type: Boolean },
@@ -782,34 +783,31 @@ class MeshNodesTab extends LitElement {
   _renderActions(node) {
     const busy = Boolean(this._busy);
     const tr = (key) => t(this.hass, key);
+    const pl = (this.hass.language || "").startsWith("pl");
+    const admin = this.hass.user && this.hass.user.is_admin;
+    const toggle = (icon, label, on, run) => html`<label class="trow">
+      <ha-icon icon=${icon}></ha-icon><span>${label}</span>
+      <input type="checkbox" class="switch" .checked=${Boolean(on)} @change=${run} />
+    </label>`;
 
     return html`
-      <div class="actions">
-        <button class="action primary" ?disabled=${busy} @click=${() => this._openDm(node)}>
-          ${tr("nodes.action.message")}
+      <div class="arow">
+        <button class="pill" ?disabled=${busy} @click=${() => this._openDm(node)}>
+          <ha-icon icon="mdi:message-text-outline"></ha-icon>${tr("nodes.action.message")}
         </button>
-        <button
-          class="action"
-          @click=${() => this._toggleFavorite(node)}
-        >
-          ${tr(node.is_favorite ? "nodes.action.unfavorite" : "nodes.action.favorite")}
-        </button>
-        <button
-          class="action"
-          @click=${() => this._toggleIgnored(node)}
-        >
-          ${tr(node.is_ignored ? "nodes.action.unignore" : "nodes.action.ignore")}
-        </button>
-        <button
-          class="action"
-          @click=${() => this._toggleTracked(node)}
-        >
-          ${tr(node.is_tracked ? "nodes.action.untrack" : "nodes.action.track")}
-        </button>
-        <button class="action danger" ?disabled=${busy} @click=${() => this._confirmRemove(node)}>
-          ${tr("nodes.action.remove")}
+        ${node.has_public_key && admin
+          ? html`<mesh-share compact .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
+          : ""}
+        <button class="starbtn" title=${tr(node.is_favorite ? "nodes.action.unfavorite" : "nodes.action.favorite")}
+          @click=${() => this._toggleFavorite(node)}>
+          <ha-icon icon=${node.is_favorite ? "mdi:star" : "mdi:star-outline"}></ha-icon>
         </button>
       </div>
+      ${toggle("mdi:bell-outline", pl ? "Zbieraj dane (śledź)" : "Collect data (track)", node.is_tracked, () => this._toggleTracked(node))}
+      ${toggle("mdi:volume-off", tr("nodes.action.ignore"), node.is_ignored, () => this._toggleIgnored(node))}
+      <button class="trow del" ?disabled=${busy} @click=${() => this._confirmRemove(node)}>
+        <ha-icon icon="mdi:delete-outline"></ha-icon><span>${tr("nodes.action.remove")}</span>
+      </button>
 
       ${this._busy ? html`<div class="status">${tr("nodes.action.working")}</div>` : ""}
       ${this._notice ? html`<div class="status ok">${this._notice}</div>` : ""}
@@ -926,6 +924,7 @@ class MeshNodesTab extends LitElement {
      o jeden mniej niż węzłów; wartości są w czwartych częściach decybela. */
   _closeDetail() {
     this._detail = null;
+    this._manage = null;
     this._traceroute = null;
     this._traceHistory = [];
     this._neighborHistory = [];
@@ -1437,6 +1436,26 @@ class MeshNodesTab extends LitElement {
     </div>`;
   }
 
+  _signalFields(node, field) {
+    const info = signalInfo(node);
+    if (!info) return "";
+    const quality = signalLabel(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor));
+    return html`${info.snr === null || info.snr === undefined ? "" : field("mdi:waveform", "SNR", html`${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)} · ${quality}`)}
+    ${info.rssi === null || info.rssi === undefined ? "" : field("mdi:access-point", "RSSI", signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`))}`;
+  }
+
+  _manageRow(id, icon, title, note, content) {
+    const open = this._manage === id;
+    return html`<div class="cat">
+      <div class="cat-row link" @click=${() => (this._manage = open ? null : id)}>
+        <ha-icon icon=${icon}></ha-icon>
+        <span>${title}${note ? html`<small>${note}</small>` : ""}</span>
+        <ha-icon icon=${open ? "mdi:chevron-up" : "mdi:chevron-right"}></ha-icon>
+      </div>
+      ${open ? content() : ""}
+    </div>`;
+  }
+
   _gatewayFirmware() {
     return (String(this.firmware || "").match(/\d+\.\d+\.\d+/) || [""])[0];
   }
@@ -1483,7 +1502,8 @@ class MeshNodesTab extends LitElement {
                   t(this.hass, "radio.uptime"),
                   node.uptime_seconds ? formatUptime(this.hass, node.uptime_seconds) : ""
                 )}
-                ${field("mdi:signal", t(this.hass, "nodes.col.signal"), this._signalDetail(signalInfo(node)))}
+                ${this._signalFields(node, field)}
+                ${node.is_gateway ? "" : field("mdi:access-point", "Transport", node.via_mqtt ? "MQTT" : "LoRa")}
                 ${node.is_gateway ? "" : field("mdi:rabbit", t(this.hass, "nodes.col.hops"), this._hopsText(node))}
                 ${presenceState(node) ? field("mdi:account-check", t(this.hass, "presence.title"), presenceText(this.hass, node)) : ""}
                 ${field("mdi:eye-outline", t(this.hass, "nodes.tracked"), t(this.hass, node.is_tracked ? "common.yes" : "common.no"))}
@@ -1494,51 +1514,36 @@ class MeshNodesTab extends LitElement {
             <section class="sec">
               <h3>${pl ? "Akcje" : "Actions"}</h3>
               ${this._renderActions(node)}
-              ${node.has_public_key && admin
-                ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
-                : ""}
             </section>
 
             ${this._renderTelemetryCard(node)}
 
             ${node.is_gateway
               ? ""
-              : html`<section class="sec">
-                    <mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-node-watch>
-                  </section>
+              : html`<mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-node-watch>
                   <section class="sec">
                     <h3>${pl ? "Zarządzanie" : "Administration"}</h3>
+                    ${this._manageRow("admin", "mdi:cog-outline", pl ? "Zdalne zarządzanie" : "Remote administration", "", () => html`<mesh-remote-admin
+                        part="admin" .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .nodeHex=${node.node_hex} .nodes=${this.nodes}
+                      ></mesh-remote-admin>`)}
+                    ${this._mtsw
+                      ? this._manageRow("ondemand", "mdi:chip", t(this.hass, "nodes.cat.ondemand"), "", () => html`<mesh-node-ondemand
+                          .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .nodes=${this.nodes}
+                        ></mesh-node-ondemand>`)
+                      : ""}
+                    ${this._manageRow("contacts", "mdi:card-account-phone-outline", pl ? "Zdalne kontakty i listy" : "Remote contacts and lists",
+                      pl ? "Ulubione, ignorowane i kontakty na tym urządzeniu" : "Favourites, ignored and contacts on that device",
+                      () => html`<mesh-remote-admin
+                        part="contacts" .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .nodeHex=${node.node_hex} .nodes=${this.nodes}
+                      ></mesh-remote-admin>`)}
+                  </section>
+                  <section class="sec">
                     <mesh-remote-admin
-                      .hass=${this.hass}
-                      .entryId=${this.entryId}
-                      .nodeId=${node.node_id}
-                      .nodeHex=${node.node_hex}
-                      .nodes=${this.nodes}
+                      part="gpio" .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .nodeHex=${node.node_hex} .nodes=${this.nodes}
                     ></mesh-remote-admin>
+                    ${this._renderQuickCommands(node)}
                   </section>`}
 
-            ${this._mtsw
-              ? html`<section class="sec">
-                  <div class="cat-row link" @click=${() => (this._ondemandOpen = !this._ondemandOpen)}>
-                    <ha-icon icon="mdi:chip"></ha-icon>
-                    <span>${t(this.hass, "nodes.cat.ondemand")}</span>
-                    <ha-icon icon=${this._ondemandOpen ? "mdi:chevron-up" : "mdi:chevron-right"}></ha-icon>
-                  </div>
-                  ${this._ondemandOpen
-                    ? html`<mesh-node-ondemand
-                        .hass=${this.hass}
-                        .entryId=${this.entryId}
-                        .nodeId=${node.node_id}
-                        .nodes=${this.nodes}
-                      ></mesh-node-ondemand>`
-                    : ""}
-                </section>`
-              : ""}
-
-            ${(() => {
-              const quick = this._renderQuickCommands(node);
-              return quick ? html`<section class="sec">${quick}</section>` : "";
-            })()}
             ${node.is_gateway && this._gatewayFirmware()
               ? html`<section class="sec">
                   <h3>${pl ? "Oprogramowanie" : "Firmware"}</h3>
@@ -2299,6 +2304,18 @@ class MeshNodesTab extends LitElement {
         .cmd b { font-family: monospace; font-size: 15px; }
         .cmd small { color: var(--secondary-text-color); }
         .cmd:disabled { opacity: 0.5; cursor: default; }
+        .arow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 14px 12px; border-bottom: 1px solid var(--divider-color); margin-bottom: 6px; }
+        .pill { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 26px; border: 1px solid var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); font: inherit; font-weight: 600; cursor: pointer; }
+        .starbtn { border: none; background: none; color: var(--primary-color); cursor: pointer; padding: 8px; }
+        .arow mesh-share[opened] { flex-basis: 100%; order: 5; }
+        .trow { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; padding: 11px 16px; border: none; background: none; color: var(--primary-text-color); font: inherit; font-size: 15px; text-align: start; cursor: pointer; }
+        .trow > span { flex: 1; }
+        .trow.del { color: var(--error-color, #db4437); }
+        .switch { appearance: none; width: 46px; height: 26px; border-radius: 13px; border: 2px solid var(--secondary-text-color); background: transparent; position: relative; cursor: pointer; flex: none; margin: 0; }
+        .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--secondary-text-color); transition: left 0.15s; }
+        .switch:checked { border-color: var(--primary-color); background: var(--primary-color); }
+        .switch:checked::after { left: 23px; background: var(--text-primary-color, #000); }
+        .cat-row > span small { display: block; font-size: 13px; font-weight: 400; color: var(--secondary-text-color); }
       `,
     ];
   }

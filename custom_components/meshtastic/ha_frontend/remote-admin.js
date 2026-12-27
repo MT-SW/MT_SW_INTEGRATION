@@ -202,6 +202,7 @@ class MeshRemoteAdmin extends LitElement {
       entryId: { type: String },
       nodeId: { type: Number },
       nodeHex: { type: String },
+      part: { type: String },
       nodes: { type: Array },
       _lists: { state: true },
       _listsState: { type: String, state: true },
@@ -617,13 +618,7 @@ class MeshRemoteAdmin extends LitElement {
     >
       <ha-icon icon=${icon}></ha-icon>${label}
     </button>`;
-    const toggle = html`<button class="fold" @click=${() => { this._dbOpen = !this._dbOpen; this.requestUpdate(); }}>
-      <ha-icon icon="mdi:card-account-phone-outline"></ha-icon>
-      <span>${pl ? "Zdalne kontakty i listy" : "Remote contacts and lists"}</span>
-      <ha-icon icon=${this._dbOpen ? "mdi:chevron-up" : "mdi:chevron-right"}></ha-icon>
-    </button>`;
-    if (!this._dbOpen) return toggle;
-    return html`${toggle}<div class="card">
+    return html`<div class="card">
       ${head("mdi:card-account-phone-outline", pl ? "Teraz na urządzeniu" : "On the device now",
         this._lists ? "" : pl ? "Jeszcze nie odczytano" : "Not read yet")}
       ${this._renderLists()}
@@ -709,14 +704,14 @@ class MeshRemoteAdmin extends LitElement {
     `;
   }
 
+  /* Szczegóły węzła pokazują trzy części osobno, jak w aplikacji. */
   render() {
-    return html`
-      <div class="detail-section">${this._tr("title")}</div>
-      ${this._busy ? html`<div class="status">${this._tr("busy")}</div>` : ""}
+    const status = html`${this._busy ? html`<div class="status">${this._tr("busy")}</div>` : ""}
       ${this._notice ? html`<div class="status ok">${this._notice}</div>` : ""}
-      ${this._error ? html`<div class="status err">${this._error}</div>` : ""}
-      ${this._renderSession()} ${this._renderNodeDb()} ${this._renderGpio()} ${this._renderSettings()}
-    `;
+      ${this._error ? html`<div class="status err">${this._error}</div>` : ""}`;
+    if (this.part === "gpio") return html`${status}${this._renderGpio()}`;
+    if (this.part === "contacts") return html`${status}${this._renderSession()} ${this._renderNodeDb()}`;
+    return html`${status}${this._renderSession()} ${this._renderSettings()}`;
   }
 
   static get styles() {

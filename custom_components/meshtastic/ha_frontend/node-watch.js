@@ -203,17 +203,21 @@ class MeshNodeWatch extends LitElement {
     return html`
       ${this._error ? html`<div class="alarm">${t(this.hass, "watch.error")}</div>` : ""}
       ${this._state
-        ? html`<div class="title">${t(this.hass, "note.title")}</div>
-            <textarea
-              rows="2"
-              maxlength="1000"
-              placeholder=${t(this.hass, "note.hint")}
-              ?readonly=${!admin}
-              .value=${this._state.note}
-              @change=${(e) => this._call("watch_set", { note: e.target.value })}
-            ></textarea>`
+        ? html`<div class="wcard">
+              <div class="title">${t(this.hass, "note.title")}</div>
+              <textarea
+                rows="2"
+                maxlength="1000"
+                placeholder=${t(this.hass, "note.hint")}
+                ?readonly=${!admin}
+                .value=${this._state.note}
+                @change=${(e) => this._call("watch_set", { note: e.target.value })}
+              ></textarea>
+            </div>
+            <div class="wcard">${this._renderWatch()}</div>
+            <div class="wcard">${this._renderAvailability()}</div>
+            <div class="wcard">${this._renderLna()}</div>`
         : ""}
-      ${this._state ? html`${this._renderWatch()} ${this._renderAvailability()} ${this._renderLna()}` : ""}
     `;
   }
 
@@ -287,6 +291,10 @@ class MeshNodeWatch extends LitElement {
         min-width: 0;
         background: var(--primary-color);
       }
+      .wcard { background: var(--card-background-color); border-radius: 22px; padding: 12px 4px; margin-bottom: 12px; }
+      .wcard:empty { display: none; }
+      .wcard .title { border-top: none; margin-top: 0; color: var(--primary-color); font-size: 18px; font-weight: 600; text-transform: none; letter-spacing: normal; }
+      .wcard textarea { border-radius: 18px; padding: 12px; }
     `;
   }
 }

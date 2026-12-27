@@ -14,6 +14,7 @@ import { copyText } from "./message-tools.js";
 class MeshShare extends LitElement {
   static get properties() {
     return {
+      compact: { type: Boolean },
       hass: {},
       entryId: {},
       nodeId: {},
@@ -65,11 +66,17 @@ class MeshShare extends LitElement {
     this._result = channels.length ? await this._call({ type: "meshtastic/share", channels }) : null;
   }
 
+  updated() {
+    this.toggleAttribute("opened", !this.renderRoot.querySelector("button.qr"));
+  }
+
   render() {
     if (!this.hass) return html``;
     const contact = this.nodeId !== null;
     if (!this._result && !this._channels) {
-      return html`<button @click=${() => this._open()}>${t(this.hass, contact ? "share.contact" : "share.channels")}</button>
+      return this.compact
+        ? html`<button class="qr" title=${t(this.hass, "share.contact")} @click=${() => this._open()}><ha-icon icon="mdi:qrcode"></ha-icon></button>`
+        : html`<button @click=${() => this._open()}>${t(this.hass, contact ? "share.contact" : "share.channels")}</button>`
         ${this._status ? html`<div>${t(this.hass, this._status)}</div>` : ""}`;
     }
     return html`
@@ -114,6 +121,7 @@ class MeshShare extends LitElement {
       :host { display: block; margin: 8px 0; }
       label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
       img { display: block; width: 100%; max-width: 280px; height: auto; margin: 8px 0; image-rendering: pixelated; }
+      :host([compact]) > button.qr { width: auto; margin: 0; padding: 10px 26px; background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
       :host > button { display: block; width: calc(100% - 28px); margin: 0 14px 4px; padding: 11px; border-radius: 24px; border-color: var(--primary-color); color: var(--primary-color); }
       button { background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 12px; margin: 4px 4px 4px 0; font: inherit; cursor: pointer; }
     `;

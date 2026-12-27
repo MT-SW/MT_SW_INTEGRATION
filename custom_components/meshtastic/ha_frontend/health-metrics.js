@@ -511,6 +511,26 @@ class MtswHealthMetrics extends LitElement {
     </div>`;
   }
 
+  /* Lista odczytów pod wykresami, najnowsze na górze — jak w aplikacji. */
+  _records(charts) {
+    const byTime = new Map();
+    charts.filter((c) => !c.derivative).forEach((c) =>
+      c.series.forEach((s) =>
+        c.points.forEach((p) => {
+          if (!isNum(p[s.key]) || !p.ts) return;
+          if (!byTime.has(p.ts)) byTime.set(p.ts, []);
+          byTime.get(p.ts).push({ label: s.label, color: s.color, text: `${this._num(p[s.key], Math.abs(p[s.key]) >= 100 ? 0 : 1)} ${c.unit || ""}` });
+        })
+      )
+    );
+    return [...byTime].sort((a, b) => b[0] - a[0]).slice(0, 30).map(
+      ([ts, values]) => html`<div class="rec">
+        <b>${new Date(ts).toLocaleString(this.hass.language)}</b>
+        <div>${values.map((v) => html`<span><i style="background:${v.color}"></i>${v.label}: ${v.text}</span>`)}</div>
+      </div>`
+    );
+  }
+
   _renderDetail() {
     const node = this._detail;
     const pl = this._pl();
@@ -543,6 +563,7 @@ class MtswHealthMetrics extends LitElement {
       ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
       ${m.id === "traffic" && charts.length ? html`<p class="hint">${this._tr("note_traffic")}</p>` : ""}
       ${charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
+      ${this.embed ? this._records(charts) : ""}
     `;
   }
 
@@ -693,6 +714,9 @@ class MtswHealthMetrics extends LitElement {
       .minmax span { display: flex; flex-direction: column; font-size: 15px; }
       .minmax small { color: var(--secondary-text-color); font-size: 12px; }
       @media (max-width: 500px) { .hnode { grid-template-columns: auto minmax(0, 1fr) auto; } .hnode .spk { display: none; } }
+      .rec { background: var(--secondary-background-color); border-radius: 16px; padding: 10px 14px; margin-bottom: 8px; }
+      .rec div { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 14px; }
+      .rec i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
     `;
   }
 }
