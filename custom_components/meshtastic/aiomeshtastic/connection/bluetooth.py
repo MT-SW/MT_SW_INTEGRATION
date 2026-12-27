@@ -133,6 +133,14 @@ class BluetoothConnection(ClientApiConnection):
         )
         await self._bleak_client.connect()
 
+        # nieudane wczytanie usługi nie może zostawić otwartego łącza — radio nie przyjęłoby następnego
+        try:
+            self._find_characteristics()
+        except BaseException:
+            await self._disconnect()
+            raise
+
+    def _find_characteristics(self) -> None:
         # Bez wymuszonego parowania: na radiu bez PIN-u psuło ono połączenie. Parujemy dopiero,
         # gdy radio odmówi dostępu (patrz _gatt).
 
