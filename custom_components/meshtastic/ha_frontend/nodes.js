@@ -40,6 +40,7 @@ const CATEGORIES = [
   { id: "device", telemetry: "device_metrics" },
   { id: "environment", telemetry: "environment_metrics" },
   { id: "power", telemetry: "power_metrics" },
+  { id: "air", telemetry: "air_quality_metrics", noHistory: true },
   { id: "packets" },
   { id: "resources" },
   { id: "position", ask: "request_position" },
@@ -59,6 +60,7 @@ const CATEGORY_ICONS = {
   device: "mdi:cellphone-charging",
   environment: "mdi:thermometer",
   power: "mdi:power-plug",
+  air: "mdi:weather-windy",
   packets: "mdi:package-variant",
   resources: "mdi:chip",
   position: "mdi:map-marker",
@@ -93,6 +95,7 @@ class MeshNodesTab extends LitElement {
       _toggles: { type: Object },
       firmware: { type: String },
       _manage: { state: true },
+      _air: { state: true },
       _sortKey: { type: String },
       _filtersOpen: { state: true },
       _sortAsc: { type: Boolean },
@@ -897,6 +900,13 @@ class MeshNodesTab extends LitElement {
     if (!done) {
       return;
     }
+    if (category.noHistory) {
+      // Tych odczytów integracja nie przechowuje — pokazujemy samą odpowiedź węzła.
+      const result = typeof done === "object" ? done : {};
+      const values = result.airQualityMetrics || result.air_quality_metrics || result;
+      this._air = { node: node.node_id, values: Object.entries(values).filter(([, v]) => typeof v === "number") };
+      return;
+    }
     // Odpowiedź trafia do historii osobnym zdarzeniem — dajemy jej chwilę.
     await new Promise((resolve) => setTimeout(resolve, 600));
     await this._showHistory(node, category.id);
@@ -1387,14 +1397,14 @@ class MeshNodesTab extends LitElement {
           <div class="cat-row">
             <ha-icon icon=${CATEGORY_ICONS[category.id] || "mdi:chart-line"}></ha-icon>
             <span>${tr(`nodes.cat.${category.id}`)}</span>
-            <button
+            ${category.noHistory ? html`<span class="round-space"></span>` : html`<button
               class="round ${active ? "on" : ""}"
               title=${tr("nodes.cat.history")}
               ?disabled=${busy}
               @click=${() => (active ? this._resetViews() : this._showHistory(node, category.id))}
             >
               <ha-icon icon=${active ? "mdi:close" : "mdi:chart-line"}></ha-icon>
-            </button>
+            </button>`}
             ${category.ask || category.telemetry
               ? html`<button
                   class="round"
@@ -1408,6 +1418,7 @@ class MeshNodesTab extends LitElement {
           </div>
           ${tiles.length ? html`<div class="tiles">${tiles}</div>` : ""}
           ${active ? this._renderCategoryResult(node) : ""}
+          ${category.id === "air" ? this._renderAir(node) : ""}
         </div>`;
       })}
       ${this._renderPositionRow(node)}
@@ -1442,6 +1453,14 @@ class MeshNodesTab extends LitElement {
     const quality = signalLabel(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor));
     return html`${info.snr === null || info.snr === undefined ? "" : field("mdi:waveform", "SNR", html`${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)} · ${quality}`)}
     ${info.rssi === null || info.rssi === undefined ? "" : field("mdi:access-point", "RSSI", signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`))}`;
+  }
+
+  _renderAir(node) {
+    if (!this._air || this._air.node !== node.node_id) return "";
+    if (!this._air.values.length) return html`<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`;
+    return html`<div class="tiles">${this._air.values.map(
+      ([name, value]) => html`<div class="tile"><small>${name}</small><b>${value}</b></div>`
+    )}</div>`;
   }
 
   _manageRow(id, icon, title, note, content) {
