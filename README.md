@@ -6,7 +6,7 @@
 
 **Sieć LoRa mesh w Home Assistant · LoRa mesh in Home Assistant**
 
-[![Wersja](https://img.shields.io/github/v/release/MT-SW/MT_SW_INTEGRATION?label=wersja&color=F5C839)](https://github.com/MT-SW/MT_SW_INTEGRATION/releases)
+[![Wersja](https://badgen.net/github/release/MT-SW/MT_SW_INTEGRATION/stable?label=wersja&color=F5C839)](https://github.com/MT-SW/MT_SW_INTEGRATION/releases)
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5)](#pl-install)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.11%2B-18BCF2?logo=homeassistant&logoColor=white)](#pl-install)
 [![Licencja](https://img.shields.io/badge/licencja-MIT-2C2D3C)](LICENSE)
@@ -199,7 +199,7 @@ Ustawienia → Inne → Sniffer: co naprawdę lata w sieci.
 
 Czujniki, powiadomienia i automatyzacje dla wybranych węzłów.
 
-Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wyciszony, podpisany XEdDSA, słyszany na bieżącym LoRa), device_tracker, przyciski (restart, pobranie sąsiadów), encje tekstowe, powiadomienia (notify) dla kanałów i węzłów, wpisy w logbooku, wyzwalacze i akcje urządzeń oraz usługi send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute i set_fixed_position.
+Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wyciszony, podpisany XEdDSA, słyszany na bieżącym LoRa), device_tracker, przyciski (restart, pobranie sąsiadów), encje tekstowe, powiadomienia (notify) dla kanałów i węzłów, wpisy w logbooku, wyzwalacze i akcje urządzeń oraz usługi send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute i set_fixed_position. Encja kanału i powiadomienia trzymają się swojego kanału także po zmianie kolejności kanałów na radiu.
 
 <details>
 <summary><b>Dodatkowe czujniki i akcje</b></summary>
@@ -548,7 +548,7 @@ Settings → Other → Sniffer: what is really on the air.
 
 Sensors, notifications and automations for the selected nodes.
 
-Entities and services: telemetry and statistics sensors, binary sensors (e.g. muted, XEdDSA signed, heard on the current LoRa), device_tracker, buttons (reboot, request neighbors), text entities, notify entities for channels and nodes, logbook entries, device triggers and actions, and the services send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute and set_fixed_position.
+Entities and services: telemetry and statistics sensors, binary sensors (e.g. muted, XEdDSA signed, heard on the current LoRa), device_tracker, buttons (reboot, request neighbors), text entities, notify entities for channels and nodes, logbook entries, device triggers and actions, and the services send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute and set_fixed_position. A channel entity and its notifications stay on their channel even when channels are reordered on the radio.
 
 <details>
 <summary><b>Additional sensors and actions</b></summary>
