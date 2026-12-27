@@ -26,7 +26,7 @@ import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnO
 import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
-import { buildTraceView, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
+import { buildTraceView, hasValidPosition, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import "./health-metrics.js";
 import { signalValue, signalQuality, signalLabel, getSignalPreset } from "./signal-quality.js";
 
@@ -124,6 +124,7 @@ class MeshNodesTab extends LitElement {
       _selectedTs: { type: Number },
       _mtsw: { type: Boolean },
       _neighborsShown: { type: Boolean },
+      _neighborSheet: { state: true },
     };
   }
 
@@ -675,7 +676,15 @@ class MeshNodesTab extends LitElement {
                 ? html`<span><ha-icon icon="mdi:timer-outline"></ha-icon>${formatUptime(this.hass, node.uptime_seconds)}</span>`
                 : ""}
               ${typeof node.nodes_online === "number"
-                ? html`<span><ha-icon icon="mdi:account-group"></ha-icon>${node.nodes_online}</span>`
+                ? html`<span><ha-icon icon="mdi:lan"></ha-icon>${node.nodes_online}</span>`
+                : ""}
+              ${node.neighbors && node.neighbors.length
+                ? html`<span
+                    class="nb-count"
+                    title=${t(this.hass, "nodes.cat.neighbors")}
+                    @click=${(e) => { e.stopPropagation(); this._neighborSheet = node.node_id; }}
+                    ><ha-icon icon="mdi:account-group"></ha-icon>${node.neighbors.length}</span
+                  >`
                 : ""}
             </div>
           </div>
@@ -1030,35 +1039,84 @@ class MeshNodesTab extends LitElement {
     return gateway ? gateway.node_id : null;
   }
 
+  _fullName(nodeId) {
+    const node = (this.nodes || []).find((n) => n.node_id === nodeId);
+    const name = this._nameOf(nodeId);
+    return node?.short_name && node.short_name !== name ? `${name} (${node.short_name})` : name;
+  }
+
   _renderChain(labelKey, chain, snrs, preset) {
     if (!chain || chain.length < 2) {
       return html``;
     }
     return html`
-      <div class="detail-section">${t(this.hass, labelKey)}</div>
-      <div class="route">
-        ${chain.map((hop, index) => {
-          const raw =
-            snrs && snrs[index] !== undefined && snrs[index] !== UNKNOWN_SNR ? snrs[index] / 4 : null;
-          return html`
-            <div class="route-node">
-              <span class="route-dot ${index === 0 ? "start" : ""}${index === chain.length - 1 ? "end" : ""}"></span>
-              <span class="route-name">${this._nameOf(hop)}</span>
-            </div>
-            ${index < chain.length - 1
-              ? html`<div class="route-link">
-                  <span class="route-line"></span>
-                  <span class="route-snr">
-                    ${raw === null
-                      ? t(this.hass, "common.unknown")
-                      : signalValue(this.hass, "snr", raw, `${raw.toFixed(2)} dB`, preset)}
-                  </span>
-                </div>`
-              : ""}
-          `;
-        })}
-      </div>
+      <div class="sheet-title">${t(this.hass, labelKey)}:</div>
+      ${chain.map((hop, index) => {
+        const raw = snrs && snrs[index] !== undefined && snrs[index] !== UNKNOWN_SNR ? snrs[index] / 4 : null;
+        return html`
+          <div class="hop-name">■ ${this._fullName(hop)}</div>
+          ${index < chain.length - 1
+            ? html`<div class="hop-snr">
+                ⇊ ${raw === null ? t(this.hass, "common.unknown") : signalValue(this.hass, "snr", raw, `${raw.toFixed(2)} dB`, preset)}
+              </div>`
+            : ""}
+        `;
+      })}
     `;
+  }
+
+  /* Okno jak w aplikacji: tytuł, zamknięcie, treść. */
+  _renderSheet(title, body, close) {
+    return html`<div class="scrim sheet-scrim" @click=${(e) => { e.stopPropagation(); close(); }}>
+      <div class="dialog sheet" @click=${(e) => e.stopPropagation()}>
+        <div class="dialog-header">
+          <span>${title}</span>
+          <button class="close" @click=${close}><ha-icon icon="mdi:close"></ha-icon></button>
+        </div>
+        <div class="dialog-body">${body}</div>
+      </div>
+    </div>`;
+  }
+
+  _showNeighborsOnMap(nodeId) {
+    this._neighborSheet = null;
+    this._closeDetail();
+    this.dispatchEvent(new CustomEvent("mtsw-show-neighbors", { detail: { nodeId }, bubbles: true, composed: true }));
+  }
+
+  _renderNeighborSheet() {
+    const node = (this.nodes || []).find((n) => n.node_id === this._neighborSheet);
+    if (!node || !node.neighbors?.length) return "";
+    const pl = (this.hass.language || "pl").startsWith("pl");
+    const byId = new Map((this.nodes || []).map((n) => [n.node_id, n]));
+    const missing = node.neighbors.filter((nb) => !hasValidPosition(byId.get(nb.node_id))).length;
+    const onMap = hasValidPosition(node) && missing < node.neighbors.length;
+    return this._renderSheet(
+      t(this.hass, "nodes.cat.neighbors"),
+      html`
+        ${node.neighbors.map(
+          (nb) => html`<div class="hop-name">
+            • ${this._fullName(nb.node_id)}
+            ${typeof nb.snr === "number"
+              ? html`(SNR: ${signalValue(this.hass, "snr", nb.snr, `${nb.snr.toFixed(1)} dB`)})`
+              : ""}
+          </div>`
+        )}
+        ${missing
+          ? html`<div class="sheet-warn">
+              ${pl
+                ? `Na mapie nie ma ${missing} z ${node.neighbors.length} sąsiadów, bo nie znamy ich pozycji.`
+                : `${missing} of ${node.neighbors.length} neighbours are not on the map: their position is unknown.`}
+            </div>`
+          : ""}
+        <div class="sheet-actions">
+          <button class="sheet-button" ?disabled=${!onMap} @click=${() => this._showNeighborsOnMap(node.node_id)}>
+            ${t(this.hass, "map.traceroute.show")}
+          </button>
+        </div>
+      `,
+      () => (this._neighborSheet = null)
+    );
   }
 
   _renderTraceroute(node) {
@@ -1076,7 +1134,9 @@ class MeshNodesTab extends LitElement {
 
     const direct = (route.route || []).length === 0;
 
-    return html`
+    return this._renderSheet(
+      t(this.hass, "nodes.cat.traceroute"),
+      html`
       ${this._renderChain("nodes.traceroute.towards", towards, route.snrTowards, route.modemPreset)}
       ${route.routeBack ? this._renderChain("nodes.traceroute.back", back, route.snrBack, route.modemPreset) : ""}
       ${direct
@@ -1088,7 +1148,9 @@ class MeshNodesTab extends LitElement {
         nodes: this.nodes,
         onShow: (view) => this._showTraceOnMap(view),
       })}
-    `;
+      `,
+      () => (this._traceroute = null)
+    );
   }
 
   /* Okno szczegółów zamykamy, a panel przełącza się na zakładkę Mapa. */
@@ -1726,6 +1788,7 @@ class MeshNodesTab extends LitElement {
               <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
             `}
       </div>
+      ${this._renderNeighborSheet()}
       ${this._current()
         ? this._renderDetail()
         : html`<div class="pick">${(this.hass.language || "").startsWith("pl") ? "Wybierz węzeł z listy" : "Pick a node from the list"}</div>`}
@@ -2356,6 +2419,18 @@ class MeshNodesTab extends LitElement {
           .node-detail .dialog-body { flex: 1; min-height: 0; }
           .tiles { padding-left: 0; }
         }
+        .nb-count { cursor: pointer; }
+        .sheet-scrim { z-index: 120; }
+        .dialog.sheet { border-radius: 28px; width: min(520px, 100%); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); color: var(--primary-text-color); }
+        .sheet .dialog-header { border-bottom: none; font-size: 22px; font-weight: 700; }
+        .sheet .dialog-body { padding: 0 20px 18px; font-size: 15px; }
+        .sheet-title { font-weight: 600; margin: 14px 0 8px; }
+        .hop-name { padding: 3px 0; overflow-wrap: anywhere; }
+        .hop-snr { color: var(--primary-color); font-weight: 600; padding: 2px 0; }
+        .sheet-warn { color: var(--error-color, #db4437); font-size: 13px; margin-top: 14px; }
+        .sheet-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+        .sheet-button, .sheet .action { border: 1px solid var(--primary-color); border-radius: 24px; background: none; color: var(--primary-color); font: inherit; font-weight: 600; padding: 12px 24px; cursor: pointer; }
+        .sheet-button:disabled, .sheet .action:disabled { opacity: 0.4; cursor: default; }
         .pick { display: none; }
         .node-card.selected { box-shadow: 0 0 0 2px var(--primary-color); }
         @media (min-width: 1200px) {

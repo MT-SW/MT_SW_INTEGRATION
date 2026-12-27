@@ -36,6 +36,8 @@ class MeshMessagesTab extends LitElement {
       nodes: { type: Array },
       channels: { type: Array },
       _selected: { type: String },
+      _open: { type: Boolean }, // telefon: false = lista czatów, true = rozmowa
+      _folded: { state: true },
       _draft: { type: String },
       _sending: { type: Boolean },
       _error: { type: String },
@@ -74,6 +76,8 @@ class MeshMessagesTab extends LitElement {
     this.nodes = [];
     this.channels = [];
     this._selected = null;
+    this._open = false;
+    this._folded = {};
     this._draft = "";
     this._sending = false;
     this._error = null;
@@ -1207,6 +1211,7 @@ class MeshMessagesTab extends LitElement {
   _onMenuPick(conversation, id) {
     this._menuOpen = false;
     if (id === "search") {
+      this._open = true;
       this._toggleSearch(conversation);
     } else if (id === "mute") {
       const channel = (this.channels || []).find((c) => c.index === conversation.channelIndex);
@@ -1248,8 +1253,9 @@ class MeshMessagesTab extends LitElement {
     // więc tworzymy ją pusto przy pierwszym wyborze.
     if (changed.has("selectKey") && this.selectKey) {
       this._selected = this.selectKey;
+      this._open = true;
     }
-    if (changed.has("messages") || changed.has("_selected") || changed.has("selectKey")) {
+    if (changed.has("messages") || changed.has("_selected") || changed.has("selectKey") || changed.has("_open")) {
       const thread = this.renderRoot && this.renderRoot.querySelector(".thread");
       // w trakcie przeglądania trafień nowe wiadomości nie zrzucają widoku na dół
       if (thread && !(this._search && this._search.index !== null && !changed.has("_selected"))) {
@@ -1258,38 +1264,108 @@ class MeshMessagesTab extends LitElement {
     }
   }
 
+  _pickConversation(conversation) {
+    this._selected = conversation.key;
+    this._error = null;
+    this._bar = null;
+  }
+
+  /* Plakietka jak na liście czatów w aplikacji: numer kanału albo krótka nazwa węzła. */
+  _renderBadge(conversation) {
+    if (conversation.kind !== "channel") return this._renderChip(conversation.key.slice(3));
+    return html`<span class="chip index">${conversation.channelIndex}</span>`;
+  }
+
+  /* Kłódka kanału: zamknięta przy własnym kluczu, otwarta bez klucza albo z kluczem domyślnym. */
+  _renderLock(conversation) {
+    if (conversation.kind !== "channel") return "";
+    const channel = (this.channels || []).find((c) => c.index === conversation.channelIndex);
+    if (!channel || (channel.has_psk && !channel.psk)) return "";
+    const own = String(channel.psk || "").length > 4;
+    return html`<ha-icon class="lock ${own ? "own" : "open"}" icon=${own ? "mdi:lock" : "mdi:lock-open-alert"}></ha-icon>`;
+  }
+
+  _shortTime(ts) {
+    if (!ts) return "";
+    const date = new Date(ts);
+    const today = date.toDateString() === new Date().toDateString();
+    return today
+      ? date.toLocaleTimeString(this.hass.language, { hour: "2-digit", minute: "2-digit" })
+      : date.toLocaleDateString(this.hass.language);
+  }
+
   _renderConversationItem(conversation, active) {
+    const last = conversation.messages[conversation.messages.length - 1];
+    const sender =
+      last && conversation.kind === "channel" && last.direction === "in"
+        ? (this.nodes || []).find((node) => node.node_id === last.from)?.short_name || last.from_name || ""
+        : "";
     return html`
       <button
         class="conversation ${active && conversation.key === active.key ? "active" : ""}"
         @click=${() => {
-          this._selected = conversation.key;
-          this._error = null;
-          this._bar = null;
+          this._pickConversation(conversation);
+          this._open = true;
         }}
       >
-        ${conversation.kind === "channel" ? "" : this._renderChip(conversation.key.slice(3))}
-        <span class="conversation-name">
-          ${conversation.kind === "channel" ? `${conversation.channelIndex} #` : ""}${conversation.name}
+        <span class="conversation-top">
+          ${this._renderBadge(conversation)} ${this._renderLock(conversation)}
+          <span class="conversation-name">${conversation.name}</span>
+          ${isMuted(this._mutes, conversation.key)
+            ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
+            : ""}
+          <span class="conversation-time">${this._shortTime(last?.ts)}</span>
+          <span
+            class="conversation-menu"
+            title=${t(this.hass, "messages.conversation_menu")}
+            @click=${(e) => {
+              e.stopPropagation();
+              this._pickConversation(conversation);
+              this._menuOpen = true;
+            }}
+          >
+            <ha-icon icon="mdi:dots-vertical"></ha-icon>
+          </span>
         </span>
-        ${isMuted(this._mutes, conversation.key)
-          ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
-          : ""}
-        <span
-          class="conversation-menu"
-          title=${t(this.hass, "messages.conversation_menu")}
-          @click=${(e) => {
-            e.stopPropagation();
-            this._selected = conversation.key;
-            this._error = null;
-            this._bar = null;
-            this._menuOpen = true;
-          }}
-        >
-          <ha-icon icon="mdi:dots-vertical"></ha-icon>
-        </span>
+        ${last ? html`<span class="conversation-last">${sender ? `${sender}: ` : ""}${last.text}</span>` : ""}
       </button>
     `;
+  }
+
+  _renderSection(kind, title, conversations, active) {
+    const list = conversations.filter((c) => c.kind === kind);
+    if (!list.length) return "";
+    const folded = this._folded[kind];
+    return html`
+      <button class="sidebar-header" @click=${() => (this._folded = { ...this._folded, [kind]: !folded })}>
+        <span>${title} (${list.length})</span>
+        <ha-icon icon=${folded ? "mdi:chevron-down" : "mdi:chevron-up"}></ha-icon>
+      </button>
+      ${folded ? "" : list.map((c) => this._renderConversationItem(c, active))}
+    `;
+  }
+
+  /* Pasek nad rozmową: powrót (telefon), nazwa i ikony. */
+  _renderPaneHeader(conversation) {
+    if (!conversation) return "";
+    const pl = (this.hass.language || "pl").startsWith("pl");
+    const muted = isMuted(this._mutes, conversation.key);
+    return html`<div class="pane-header">
+      <button class="pane-back" title=${pl ? "Czaty" : "Chats"} @click=${() => { this._open = false; this._bar = null; }}>
+        <ha-icon icon="mdi:arrow-left"></ha-icon>
+      </button>
+      ${this._renderBadge(conversation)} ${this._renderLock(conversation)}
+      <span class="pane-title">${conversation.name}</span>
+      <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
+        <ha-icon icon="mdi:magnify"></ha-icon>
+      </button>
+      <button title=${t(this.hass, muted ? "messages.muted" : "messages.mute")} @click=${() => this._onMenuPick(conversation, "mute")}>
+        <ha-icon icon=${muted ? "mdi:volume-off" : "mdi:volume-high"}></ha-icon>
+      </button>
+      <button title=${t(this.hass, "messages.conversation_menu")} @click=${() => { this._selected = conversation.key; this._menuOpen = true; }}>
+        <ha-icon icon="mdi:dots-vertical"></ha-icon>
+      </button>
+    </div>`;
   }
 
   render() {
@@ -1314,19 +1390,14 @@ class MeshMessagesTab extends LitElement {
       : [];
 
     return html`
-      <div class="split">
+      <div class="split ${this._open ? "open" : ""}">
         <aside class="sidebar">
-          ${conversations.filter((c) => c.kind === "channel").length ? html`
-            <div class="sidebar-header">${t(this.hass, "messages.channels_header")}</div>
-            ${conversations.filter((c) => c.kind === "channel").map((c) => this._renderConversationItem(c, active))}
-          ` : ""}
-          ${conversations.filter((c) => c.kind === "dm").length ? html`
-            <div class="sidebar-header">${t(this.hass, "messages.dms_header")}</div>
-            ${conversations.filter((c) => c.kind === "dm").map((c) => this._renderConversationItem(c, active))}
-          ` : ""}
+          ${this._renderSection("channel", (this.hass.language || "pl").startsWith("pl") ? "Kanały" : "Channels", conversations, active)}
+          ${this._renderSection("dm", (this.hass.language || "pl").startsWith("pl") ? "Wiadomości bezpośrednie" : "Direct messages", conversations, active)}
         </aside>
 
         <section class="pane">
+          ${this._renderPaneHeader(active)}
           ${this._renderSearchBar(active)}
           ${this._renderGap(active)}
           ${active?.kind === "channel" && this._notes[active.channelIndex]
@@ -1488,97 +1559,70 @@ class MeshMessagesTab extends LitElement {
           border-top: 1px solid var(--divider-color);
         }
 
-        /* Poniżej tej szerokości lista rozmów przestaje być pionową kolumną
-           obok wątku (nie mieści się) — zamienia się w poziomy pasek pigułek
-           u góry, jak zakładki, a wątek zajmuje resztę ekranu pod spodem. */
-        @media (max-width: 700px) {
-          .split {
-            grid-template-columns: 1fr;
-            grid-template-rows: auto 1fr;
-          }
-
-          .sidebar {
-            display: flex;
-            flex-direction: row;
-            overflow-x: auto;
-            overflow-y: hidden;
-            border-right: none;
-            border-bottom: 1px solid var(--divider-color);
-            -webkit-overflow-scrolling: touch;
-          }
-
-          .sidebar-header {
-            display: none;
-          }
-
-          .conversation {
-            flex: 0 0 auto;
-            width: auto;
-            max-width: 160px;
-            margin: 6px 4px;
-          }
-
-          .conversation-name {
-            max-width: 120px;
-          }
-        }
-
         .sidebar-header {
-          font-size: 11px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          width: 100%;
+          border: none;
+          background: none;
+          font: inherit;
+          font-size: 14px;
           font-weight: 600;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          color: var(--secondary-text-color);
+          color: var(--primary-color);
           padding: 12px 16px 6px;
+          cursor: pointer;
         }
 
         .sidebar {
           overflow-y: auto;
           border-right: 1px solid var(--divider-color);
-          background: var(--card-background-color);
+          background: var(--primary-background-color);
         }
 
         .conversation {
-          position: relative;
           display: flex;
-          align-items: center;
-          gap: 6px;
+          flex-direction: column;
+          gap: 8px;
           width: calc(100% - 16px);
-          margin: 2px 8px;
-          padding: 10px 12px;
-          border: none;
-          border-radius: 16px;
-          background: var(--secondary-background-color);
+          margin: 4px 8px 8px;
+          padding: 12px;
+          border: 1px solid var(--divider-color);
+          border-radius: 20px;
+          background: var(--card-background-color);
+          box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
           font-family: inherit;
           text-align: start;
           cursor: pointer;
           color: var(--primary-text-color);
         }
 
-        .conversation:hover {
-          filter: brightness(1.08);
-        }
+        .conversation:hover { filter: brightness(1.08); }
+        .conversation.active { border-color: var(--primary-color); }
+        .conversation-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .conversation-top .chip, .pane-header .chip { font-size: 13px; padding: 5px 12px; border-radius: 12px; min-width: 44px; text-align: center; box-sizing: border-box; }
+        .chip.index { background: var(--primary-color); color: var(--text-primary-color, #000); }
+        .lock { --mdc-icon-size: 20px; flex: none; }
+        .lock.own { color: var(--primary-color); }
+        .lock.open { color: #b03cff; }
+        .conversation-name { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .conversation-time { flex: none; font-size: 12px; color: var(--secondary-text-color); }
+        .conversation-menu { flex-shrink: 0; display: inline-flex; padding: 2px; opacity: 0.7; }
+        .conversation-last { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 
-        .conversation.active {
-          background: var(--primary-color);
-          color: var(--text-primary-color, #fff);
-        }
+        .pane-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--divider-color); background: var(--card-background-color); }
+        .pane-header button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: none; border-radius: 50%; background: none; color: var(--primary-text-color); cursor: pointer; }
+        .pane-title { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pane-header .pane-back { display: none; }
 
-        .conversation-name {
-          flex: 1;
-          min-width: 0;
-          font-weight: 500;
-          font-size: 14px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .conversation-menu {
-          flex-shrink: 0;
-          display: inline-flex;
-          padding: 2px;
-          opacity: 0.7;
+        /* Telefon jak aplikacja: najpierw lista czatów, po dotknięciu sama rozmowa. */
+        @media (max-width: 700px) {
+          .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+          .sidebar { border-right: none; }
+          .split .pane, .split.open .sidebar { display: none; }
+          .split.open .pane { display: flex; }
+          .conversation.active { border-color: var(--divider-color); }
+          .pane-header .pane-back { display: grid; }
         }
 
         .pane {

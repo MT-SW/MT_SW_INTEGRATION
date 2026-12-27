@@ -78,6 +78,7 @@ class MeshtasticPanel extends LitElement {
       _configSchema: { type: Object },
       _linkUp: { type: Boolean },
       _traceView: { type: Object },
+      _mapNeighbors: { type: Number },
     };
   }
 
@@ -120,6 +121,13 @@ class MeshtasticPanel extends LitElement {
       this._configEntryId = null;
       this._refresh();
     };
+    this._onShowNeighbors = (event) => {
+      this._selectTab("map");
+      this._mapNeighbors = event.detail.nodeId;
+    };
+    this._onCloseNeighbors = () => {
+      this._mapNeighbors = null;
+    };
     this._onShowTraceroute = (event) => {
       this._traceView = event.detail.view;
       this._selectTab("map");
@@ -141,6 +149,8 @@ class MeshtasticPanel extends LitElement {
     this.addEventListener("mtsw-config-saved", this._onConfigSaved);
     this.addEventListener("mtsw-open-dm", this._onOpenDm);
     this.addEventListener("mtsw-show-traceroute", this._onShowTraceroute);
+    this.addEventListener("mtsw-show-neighbors", this._onShowNeighbors);
+    this.addEventListener("mtsw-neighbors-close", this._onCloseNeighbors);
     this.addEventListener("mtsw-traceroute-close", this._onCloseTraceroute);
     this.addEventListener("mtsw-node-patch", this._onNodePatch);
     this._startPolling();
@@ -153,6 +163,8 @@ class MeshtasticPanel extends LitElement {
     this.removeEventListener("mtsw-config-saved", this._onConfigSaved);
     this.removeEventListener("mtsw-open-dm", this._onOpenDm);
     this.removeEventListener("mtsw-show-traceroute", this._onShowTraceroute);
+    this.removeEventListener("mtsw-show-neighbors", this._onShowNeighbors);
+    this.removeEventListener("mtsw-neighbors-close", this._onCloseNeighbors);
     this.removeEventListener("mtsw-traceroute-close", this._onCloseTraceroute);
     this.removeEventListener("mtsw-node-patch", this._onNodePatch);
     this._stopPolling();
@@ -765,6 +777,7 @@ class MeshtasticPanel extends LitElement {
           .nodes=${this._nodes}
           .entryId=${entryId}
           .traceroute=${this._traceView}
+          .neighborsOf=${this._mapNeighbors}
           .openTool=${this._mapTool}
         ></mesh-map-tab>`;
       case "settings":
