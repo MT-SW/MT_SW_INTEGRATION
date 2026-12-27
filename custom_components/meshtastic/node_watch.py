@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
@@ -43,6 +44,8 @@ class NodeWatch:
         self._entry = entry
         self._watched: dict[str, dict[str, Any]] = {}
         self._notes: dict[str, str] = {}
+        # Powiadomienie o aktywności: numer węzła -> {"away": czy także przy nieobecności}.
+        self._activity: dict[str, dict[str, bool]] = {}
         # Wzmocnienie LNA w dB: numer węzła -> wartość, „0” = własne radio. Korekta tylko przy wyświetlaniu.
         self._lna: dict[str, int] = {}
         self._hours: dict[str, dict[str, int]] = {}
@@ -57,6 +60,7 @@ class NodeWatch:
         self._hours = data.get("hours") or {}
         self.quiet = data.get("quiet")
         self._notes = data.get("notes") or {}
+        self._activity = data.get("activity") or {}
         self._lna = data.get("lna") or {}
         self.count_relayed = bool(data.get("count_relayed"))
 
@@ -67,6 +71,7 @@ class NodeWatch:
             "quiet": self.quiet,
             "count_relayed": self.count_relayed,
             "notes": self._notes,
+            "activity": self._activity,
             "lna": self._lna,
         }
 
@@ -158,6 +163,8 @@ class NodeWatch:
         watched = self._watched.get(str(node_id)) or {}
         return {
             "note": self.note(node_id),
+            "activity": str(node_id) in self._activity,
+            "activity_away": bool((self._activity.get(str(node_id)) or {}).get("away")),
             "lna": self.lna(node_id),
             "minutes": watched.get("minutes", 0),
             "silent_since": watched.get("silent"),
@@ -173,6 +180,26 @@ class NodeWatch:
             self._watched[str(node_id)] = {"minutes": minutes, "set_at": time.time()}
         LOGGER.debug("Strażnik węzła: ustawiono (%d min)", minutes)
         self._store.schedule_save()
+
+    def set_activity(self, node_id: int, enabled: bool, away: bool) -> None:
+        if enabled:
+            self._activity[str(node_id)] = {"away": away}
+        else:
+            self._activity.pop(str(node_id), None)
+
+    def presence_changed(self, node_id: int, state: str) -> None:
+        wanted = self._activity.get(str(node_id))
+        if wanted is None or (state != "online" and not wanted.get("away")) or self._is_quiet():
+            return
+        polish = self._hass.config.language == "pl"
+        active = state == "online"
+        word = ("aktywny" if active else "nieobecny") if polish else ("active" if active else "away")
+        persistent_notification.async_create(
+            self._hass,
+            f"Węzeł !{node_id:08x} jest teraz {word}." if polish else f"Node !{node_id:08x} is now {word}.",
+            title="Aktywność węzła" if polish else "Node activity",
+            notification_id=f"{DOMAIN}_activity_{node_id}",
+        )
 
     def note(self, node_id: int) -> str:
         return self._notes.get(str(node_id), "")
@@ -227,6 +254,8 @@ async def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Optional("count_relayed"): bool,
         vol.Optional("test"): bool,
         vol.Optional("note"): vol.All(str, vol.Length(max=1000)),
+        vol.Optional("activity"): bool,
+        vol.Optional("activity_away"): bool,
         vol.Optional("lna"): vol.All(int, vol.Range(min=0, max=60)),
     }
 )
@@ -243,6 +272,8 @@ async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         watch.count_relayed = msg["count_relayed"]
     if "note" in msg:
         watch.set_note(msg["node_id"], msg["note"])
+    if "activity" in msg:
+        watch.set_activity(msg["node_id"], msg["activity"], msg.get("activity_away", False))
     if "lna" in msg:
         watch.set_lna(msg["node_id"], msg["lna"])
     if msg.get("test"):

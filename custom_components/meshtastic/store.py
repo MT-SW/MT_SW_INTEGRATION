@@ -914,6 +914,7 @@ class PanelStore:
         self._schedule_save()
         LOGGER.debug("Status aktywności: odebrany (%s)", state)
         if previous is not None and previous.get("state") != state:
+            self.watch.presence_changed(node, state)
             # Do automatyzacji w HA (np. powiadomienia) — sam z siebie nic nie wyświetla.
             self._hass.bus.async_fire(
                 EVENT_MESHTASTIC_NODE_PRESENCE,

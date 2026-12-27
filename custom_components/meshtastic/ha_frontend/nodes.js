@@ -102,6 +102,7 @@ class MeshNodesTab extends LitElement {
       firmware: { type: String },
       _manage: { state: true },
       _reply: { state: true },
+      _latestFirmware: { state: true },
       _sortKey: { type: String },
       _filtersOpen: { state: true },
       _sortAsc: { type: Boolean },
@@ -1482,12 +1483,25 @@ class MeshNodesTab extends LitElement {
     </div>`;
   }
 
+  /* Raz na otwarcie panelu; lista wydań jest tylko dla administratora, brak odpowiedzi nic nie psuje. */
+  async _loadLatestFirmware() {
+    if (this._latestAsked || !this.hass.user?.is_admin || !this.entryId) return;
+    this._latestAsked = true;
+    try {
+      const data = await this.hass.callWS({ type: "meshtastic/ota_catalog", entry_id: this.entryId, source: "ours" });
+      this._latestFirmware = (data.versions || [])[0] || "";
+    } catch (err) {
+      console.error("MT_SW: lista wydań", err);
+    }
+  }
+
   _gatewayFirmware() {
     return (String(this.firmware || "").match(/\d+\.\d+\.\d+/) || [""])[0];
   }
 
   _renderDetail() {
     const node = this._current();
+    if (node?.is_gateway) this._loadLatestFirmware();
     if (!node) {
       return html``;
     }
@@ -1575,6 +1589,7 @@ class MeshNodesTab extends LitElement {
                   <h3>${pl ? "Oprogramowanie" : "Firmware"}</h3>
                   <div class="fields">
                     ${field("mdi:chip", pl ? "Obecnie zainstalowana wersja" : "Installed version", this._gatewayFirmware(), true)}
+                    ${this._latestFirmware ? field("mdi:update", pl ? "Ostatnia wydana wersja MT_SW_FIRMWARE" : "Latest MT_SW_FIRMWARE release", this._latestFirmware, true) : ""}
                   </div>
                 </section>`
               : ""}

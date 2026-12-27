@@ -134,6 +134,17 @@ class MeshNodeWatch extends LitElement {
     `;
   }
 
+  _renderActivity() {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const admin = Boolean(this.hass.user && this.hass.user.is_admin);
+    const { activity, activity_away: away } = this._state;
+    const set = (enabled, awayToo) => this._call("watch_set", { activity: enabled, activity_away: awayToo });
+    return html`<div class="title">${pl ? "Powiadomienie o aktywności" : "Activity notification"}</div>
+      <div class="hint">${pl ? "Powiadomienie w Home Assistancie, gdy węzeł stanie się aktywny. Wymaga statusu aktywności z MT_SW_FW." : "A Home Assistant notification when the node becomes active. Needs the activity status from MT_SW_FW."}</div>
+      <label class="row"><input type="checkbox" ?disabled=${!admin} .checked=${Boolean(activity)} @change=${(e) => set(e.target.checked, Boolean(away))} />${pl ? "Powiadamiaj" : "Notify"}</label>
+      ${activity ? html`<label class="row"><input type="checkbox" ?disabled=${!admin} .checked=${Boolean(away)} @change=${(e) => set(true, e.target.checked)} />${pl ? "Także gdy stanie się nieobecny" : "Also when it becomes away"}</label>` : ""}`;
+  }
+
   _renderLna() {
     const own = Boolean(this.lnaOnly);
     return html`
@@ -215,6 +226,7 @@ class MeshNodeWatch extends LitElement {
               ></textarea>
             </div>
             <div class="wcard">${this._renderWatch()}</div>
+            <div class="wcard">${this._renderActivity()}</div>
             <div class="wcard">${this._renderAvailability()}</div>
             <div class="wcard">${this._renderLna()}</div>`
         : ""}
