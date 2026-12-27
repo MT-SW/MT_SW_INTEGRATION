@@ -8,6 +8,10 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## 2.8.22
+
+Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
+
 ## 2.8.22.test.8
 
 ### Poprawione błędy
@@ -224,6 +228,10 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## 2.8.22
+
+Full release: all changes from test releases 2.8.22.test.1–8 (below).
 
 ## 2.8.22.test.8
 
