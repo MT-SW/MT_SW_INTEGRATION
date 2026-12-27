@@ -260,7 +260,7 @@ class MeshMessagesTab extends LitElement {
     if (!num) return "";
     const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
     const node = `rgb(${r},${g},${b})`;
-    return `background:linear-gradient(180deg, color-mix(in srgb, ${node} 22%, var(--card-background-color)), color-mix(in srgb, ${node} 6%, var(--card-background-color)));color:var(--primary-text-color);border:2px solid ${node}`;
+    return `background:linear-gradient(180deg, color-mix(in srgb, ${node} 22%, var(--card-background-color)), color-mix(in srgb, ${node} 6%, var(--card-background-color)));color:var(--primary-text-color);border:1px solid color-mix(in srgb, ${node} 70%, transparent)`;
   }
 
   _renderChip(nodeId) {
@@ -815,20 +815,21 @@ class MeshMessagesTab extends LitElement {
     return html`
       <div class="bubble-row ${message.direction}" data-key=${key}>
         ${this._bar === key ? this._renderQuickBar(conversation, message) : ""}
-        <div
-          class="bubble"
-          style="cursor: pointer;${this._bubbleStyle(message)}"
-          @click=${() => (this._bar = this._bar === key ? null : key)}
-        >
           ${message.direction === "in"
             ? html`<div class="sender">
                 ${this._renderChip(message.from)}
                 ${message.from_name || this._nodeName(message.from)}
+                <span class="when">${new Date(message.ts).toLocaleString(this.hass.language)}</span>
                 ${conversation.kind === "channel" && isMuted(this._mutes, this._senderMuteKey(conversation, message))
                   ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
                   : ""}
               </div>`
             : ""}
+        <div
+          class="bubble"
+          style="cursor: pointer;${this._bubbleStyle(message)}"
+          @click=${() => (this._bar = this._bar === key ? null : key)}
+        >
           ${this._renderQuote(conversation, message)}
           <div class="text">${this._renderText(message.text, this._searchFor(conversation)?.query.trim())}</div>
           ${this._renderSplitNote(message)}
@@ -864,6 +865,9 @@ class MeshMessagesTab extends LitElement {
                 ><ha-icon icon="mdi:lock-open-variant"></ha-icon></button>`
               : ""}
             ${this._renderAck(message)}
+            ${message.direction === "out"
+              ? html`<span class="delivery">${this._statusOf(message).text}</span>`
+              : ""}
           </div>
         </div>
         ${this._renderReactions(conversation, message)}
@@ -1815,6 +1819,12 @@ class MeshMessagesTab extends LitElement {
           font-size: 11px;
           opacity: 0.7;
         }
+
+        .bubble-row .sender { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; color: var(--secondary-text-color); font-size: 13px; }
+        .bubble-row .sender .chip { font-size: 14px; padding: 5px 14px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+        .bubble-row .sender .when { font-size: 12px; }
+        .bubble-row .bubble { border-radius: 22px; padding: 10px 16px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
+        .bubble-row .bubble .meta { opacity: 1; font-size: 12px; color: var(--primary-color); flex-wrap: wrap; }
 
         .chip {
           flex: none;

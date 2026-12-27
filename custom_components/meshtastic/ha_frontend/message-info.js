@@ -76,6 +76,24 @@ class MeshMessageInfo extends LitElement {
     </button>`;
   }
 
+  /* Plakietka węzła w jego kolorze, jak w aplikacji. */
+  _chip(num, label) {
+    const value = Number(num) >>> 0;
+    const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+    return html`<span class="nchip" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}">${label}</span>`;
+  }
+
+  /* Przekaźnik znamy tylko po ostatnim bajcie numeru — kolor bierzemy, gdy pasuje dokładnie jeden węzeł. */
+  _relayChip(relay) {
+    const found = (this.nodes || []).filter((n) => (n.node_id & 0xff) === relay.relay_node);
+    const node = found.find((n) => n.hops_away === 0) || (found.length === 1 ? found[0] : null);
+    return html`<div class="relay">
+      ${node ? this._chip(node.node_id, node.short_name || this._relayName(relay.relay_node)) : html`<span class="nchip">${this._relayName(relay.relay_node)}</span>`}
+      <small>${this._signal(relay)}</small>
+    </div>`;
+  }
+
   _renderGateways() {
     const found = this._found ?? this.known;
     if (!found && !this._checking && !this._failed) return "";
@@ -87,7 +105,7 @@ class MeshMessageInfo extends LitElement {
           ? ""
           : found.length
             ? html`<div class="note">${historyText(this.hass, "received", found.length)}</div>
-                <div class="gateways">${found.map((num) => html`<span>${this._gatewayName(num)}</span>`)}</div>`
+                <div class="gateways">${found.map((num) => this._chip(num, this._gatewayName(num)))}</div>`
             : html`<div class="note">${historyText(this.hass, "not_found")}</div>`}
       ${this._failed ? html`<div class="note failed">${historyText(this.hass, "failed")}</div>` : ""}
     `;
@@ -191,7 +209,7 @@ class MeshMessageInfo extends LitElement {
     const relays = message.relays || [];
     const isDm = message.to_node !== null && message.to_node !== undefined;
     return html`
-      ${this._row(t(this.hass, "messages.info.status"), this._statusText(message))}
+      <div class="status-line">${this._statusText(message)}</div>
       ${this._row(t(this.hass, "messages.info.sent_at"), this._time(message.ts))}
       ${isDm ? this._row(t(this.hass, "messages.info.to"), this._nodeName(message.to_node)) : ""}
 
@@ -199,7 +217,7 @@ class MeshMessageInfo extends LitElement {
       ${relays.length
         ? html`
             ${this._row(t(this.hass, "messages.info.relays_count"), relays.length)}
-            ${relays.map((relay) => this._row(this._relayName(relay.relay_node), this._signal(relay)))}
+            <div class="gateways">${relays.map((relay) => this._relayChip(relay))}</div>
           `
         : html`<div class="note">${t(this.hass, "messages.info.relays_none")}</div>`}
 
@@ -340,20 +358,6 @@ class MeshMessageInfo extends LitElement {
         color: var(--primary-text-color);
       }
 
-      .gateways {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 0 16px 8px;
-      }
-
-      .gateways span {
-        border: 1px solid var(--divider-color);
-        border-radius: 8px;
-        padding: 4px 10px;
-        font-size: 13px;
-      }
-
       .failed {
         color: var(--error-color);
       }
@@ -363,6 +367,15 @@ class MeshMessageInfo extends LitElement {
         font-size: 12px;
         color: var(--secondary-text-color);
       }
+      .dialog { border-radius: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+      .dialog-header { border-bottom: none; font-size: 22px; font-weight: 700; padding: 20px 22px 8px; }
+      .detail-section { text-align: center; text-transform: none; letter-spacing: normal; font-size: 15px; font-weight: 600; color: var(--primary-text-color); border-top: none; }
+      .status-line { text-align: center; font-size: 16px; padding: 6px 18px 10px; }
+      .note { text-align: center; }
+      .gateways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 16px; }
+      .nchip { display: inline-block; min-width: 56px; text-align: center; border-radius: 14px; padding: 9px 14px; font-weight: 700; background: var(--secondary-background-color); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+      .gateways span.nchip { border: 1px solid rgba(255, 255, 255, 0.35); }
+      .relay { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
     `;
   }
 }
