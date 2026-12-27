@@ -291,4 +291,6 @@ class MeshNodeWatch extends LitElement {
   }
 }
 
-customElements.define("mesh-node-watch", MeshNodeWatch);
+if (!customElements.get("mesh-node-watch")) {
+  customElements.define("mesh-node-watch", MeshNodeWatch);
+}

@@ -121,4 +121,6 @@ class MeshNodeColor extends LitElement {
   }
 }
 
-customElements.define("mesh-node-color", MeshNodeColor);
+if (!customElements.get("mesh-node-color")) {
+  customElements.define("mesh-node-color", MeshNodeColor);
+}

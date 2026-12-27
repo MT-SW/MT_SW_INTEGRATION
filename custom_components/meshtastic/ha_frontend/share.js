@@ -119,4 +119,6 @@ class MeshShare extends LitElement {
   }
 }
 
-customElements.define("mesh-share", MeshShare);
+if (!customElements.get("mesh-share")) {
+  customElements.define("mesh-share", MeshShare);
+}

@@ -62,4 +62,6 @@ class MtswReportSettings extends LitElement {
   }
 }
 
-customElements.define("mtsw-report-settings", MtswReportSettings);
+if (!customElements.get("mtsw-report-settings")) {
+  customElements.define("mtsw-report-settings", MtswReportSettings);
+}

@@ -382,4 +382,6 @@ class MtswSos extends LitElement {
   }
 }
 
-customElements.define("mtsw-sos", MtswSos);
+if (!customElements.get("mtsw-sos")) {
+  customElements.define("mtsw-sos", MtswSos);
+}
