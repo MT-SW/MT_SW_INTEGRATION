@@ -443,9 +443,36 @@ const SECTIONS = [
  }
 ];
 
+const ISSUES_URL = "https://github.com/MT-SW/MT_SW_INTEGRATION/issues";
+
+/* Menu jak „Funkcje MT_SW” w aplikacji: grupy w kartach, wiersze ze strzałką, podstrony z powrotem. */
+const SETTINGS_PAGES = [
+  { id: "history", icon: "mdi:history", pl: ["Historia w panelu", "Co i jak długo panel przechowuje"], en: ["Panel history", "What the panel keeps and for how long"] },
+  { id: "archive", icon: "mdi:archive-outline", pl: ["Archiwum wiadomości", "Zapis starszych wiadomości i pliki do pobrania"], en: ["Message archive", "Older messages and files to download"] },
+  { id: "report", icon: "mdi:chart-bar", pl: ["Raport tygodniowy sieci", "Podsumowanie sieci co tydzień"], en: ["Weekly network report", "A summary of the network every week"] },
+];
+
+const PLANNING = [
+  { where: "tab:map", icon: "mdi:map-marker-path", pl: ["Mesh Link Planer", "Łącze radiowe między dwoma punktami, na mapie"], en: ["Mesh Link Planner", "Radio link between two points, on the map"] },
+  { where: "map:horizon", icon: "mdi:image-filter-hdr", pl: ["Panorama terenu", "Sylwetka terenu dookoła z węzłami"], en: ["Terrain panorama", "Skyline around you with nodes"] },
+  { where: "map:antenna", icon: "mdi:antenna", pl: ["Kalkulator anten", "Wymiary anten oraz straty kabla i złączy"], en: ["Antenna calculator", "Antenna sizes, cable and connector loss"] },
+];
+
+const SHORTCUTS = [
+  { where: "tab:health", icon: "mdi:heart-pulse", pl: ["Zdrowie sieci"], en: ["Network health"] },
+  { where: "tab:nodes", icon: "mdi:radio-tower", pl: ["Śledzenie węzłów i szybkie komendy"], en: ["Node tracking and quick commands"] },
+  { where: "tab:settings", icon: "mdi:cog", pl: ["Konfiguracja radia"], en: ["Radio configuration"] },
+  { where: "settings:ota", icon: "mdi:update", pl: ["Aktualizacja oprogramowania"], en: ["Firmware update"] },
+  { where: "settings:storage", icon: "mdi:database", pl: ["Wyczyść bazę węzłów i pamięć"], en: ["Clear node database and storage"] },
+  { where: "settings:sniffer", icon: "mdi:radar", pl: ["Sniffer"], en: ["Sniffer"] },
+  { where: "settings:debug_logs", icon: "mdi:bug-outline", pl: ["Panel debugowania"], en: ["Debug panel"] },
+  { where: "settings:chat", icon: "mdi:image", pl: ["Czat i obrazki"], en: ["Chat and images"] },
+  { where: "settings:keys", icon: "mdi:key-variant", pl: ["Klucze"], en: ["Keys"] },
+];
+
 class MtswFunctionsTab extends LitElement {
   static get properties() {
-    return { hass: { type: Object }, entryId: { type: String } };
+    return { hass: { type: Object }, entryId: { type: String }, remote: { type: Boolean }, _page: { state: true } };
   }
 
   _lang() {
@@ -457,27 +484,58 @@ class MtswFunctionsTab extends LitElement {
     this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where }, bubbles: true, composed: true }));
   }
 
+  _open(page) {
+    this._page = page;
+    this.scrollIntoView({ block: "start" });
+  }
+
+  _row(item, run) {
+    const [title, note] = item[this._lang()];
+    return html`<div class="item ${run ? "link" : ""}" @click=${run || null}>
+      <ha-icon icon=${item.icon}></ha-icon>
+      <span><b>${title}</b>${note ? html`<small>${note}</small>` : ""}</span>
+      ${run ? html`<ha-icon class="go" icon="mdi:chevron-right"></ha-icon>` : ""}
+    </div>`;
+  }
+
+  _group(title, rows) {
+    return html`<h4>${title}</h4><div class="list">${rows}</div>`;
+  }
+
   render() {
-    const lang = this._lang();
+    const pl = this._lang() === "pl";
+    const page = this._page;
+    if (page) {
+      const settings = SETTINGS_PAGES.find((x) => x.id === page);
+      const section = SECTIONS.find((x) => x.en === page);
+      return html`<div class="wrap">
+        <button class="back" @click=${() => this._open(null)}>
+          <ha-icon icon="mdi:arrow-left"></ha-icon>${settings ? settings[this._lang()][0] : section[this._lang()]}
+        </button>
+        ${page === "history" ? html`<mtsw-history-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-history-settings>` : ""}
+        ${page === "archive" ? html`<mtsw-archive-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-archive-settings>` : ""}
+        ${page === "report" ? html`<mtsw-report-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-report-settings>` : ""}
+        ${section ? html`<div class="list">${section.items.map((i) => this._row(i, i.where ? () => this._go(i.where) : null))}</div>` : ""}
+      </div>`;
+    }
     return html`
       <div class="wrap">
-        <mtsw-history-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-history-settings>
-        <mtsw-archive-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-archive-settings>
-        <mtsw-report-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-report-settings>
-        <h4>${lang === "pl" ? "Pozostałe funkcje" : "Other functions"}</h4>
-        <p class="legend">${lang === "pl" ? "Wszystko, co dodaliśmy od siebie. Kliknij funkcję z ikoną strzałki, żeby ją otworzyć." : "Everything we added ourselves. Click a function with an arrow to open it."}</p>
-        ${SECTIONS.map(
-          (s) => html`
-            <h4>${s[lang]}</h4>
-            <div class="list">
-              ${s.items.map(
-                (i) => html`<div class="item ${i.where ? "link" : ""}" @click=${() => this._go(i.where)}>
-                  <ha-icon icon=${i.icon}></ha-icon>
-                  <span><b>${i[lang][0]}</b><small>${i[lang][1]}</small></span>
-                  ${i.where ? html`<ha-icon class="go" icon="mdi:chevron-right"></ha-icon>` : ""}
-                </div>`
-              )}
-            </div>`
+        ${this._group(pl ? "Dane i historia" : "Data and history", SETTINGS_PAGES.map((i) => this._row(i, () => this._open(i.id))))}
+        ${this._group(pl ? "Planowanie sieci" : "Network planning", PLANNING.map((i) => this._row(i, () => this._go(i.where))))}
+        ${this._group(pl ? "Skróty" : "Shortcuts", SHORTCUTS.filter((i) => !this.remote || i.where.startsWith("tab:")).map((i) => this._row(i, () => this._go(i.where))))}
+        ${this._group(
+          pl ? "Pozostałe funkcje" : "Other functions",
+          SECTIONS.map((s) => this._row({ icon: s.items[0].icon, pl: [s.pl], en: [s.en] }, () => this._open(s.en)))
+        )}
+        ${this._group(
+          pl ? "Zgłoś błąd lub pomysł" : "Report a bug or idea",
+          html`<a class="item link" href=${ISSUES_URL} target="_blank" rel="noreferrer">
+            <ha-icon icon="mdi:bug-outline"></ha-icon><span><b>${pl ? "Zgłoś błąd lub pomysł" : "Report a bug or idea"}</b></span><ha-icon class="go" icon="mdi:chevron-right"></ha-icon>
+          </a>`
+        )}
+        ${this._group(
+          pl ? "Wesprzyj projekt" : "Support the project",
+          this._row({ icon: "mdi:star-outline", pl: ["Wesprzyj projekt", "Dobrowolna wpłata na utrzymanie i rozwój"], en: ["Support the project", "A voluntary donation for upkeep and development"] }, () => this._go("settings:support"))
         )}
       </div>
     `;
@@ -486,18 +544,18 @@ class MtswFunctionsTab extends LitElement {
   static get styles() {
     return css`
       :host { display: block; }
-      .wrap { padding: 0; }
-      h3 { margin: 14px 0 6px; font-weight: 500; }
-      h4 { margin: 18px 0 8px; font-weight: 500; color: var(--secondary-text-color); font-size: 14px; }
-      .legend { font-size: 12px; color: var(--secondary-text-color); }
-      .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-      .item { display: flex; gap: 12px; align-items: center; text-align: left; color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 12px 14px; }
+      .wrap { max-width: 720px; margin: 0 auto; }
+      h4 { margin: 20px 16px 8px; font-weight: 600; font-size: 15px; color: var(--primary-color); }
+      .list { background: var(--card-background-color); border-radius: 22px; overflow: hidden; }
+      .item { display: flex; gap: 16px; align-items: center; padding: 14px 16px; color: var(--primary-text-color); text-decoration: none; }
       .item.link { cursor: pointer; }
       .item.link:hover { background: var(--secondary-background-color); }
       ha-icon { color: var(--secondary-text-color); flex: none; }
       .go { margin-left: auto; }
-      span { display: flex; flex-direction: column; gap: 2px; }
-      small { color: var(--secondary-text-color); font-size: 12px; }
+      span { display: flex; flex-direction: column; gap: 3px; }
+      b { font-weight: 600; }
+      small { color: var(--secondary-text-color); font-size: 13px; }
+      .back { display: flex; align-items: center; gap: 12px; border: none; background: none; color: var(--primary-text-color); font: inherit; font-size: 20px; padding: 6px 4px 14px; cursor: pointer; }
     `;
   }
 }

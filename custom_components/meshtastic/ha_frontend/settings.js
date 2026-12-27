@@ -367,6 +367,12 @@ export class MeshSettingsTab extends LitElement {
         .settings-nav-item.nav-up { font-weight: 600; color: var(--primary-color); }
         .settings-content .card, .settings-content .section { border-radius: 16px; }
         .phone-back { display: none; }
+        @media (min-width: 601px) {
+          .settings-layout .settings-nav { width: 280px; min-width: 280px; }
+          .settings-layout .settings-content > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+          .settings-layout .settings-content > button { display: flex; }
+          .settings-layout .settings-content > .phone-back { display: none; }
+        }
         @media (max-width: 600px) {
           .settings-layout.closed .settings-content { display: none; }
           .settings-layout.open .settings-nav { display: none; }
@@ -534,68 +540,13 @@ export class MeshSettingsTab extends LitElement {
   }
 
   _renderMtswPage() {
-    const row = (icon, text, hint, onClick) => html`<div class="mtsw-row" @click=${onClick}>
-      <ha-icon icon=${icon}></ha-icon>
-      <span><b>${text}</b>${hint ? html`<small>${hint}</small>` : ""}</span>
-      <ha-icon class="mtsw-go" icon="mdi:chevron-right"></ha-icon>
-    </div>`;
-    const tab = (w) => () => {
-      mtswNav.back = true;
-      this._gotoTab(w);
-    };
-    const unfold = (icon, text, id) => {
-      const open = mtswNav.open.has(id);
-      return html`<div class="mtsw-row" aria-expanded=${open} @click=${() => {
-          if (open) mtswNav.open.delete(id);
-          else mtswNav.open.add(id);
-          this.requestUpdate();
-        }}>
-          <ha-icon icon=${icon}></ha-icon>
-          <span><b>${text}</b></span>
-          <ha-icon class="mtsw-go" icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
-        </div>
-        ${open ? html`<div class="mtsw-unfolded">${this._renderPanelById(id)}</div>` : ""}`;
-    };
     return html`
-      <style>
-        .mtsw-page { padding: 8px 16px 24px; max-width: 1000px; }
-        .mtsw-page h3 { margin: 14px 0 6px; font-weight: 500; }
-        .mtsw-page h4 { margin: 18px 0 8px; font-weight: 500; color: var(--secondary-text-color); font-size: 14px; }
-        .mtsw-page .hint { font-size: 12px; color: var(--secondary-text-color); margin: 0 0 8px; }
-        .mtsw-row { display: flex; gap: 12px; align-items: center; cursor: pointer; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 14px 16px; margin-bottom: 8px; }
-        .mtsw-row:hover { background: var(--secondary-background-color); }
-        .mtsw-row ha-icon { color: var(--primary-color); flex: none; }
-        .mtsw-row span { display: flex; flex-direction: column; gap: 2px; }
-        .mtsw-row small { color: var(--secondary-text-color); font-size: 12px; }
-        .mtsw-go { margin-left: auto; }
-      </style>
+      <style>.mtsw-page { padding: 8px 16px 24px; }</style>
       <div class="mtsw-page">
-        <h3>Funkcje MT_SW</h3>
-        <h4>Planowanie sieci</h4>
-        ${row("mdi:map-marker-path", "Mesh Link Planer", "Symuluje łącze radiowe między dwoma punktami, z terenem i bilansem łącza", tab("tab:map"))}
-        ${row("mdi:image-filter-hdr", "Panorama terenu", "Sylwetka terenu dookoła z węzłami: zielone w zasięgu wzroku, czerwone zasłonięte", tab("map:horizon"))}
-        ${row("mdi:antenna", "Kalkulator anten", "Wymiary anten dla dowolnej częstotliwości oraz straty kabla i złączy", tab("map:antenna"))}
-        <h4>Logi, zgłoszenia i wsparcie</h4>
-        <mesh-settings-support
-          .hass=${this.hass}
-          .wsCommand=${(type, data) => this._ws(type, data)}
-        ></mesh-settings-support>
-        ${this.remote ? "" : html`
-          <h4>${PL("Keys")}</h4>
-          <mesh-settings-keys .wsCommand=${(type, data) => this._ws(type, data)}></mesh-settings-keys>`}
-        <h4>Skróty</h4>
-        <p class="hint">Wiersze ze strzałką w dół rozwijają się tutaj. Pozostałe otwierają zakładkę z przyciskiem powrotu.</p>
-        ${row("mdi:heart-pulse", "Zdrowie sieci", "", tab("tab:health"))}
-        ${row("mdi:radio-tower", "Śledzenie węzłów i szybkie komendy", "", tab("tab:nodes"))}
-        ${this.remote ? "" : html`
-          ${unfold("mdi:radar", "Sniffer", "sniffer")}
-          ${unfold("mdi:update", "Firmware (OTA)", "ota")}
-          ${unfold("mdi:database", "Pamięć", "storage")}
-          ${unfold("mdi:chat-outline", "Czat", "chat")}
-          ${unfold("mdi:bug-outline", "Debugowanie", "debug_logs")}`}
         <mtsw-functions-tab
           .hass=${this.hass}
           .entryId=${this.entryId}
+          .remote=${this.remote}
           @mtsw-goto=${(e) => {
             const w = (e.detail && e.detail.where) || "";
             if (w.startsWith("settings:")) {
@@ -609,17 +560,6 @@ export class MeshSettingsTab extends LitElement {
         ></mtsw-functions-tab>
       </div>
     `;
-  }
-
-  /* Treść innego panelu ustawień narysowana wewnątrz „Funkcje MT_SW”. */
-  _renderPanelById(id) {
-    const current = this._activePanel;
-    this._activePanel = id;
-    try {
-      return this._renderPanel();
-    } finally {
-      this._activePanel = current;
-    }
   }
 
   _gotoTab(where) {
@@ -852,6 +792,8 @@ export class MeshSettingsTab extends LitElement {
         return html`<mesh-settings-debug-logs
           .wsCommand=${(type, data) => this._ws(type, data)}
         ></mesh-settings-debug-logs>`;
+      case "keys":
+        return html`<mesh-settings-keys .wsCommand=${(type, data) => this._ws(type, data)}></mesh-settings-keys>`;
       case "support":
         return html`<mesh-settings-support
           .hass=${this.hass}
