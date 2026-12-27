@@ -1555,6 +1555,7 @@ class MeshMessagesTab extends LitElement {
         .thread-header {
           display: flex;
           align-items: center;
+          flex-wrap: wrap;
           gap: 4px;
           padding: 2px 8px 2px 16px;
           border-bottom: 1px solid var(--divider-color);
@@ -1562,7 +1563,7 @@ class MeshMessagesTab extends LitElement {
         }
 
         .thread-header span {
-          flex: 1;
+          flex: 1 1 120px;
           min-width: 0;
           overflow: hidden;
           text-overflow: ellipsis;
