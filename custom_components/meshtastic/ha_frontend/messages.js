@@ -730,6 +730,10 @@ class MeshMessagesTab extends LitElement {
     return combineStatuses(parts.map((part) => outgoingStatus(this.hass, part)));
   }
 
+  _renderPassed(count, title, via = "") {
+    return html`<span class="passed" title=${title}><ha-icon icon="mdi:transit-connection-variant"></ha-icon>${count}${via}</span>`;
+  }
+
   _renderAck(message) {
     if (message.direction !== "out") {
       return html``;
@@ -772,7 +776,11 @@ class MeshMessagesTab extends LitElement {
       const via = message.relay_node
         ? ` ${t(this.hass, "nodes.via")} (${relayLabel(this.nodes, { node_id: message.from }, message.relay_node)})`
         : "";
-      meta.push(`${formatHops(this.hass, hops)}${via}`);
+      // jak w aplikacji: ikona i liczba węzłów, przez które wiadomość przeszła
+      meta.push(this._renderPassed(hops, formatHops(this.hass, hops), via));
+    }
+    if (message.direction === "out" && message.relays?.length) {
+      meta.push(this._renderPassed(message.relays.length, t(this.hass, "messages.info.relays_count")));
     }
 
     return html`
@@ -1408,6 +1416,8 @@ class MeshMessagesTab extends LitElement {
         .thread-header button.active ha-icon { color: var(--warning-color, #ffa600); }
         .bubble.waiting { opacity: 0.7; border: 1px dashed var(--divider-color); }
         .bubble.waiting .meta button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0 6px; }
+        .passed { display: inline-flex; align-items: center; gap: 2px; }
+        .passed ha-icon { --mdc-icon-size: 14px; }
         .key-only { background: none; border: none; padding: 0 2px; cursor: pointer; }
         .key-only ha-icon { color: var(--error-color); --mdc-icon-size: 14px; }
         .gap-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 13px; background: var(--secondary-background-color); }
