@@ -932,7 +932,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 self._save(key, new)
                 return await self.async_step_init()
             errors[port_key] = "port_in_use"
-        schema = vol.Schema({vol.Required(port_key, default=current.get(port_key, default)): cv.port})
+        # po błędzie zostaje to, co wpisano
+        entered = (user_input or current).get(port_key, default)
+        schema = vol.Schema({vol.Required(port_key, default=entered): cv.port})
         return self.async_show_form(
             step_id=step_id,
             data_schema=schema,
