@@ -51,6 +51,18 @@ const TELEMETRY_KINDS = {
   power: "power_metrics",
 };
 
+const CATEGORY_ICONS = {
+  traceroute: "mdi:routes",
+  neighbors: "mdi:account-group",
+  signal: "mdi:signal-cellular-outline",
+  device: "mdi:cellphone-charging",
+  environment: "mdi:thermometer",
+  power: "mdi:power-plug",
+  packets: "mdi:package-variant",
+  resources: "mdi:chip",
+  position: "mdi:map-marker",
+};
+
 const COLUMNS = [
   { key: "short_name", labelKey: "nodes.col.short_name", numeric: false },
   { key: "name", labelKey: "nodes.col.name", numeric: false },
@@ -794,41 +806,6 @@ class MeshNodesTab extends LitElement {
         </button>
       </div>
 
-      <div class="categories">
-        ${CATEGORIES.map(
-          (category) => html`
-            <div class="category ${this._activeCategory === category.id ? "active" : ""}">
-              <span class="category-name">${tr(`nodes.cat.${category.id}`)}</span>
-              <span class="category-buttons">
-                <button class="action" ?disabled=${busy} @click=${() => this._showHistory(node, category.id)}>
-                  ${tr("nodes.cat.history")}
-                </button>
-                ${category.ask || category.telemetry
-                  ? html`<button
-                      class="action"
-                      title=${tr(`nodes.cat.ask.${category.id}`)}
-                      ?disabled=${busy}
-                      @click=${() => this._askNode(node, category)}
-                    >
-                      ${tr("nodes.cat.ask")}
-                    </button>`
-                  : html`<span class="action-placeholder"></span>`}
-              </span>
-            </div>
-          `
-        )}
-        ${this._mtsw
-          ? html`<div class="category ${this._ondemandOpen ? "active" : ""}">
-              <span class="category-name">${tr("nodes.cat.ondemand")}</span>
-              <span class="category-buttons">
-                <button class="action" ?disabled=${busy} @click=${() => (this._ondemandOpen = !this._ondemandOpen)}>
-                  ${tr(this._ondemandOpen ? "nodes.cat.close" : "nodes.cat.open")}
-                </button>
-                <span class="action-placeholder"></span>
-              </span>
-            </div>`
-          : ""}
-      </div>
       ${this._busy ? html`<div class="status">${tr("nodes.action.working")}</div>` : ""}
       ${this._notice ? html`<div class="status ok">${this._notice}</div>` : ""}
       ${this._error ? html`<div class="status error">${this._error}</div>` : ""}
@@ -1328,101 +1305,57 @@ class MeshNodesTab extends LitElement {
     `;
   }
 
-  _renderDetail() {
-    const node = this._current();
-    if (!node) {
-      return html``;
+  /* Kafelek odczytu w karcie Telemetria. */
+  _tile(icon, label, value, unit, digits = 0) {
+    if (typeof value !== "number") return "";
+    return html`<div class="tile">
+      <ha-icon icon=${icon}></ha-icon>
+      <span><small>${label}</small><b>${this._cardValue(value, unit, digits)}</b></span>
+    </div>`;
+  }
+
+  _categoryTiles(node, id) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    if (id === "device") {
+      return [
+        this._tile("mdi:battery", pl ? "Bateria" : "Battery", node.battery_level, "%"),
+        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.voltage, " V", 2),
+        this._tile("mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, "%", 1),
+        this._tile("mdi:waves", "AirUtil", node.air_util_tx, "%", 1),
+      ];
     }
+    if (id === "environment") {
+      const { temperature: temp, humidity: hum } = node;
+      let dew = null;
+      if (typeof temp === "number" && typeof hum === "number" && hum > 0) {
+        const g = Math.log(hum / 100) + (17.62 * temp) / (243.12 + temp);
+        dew = (243.12 * g) / (17.62 - g);
+      }
+      return [
+        this._tile("mdi:thermometer", "Temp.", temp, "°C", 1),
+        this._tile("mdi:water-percent", pl ? "Wilg." : "Hum.", hum, "%"),
+        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2),
+        this._tile("mdi:thermometer-water", pl ? "Punkt rosy" : "Dew point", dew, "°C"),
+        this._tile("mdi:gauge", pl ? "Ciśnienie" : "Pressure", node.pressure, " hPa"),
+        this._tile("mdi:current-dc", pl ? "Prąd" : "Current", node.current, " mA", 1),
+      ];
+    }
+    return [];
+  }
 
+  /* Wynik wybranej kategorii — pod jej wierszem, jak w aplikacji. */
+  _renderCategoryResult(node) {
     return html`
-      <div class="scrim" @click=${() => this._closeDetail()}>
-        <div class="dialog" @click=${(e) => e.stopPropagation()}>
-          <div class="dialog-header">
-            <span
-              >${this._renderStar(node)} <span class="chip" style=${this._chipStyle(node)}>${node.short_name || "—"}</span>
-              ${this._displayName(node)}</span
-            >
-            <button class="close" @click=${() => this._closeDetail()}>✕</button>
-          </div>
-          <div class="dialog-body">
-            ${this._renderActions(node)}
-            ${this._ondemandOpen && this._mtsw
-              ? html`<mesh-node-ondemand
-                  .hass=${this.hass}
-                  .entryId=${this.entryId}
-                  .nodeId=${node.node_id}
-                  .nodes=${this.nodes}
-                ></mesh-node-ondemand>`
-              : ""}
-            ${this._renderQuickCommands(node)}
-            ${node.has_public_key && this.hass.user && this.hass.user.is_admin
-              ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
-              : ""}
-
-            <div class="detail-card">
-            ${this._detailRow("nodes.status_message", this._statusText(node))}
-            ${this._detailRow("nodes.col.id", node.node_hex)}
-            ${this._detailRow("radio.hw_model", node.hw_model)}
-            ${this._detailRow("radio.role", node.role)}
-            ${this._detailRow("nodes.col.signal", this._signalDetail(signalInfo(node)))}
-            ${this._detailRow("nodes.col.hops", this._hopsText(node))}
-            ${this._detailRow("nodes.col.last_heard", this._absoluteTime(node.last_heard))}
-            </div>
-            <div class="detail-tiles">
-            ${this._detailRow("radio.battery", this._formatValue(node.battery_level, " %"))}
-            ${this._detailRow("radio.voltage", this._formatValue(node.voltage, " V", 2))}
-            ${this._detailRow(
-              "radio.channel_utilization",
-              this._formatValue(node.channel_utilization, " %", 1)
-            )}
-            ${this._detailRow("radio.air_util_tx", this._formatValue(node.air_util_tx, " %", 1))}
-            ${node.uptime_seconds
-              ? this._detailRow("radio.uptime", formatUptime(this.hass, node.uptime_seconds))
-              : ""}
-            ${this._detailRow("nodes.temperature", this._formatValue(node.temperature, " °C", 1))}
-            ${this._detailRow("nodes.humidity", this._formatValue(node.humidity, " %", 0))}
-            ${this._detailRow("nodes.pressure", this._formatValue(node.pressure, " hPa", 0))}
-            </div>
-            ${typeof node.latitude === "number"
-              ? this._detailRow(
-                  "nodes.position",
-                  `${node.latitude.toFixed(5)}, ${node.longitude.toFixed(5)}` +
-                    (node.altitude !== null && node.altitude !== undefined ? ` (${node.altitude} m)` : "")
-                )
-              : ""}
-            ${this._detailRow("nodes.tracked", node.is_tracked ? t(this.hass, "common.yes") : t(this.hass, "common.no"))}
-            ${presenceState(node) ? this._detailRow("presence.title", presenceText(this.hass, node)) : ""}
-            ${this._renderMiniMap(node)}
-
-            ${node.is_gateway
-              ? ""
-              : html`<mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-node-watch>`}
-
-            ${this._renderTraceroute(node)}
-            ${this._renderTraceHistory()}
-            ${this._renderNeighborHistory()}
-            ${this._renderPositionHistory()}
-            ${this._renderTelemetryHistory()}
-            ${this._renderEmptyNote(node)}
-            ${this._statsRequest
-              ? html`<mesh-node-stats
-                  .hass=${this.hass}
-                  .entryId=${this.entryId}
-                  .nodeId=${node.node_id}
-                  .request=${this._statsRequest}
-                ></mesh-node-stats>`
-              : ""}
-
-            ${node.is_gateway
-              ? ""
-              : html`<mesh-remote-admin
-                  .hass=${this.hass}
-                  .entryId=${this.entryId}
-                  .nodeId=${node.node_id}
-                  .nodeHex=${node.node_hex}
-                  .nodes=${this.nodes}
-                ></mesh-remote-admin>`}
-
+      ${this._renderTraceroute(node)} ${this._renderTraceHistory()} ${this._renderNeighborHistory()}
+      ${this._renderPositionHistory()} ${this._renderTelemetryHistory()} ${this._renderEmptyNote(node)}
+      ${this._statsRequest
+        ? html`<mesh-node-stats
+            .hass=${this.hass}
+            .entryId=${this.entryId}
+            .nodeId=${node.node_id}
+            .request=${this._statsRequest}
+          ></mesh-node-stats>`
+        : ""}
             ${this._neighborsShown && node.neighbors && node.neighbors.length
               ? html`
                   <div class="detail-section">${t(this.hass, "tab.neighbors")}</div>
@@ -1440,116 +1373,163 @@ class MeshNodesTab extends LitElement {
                   )}
                 `
               : ""}
-          </div>
-        </div>
-      </div>
     `;
   }
 
-  render() {
-    if (!this.hass) {
+  _renderTelemetryCard(node) {
+    const busy = Boolean(this._busy);
+    const tr = (key) => t(this.hass, key);
+    return html`<section class="sec">
+      <h3>${(this.hass.language || "").startsWith("pl") ? "Telemetria" : "Telemetry"}</h3>
+      ${CATEGORIES.map((category) => {
+        const tiles = this._categoryTiles(node, category.id).filter(Boolean);
+        const active = this._activeCategory === category.id;
+        return html`<div class="cat">
+          <div class="cat-row">
+            <ha-icon icon=${CATEGORY_ICONS[category.id] || "mdi:chart-line"}></ha-icon>
+            <span>${tr(`nodes.cat.${category.id}`)}</span>
+            <button
+              class="round ${active ? "on" : ""}"
+              title=${tr("nodes.cat.history")}
+              ?disabled=${busy}
+              @click=${() => this._showHistory(node, category.id)}
+            >
+              <ha-icon icon="mdi:chart-line"></ha-icon>
+            </button>
+            ${category.ask || category.telemetry
+              ? html`<button
+                  class="round"
+                  title=${tr(`nodes.cat.ask.${category.id}`)}
+                  ?disabled=${busy}
+                  @click=${() => this._askNode(node, category)}
+                >
+                  <ha-icon icon="mdi:refresh"></ha-icon>
+                </button>`
+              : html`<span class="round-space"></span>`}
+          </div>
+          ${tiles.length ? html`<div class="tiles">${tiles}</div>` : ""}
+          ${active ? this._renderCategoryResult(node) : ""}
+        </div>`;
+      })}
+    </section>`;
+  }
+
+  _renderDetail() {
+    const node = this._current();
+    if (!node) {
       return html``;
     }
-    const nodes = this._visibleNodes();
+    const pl = (this.hass.language || "").startsWith("pl");
+    const field = (icon, label, value, wide = false) =>
+      value === null || value === undefined || value === ""
+        ? ""
+        : html`<div class="field ${wide ? "wide" : ""}">
+            <small><ha-icon icon=${icon}></ha-icon>${label}</small>
+            <b>${value}</b>
+          </div>`;
+    const admin = this.hass.user && this.hass.user.is_admin;
 
     return html`
-      <div class="tab-content">
-        <div class="counts">
-          <span>${t(this.hass, "nodes.count", { n: nodes.length })}</span>
-          <span>${(this.hass.language || "").startsWith("pl") ? "łącznie" : "total"} ${(this.nodes || []).length}</span>
-        </div>
-        <div class="search-bar">
-          <ha-icon icon="mdi:magnify"></ha-icon>
-          <input
-            type="search"
-            .value=${this._filter}
-            placeholder=${t(this.hass, "nodes.filter")}
-            @input=${(e) => {
-              this._filter = e.target.value;
-            }}
-          />
-          ${this.hass.user && this.hass.user.is_admin
-            ? html`<button
-                title=${t(this.hass, "contact.add")}
-                @click=${() => ((this._adding = !this._adding), (this._addResult = null))}
-              >
-                <ha-icon icon="mdi:account-plus"></ha-icon>
-              </button>`
-            : ""}
-          <button
-            class=${this._filtersOpen || Object.values(this._toggles).some(Boolean) ? "on" : ""}
-            title=${(this.hass.language || "").startsWith("pl") ? "Filtry i sortowanie" : "Filters and sorting"}
-            @click=${() => (this._filtersOpen = !this._filtersOpen)}
-          >
-            <ha-icon icon="mdi:filter-variant"></ha-icon>
-          </button>
-        </div>
-        ${this._adding
-          ? html`<form class="actions" @submit=${(e) => this._addContact(e)}>
-              <input name="id" required placeholder=${t(this.hass, "contact.id")} />
-              <input name="long" required maxlength="39" placeholder=${t(this.hass, "contact.long")} />
-              <input name="short" maxlength="4" placeholder=${t(this.hass, "contact.short")} />
-              <button class="action primary" type="submit">${t(this.hass, "contact.save")}</button>
-              ${this._addResult ? html`<div class="status">${t(this.hass, this._addResult)}</div>` : ""}
-            </form>`
-          : ""}
-
-        ${(this.nodes || []).some((n) => n.silent_since)
-          ? html`<div class="status error">
-              🔕 ${t(this.hass, "watch.banner")}
-              ${this.nodes
-                .filter((n) => n.silent_since)
-                .map(
-                  (n) => html`<button class="chip" @click=${() => (this._detail = n)}>${this._displayName(n)}</button>`
+      <div class="scrim" @click=${() => this._closeDetail()}>
+        <div class="dialog node-detail" @click=${(e) => e.stopPropagation()}>
+          <div class="dialog-header">
+            <button class="close" @click=${() => this._closeDetail()}><ha-icon icon="mdi:arrow-left"></ha-icon></button>
+            <span class="title"
+              >${pl ? "Szczegóły" : "Details"}<small>${this._displayName(node)}</small></span
+            >
+            <span class="chip" style=${this._chipStyle(node)}>${node.short_name || "—"}</span>
+            ${this._renderStar(node)}
+          </div>
+          <div class="dialog-body">
+            <section class="sec">
+              <h3>${pl ? "Szczegóły" : "Details"}</h3>
+              <div class="fields">
+                ${field("mdi:radio-handheld", t(this.hass, "radio.hw_model"), node.hw_model, true)}
+                ${field("mdi:account-outline", pl ? "Krótka nazwa" : "Short name", node.short_name)}
+                ${field("mdi:account-cog-outline", t(this.hass, "radio.role"), this._roleName(node.role))}
+                ${field("mdi:text", t(this.hass, "nodes.status_message"), this._statusText(node), true)}
+                ${field("mdi:pound", pl ? "ID węzła" : "Node ID", node.node_hex)}
+                ${field("mdi:pound", pl ? "Numer węzła" : "Node number", node.node_id)}
+                ${field("mdi:history", t(this.hass, "nodes.col.last_heard"), this._absoluteTime(node.last_heard))}
+                ${field(
+                  "mdi:timer-outline",
+                  t(this.hass, "radio.uptime"),
+                  node.uptime_seconds ? formatUptime(this.hass, node.uptime_seconds) : ""
                 )}
-            </div>`
-          : ""}
-
-        ${this._filtersOpen
-          ? html`<div class="filter-shade" @click=${() => (this._filtersOpen = false)}></div>
-          <div class="filter-anchor"><div class="filter-box">
-        <div class="chips">
-          ${FILTERS.map(
-            (filter) => html`
-              <button
-                class="chip ${this._toggles[filter.key] ? "on" : ""}"
-                @click=${() => this._toggleFilter(filter.key)}
-              >
-                ${t(this.hass, filter.labelKey)}
-              </button>
-            `
-          )}
-          <button
-            class="chip ${autoAskEnabled() ? "on" : ""}"
-            title=${t(this.hass, "presence.ask_summary")}
-            @click=${() => {
-              setAutoAsk(!autoAskEnabled());
-              this.requestUpdate();
-            }}
-          >
-            ${t(this.hass, "presence.ask")}
-          </button>
-        </div>
-              <div class="sort-bar">
-                ${COLUMNS.map(
-                  (column) => html`<button
-                    class=${this._sortKey === column.key ? "on" : ""}
-                    @click=${() => this._toggleSort(column.key)}
-                  >
-                    ${t(this.hass, column.labelKey)}${this._sortKey === column.key ? (this._sortAsc ? " ▲" : " ▼") : ""}
-                  </button>`
-                )}
+                ${field("mdi:signal", t(this.hass, "nodes.col.signal"), this._signalDetail(signalInfo(node)))}
+                ${node.is_gateway ? "" : field("mdi:rabbit", t(this.hass, "nodes.col.hops"), this._hopsText(node))}
+                ${presenceState(node) ? field("mdi:account-check", t(this.hass, "presence.title"), presenceText(this.hass, node)) : ""}
+                ${field("mdi:eye-outline", t(this.hass, "nodes.tracked"), t(this.hass, node.is_tracked ? "common.yes" : "common.no"))}
               </div>
-            </div></div>`
-          : ""}
+            </section>
 
-        ${nodes.length === 0
-          ? html`<div class="empty-state">${t(this.hass, "nodes.empty")}</div>`
-          : html`
-              <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
-            `}
+            <section class="sec">
+              <h3>${pl ? "Akcje" : "Actions"}</h3>
+              ${this._renderActions(node)}
+              ${node.has_public_key && admin
+                ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
+                : ""}
+            </section>
+
+            ${this._renderTelemetryCard(node)}
+
+            ${typeof node.latitude === "number"
+              ? html`<section class="sec">
+                  <h3>${t(this.hass, "nodes.position")}</h3>
+                  ${this._renderMiniMap(node)}
+                  <div class="fields">
+                    ${field(
+                      "mdi:map-marker",
+                      t(this.hass, "nodes.position"),
+                      `${node.latitude.toFixed(5)}, ${node.longitude.toFixed(5)}` +
+                        (node.altitude !== null && node.altitude !== undefined ? ` • ${node.altitude} m MSL` : ""),
+                      true
+                    )}
+                  </div>
+                </section>`
+              : ""}
+
+            ${node.is_gateway
+              ? ""
+              : html`<section class="sec">
+                    <mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-node-watch>
+                  </section>
+                  <section class="sec">
+                    <h3>${pl ? "Zarządzanie" : "Administration"}</h3>
+                    <mesh-remote-admin
+                      .hass=${this.hass}
+                      .entryId=${this.entryId}
+                      .nodeId=${node.node_id}
+                      .nodeHex=${node.node_hex}
+                      .nodes=${this.nodes}
+                    ></mesh-remote-admin>
+                  </section>`}
+
+            ${this._mtsw
+              ? html`<section class="sec">
+                  <div class="cat-row link" @click=${() => (this._ondemandOpen = !this._ondemandOpen)}>
+                    <ha-icon icon="mdi:chip"></ha-icon>
+                    <span>${t(this.hass, "nodes.cat.ondemand")}</span>
+                    <ha-icon icon=${this._ondemandOpen ? "mdi:chevron-up" : "mdi:chevron-right"}></ha-icon>
+                  </div>
+                  ${this._ondemandOpen
+                    ? html`<mesh-node-ondemand
+                        .hass=${this.hass}
+                        .entryId=${this.entryId}
+                        .nodeId=${node.node_id}
+                        .nodes=${this.nodes}
+                      ></mesh-node-ondemand>`
+                    : ""}
+                </section>`
+              : ""}
+
+            ${(() => {
+              const quick = this._renderQuickCommands(node);
+              return quick ? html`<section class="sec">${quick}</section>` : "";
+            })()}
+          </div>
+        </div>
       </div>
-      ${this._renderDetail()}
     `;
   }
 
@@ -2136,6 +2116,41 @@ class MeshNodesTab extends LitElement {
         .stat-row.signal { justify-content: flex-start; gap: 4px 40px; }
         .stat-row.packets { justify-content: flex-end; font-size: 12px; }
         .node-foot ha-icon { --mdc-icon-size: 14px; }
+        .dialog.node-detail { width: min(720px, 100%); max-height: 92vh; border-radius: 24px; background: var(--primary-background-color, var(--card-background-color)); }
+        .node-detail .dialog-header { gap: 10px; justify-content: flex-start; }
+        .node-detail .title { flex: 1; display: flex; flex-direction: column; font-size: 20px; min-width: 0; }
+        .node-detail .title small { font-size: 13px; color: var(--secondary-text-color); }
+        .node-detail .dialog-body { padding: 4px 12px 16px; }
+        .sec { background: var(--card-background-color); border-radius: 22px; padding: 12px 4px; margin-bottom: 12px; }
+        .sec:empty { display: none; }
+        .sec h3 { margin: 2px 14px 10px; font-size: 18px; font-weight: 600; color: var(--primary-color); }
+        .fields { display: grid; grid-template-columns: 1fr 1fr; padding: 0 14px; column-gap: 16px; }
+        .field { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--divider-color); min-width: 0; overflow-wrap: anywhere; }
+        .field.wide { grid-column: 1 / -1; }
+        .field small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); }
+        .field small ha-icon { --mdc-icon-size: 16px; color: var(--primary-color); }
+        .field b { font-size: 15px; font-weight: 600; }
+        .sec .actions { border-bottom: none; }
+        .sec .actions .action { flex: 1 1 100%; border-radius: 24px; padding: 11px; border-color: var(--primary-color); color: var(--primary-color); }
+        .sec .actions .action.danger { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
+        .cat { border-top: 1px solid var(--divider-color); margin: 0 12px; }
+        .cat-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; }
+        .cat-row > span { flex: 1; font-size: 15px; font-weight: 500; }
+        .cat-row > ha-icon { color: var(--primary-color); }
+        .cat-row.link { cursor: pointer; padding: 6px 14px; }
+        .round { width: 42px; height: 42px; flex: none; border-radius: 50%; border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); display: grid; place-items: center; cursor: pointer; }
+        .round.on { border-color: var(--primary-color); color: var(--primary-color); background: var(--secondary-background-color); }
+        .round-space { width: 42px; flex: none; }
+        .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; padding: 0 0 10px 36px; }
+        .tile { display: flex; align-items: center; gap: 8px; background: var(--secondary-background-color); border-radius: 14px; padding: 8px 10px; }
+        .tile ha-icon { color: var(--primary-color); --mdc-icon-size: 20px; }
+        .tile span { display: flex; flex-direction: column; }
+        .tile small { font-size: 11px; color: var(--secondary-text-color); }
+        .tile b { font-size: 15px; }
+        @media (max-width: 640px) {
+          .dialog.node-detail { width: 100%; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
+          .tiles { padding-left: 0; }
+        }
       `,
     ];
   }
