@@ -93,6 +93,7 @@ from .meshtastic_tcp import async_setup_tcp_proxy, async_unload_tcp_proxy
 from .groups import apply_pending_areas
 from .node_merge import async_reconcile_nodes
 from .node_replace import remove_replacement_issues
+from .startup_log import startup_step
 from .store import async_setup_store, async_unload_store, get_store
 from .websocket_api import async_register_websocket_api
 
@@ -276,14 +277,16 @@ async def async_setup_entry(
     debug_logs.async_attach_entry(hass, entry, client)
 
     try:
-        await client.connect()
+        with startup_step("połączenie z radiem"):
+            await client.connect()
     except Exception as e:
         debug_logs.async_detach_entry(hass, entry.entry_id)
         with contextlib.suppress(Exception):
             await client.disconnect()
         raise ConfigEntryNotReady from e
 
-    gateway_node = await client.async_get_own_node()
+    with startup_step("dane bramki"):
+        gateway_node = await client.async_get_own_node()
     if "num" not in gateway_node:
         # connected_node_ready() can flip true slightly before the separate listener that
         # populates our own node's info catches up with the same packet stream. Give it a
@@ -342,7 +345,8 @@ async def async_setup_entry(
 async def _async_run_step(entry: MeshtasticConfigEntry, name: str, coro: Awaitable[Any]) -> bool:
     """Wykonaj jeden niekrytyczny krok startu — porażka jest logowana, nie przerywa reszty."""
     try:
-        await coro
+        with startup_step(name):
+            await coro
     except Exception:  # noqa: BLE001
         LOGGER.warning("Setup step '%s' failed for %s — continuing without it", name, entry.title, exc_info=True)
         return False
@@ -488,7 +492,8 @@ async def _async_build_stats(hass: HomeAssistant, entry: MeshtasticConfigEntry) 
     errors: list[str] = []
 
     try:
-        failed_nodes = await _setup_meshtastic_devices(hass, entry, data.client)
+        with startup_step("urządzenia"):
+            failed_nodes = await _setup_meshtastic_devices(hass, entry, data.client)
         if failed_nodes:
             errors.append(f"devices: {', '.join(str(n) for n in failed_nodes)}")
     except Exception as err:  # noqa: BLE001
@@ -497,7 +502,8 @@ async def _async_build_stats(hass: HomeAssistant, entry: MeshtasticConfigEntry) 
 
     if not stats.gateway_entities_added:
         try:
-            await _setup_meshtastic_entities(hass, entry, data.client)
+            with startup_step("encje bramki"):
+                await _setup_meshtastic_entities(hass, entry, data.client)
             stats.gateway_entities_added = True
         except Exception as err:  # noqa: BLE001
             LOGGER.warning("Building gateway entities failed", exc_info=True)

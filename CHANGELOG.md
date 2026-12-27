@@ -8,6 +8,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Ulepszenia
+- Log pokazuje, który krok startu trwa za długo (pomoc przy problemie z uruchomieniem po restarcie).
+
 ## 2.8.21
 
 ### Ulepszenia
@@ -128,6 +133,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Improvements
+- The log shows which startup step takes too long (helps with startup problems after a restart).
 
 ## 2.8.21
 

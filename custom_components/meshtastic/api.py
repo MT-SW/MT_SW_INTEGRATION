@@ -51,6 +51,7 @@ from .const import (
     LOGGER,
     ConnectionType,
 )
+from .startup_log import startup_step
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Mapping, MutableMapping
@@ -177,14 +178,16 @@ class MeshtasticApiClient:
 
     async def connect(self) -> None:
         try:
-            await asyncio.wait_for(self._interface.start(), timeout=30)
+            with startup_step("otwarcie łącza"):
+                await asyncio.wait_for(self._interface.start(), timeout=30)
         except Exception as e:
             with contextlib.suppress(Exception):
                 await self._interface.stop()
             raise MeshtasticApiClientCommunicationError from e
 
         try:
-            ready = await asyncio.wait_for(self._interface.connected_node_ready(), timeout=60)
+            with startup_step("pobranie konfiguracji radia"):
+                ready = await asyncio.wait_for(self._interface.connected_node_ready(), timeout=60)
             exception = None
         except Exception as e:  # noqa: BLE001
             ready = False
