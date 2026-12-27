@@ -253,6 +253,18 @@ class MeshMessagesTab extends LitElement {
       });
   }
 
+  /* Plakietka z krótką nazwą w kolorze węzła — tym samym co na liście węzłów i w aplikacji. */
+  _renderChip(nodeId) {
+    const num = Number(nodeId) >>> 0;
+    if (!num) return "";
+    const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+    const node = (this.nodes || []).find((n) => n.node_id === num);
+    return html`<span class="chip" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}"
+      >${node?.short_name || num.toString(16).padStart(8, "0").slice(-4)}</span
+    >`;
+  }
+
   _nodeName(nodeId) {
     if (nodeId === null || nodeId === undefined) {
       return t(this.hass, "common.unknown");
@@ -801,6 +813,7 @@ class MeshMessagesTab extends LitElement {
         >
           ${message.direction === "in"
             ? html`<div class="sender">
+                ${this._renderChip(message.from)}
                 ${message.from_name || this._nodeName(message.from)}
                 ${conversation.kind === "channel" && isMuted(this._mutes, this._senderMuteKey(conversation, message))
                   ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
@@ -1242,6 +1255,7 @@ class MeshMessagesTab extends LitElement {
           this._bar = null;
         }}
       >
+        ${conversation.kind === "channel" ? "" : this._renderChip(conversation.key.slice(3))}
         <span class="conversation-name">
           ${conversation.kind === "channel" ? `${conversation.channelIndex} #` : ""}${conversation.name}
         </span>
@@ -1791,6 +1805,17 @@ class MeshMessagesTab extends LitElement {
           margin-top: 4px;
           font-size: 11px;
           opacity: 0.7;
+        }
+
+        .chip {
+          flex: none;
+          display: inline-block;
+          border-radius: 8px;
+          padding: 1px 7px;
+          margin-inline-end: 4px;
+          font-size: 12px;
+          font-weight: 600;
+          white-space: nowrap;
         }
 
         .sender {

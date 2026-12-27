@@ -1420,7 +1420,7 @@ class MeshNodesTab extends LitElement {
         .sort-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
         .sort-bar button { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
         .sort-bar button.on { border-color: var(--primary-color); color: var(--primary-text-color); }
-        .node-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 10px; }
+        .node-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 900px; margin: 0 auto; }
         .node-card { background: var(--card-background-color); border: 1px solid var(--node, var(--divider-color)); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; min-width: 0; }
         .node-card:hover { background: var(--secondary-background-color); }
         .node-card.ignored { opacity: 0.45; }

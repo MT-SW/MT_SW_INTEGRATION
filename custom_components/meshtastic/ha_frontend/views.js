@@ -219,7 +219,6 @@ class MeshRadioTab extends LitElement {
 
         <div class="section-title">${t(this.hass, "radio.section.device")}</div>
         ${this._renderGauges(gateway)}
-        ${this._renderWebClient(gateway)}
         <div class="stat-grid">
           ${this._renderStat("radio.hw_model", gateway.hw_model)}
           ${this._renderStat("radio.role", gateway.role)}
@@ -270,6 +269,7 @@ class MeshRadioTab extends LitElement {
 
         <div class="section-title">${t(this.hass, "radio.section.channels")}</div>
         ${this._renderChannels(gateway)}
+        ${this._renderWebClient(gateway)}
       </div>
     `;
   }
