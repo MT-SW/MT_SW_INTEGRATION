@@ -1539,7 +1539,7 @@ class MeshNodesTab extends LitElement {
     const admin = this.hass.user && this.hass.user.is_admin;
 
     return html`
-      <div class="scrim" @click=${() => this._closeDetail()}>
+      <div class="scrim detail" @click=${() => this._closeDetail()}>
         <div class="dialog node-detail" @click=${(e) => e.stopPropagation()}>
           <div class="dialog-header">
             <button class="close" @click=${() => this._closeDetail()}><ha-icon icon="mdi:arrow-left"></ha-icon></button>
@@ -2348,7 +2348,12 @@ class MeshNodesTab extends LitElement {
         .tile small { font-size: 11px; color: var(--secondary-text-color); }
         .tile b { font-size: 15px; }
         @media (max-width: 640px) {
-          .dialog.node-detail { width: 100%; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
+          /* Telefon: karta między górnym paskiem HA a dolnymi zakładkami, na całą szerokość — przycisk wyjścia zawsze widoczny. */
+          .scrim.detail { padding: 0; z-index: 100; top: calc(var(--header-height, 56px) + max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px))); bottom: calc(58px + max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px))); }
+          .dialog.node-detail { width: 100%; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0; border: none; }
+          .node-detail .dialog-header { flex: none; }
+          .node-detail .dialog-header .close { padding: 8px; }
+          .node-detail .dialog-body { flex: 1; min-height: 0; }
           .tiles { padding-left: 0; }
         }
         .pick { display: none; }

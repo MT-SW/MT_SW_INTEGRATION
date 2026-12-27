@@ -118,9 +118,9 @@ export const formStyles = css`
 
   .form-field input,
   .form-field select {
-    padding: 8px 12px;
+    padding: 12px 16px;
     border: 1px solid var(--divider-color);
-    border-radius: 8px;
+    border-radius: 18px;
     background: var(--primary-background-color);
     color: var(--primary-text-color);
     font-size: 14px;
@@ -389,8 +389,8 @@ export const settingsStyles = css`
 
   .settings-panel {
     background: var(--card-background-color);
-    border-radius: 12px;
-    border: 1px solid var(--divider-color);
+    border-radius: 22px;
+    border: none;
     overflow: hidden;
   }
 
@@ -401,7 +401,8 @@ export const settingsStyles = css`
 
   .settings-panel-header h3 {
     margin: 0 0 4px;
-    font-size: 16px;
+    color: var(--primary-color);
+    font-size: 18px;
     font-weight: 600;
   }
 
