@@ -25,6 +25,8 @@ import { createWidgets, buildInfoDialog, h } from './planner-widgets.js';
 import { setPlannerProxy, createHassProxy } from './net.js';
 import { buildProfileChart, buildCoveragePlan } from './planner-chart.js';
 import { CoverageLayerRegistry, PlannerMapLayer, coverageToImage } from './planner-map-layer.js';
+import { findBestSite, savedResults, storeResults, summarise } from './planner-extra.js';
+import { PlannerElevation } from './elevation.js';
 import { makeReportStrings, buildReport, csvSummary, csvProfile, renderKml, renderGeoJson, profileToPngBlob } from './planner-exports.js';
 import { renderPdf } from './planner-pdf.js';
 import { PLANNER_CSS } from './planner-styles.js';
@@ -284,6 +286,7 @@ class PlannerController {
           s.coverageComputing, s.coverage, s.coverageError],
         render: (s) => this._secCoverage(s),
       },
+      { id: 'extra', deps: (s) => [s.a, s.b, s.coverageSide, s.link, this._extraRev, this._siteProgress], render: (s) => this._secExtra(s) },
       { id: 'export', deps: (s) => [s.link, s.series, s.coverage, isReady(s), this._exportMsg], render: (s) => this._secExport(s) },
       { id: 'credits', deps: () => [], render: () => this._secCredits() },
     ];
@@ -431,6 +434,65 @@ class PlannerController {
         if (b && !b.contains([changed[2].lat, changed[2].lon])) this.map.panTo([changed[2].lat, changed[2].lon]);
       } catch { /* mapa jeszcze bez rozmiaru */ }
     }
+  }
+
+  _extraChanged() {
+    this._extraRev = (this._extraRev || 0) + 1;
+    if (!this._destroyed) this._renderNow();
+  }
+
+  async _findSite(radiusKm) {
+    if (this._siteProgress !== undefined && this._siteProgress !== null) return;
+    this._siteProgress = 0;
+    this._siteError = false;
+    this._sites = null;
+    this._extraChanged();
+    try {
+      this._elevation = this._elevation || new PlannerElevation();
+      this._sites = await findBestSite(this.store.state, this._elevation, radiusKm, (p) => {
+        this._siteProgress = Math.round(p * 100);
+        this._extraChanged();
+      });
+    } catch (err) {
+      console.error('MT_SW: najlepsze miejsce', err);
+      this._siteError = true;
+    }
+    this._siteProgress = null;
+    this._extraChanged();
+  }
+
+  _secExtra(s) {
+    const { W } = this;
+    const pl = this._lang === 'pl';
+    const t = (a, b) => (pl ? a : b);
+    const out = [W.small(t('Najlepsze miejsce na węzeł: szuka wokół punktu, dla którego liczysz zasięg (tylko teren, z ustawionymi wysokością, mocą i anteną).',
+      'Best place for a node: searches around the point used for coverage (terrain only, with the set height, power and antenna).'))];
+    if (isEndComplete(endOf(s, s.coverageSide))) {
+      out.push(W.h('div', { class: 'mlp-flow' }, [1, 2, 5, 10].map((km) => W.button(t(`Szukaj do ${km} km`, `Search ${km} km`), () => this._findSite(km)))));
+    } else {
+      out.push(W.small(t('Najpierw ustaw punkt.', 'Set the point first.')));
+    }
+    if (this._siteProgress !== undefined && this._siteProgress !== null) out.push(W.small(`${this._siteProgress}%`));
+    if (this._siteError) out.push(W.notice(t('Nie udało się policzyć.', 'Could not compute.'), true));
+    for (const c of this._sites || []) {
+      out.push(W.h('div', { class: 'mlp-flow' },
+        W.small(`${Math.round(c.share * 100)}% (${c.gain >= 0 ? '+' : ''}${Math.round(c.gain * 100)}) · ${(c.distanceM / 1000).toFixed(1)} km · ${Math.round(c.bearing)}°`),
+        W.button(t('Ustaw tutaj', 'Use this point'), () => this.store.setPointFromMap(s.coverageSide, c.lat, c.lon))));
+    }
+    const saved = savedResults();
+    if (isLinkReady(s) && s.link) {
+      out.push(W.button(t('Zapisz wynik do porównania', 'Save result for comparison'), () => {
+        const name = [s.a.name || 'A', s.b.name || 'B'].join(' – ');
+        storeResults([...saved, summarise(s, name)]);
+        this._extraChanged();
+      }));
+    }
+    saved.forEach((r, i) => {
+      out.push(W.h('div', { class: 'mlp-flow' },
+        W.small(`${r.name}: ${r.km.toFixed(1)} km · ${t('tłumienie', 'loss')} ${r.loss.toFixed(0)} dB · ${t('zapas', 'margin')} A→B ${r.ab.toFixed(0)} / B→A ${r.ba.toFixed(0)} dB · ${r.los ? t('widoczność', 'line of sight') : t('przeszkoda', 'obstructed')}`),
+        W.button('✕', () => { storeResults(saved.filter((_, j) => j !== i)); this._extraChanged(); })));
+    });
+    return W.card(t('Najlepsze miejsce i zapisane wyniki', 'Best place and saved results'), null, out);
   }
 
   sideName(side) { return this.tr(side === 'A' ? 'point_a' : 'point_b'); }
