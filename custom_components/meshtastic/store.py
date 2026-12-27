@@ -245,6 +245,7 @@ class PanelStore:
         self.outbox = Outbox(hass, self, entry)
         self.archive = MessageArchive(hass, self, entry_id)
         self.quick_chat: list[dict[str, Any]] | None = None  # None = domyślne
+        self.channel_notes: dict[str, str] = {}
         self.history = History(
             hass,
             lambda: getattr(entry.runtime_data, "client", None),
@@ -287,6 +288,8 @@ class PanelStore:
         self.history.load(data.get("history"))
         self.outbox.load(data.get("outbox"))
         self.archive.load(data.get("archive"))
+        saved_notes = data.get("channel_notes")
+        self.channel_notes = saved_notes if isinstance(saved_notes, dict) else {}
         saved_quick = data.get("quick_chat")
         self.quick_chat = saved_quick if isinstance(saved_quick, list) else None
         saved_mutes = data.get("mutes")
@@ -374,6 +377,7 @@ class PanelStore:
             "outbox": self.outbox.dump(),
             "archive": self.archive.config,
             "quick_chat": self.quick_chat,
+            "channel_notes": self.channel_notes,
             "presence": self._presence,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,
             "log_capacity": self.log_capacity,
@@ -741,7 +745,7 @@ class PanelStore:
             "ack": None,
             "want_ack": data.get("want_ack", True),
         }
-        for key in ("rx_snr", "rx_rssi", "hops_away", "xeddsa_signed", "relay_node"):
+        for key in ("rx_snr", "rx_rssi", "hops_away", "xeddsa_signed", "relay_node", "pki"):
             if key in event.data:
                 message[key] = event.data[key]
         return message

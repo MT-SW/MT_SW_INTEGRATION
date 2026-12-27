@@ -61,6 +61,8 @@ class MeshMessagesTab extends LitElement {
       _later: { type: Object },
       _quick: { type: Boolean },
       _recent: { type: Boolean },
+      _notes: { type: Object },
+      _noteFor: { type: Object },
       _fetchOpen: { type: Object },
       _heardFor: { type: Object },
     };
@@ -94,6 +96,8 @@ class MeshMessagesTab extends LitElement {
     this._mutesEntry = null;
     this._search = null; // { key: rozmowa, query, index: numer trafienia od najstarszego albo null }
     this._quick = localStorage.getItem("mtsw-quick-chat") === "1"; // domyślnie schowane, jak w aplikacji
+    this._notes = {}; // numer kanału -> notatka
+    this._noteFor = null; // { index, text }
     this._history = null; // „Uzupełnij z sieci”: źródła, luka, znalezione bramki
     this._historyEntry = null;
     this._fetchOpen = null; // { channelIndex, name }
@@ -817,6 +821,13 @@ class MeshMessagesTab extends LitElement {
             ${message.xeddsa_signed
               ? html`<ha-icon class="signed-icon" icon="mdi:shield-check" title=${t(this.hass, "messages.signed")}></ha-icon>`
               : ""}
+            ${this._channelKeyOnly(conversation, message)
+              ? html`<button
+                  class="key-only"
+                  title=${t(this.hass, "keyonly.title")}
+                  @click=${(e) => { e.stopPropagation(); this._toast(t(this.hass, "keyonly.info")); }}
+                ><ha-icon icon="mdi:lock-open-variant"></ha-icon></button>`
+              : ""}
             ${this._renderAck(message)}
           </div>
         </div>
@@ -1009,6 +1020,46 @@ class MeshMessagesTab extends LitElement {
     ></mesh-sheet>`;
   }
 
+  async _saveNote() {
+    const { index, text } = this._noteFor;
+    this._noteFor = null;
+    try {
+      const result = await this.hass.callWS({ type: "meshtastic/set_channel_note", entry_id: this.entryId, channel_index: index, note: text });
+      this._notes = { ...result.notes };
+    } catch (err) {
+      console.error("MT_SW: nie zapisano notatki kanału", err);
+      this._error = t(this.hass, "later.failed");
+    }
+  }
+
+  _renderNote() {
+    if (!this._noteFor) {
+      return "";
+    }
+    return html`<div class="later-backdrop" @click=${() => (this._noteFor = null)}>
+      <div class="later-dialog" @click=${(e) => e.stopPropagation()}>
+        <h3>${t(this.hass, "note.title")}</h3>
+        <textarea rows="3" maxlength="200" style="width: 100%; box-sizing: border-box; font: inherit"
+          .value=${this._noteFor.text} @input=${(e) => (this._noteFor = { ...this._noteFor, text: e.target.value })}></textarea>
+        <p>${t(this.hass, "note.info")}</p>
+        <div class="later-row end">
+          <button @click=${() => (this._noteFor = null)}>${t(this.hass, "messages.reply_cancel")}</button>
+          <button class="on" @click=${() => this._saveNote()}>${t(this.hass, "note.save")}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* Rozmowa prywatna z kimś, kto ma klucz publiczny, a odpowiedź przyszła tylko kluczem kanału. */
+  _channelKeyOnly(conversation, message) {
+    return (
+      conversation.kind === "dm" &&
+      message.direction === "in" &&
+      message.pki === false &&
+      (this.nodes || []).some((n) => n.node_id === conversation.nodeId && n.has_public_key)
+    );
+  }
+
   async _loadMutes() {
     if (!this.hass || !this.entryId || this._mutesEntry === this.entryId) {
       return;
@@ -1017,6 +1068,7 @@ class MeshMessagesTab extends LitElement {
     try {
       const result = await this.hass.callWS({ type: "meshtastic/mutes", entry_id: this.entryId });
       this._mutes = result.mutes || {};
+      this._notes = result.notes || {};
     } catch (err) {
       console.warn("MT_SW: nie udało się pobrać wyciszeń", err);
       this._mutesEntry = null;
@@ -1101,6 +1153,12 @@ class MeshMessagesTab extends LitElement {
           localStorage.setItem("mtsw-quick-chat", this._quick ? "1" : "0");
         }}
       ><ha-icon icon=${this._quick ? "mdi:lightning-bolt" : "mdi:lightning-bolt-outline"}></ha-icon></button>
+      ${conversation.kind === "channel" && this.hass.user?.is_admin !== false
+        ? html`<button
+            title=${t(this.hass, "note.title")}
+            @click=${() => (this._noteFor = { index: conversation.channelIndex, text: this._notes[conversation.channelIndex] || "" })}
+          ><ha-icon icon="mdi:note-text-outline"></ha-icon></button>`
+        : ""}
       <button title=${t(this.hass, "recent.title")} @click=${() => (this._recent = true)}>
         <ha-icon icon="mdi:history"></ha-icon>
       </button>
@@ -1213,6 +1271,9 @@ class MeshMessagesTab extends LitElement {
           ${this._renderThreadHeader(active)}
           ${this._renderSearchBar(active)}
           ${this._renderGap(active)}
+          ${active?.kind === "channel" && this._notes[active.channelIndex]
+            ? html`<div class="gap-bar"><ha-icon icon="mdi:note-text-outline"></ha-icon><span>${this._notes[active.channelIndex]}</span></div>`
+            : ""}
           <div class="thread">
             ${active && active.messages.length
               ? active.messages.map((message) => this._renderMessage(active, message))
@@ -1306,6 +1367,7 @@ class MeshMessagesTab extends LitElement {
       ${this._renderMute()}
       ${this._renderLater()}
       ${this._renderRecent(conversations)}
+      ${this._renderNote()}
       ${this._fetchOpen
         ? html`<mtsw-history-fetch
             .hass=${this.hass}
@@ -1356,6 +1418,8 @@ class MeshMessagesTab extends LitElement {
         .thread-header button.active ha-icon { color: var(--warning-color, #ffa600); }
         .bubble.waiting { opacity: 0.7; border: 1px dashed var(--divider-color); }
         .bubble.waiting .meta button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0 6px; }
+        .key-only { background: none; border: none; padding: 0 2px; cursor: pointer; }
+        .key-only ha-icon { color: var(--error-color); --mdc-icon-size: 14px; }
         .gap-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 13px; background: var(--secondary-background-color); }
         .gap-bar span { flex: 1; }
         .gap-bar button { font: inherit; cursor: pointer; background: none; border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 10px; color: var(--primary-text-color); }

@@ -60,6 +60,7 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - **Reakcje:** pod wiadomością widać reakcje emoji z licznikiem; kliknięcie dymka otwiera pasek z przyciskiem menu, wyborem emoji i ostatnio używanymi.
 - **Menu wiadomości** (trzy kropki na pasku reakcji): odpowiedz z cytatem, kopiuj (także bez HTTPS i na iPhonie), ponów wysyłanie nieudanej wiadomości, przekaż do innej rozmowy, szczegóły, usuń.
 - **Uzupełnij z sieci** (chmurka w kanale): wiadomości z publicznych stron (MeshView, lorastats.pl, MeshMap, PotatoMesh) lub z bufora MQTT, oznaczone „z internetu”; **Sprawdź w sieci** pokazuje bramki, które odebrały wiadomość. Źródła dodajesz w Ustawienia → Funkcje MT_SW; nic nie jest czytane bez kliknięcia.
+- **Notatka o kanale** (tylko w panelu) i **czerwona otwarta kłódka**, gdy prywatna wiadomość przyszła zaszyfrowana tylko kluczem kanału.
 - **Archiwum i eksport** (Ustawienia → Funkcje MT_SW): pliki wiadomości w folderze `mt_sw_archiwum` i pobieranie do pliku. **Odebrane z 24 godz.** (zegar ze strzałką nad rozmową) pokazuje wszystko, co ostatnio przyszło.
 - **Szybkie odpowiedzi** (błyskawica nad rozmową): dzwonek i szablony wiadomości, które wysyłają się od razu albo dopisują do tekstu.
 - **Wyślij później** (zegar obok „Wyślij”): o wybranej godzinie (do 7 dni naprzód) albo, w rozmowie prywatnej, gdy osoba będzie znów słyszana i obecna.
@@ -388,6 +389,7 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - **Reactions:** emoji reactions with a counter are shown under a message; clicking a bubble opens a bar with the menu button, the emoji picker and the recently used ones.
 - **Message menu** (three dots on the reaction bar): reply with a quote, copy (also without HTTPS and on iPhone), retry a failed message, forward to another conversation, details, delete.
 - **Fill in from the internet** (cloud in a channel): messages from public pages (MeshView, lorastats.pl, MeshMap, PotatoMesh) or from an MQTT buffer, marked "from the internet"; **Check on the internet** shows the gateways that received a message. Add the sources in Settings → MT_SW functions; nothing is read without a click.
+- **Channel note** (panel only) and a **red open lock** when a private message came encrypted with the channel key only.
 - **Archive and export** (Settings → MT_SW functions): message files in the `mt_sw_archiwum` folder and download to a file. **Received in 24 h** (history icon above the chat) shows everything that came in lately.
 - **Quick replies** (lightning above the chat): a bell and message templates that send instantly or add to the text.
 - **Send later** (clock next to "Send"): at a chosen time (up to 7 days ahead) or, in a direct chat, when the person is heard again and present.

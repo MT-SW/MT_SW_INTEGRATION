@@ -177,6 +177,7 @@ def _gateway_payload(entry: ConfigEntry) -> Mapping[str, Any]:
         "short_name": user.get("shortName"),
         "is_licensed": bool(user.get("isLicensed")),
         "is_unmessagable": bool(user.get("isUnmessagable")),
+        "has_public_key": bool(user.get("publicKey")),
         "hw_model": user.get("hwModel"),
         "role": user.get("role"),
         # Dostępność = żywe łącze z radiem, a nie stan koordynatora statystyk —
@@ -1403,7 +1404,7 @@ async def ws_mutes(
     if store is None:
         connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
         return
-    connection.send_result(msg["id"], {"mutes": store.mutes()})
+    connection.send_result(msg["id"], {"mutes": store.mutes(), "notes": store.channel_notes})
 
 
 @websocket_api.websocket_command(
@@ -1428,6 +1429,35 @@ async def ws_set_mute(
         connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
         return
     connection.send_result(msg["id"], {"mutes": store.set_mute(msg["key"], msg["duration"])})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/set_channel_note",
+        vol.Required("entry_id"): str,
+        vol.Required("channel_index"): vol.All(int, vol.Range(min=0, max=7)),
+        vol.Required("note"): vol.All(str, vol.Length(max=200)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_set_channel_note(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Własna notatka o kanale (tylko w panelu, nie trafia do radia)."""
+    store = get_store(msg["entry_id"])
+    if store is None:
+        connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
+        return
+    key = str(msg["channel_index"])
+    if note := msg["note"].strip():
+        store.channel_notes[key] = note
+    else:
+        store.channel_notes.pop(key, None)
+    store.schedule_save()
+    connection.send_result(msg["id"], {"notes": store.channel_notes})
 
 
 @websocket_api.websocket_command(
@@ -2532,6 +2562,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_delete_conversation,
         ws_mutes,
         ws_set_mute,
+        ws_set_channel_note,
         ws_set_owner,
         ws_set_channel,
         ws_device_action,

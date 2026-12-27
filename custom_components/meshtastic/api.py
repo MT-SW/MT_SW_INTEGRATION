@@ -515,6 +515,8 @@ class MeshtasticApiClient:
             event_data["rx_rssi"] = packet.mesh_packet.rx_rssi
             event_data["xeddsa_signed"] = packet.mesh_packet.xeddsa_signed
             event_data["relay_node"] = packet.mesh_packet.relay_node
+            # odpowiedź prywatna tylko kluczem kanału: panel pokazuje czerwoną kłódkę
+            event_data["pki"] = bool(packet.mesh_packet.pki_encrypted)
         event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = {"name": node.long_name}
         self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TEXT_MESSAGE, event_data)
 
