@@ -428,7 +428,7 @@ class MeshNodesTab extends LitElement {
       has(value)
         ? html`<span class="r"
             >${icon ? html`<ha-icon icon=${icon}></ha-icon>` : ""}${label}
-            <b>${this._formatValue(value, unit, digits)}</b></span
+            <b>${this._cardValue(value, unit, digits)}</b></span
           >`
         : null;
     const row = (items, cls = "") => {
@@ -439,8 +439,12 @@ class MeshNodesTab extends LitElement {
     return html`
       <div class="stat-row">
         <span class="r"
-          >${has(node.battery_level) ? html`<ha-icon icon="mdi:battery"></ha-icon><b>${node.battery_level} %</b>` : ""}
-          ${has(node.voltage) ? this._formatValue(node.voltage, " V", 2) : ""}</span
+          >${has(node.battery_level)
+            ? node.battery_level > 100
+              ? html`<ha-icon icon="mdi:power-plug"></ha-icon><b>${pl ? "ZASIL." : "PWD"}</b>`
+              : html`<ha-icon icon="mdi:battery"></ha-icon><b>${node.battery_level}%</b>`
+            : ""}
+          ${has(node.voltage) ? this._cardValue(node.voltage, " V", 2) : ""}</span
         >
         <span class="place">
           ${distance
@@ -448,19 +452,19 @@ class MeshNodesTab extends LitElement {
                 ><ha-icon icon="mdi:map-marker-distance"></ha-icon>${pl ? "Odległość" : "Distance"} <b>${distance}</b></span
               >`
             : ""}
-          ${item("mdi:image-filter-hdr", pl ? "Wys." : "Alt.", node.altitude, " m n.p.m.")}
+          ${item("mdi:image-filter-hdr", pl ? "Wys." : "Alt.", node.altitude, " m MSL")}
         </span>
       </div>
       ${this._renderLink(node, [
-        ["mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, " %", 1],
-        ["mdi:waves", "AirUtil", node.air_util_tx, " %", 1],
+        ["mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, "%", 1],
+        ["mdi:waves", "AirUtil", node.air_util_tx, "%", 1],
         ["mdi:waveform", pl ? "Szum" : "Noise", node.noise_floor, " dBm", 0],
       ])}
       ${row([
         item("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2),
         item("mdi:current-dc", pl ? "Prąd" : "Curr.", node.current, " mA", 1),
-        item("mdi:thermometer", "Temp.", node.temperature, " °C", 1),
-        item("mdi:water-percent", pl ? "Wilg." : "Hum.", node.humidity, " %"),
+        item("mdi:thermometer", "Temp.", node.temperature, "°C", 1),
+        item("mdi:water-percent", pl ? "Wilg." : "Hum.", node.humidity, "%"),
         item("mdi:gauge", "Baro", node.pressure, " hPa", 1),
       ], "sensors")}
       ${row(
@@ -474,10 +478,10 @@ class MeshNodesTab extends LitElement {
         "packets"
       )}
       ${row([
-        item("mdi:chip", "CPU", node.cpu_usage, " %"),
-        item("mdi:chart-donut", "RAM", node.ram_percent, " %"),
-        item("mdi:harddisk", "Flash", node.flash_percent, " %"),
-        item("mdi:memory", "PSRAM", node.psram_percent, " %"),
+        item("mdi:chip", "CPU", node.cpu_usage, "%"),
+        item("mdi:chart-donut", "RAM", node.ram_percent, "%"),
+        item("mdi:harddisk", "Flash", node.flash_percent, "%"),
+        item("mdi:memory", "PSRAM", node.psram_percent, "%"),
       ], "resources")}
     `;
   }
@@ -492,7 +496,7 @@ class MeshNodesTab extends LitElement {
       .map(
         ([icon, label, value, unit, digits]) =>
           html`<span class="r" title=${label}
-            ><ha-icon icon=${icon}></ha-icon>${inHops ? "" : label} <b>${this._formatValue(value, unit, digits)}</b></span
+            ><ha-icon icon=${icon}></ha-icon>${inHops ? "" : label} <b>${this._cardValue(value, unit, digits)}</b></span
           >`
       );
     const info = hops === 0 && !node.via_mqtt ? signalInfo(node) : null;
@@ -505,13 +509,45 @@ class MeshNodesTab extends LitElement {
         : ""}
       ${inHops
         ? html`<div class="stat-row">
-            <span class="r"><ha-icon icon="mdi:rabbit"></ha-icon>${this._renderHops(node)}</span>
+            <span class="r"
+              ><ha-icon icon="mdi:rabbit"></ha-icon>${(this.hass.language || "").startsWith("pl") ? "Skoków" : "Hops"}
+              <b>${hops}</b> ${this._renderHopBars(hops)} ${this._renderRelay(node)}</span
+            >
             <span class="place">${readings}</span>
           </div>`
         : readings.length
           ? html`<div class="stat-row">${readings}</div>`
           : ""}
     `;
+  }
+
+  _cardValue(value, unit = "", digits = 0) {
+    const text = value.toFixed(digits);
+    return `${(this.hass.language || "").startsWith("pl") ? text.replace(".", ",") : text}${unit}`;
+  }
+
+  _renderRelay(node) {
+    const { relay } = viaInfo(node);
+    if (!relay) return "";
+    return html`${t(this.hass, "nodes.via") === "via" ? "via" : "przez"}
+      <span class="relay">${relayLabel(this.nodes, node, relay)}</span>`;
+  }
+
+  /* Nazwy ról jak w aplikacji. */
+  _roleName(role) {
+    if (!role) return "—";
+    const names = {
+      CLIENT: ["Klient", "Client"],
+      CLIENT_MUTE: ["Klient pasywny", "Client Mute"],
+      CLIENT_HIDDEN: ["Klient ukryty", "Client Hidden"],
+      CLIENT_BASE: ["Klient bazowy", "Client Base"],
+      ROUTER: ["Router", "Router"],
+      ROUTER_LATE: ["Router opóźniony", "Router Late"],
+      REPEATER: ["Przekaźnik", "Repeater"],
+      TRACKER: ["Tracker", "Tracker"],
+      SENSOR: ["Czujnik", "Sensor"],
+    }[role];
+    return names ? names[(this.hass.language || "").startsWith("pl") ? 0 : 1] : role;
   }
 
   /* Kolor węzła z jego numeru, tak samo jak w aplikacji. */
@@ -589,7 +625,7 @@ class MeshNodesTab extends LitElement {
         ${this._renderExtraLine(node)}
         <div class="node-foot">
           <span><ha-icon icon="mdi:radio-handheld"></ha-icon>${node.hw_model || "—"}</span>
-          <span><ha-icon icon="mdi:account-outline"></ha-icon>${node.role || "—"}</span>
+          <span><ha-icon icon="mdi:account-outline"></ha-icon>${this._roleName(node.role)}</span>
           <span class="hex"><ha-icon icon="mdi:fingerprint"></ha-icon>${node.node_hex}</span>
         </div>
       </div>
@@ -2084,6 +2120,8 @@ class MeshNodesTab extends LitElement {
         .stat-row.sensors { justify-content: flex-start; }
         .stat-row .place { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
         .stat-row.resources { justify-content: flex-end; }
+        .relay { border: 1px solid var(--divider-color); border-radius: 8px; padding: 1px 8px; background: var(--secondary-background-color); color: var(--primary-text-color); font-weight: 600; font-size: 12px; }
+        .stat-row.signal { justify-content: flex-start; gap: 4px 40px; }
         .stat-row.packets { justify-content: flex-end; font-size: 12px; }
         .node-foot ha-icon { --mdc-icon-size: 14px; }
       `,
