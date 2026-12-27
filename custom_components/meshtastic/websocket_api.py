@@ -38,6 +38,7 @@ from . import (
     sos,
     share,
     vanity_key,
+    waypoints,
     weekly_report,
 )
 from .aiomeshtastic.interface import TelemetryType
@@ -2603,4 +2604,5 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     share.async_register_commands(hass)
     vanity_key.async_register_commands(hass)
     weekly_report.async_register_commands(hass)
+    waypoints.async_register_commands(hass)
     message_archive.async_register_commands(hass)

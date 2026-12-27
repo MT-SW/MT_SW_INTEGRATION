@@ -2612,6 +2612,19 @@ class MeshInterface:
             hop_limit=self._connected_node_local_config.lora.hop_limit,
         )
 
+    async def send_waypoint(self, waypoint: mesh_pb2.Waypoint, channel_index: int = 0) -> None:
+        """Punkt na mapie (MT_SW): rozgłoszenie na wybranym kanale."""
+        await self._connection.send_mesh_packet(
+            channel_index=channel_index,
+            to_node=self.BROADCAST_NUM,
+            from_node=self._connected_node_info.my_node_num,
+            message=waypoint,
+            port_num=portnums_pb2.PortNum.WAYPOINT_APP,
+            want_response=False,
+            wait_ack=False,
+            hop_limit=self._connected_node_local_config.lora.hop_limit,
+        )
+
     async def _notify_node_update(self, node_id: int) -> None:
         node = self.find_node(node_id) or MeshNode.stub_node(node_id)
         node_info_packet = DatabaseNodeInfoPacket(self._get_or_create_node(node.id))

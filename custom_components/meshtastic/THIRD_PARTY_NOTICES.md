@@ -184,3 +184,8 @@ Meshtastic® jest zarejestrowanym znakiem towarowym Meshtastic LLC. / Meshtastic
 
 Zależność instalowana przez Home Assistanta, kod nie jest dołączony. / Dependency installed by Home Assistant, not bundled.
 BSD-3-Clause, © Lars Heuer — https://github.com/heuer/segno
+
+## Dane map pobierane przez przeglądarkę / map data loaded by the browser
+
+- Esri World Hillshade (cieniowanie terenu / terrain hillshade) — © Esri, ArcGIS Online terms of use.
+- NOAA/NWS radar (conus_bref_qcd, tylko USA / USA only) — dane publiczne / public domain, https://opengeo.ncep.noaa.gov.

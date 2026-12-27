@@ -26,6 +26,7 @@ import "./antenna.js";
 import "./horizon.js";
 import { attachPlanner } from "./planner/planner-ui.js";
 import { escapeHtml } from "./planner/planner-format.js";
+import { MapExtras, MAP_EXTRAS_CSS } from "./map-extras.js";
 import { TracerouteOverlay } from "./traceroute-layer.js";
 
 const STORAGE_KEY = "mtsw.map.tiles";
@@ -366,6 +367,7 @@ class MeshMapTab extends LitElement {
       nodes: { type: Array },
       traceroute: { type: Object },
       openTool: { type: String },
+      entryId: { type: String },
       _tool: { type: String },
       showLinks: { type: Boolean },
       showLabels: { type: Boolean },
@@ -391,6 +393,7 @@ class MeshMapTab extends LitElement {
     this._maxKm = 0; // 0 = bez limitu
     this._tiles = loadTileSettings();
     this._showTileSettings = false;
+    this._extras = new MapExtras(this);
     this._map = null;
     this._markerLayer = null;
     this._linkLayer = null;
@@ -420,6 +423,7 @@ class MeshMapTab extends LitElement {
     }
     if (this._map) {
       if (this._planner) { this._planner.destroy(); this._planner = null; }
+      this._extras.detach();
       this._map.remove();
       this._map = null;
       this._tileLayer = null;
@@ -551,6 +555,7 @@ class MeshMapTab extends LitElement {
 
     this._map = L.map(container, { preferCanvas: true }).setView([50.87, 20.63], 9);
     this._applyTileLayer(L);
+    this._extras.attach(L, this._map);
     this._markerLayer = L.layerGroup().addTo(this._map);
     this._linkLayer = L.layerGroup().addTo(this._map);
     this._precisionLayer = L.layerGroup().addTo(this._map);
@@ -1027,6 +1032,7 @@ class MeshMapTab extends LitElement {
           <span class="map-toolbar-right">
             <button class="map-settings-toggle" @click=${() => this._toggleTool("antenna")}>${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"}</button>
             <button class="map-settings-toggle" @click=${() => this._toggleTool("horizon")}>${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"}</button>
+            <button class="map-settings-toggle" @click=${() => { this._extras.open = !this._extras.open; this.requestUpdate(); }}>${(this.hass.language || "pl").startsWith("pl") ? "Warstwy" : "Layers"}</button>
             <span class="mlp-slot"></span>
             <span class="map-count">${t(this.hass, "map.count", { n: positioned, total })}</span>
             <button
@@ -1042,6 +1048,7 @@ class MeshMapTab extends LitElement {
         ${this._showTileSettings ? this._renderTileSettings() : ""}
         ${this._error ? html`<div class="map-error">${this._error}</div>` : ""}
         <div class="map-canvas"></div>
+        ${this._extras.render()}
         ${this._tool
           ? html`<div class="tool-pane" style="--mtsw-tab-height:auto;position:absolute;top:44px;right:8px;bottom:8px;width:min(620px,96%);z-index:1000;overflow:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.3)">
               <button class="map-settings-toggle" style="float:right;margin:8px" @click=${() => { this._tool = null; }}>✕</button>
@@ -1052,6 +1059,7 @@ class MeshMapTab extends LitElement {
           : ""}
       </div>
       <style>
+        ${MAP_EXTRAS_CSS}
         .mtsw-map {
           display: flex;
           flex-direction: column;
@@ -1079,6 +1087,7 @@ class MeshMapTab extends LitElement {
           display: inline-flex;
           align-items: center;
           gap: 12px;
+          flex-wrap: wrap;
         }
         .mtsw-map .map-count {
           color: var(--secondary-text-color);

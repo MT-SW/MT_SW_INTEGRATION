@@ -743,6 +743,7 @@ class MeshtasticPanel extends LitElement {
         return html`<mesh-map-tab
           .hass=${this.hass}
           .nodes=${this._nodes}
+          .entryId=${entryId}
           .traceroute=${this._traceView}
           .openTool=${this._mapTool}
         ></mesh-map-tab>`;

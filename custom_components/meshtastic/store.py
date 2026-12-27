@@ -56,6 +56,7 @@ from .node_watch import NodeWatch
 from .weekly_report import WeeklyReport
 from .outbox import Outbox
 from .sos import Sos
+from .waypoints import note_packet as note_waypoint
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -247,6 +248,7 @@ class PanelStore:
         self._mqtt_sniffer_stored: bool | None = None
         self.outbox = Outbox(hass, self, entry)
         self.sos = Sos(hass, self, entry)
+        self.waypoints: dict[str, Any] = {}
         self.archive = MessageArchive(hass, self, entry_id)
         self.watch = NodeWatch(hass, self, entry)
         self.report = WeeklyReport(hass, self, entry)
@@ -296,6 +298,7 @@ class PanelStore:
         self.report.load(data.get("weekly_report"))
         self.outbox.load(data.get("outbox"))
         self.sos.load(data.get("sos"))
+        self.waypoints = dict(data.get("waypoints") or {})
         self.archive.load(data.get("archive"))
         saved_notes = data.get("channel_notes")
         self.channel_notes = saved_notes if isinstance(saved_notes, dict) else {}
@@ -392,6 +395,7 @@ class PanelStore:
             "history": self.history.dump(),
             "outbox": self.outbox.dump(),
             "sos": self.sos.dump(),
+            "waypoints": self.waypoints,
             "archive": self.archive.config,
             "quick_chat": self.quick_chat,
             "channel_notes": self.channel_notes,
@@ -872,12 +876,17 @@ class PanelStore:
         self._remember_key(packet, local_node)
         self._remember_presence(packet, local_node)
         self.watch.note_packet(packet, local_node)
+        if note_waypoint(self.waypoints, packet):
+            self._schedule_save()
         self.outbox.note_packet(packet, local_node)
         if self.history.note_connected(_now_ms()):
             self._schedule_save()
         self._spot_own_position(packet, local_node)
         if self.sniffer.enabled:
             self.sniffer.add_packet(packet, _now_ms(), local_node)
+
+    def schedule_waypoint_save(self) -> None:
+        self._schedule_save()
 
     def _remember_presence(self, packet: dict[str, Any], local_node: int | None) -> None:
         found = presence_from_packet(packet)
