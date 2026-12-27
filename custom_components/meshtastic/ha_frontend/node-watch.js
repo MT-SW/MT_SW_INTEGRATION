@@ -176,8 +176,20 @@ class MeshNodeWatch extends LitElement {
 
   render() {
     if (!this.hass) return html``;
+    const admin = Boolean(this.hass.user && this.hass.user.is_admin);
     return html`
       ${this._error ? html`<div class="alarm">${t(this.hass, "watch.error")}</div>` : ""}
+      ${this._state
+        ? html`<div class="title">${t(this.hass, "note.title")}</div>
+            <textarea
+              rows="2"
+              maxlength="1000"
+              placeholder=${t(this.hass, "note.hint")}
+              ?readonly=${!admin}
+              .value=${this._state.note}
+              @change=${(e) => this._call("watch_set", { note: e.target.value })}
+            ></textarea>`
+        : ""}
       ${this._state ? html`${this._renderWatch()} ${this._renderAvailability()}` : ""}
     `;
   }
@@ -211,6 +223,11 @@ class MeshNodeWatch extends LitElement {
         justify-content: space-between;
         margin: 2px 0;
       }
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      textarea,
       select,
       input[type="number"],
       button {

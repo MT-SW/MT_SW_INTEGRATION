@@ -82,6 +82,8 @@ class MeshNodesTab extends LitElement {
       _sortKey: { type: String },
       _sortAsc: { type: Boolean },
       _detail: { type: Object },
+      _adding: { state: true },
+      _addResult: { state: true },
       _busy: { type: String },
       _error: { type: String },
       _notice: { type: String },
@@ -157,6 +159,36 @@ class MeshNodesTab extends LitElement {
     return value === null || value === undefined ? -Infinity : value;
   }
 
+  /* Ręczne dodanie węzła do bazy radia po ID: „!a1b2c3d4” (szesnastkowo) albo numer dziesiętny. */
+  async _addContact(event) {
+    event.preventDefault();
+    const form = event.target;
+    const id = form.elements.id.value.trim();
+    const number = /^!?[0-9a-f]{8}$/i.test(id) && (id.startsWith("!") || /[a-f]/i.test(id))
+      ? parseInt(id.replace("!", ""), 16)
+      : /^\d+$/.test(id)
+        ? Number(id)
+        : NaN;
+    if (!(number > 0 && number < 0xffffffff)) {
+      this._addResult = "contact.bad_id";
+      return;
+    }
+    try {
+      await this.hass.callWS({
+        type: "meshtastic/add_contact",
+        entry_id: this.entryId,
+        node_id: number,
+        long_name: form.elements.long.value.trim(),
+        short_name: form.elements.short.value.trim(),
+      });
+      form.reset();
+      this._addResult = "contact.added";
+    } catch (err) {
+      console.error("MT_SW: dodawanie kontaktu", err);
+      this._addResult = "contact.failed";
+    }
+  }
+
   _visibleNodes() {
     const needle = (this._filter || "").trim().toLowerCase();
     const on = this._toggles;
@@ -171,7 +203,7 @@ class MeshNodesTab extends LitElement {
       if (on.hideMqtt && node.via_mqtt) return false;
       if (on.activeOnly && presenceState(node) !== "online") return false;
       if (needle) {
-        const haystack = [node.long_name, node.short_name, node.node_hex, node.role]
+        const haystack = [node.long_name, node.short_name, node.node_hex, node.role, node.note]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
@@ -1247,7 +1279,21 @@ class MeshNodesTab extends LitElement {
             }}
           />
           <span class="count">${t(this.hass, "nodes.count", { n: nodes.length })}</span>
+          ${this.hass.user && this.hass.user.is_admin
+            ? html`<button class="chip" @click=${() => ((this._adding = !this._adding), (this._addResult = null))}>
+                ＋ ${t(this.hass, "contact.add")}
+              </button>`
+            : ""}
         </div>
+        ${this._adding
+          ? html`<form class="actions" @submit=${(e) => this._addContact(e)}>
+              <input name="id" required placeholder=${t(this.hass, "contact.id")} />
+              <input name="long" required maxlength="39" placeholder=${t(this.hass, "contact.long")} />
+              <input name="short" maxlength="4" placeholder=${t(this.hass, "contact.short")} />
+              <button class="action primary" type="submit">${t(this.hass, "contact.save")}</button>
+              ${this._addResult ? html`<div class="status">${t(this.hass, this._addResult)}</div>` : ""}
+            </form>`
+          : ""}
 
         ${(this.nodes || []).some((n) => n.silent_since)
           ? html`<div class="status error">

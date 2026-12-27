@@ -42,6 +42,7 @@ class NodeWatch:
         self._store = store
         self._entry = entry
         self._watched: dict[str, dict[str, Any]] = {}
+        self._notes: dict[str, str] = {}
         self._hours: dict[str, dict[str, int]] = {}
         self.quiet: dict[str, int] | None = None
         self.count_relayed = False
@@ -53,6 +54,7 @@ class NodeWatch:
         self._watched = data.get("watched") or {}
         self._hours = data.get("hours") or {}
         self.quiet = data.get("quiet")
+        self._notes = data.get("notes") or {}
         self.count_relayed = bool(data.get("count_relayed"))
 
     def dump(self) -> dict[str, Any]:
@@ -61,6 +63,7 @@ class NodeWatch:
             "hours": self._hours,
             "quiet": self.quiet,
             "count_relayed": self.count_relayed,
+            "notes": self._notes,
         }
 
     def clear(self) -> None:
@@ -150,6 +153,7 @@ class NodeWatch:
     def state(self, node_id: int) -> dict[str, Any]:
         watched = self._watched.get(str(node_id)) or {}
         return {
+            "note": self.note(node_id),
             "minutes": watched.get("minutes", 0),
             "silent_since": watched.get("silent"),
             "quiet": self.quiet,
@@ -164,6 +168,15 @@ class NodeWatch:
             self._watched[str(node_id)] = {"minutes": minutes, "set_at": time.time()}
         LOGGER.debug("Strażnik węzła: ustawiono (%d min)", minutes)
         self._store.schedule_save()
+
+    def note(self, node_id: int) -> str:
+        return self._notes.get(str(node_id), "")
+
+    def set_note(self, node_id: int, text: str) -> None:
+        if text.strip():
+            self._notes[str(node_id)] = text
+        else:
+            self._notes.pop(str(node_id), None)
 
     def test(self, node_id: int) -> None:
         watched = self._watched.get(str(node_id)) or {"minutes": 0}
@@ -199,6 +212,7 @@ async def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Optional("quiet"): vol.Any(None, {vol.Required("start"): _HOUR, vol.Required("end"): _HOUR}),
         vol.Optional("count_relayed"): bool,
         vol.Optional("test"): bool,
+        vol.Optional("note"): vol.All(str, vol.Length(max=1000)),
     }
 )
 @websocket_api.require_admin
@@ -212,6 +226,8 @@ async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         watch.quiet = msg["quiet"]
     if "count_relayed" in msg:
         watch.count_relayed = msg["count_relayed"]
+    if "note" in msg:
+        watch.set_note(msg["node_id"], msg["note"])
     if msg.get("test"):
         watch.test(msg["node_id"])
     watch._store.schedule_save()  # noqa: SLF001

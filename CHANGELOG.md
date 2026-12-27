@@ -29,6 +29,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Węzły: strażnik węzła — gdy wybrany węzeł milczy dłużej niż ustawiony czas, panel to pokazuje i wysyła zdarzenie `meshtastic_node_silence` do automatyzacji; godziny ciszy i przycisk testowy. W szczegółach węzła wykres jego dostępności z 24 godz. do 30 dni.
 - Raport tygodniowy sieci (Ustawienia → Funkcje MT_SW, domyślnie wyłączony): ile węzłów było słychać w 7 dni, ile jest aktywnych i ile znanych — powiadomienie i zdarzenie `meshtastic_network_report`.
 - Węzły: szybkie komendy `/ping`, `/hello` i `/test` w szczegółach węzła (prywatnie, po wymianie kluczy).
+- Węzły: prywatna notatka o węźle (wyszukiwarka listy też ją przeszukuje) i ręczne dodanie węzła do radia po ID.
 
 ## 2.8.22.test.1
 
@@ -177,6 +178,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Nodes: node watchdog — when a chosen node stays silent longer than the set time, the panel shows it and fires a `meshtastic_node_silence` event for automations; quiet hours and a test button. Node details show its availability chart for 24 h up to 30 days.
 - Weekly network report (Settings → Funkcje MT_SW, off by default): how many nodes were heard in 7 days, how many are active and known — a notification and a `meshtastic_network_report` event.
 - Nodes: quick commands `/ping`, `/hello` and `/test` in node details (private, after a key exchange).
+- Nodes: a private note about a node (the list search looks through it too) and adding a node to the radio by ID.
 
 ## 2.8.22.test.1
 

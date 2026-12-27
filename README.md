@@ -56,6 +56,7 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - Raport tygodniowy sieci (Ustawienia → Funkcje MT_SW, domyślnie wyłączony): ile węzłów było słychać w 7 dni, ile jest aktywnych i ile znanych — powiadomienie i zdarzenie `meshtastic_network_report`.
 - Węzły: szybkie komendy `/ping`, `/hello` i `/test` w szczegółach węzła (prywatnie, po wymianie kluczy).
 
+- Węzły: prywatna notatka o węźle (wyszukiwarka listy też ją przeszukuje) i ręczne dodanie węzła do radia po ID.
 <details>
 <summary><b>Radio i wiadomości</b></summary>
 
@@ -389,6 +390,7 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - Weekly network report (Settings → Funkcje MT_SW, off by default): how many nodes were heard in 7 days, how many are active and known — a notification and a `meshtastic_network_report` event.
 - Nodes: quick commands `/ping`, `/hello` and `/test` in node details (private, after a key exchange).
 
+- Nodes: a private note about a node (the list search looks through it too) and adding a node to the radio by ID.
 <details>
 <summary><b>Radio and messages</b></summary>
 
