@@ -961,6 +961,7 @@ class MeshSettingsLora extends LitElement {
           <div class="form-grid">
             <mesh-select
               .label=${PL("Region")}
+              .description=${PL("The region where you will use the radio.")}
               .value=${String(d.region || "UNSET")}
               .options=${REGIONS}
               @change=${(e) => this._updateField("region", e.detail.value)}
@@ -968,6 +969,7 @@ class MeshSettingsLora extends LitElement {
             ${usePreset
               ? html`<mesh-select
                   .label=${PL("Modem Preset")}
+                  .description=${PL("Default preset for MT_SW_FIRMWARE: Narrow Fast.")}
                   .value=${String(d.modem_preset || "LONG_FAST")}
                   .options=${MODEM_PRESETS}
                   @change=${(e) => this._updateField("modem_preset", e.detail.value)}
@@ -1548,7 +1550,7 @@ class MeshSettingsChannels extends LitElement {
             ${this._renderPosition(index, draft)}
 
             <div class="dialog-actions">
-              ${active && !this.remote && this._active.length > 1
+              ${active && index > 0 && !this.remote
                 ? html`<button class="gen-btn delete-channel" ?disabled=${this._saving} @click=${() => this._deleteChannel(index)}>${PL("Delete channel")}</button>`
                 : ""}
               <button class="gen-btn" @click=${this._closeDialog}>${PL("Discard")}</button>

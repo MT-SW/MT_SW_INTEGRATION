@@ -28,6 +28,8 @@ const PL_STRINGS = {
     "Radio nie podało współrzędnych swojej stałej pozycji. Wpisz je albo użyj lokalizacji Home Assistanta.",
   "Use Home Assistant location": "Użyj lokalizacji Home Assistanta",
   "PKI Keys": "Klucze PKI",
+  "The region where you will use the radio.": "Region, w którym będziesz używać urządzenia.",
+  "Default preset for MT_SW_FIRMWARE: Narrow Fast.": "Domyślny preset dla MT_SW_FIRMWARE to Wąski szybki (Narrow Fast).",
   "Route time: {s} s": "Czas trasy: {s} s",
   "Sniffer settings": "Ustawienia sniffera",
   "How many recent packets to keep": "Ile ostatnich pakietów trzymać",

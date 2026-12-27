@@ -409,6 +409,9 @@ export const settingsStyles = css`
     border-radius: 24px !important;
     border: 1px solid var(--primary-color) !important;
     color: var(--primary-color);
+    background: none;
+    cursor: pointer;
+    margin: 0 8px 8px 0;
     padding: 10px 18px !important;
     font-weight: 600;
   }
