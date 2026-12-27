@@ -1506,7 +1506,8 @@ class MeshNodesTab extends LitElement {
           : ""}
 
         ${this._filtersOpen
-          ? html`<div class="filter-box">
+          ? html`<div class="filter-shade" @click=${() => (this._filtersOpen = false)}></div>
+          <div class="filter-anchor"><div class="filter-box">
         <div class="chips">
           ${FILTERS.map(
             (filter) => html`
@@ -1539,7 +1540,7 @@ class MeshNodesTab extends LitElement {
                   </button>`
                 )}
               </div>
-            </div>`
+            </div></div>`
           : ""}
 
         ${nodes.length === 0
@@ -2107,10 +2108,15 @@ class MeshNodesTab extends LitElement {
         }
         .counts { display: flex; gap: 16px; font-size: 13px; color: var(--secondary-text-color); max-width: 900px; margin: 0 auto 6px; padding: 0 4px; }
         .search-bar { display: flex; align-items: center; gap: 8px; max-width: 900px; margin: 0 auto 10px; padding: 6px 10px 6px 16px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 28px; }
-        .search-bar input { flex: 1; min-width: 0; border: none; background: none; outline: none; color: var(--primary-text-color); font: inherit; font-size: 15px; padding: 8px 0; }
+        .search-bar input { flex: 1 1 auto; width: 100%; max-width: none; margin: 0; min-width: 0; border: none; background: none; outline: none; color: var(--primary-text-color); font: inherit; font-size: 15px; padding: 8px 0; }
         .search-bar button { border: none; background: none; color: var(--secondary-text-color); border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; }
         .search-bar button.on { background: var(--secondary-background-color); color: var(--primary-color); }
-        .filter-box { max-width: 900px; margin: 0 auto 10px; padding: 10px 12px; background: var(--card-background-color); border-radius: 16px; }
+        .filter-shade { position: fixed; inset: 0; z-index: 7; }
+        .filter-anchor { position: relative; max-width: 900px; margin: -6px auto 0; height: 0; z-index: 8; }
+        .filter-box { position: absolute; top: 0; right: 0; width: min(280px, 100%); max-height: 70vh; overflow-y: auto; padding: 8px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4); }
+        .filter-box .chips, .filter-box .sort-bar { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; }
+        .filter-box .chips button, .filter-box .sort-bar button { width: 100%; text-align: start; border: none; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+        .filter-box .chips button.on, .filter-box .sort-bar button.on { background: var(--secondary-background-color); color: var(--primary-color); }
         .filter-box .sort-bar { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--divider-color); }
         .node-card { background: linear-gradient(180deg, color-mix(in srgb, var(--node) 16%, var(--card-background-color)), var(--card-background-color) 65%); border-width: 2px; }
         .node-card ha-icon { --mdc-icon-size: 16px; margin-inline-end: 4px; flex: none; }
