@@ -1580,6 +1580,18 @@ class MeshNodesTab extends LitElement {
           font-weight: 500;
         }
 
+        /* kolumna skrótu tylko tak szeroka jak treść, żeby nazwa stała tuż obok */
+        th:nth-child(2),
+        td.short {
+          width: 1%;
+          padding-inline-end: 4px;
+        }
+
+        td.short + td,
+        th:nth-child(3) {
+          padding-inline-start: 4px;
+        }
+
         td.short {
           font-weight: 600;
           white-space: nowrap;

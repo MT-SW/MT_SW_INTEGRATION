@@ -8,6 +8,14 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Ulepszenia
+- Lista węzłów: nazwa stoi tuż obok skrótu.
+
+### Poprawione błędy
+- Zapamiętane bramki widać w szczegółach wiadomości od razu po otwarciu.
+
 ## 2.8.22.test.4
 
 ### Ulepszenia
@@ -193,6 +201,14 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Improvements
+- Node list: the name sits right next to the short name.
+
+### Fixed
+- Saved gateways show in the message details as soon as it opens.
 
 ## 2.8.22.test.4
 

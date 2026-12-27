@@ -33,7 +33,6 @@ class MeshMessageInfo extends LitElement {
       canCheck: { attribute: false }, // „Uzupełnij z sieci” włączone dla tej wiadomości
       known: { attribute: false }, // zapamiętane bramki z wcześniejszego sprawdzenia
       _checking: { state: true },
-      _shown: { state: true },
       _found: { state: true },
       _failed: { state: true },
     };
@@ -63,12 +62,10 @@ class MeshMessageInfo extends LitElement {
     return node?.short_name || (nodeId >>> 0).toString(16).padStart(8, "0").slice(-4);
   }
 
-  /* Chmurka przy X: pierwsze dotknięcie pokazuje zapamiętane bramki (albo pyta
-     strony, gdy jeszcze nic nie ma), kolejne sprawdza jeszcze raz. */
+  /* Chmurka przy X sprawdza (albo sprawdza jeszcze raz); zapamiętany wynik widać
+     w oknie od razu po otwarciu. */
   _onCloud() {
-    const saved = this._found ?? this.known;
-    if (this.canCheck && (this._shown || !saved)) this._check();
-    this._shown = true;
+    if (this.canCheck) this._check();
   }
 
   _renderCloud() {
@@ -80,8 +77,8 @@ class MeshMessageInfo extends LitElement {
   }
 
   _renderGateways() {
-    if (!this._shown) return "";
     const found = this._found ?? this.known;
+    if (!found && !this._checking && !this._failed) return "";
     return html`
       <div class="detail-section">${historyText(this.hass, "check")}</div>
       ${this._checking
