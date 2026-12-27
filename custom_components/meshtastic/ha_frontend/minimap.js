@@ -32,6 +32,7 @@ export class MeshMiniMap extends LitElement {
       badge: { type: String },
       height: { type: Number },
       dark: { type: Boolean },
+      _failed: { state: true },
     };
   }
 
@@ -57,6 +58,11 @@ export class MeshMiniMap extends LitElement {
         overflow: hidden;
         border: 1px solid var(--divider-color);
       }
+      .failed {
+        padding: 4px 2px;
+        font-size: 13px;
+        color: var(--error-color, #db4437);
+      }
       .badge {
         position: absolute;
         top: 8px;
@@ -79,11 +85,33 @@ export class MeshMiniMap extends LitElement {
   render() {
     return html`
       <div class="box"><div id="map" style="height:${this.height}px"></div></div>
+      ${this._failed
+        ? html`<div class="failed">${(document.documentElement.lang || navigator.language || "pl").startsWith("pl")
+            ? "Nie udało się wczytać mapy."
+            : "The map could not be loaded."}</div>`
+        : ""}
       ${this.badge ? html`<div class="badge">${this.badge}</div>` : ""}
     `;
   }
 
-  async firstUpdated() {
+  firstUpdated() {
+    this._init();
+  }
+
+  /* Po odłączeniu i ponownym wpięciu do strony (telefon po powrocie do aplikacji)
+     mapę trzeba zbudować od nowa, inaczej zostaje puste tło. */
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) {
+      this._init();
+    }
+  }
+
+  async _init() {
+    if (this._map || this._starting) {
+      return;
+    }
+    this._starting = true;
     try {
       const L = await loadLeafletScript();
       await ensureLeafletCss(this.renderRoot);
@@ -103,12 +131,24 @@ export class MeshMiniMap extends LitElement {
       }
       this._layer = L.layerGroup().addTo(this._map);
       if (typeof ResizeObserver !== "undefined") {
-        this._resize = new ResizeObserver(() => this._map && this._map.invalidateSize({ animate: false }));
+        let empty = !container.clientWidth;
+        this._resize = new ResizeObserver(() => {
+          if (!this._map) return;
+          this._map.invalidateSize({ animate: false });
+          // pierwszy prawdziwy rozmiar: kadr trzeba ustawić jeszcze raz
+          if (empty && container.clientWidth) {
+            empty = false;
+            this._draw(true);
+          }
+        });
         this._resize.observe(container);
       }
       this._draw(true);
     } catch (err) {
       console.error("MT_SW: minimapa", err);
+      this._failed = true;
+    } finally {
+      this._starting = false;
     }
   }
 
