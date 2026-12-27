@@ -373,7 +373,7 @@ class MtswHistoryHeard extends MtswHistoryBase {
     super.connectedCallback();
     this._gateways = null;
     // zapamiętane pokazujemy od razu, bez ponownego pytania stron
-    Promise.resolve().then(() => (this.known?.length ? (this._gateways = this.known) : this._load()));
+    Promise.resolve().then(() => (this.known ? (this._gateways = this.known) : this._load()));
   }
 
   async _load() {

@@ -294,8 +294,7 @@ class History:
             self.buffer.clear()
 
     def remember_heard(self, packet_id: int, gateways: list[int]) -> None:
-        if not gateways:
-            return
+        # zapisujemy każde sprawdzenie, także bez wyniku — żeby było widać po ponownym otwarciu
         key = str(packet_id)
         self.heard[key] = list(dict.fromkeys([*self.heard.pop(key, []), *gateways]))
         while len(self.heard) > MAX_HEARD:

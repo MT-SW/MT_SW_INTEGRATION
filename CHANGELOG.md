@@ -11,6 +11,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## Następna wersja
 
 ### Ulepszenia
+- Sprawdzanie bramek: chmurka w linijce pod wiadomością zamiast pozycji w menu, bramki pokazane krótkimi nazwami; każde sprawdzenie jest zapamiętane.
+- Ustawienia: korekta wzmocnienia i kod QR kanałów są wewnątrz swoich paneli; status aktywności i statystyki lokalne widać także bez firmware v3 (zablokowane).
 - Lista węzłów: odczyty w jednej linijce z ikonami (także czas pracy), status aktywności jako ludzik obok tarczy i globusa; kolumny „Bateria” i „Czas pracy” usunięte.
 - Wiadomości: dotknięcie linijki pod tekstem od razu otwiera szczegóły; ikona kosza z dymka usunięta (usuwanie jest w menu wiadomości).
 
@@ -184,6 +186,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## Next version
 
 ### Improvements
+- Gateway check: a cloud in the line under the message instead of a menu entry, gateways shown by short name; every check is remembered.
+- Settings: the gain correction and the channel QR code sit inside their panels; activity status and local statistics are shown without v3 firmware too (locked).
 - Node list: readings on one line with icons (uptime included), activity status as a person icon next to the shield and globe; the “Battery” and “Uptime” columns are gone.
 - Messages: tapping the line under the text opens details right away; the trash icon on the bubble is gone (delete is in the message menu).
 
