@@ -59,7 +59,7 @@ class MeshMtswConfig extends LitElement {
   async _load() {
     const result = await this._call();
     // brak wyniku = tego widoku nie obsługujemy (np. zdalne radio) — nic nie pokazujemy
-    this._state = result || null;
+    this._state = result && result.error !== "local-only" ? result : null;
     this._draft = result && result.config ? { ...result.config } : null;
   }
 
