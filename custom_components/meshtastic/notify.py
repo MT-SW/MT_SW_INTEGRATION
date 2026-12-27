@@ -183,6 +183,8 @@ async def _add_node_entities(
     if new_entities:
         async_add_entities(new_entities)
 
+    if claimed is not None:
+        return  # przy przejmowaniu niczego nie usuwamy
     current_unique_ids = {e.unique_id for e in entities}
     for reg_entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id):
         if reg_entry.domain == "notify" and reg_entry.unique_id.startswith("meshtastic_node_") and reg_entry.unique_id not in current_unique_ids:
@@ -252,6 +254,8 @@ async def _add_channel_entities(
         async_add_entities(new_entities)
 
     entity_registry = er.async_get(hass)
+    if claimed is not None:
+        return  # przy przejmowaniu niczego nie usuwamy
     current_unique_ids = {e.unique_id for e in entities}
     for reg_entry in er.async_entries_for_config_entry(entity_registry, config_entry.entry_id):
         if reg_entry.domain == "notify" and reg_entry.unique_id.startswith("meshtastic_channel_") and reg_entry.unique_id not in current_unique_ids:
