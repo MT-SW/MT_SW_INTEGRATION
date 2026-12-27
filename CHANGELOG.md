@@ -10,6 +10,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## Następna wersja
 
+### Ulepszenia
+- Wiadomości: pasek ikon nad rozmową zastąpiony menu pod trzema kropkami przy kanale, z opisami; szersze nazwy kanałów na telefonie; usuwanie rozmowy jest w tym menu.
+
 ### Poprawione błędy
 - Szybkie odpowiedzi (błyskawica) wczytują się także zaraz po otwarciu panelu.
 
@@ -214,6 +217,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 # English
 
 ## Next version
+
+### Improvements
+- Messages: the icon bar above the conversation is now a three-dot menu next to the channel, with labels; wider channel names on phones; deleting a conversation is in that menu.
 
 ### Fixed
 - Quick replies (lightning) load also right after the panel opens.

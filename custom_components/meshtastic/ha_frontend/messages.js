@@ -60,6 +60,7 @@ class MeshMessagesTab extends LitElement {
       _outbox: { type: Object },
       _later: { type: Object },
       _quick: { type: Boolean },
+      _menuOpen: { type: Boolean },
       _recent: { type: Boolean },
       _notes: { type: Object },
       _noteFor: { type: Object },
@@ -1127,56 +1128,72 @@ class MeshMessagesTab extends LitElement {
     return `${conversation.key}|${message.from}`;
   }
 
-  _renderThreadHeader(conversation) {
-    if (!conversation) {
+  /* Akcje rozmowy (dawny pasek nad wątkiem) — menu pod trzema kropkami, z opisami. */
+  _renderConversationMenu(conversation) {
+    if (!this._menuOpen || !conversation) {
       return "";
     }
     const muted = isMuted(this._mutes, conversation.key);
-    const channel = (this.channels || []).find((c) => c.index === conversation.channelIndex);
-    return html`<div class="thread-header">
-      <span>${conversation.kind === "channel" ? "#" : ""}${conversation.name}</span>
-      ${conversation.kind === "channel" && this._hasSources()
-        ? html`<button title=${historyText(this.hass, "title")} @click=${() => this._openFetch(conversation)}>
-            <ha-icon icon="mdi:cloud-download-outline"></ha-icon>
-          </button>`
-        : ""}
-      ${this._outbox
-        ? html`<button
-            class=${this._outbox.auto_retry ? "active" : ""}
-            title=${t(this.hass, this._outbox.auto_retry ? "later.retry_on" : "later.retry_off")}
-            @click=${() => {
-              const on = !this._outbox.auto_retry;
-              this._setOutbox({ auto_retry: on });
-              this._toast(t(this.hass, on ? "later.retry_on" : "later.retry_off"));
-            }}
-          ><ha-icon icon="mdi:autorenew"></ha-icon></button>`
-        : ""}
-      <button
-        title=${t(this.hass, this._quick ? "quick.hide" : "quick.show")}
-        @click=${() => {
-          this._quick = !this._quick;
-          localStorage.setItem("mtsw-quick-chat", this._quick ? "1" : "0");
-        }}
-      ><ha-icon icon=${this._quick ? "mdi:lightning-bolt" : "mdi:lightning-bolt-outline"}></ha-icon></button>
-      ${conversation.kind === "channel" && this.hass.user?.is_admin !== false
-        ? html`<button
-            title=${t(this.hass, "note.title")}
-            @click=${() => (this._noteFor = { index: conversation.channelIndex, text: this._notes[conversation.channelIndex] || "" })}
-          ><ha-icon icon="mdi:note-text-outline"></ha-icon></button>`
-        : ""}
-      <button title=${t(this.hass, "recent.title")} @click=${() => (this._recent = true)}>
-        <ha-icon icon="mdi:history"></ha-icon>
-      </button>
-      <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
-        <ha-icon icon="mdi:magnify"></ha-icon>
-      </button>
-      <button
-        title=${t(this.hass, muted ? "messages.muted" : "messages.mute")}
-        @click=${() => (this._muteFor = { key: conversation.key, name: conversation.name, radioMuted: Boolean(channel?.is_muted) })}
-      >
-        <ha-icon icon=${muted ? "mdi:volume-off" : "mdi:volume-high"}></ha-icon>
-      </button>
-    </div>`;
+    const channel = conversation.kind === "channel";
+    const items = [
+      { id: "search", icon: "mdi:magnify", label: t(this.hass, "messages.search") },
+      {
+        id: "mute",
+        icon: muted ? "mdi:volume-off" : "mdi:volume-high",
+        label: t(this.hass, muted ? "messages.muted" : "messages.mute"),
+      },
+      channel && this._hasSources()
+        ? { id: "fetch", icon: "mdi:cloud-download-outline", label: historyText(this.hass, "title") }
+        : null,
+      channel && this.hass.user?.is_admin !== false
+        ? { id: "note", icon: "mdi:note-text-outline", label: t(this.hass, "note.title") }
+        : null,
+      {
+        id: "quick",
+        icon: this._quick ? "mdi:lightning-bolt" : "mdi:lightning-bolt-outline",
+        label: t(this.hass, this._quick ? "quick.hide" : "quick.show"),
+      },
+      this._outbox
+        ? {
+            id: "retry",
+            icon: "mdi:autorenew",
+            label: t(this.hass, this._outbox.auto_retry ? "later.retry_on" : "later.retry_off"),
+          }
+        : null,
+      { id: "recent", icon: "mdi:history", label: t(this.hass, "recent.title") },
+      { id: "delete", icon: "mdi:trash-can-outline", label: t(this.hass, "messages.delete_conversation") },
+    ].filter(Boolean);
+    return html`<mesh-sheet
+      .heading=${`${channel ? "#" : ""}${conversation.name}`}
+      .items=${items}
+      @close=${() => (this._menuOpen = false)}
+      @pick=${(e) => this._onMenuPick(conversation, e.detail)}
+    ></mesh-sheet>`;
+  }
+
+  _onMenuPick(conversation, id) {
+    this._menuOpen = false;
+    if (id === "search") {
+      this._toggleSearch(conversation);
+    } else if (id === "mute") {
+      const channel = (this.channels || []).find((c) => c.index === conversation.channelIndex);
+      this._muteFor = { key: conversation.key, name: conversation.name, radioMuted: Boolean(channel?.is_muted) };
+    } else if (id === "fetch") {
+      this._openFetch(conversation);
+    } else if (id === "note") {
+      this._noteFor = { index: conversation.channelIndex, text: this._notes[conversation.channelIndex] || "" };
+    } else if (id === "quick") {
+      this._quick = !this._quick;
+      localStorage.setItem("mtsw-quick-chat", this._quick ? "1" : "0");
+    } else if (id === "retry") {
+      const on = !this._outbox.auto_retry;
+      this._setOutbox({ auto_retry: on });
+      this._toast(t(this.hass, on ? "later.retry_on" : "later.retry_off"));
+    } else if (id === "recent") {
+      this._recent = true;
+    } else if (id === "delete") {
+      this._deleteConversation(conversation);
+    }
   }
 
   updated(changed) {
@@ -1225,14 +1242,17 @@ class MeshMessagesTab extends LitElement {
           ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
           : ""}
         <span
-          class="conversation-delete"
-          title=${t(this.hass, "messages.delete_conversation")}
+          class="conversation-menu"
+          title=${t(this.hass, "messages.conversation_menu")}
           @click=${(e) => {
             e.stopPropagation();
-            this._deleteConversation(conversation);
+            this._selected = conversation.key;
+            this._error = null;
+            this._bar = null;
+            this._menuOpen = true;
           }}
         >
-          <ha-icon icon="mdi:trash-can-outline"></ha-icon>
+          <ha-icon icon="mdi:dots-vertical"></ha-icon>
         </span>
       </button>
     `;
@@ -1273,7 +1293,6 @@ class MeshMessagesTab extends LitElement {
         </aside>
 
         <section class="pane">
-          ${this._renderThreadHeader(active)}
           ${this._renderSearchBar(active)}
           ${this._renderGap(active)}
           ${active?.kind === "channel" && this._notes[active.channelIndex]
@@ -1384,6 +1403,7 @@ class MeshMessagesTab extends LitElement {
             @close=${() => (this._fetchOpen = null)}
           ></mtsw-history-fetch>`
         : ""}
+      ${this._renderConversationMenu(active)}
       ${this._info
         ? html`<mesh-message-info
             .hass=${this.hass}
@@ -1413,7 +1433,6 @@ class MeshMessagesTab extends LitElement {
         .later-dialog button, .later-dialog input { font: inherit; border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 12px; background: var(--secondary-background-color); color: var(--primary-text-color); cursor: pointer; }
         .later-dialog button.on { background: var(--primary-color); color: var(--text-primary-color); }
         .later-dialog button:disabled { opacity: 0.5; }
-        .thread-header button.active ha-icon { color: var(--warning-color, #ffa600); }
         .bubble.waiting { opacity: 0.7; border: 1px dashed var(--divider-color); }
         .bubble.waiting .meta button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0 6px; }
         .passed { display: inline-flex; align-items: center; gap: 2px; }
@@ -1461,12 +1480,12 @@ class MeshMessagesTab extends LitElement {
           .conversation {
             flex: 0 0 auto;
             width: auto;
-            max-width: 160px;
+            max-width: 280px;
             margin: 6px 4px;
           }
 
           .conversation-name {
-            max-width: 120px;
+            max-width: 190px;
           }
         }
 
@@ -1521,64 +1540,17 @@ class MeshMessagesTab extends LitElement {
           white-space: nowrap;
         }
 
-        .conversation-delete {
+        .conversation-menu {
           flex-shrink: 0;
-          opacity: 0;
           display: inline-flex;
-          align-items: center;
-          justify-content: center;
           padding: 2px;
-          border-radius: 4px;
-          color: inherit;
-        }
-
-        .conversation:hover .conversation-delete {
-          opacity: 0.6;
-        }
-
-        .conversation-delete:hover {
-          opacity: 1;
-        }
-
-        @media (hover: none) {
-          .conversation-delete {
-            opacity: 0.5;
-          }
+          opacity: 0.7;
         }
 
         .pane {
           display: flex;
           flex-direction: column;
           min-height: 0;
-        }
-
-        .thread-header {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 4px;
-          padding: 2px 8px 2px 16px;
-          border-bottom: 1px solid var(--divider-color);
-          background: var(--card-background-color);
-        }
-
-        .thread-header span {
-          flex: 1 1 120px;
-          min-width: 0;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          font-weight: 500;
-          font-size: 14px;
-        }
-
-        .thread-header button {
-          width: 40px;
-          height: 40px;
-          border: none;
-          background: none;
-          color: var(--secondary-text-color);
-          cursor: pointer;
         }
 
         .search-bar {

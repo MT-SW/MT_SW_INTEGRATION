@@ -72,12 +72,12 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - **Uzupełnij z sieci** (chmurka w kanale): wiadomości z publicznych stron (MeshView, lorastats.pl, MeshMap, PotatoMesh) lub z bufora MQTT, oznaczone „z internetu”; **Sprawdź w sieci** pokazuje bramki, które odebrały wiadomość. Źródła dodajesz w Ustawienia → Funkcje MT_SW; nic nie jest czytane bez kliknięcia.
 - **Notatka o kanale** (tylko w panelu) i **czerwona otwarta kłódka**, gdy prywatna wiadomość przyszła zaszyfrowana tylko kluczem kanału.
 - **Archiwum i eksport** (Ustawienia → Funkcje MT_SW): pliki wiadomości w folderze `mt_sw_archiwum` i pobieranie do pliku. **Odebrane z 24 godz.** (zegar ze strzałką nad rozmową) pokazuje wszystko, co ostatnio przyszło.
-- **Szybkie odpowiedzi** (błyskawica nad rozmową): dzwonek i szablony wiadomości, które wysyłają się od razu albo dopisują do tekstu.
+- **Szybkie odpowiedzi** (trzy kropki przy kanale): dzwonek i szablony wiadomości, które wysyłają się od razu albo dopisują do tekstu.
 - **Wyślij później** (zegar obok „Wyślij”): o wybranej godzinie (do 7 dni naprzód) albo, w rozmowie prywatnej, gdy osoba będzie znów słyszana i obecna.
 - **SOS** (czerwony przycisk na górnym pasku): przytrzymaj, a wiadomość SOS pójdzie na wybrane kanały i węzły, z pozycją radia podłączonego do HA, w razie potrzeby powtarzana. Odebrane SOS włącza alarm w otwartym panelu (dźwięk po dotknięciu strony) z odpowiedziami „Potwierdzam / Jadę / Wzywam pomoc”. Zdarzenie `meshtastic_sos` (`kind`: `sos` lub `answer`) pozwala wysłać powiadomienie na telefon, gdy panel jest zamknięty. Zgodne z aplikacją MT_SW w obie strony. Po restarcie HA nic nie wysyła się ani nie alarmuje ponownie. **Nie zastępuje numeru 112.**
-- **Automatyczne ponawianie** (strzałki w kółku nad rozmową): nieudane wiadomości z ostatniej doby wychodzą ponownie, po jednej, gdy radio usłyszy znów kilka pakietów.
-- **Wyciszanie:** rozmowę i kanał wyciszysz głośnikiem nad wątkiem, a jedno urządzenie na kanale z menu jego wiadomości; na 1 godzinę, 24 godziny, 2 dni, tydzień, 2 tygodnie, miesiąc albo na zawsze. Wyciszone są oznaczone ikoną. Panel sam nie wysyła powiadomień, więc to oznaczenie — nie zmienia ustawień radia ani automatyzacji.
-- **Szukanie w rozmowie:** lupa nad wątkiem; trafienia są zaznaczone, Enter i strzałki przechodzą od najnowszego do starszych.
+- **Automatyczne ponawianie** (trzy kropki przy kanale): nieudane wiadomości z ostatniej doby wychodzą ponownie, po jednej, gdy radio usłyszy znów kilka pakietów.
+- **Wyciszanie:** rozmowę i kanał wyciszysz z menu pod trzema kropkami, a jedno urządzenie na kanale z menu jego wiadomości; na 1 godzinę, 24 godziny, 2 dni, tydzień, 2 tygodnie, miesiąc albo na zawsze. Wyciszone są oznaczone ikoną. Panel sam nie wysyła powiadomień, więc to oznaczenie — nie zmienia ustawień radia ani automatyzacji.
+- **Szukanie w rozmowie:** w menu pod trzema kropkami; trafienia są zaznaczone, Enter i strzałki przechodzą od najnowszego do starszych.
 
 </details>
 
@@ -425,8 +425,8 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - **Send later** (clock next to "Send"): at a chosen time (up to 7 days ahead) or, in a direct chat, when the person is heard again and present.
 - **SOS** (red button in the top bar): hold it and the SOS message goes to the chosen channels and nodes, with the position of the radio connected to HA, repeated if you wish. A received SOS raises an alarm in the open panel (sound after you have touched the page) with the answers "Confirm / I am coming / Calling for help". The `meshtastic_sos` event (`kind`: `sos` or `answer`) lets you send a phone notification when the panel is closed. Works both ways with the MT_SW app. After a HA restart nothing is sent or alarmed again. **It does not replace the emergency number 112.**
 - **Automatic retry** (circular arrows above the chat): failed messages from the last day go out again, one at a time, once the radio hears a few packets again.
-- **Muting:** mute a conversation or a channel with the speaker button above the thread, or a single device on a channel from its message menu; for 1 hour, 24 hours, 2 days, 1 week, 2 weeks, 1 month or forever. Muted items are marked with an icon. The panel itself sends no notifications, so this is a marker — it changes neither radio settings nor automations.
-- **Search in a conversation:** the magnifier above the thread; matches are highlighted, Enter and the arrows step from the newest to older ones.
+- **Muting:** mute a conversation or a channel from the three-dot menu, or a single device on a channel from its message menu; for 1 hour, 24 hours, 2 days, 1 week, 2 weeks, 1 month or forever. Muted items are marked with an icon. The panel itself sends no notifications, so this is a marker — it changes neither radio settings nor automations.
+- **Search in a conversation:** in the three-dot menu; matches are highlighted, Enter and the arrows step from the newest to older ones.
 
 </details>
 
