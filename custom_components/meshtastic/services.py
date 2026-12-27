@@ -32,6 +32,7 @@ from homeassistant.helpers.selector import (
 from .aiomeshtastic import MeshInterface
 from .aiomeshtastic.interface import TelemetryType
 from .api import MeshtasticApiClient
+from .channel_identity import async_current_channel_index
 from .const import (
     ATTR_SERVICE_BROADCAST_CHANNEL_MESSAGE_DATA_CHANNEL,
     ATTR_SERVICE_BROADCAST_CHANNEL_MESSAGE_DATA_MESSAGE,
@@ -253,7 +254,7 @@ async def _build_default_handler(  # noqa: PLR0915
 
         return _node_num_of(device, client)
 
-    def _convert_entity_to_channel_index(entity_id: str) -> int:
+    async def _convert_entity_to_channel_index(entity_id: str) -> int:
         entity = entity_registry.async_get(entity_id)
         if entity is None:
             msg = f"No entity found with id {entity_id}"
@@ -264,7 +265,11 @@ async def _build_default_handler(  # noqa: PLR0915
             msg = f"No entity found with id {entity.entity_id}"
             raise ServiceValidationError(msg)
 
-        return channel_entity.extra_state_attributes[STATE_ATTRIBUTE_CHANNEL_INDEX]
+        index = channel_entity.extra_state_attributes[STATE_ATTRIBUTE_CHANNEL_INDEX]
+        owner = hass.config_entries.async_get_entry(entity.config_entry_id) if entity.config_entry_id else None
+        if owner is None or getattr(owner, "runtime_data", None) is None or owner.runtime_data.client is not client:
+            return index
+        return await async_current_channel_index(client, index, getattr(channel_entity, "channel_identity", None))
 
     async def handle_service_call(call: ServiceCall) -> ServiceResponse | object:  # noqa: PLR0912
         if ATTR_SERVICE_DATA_FROM in call.data:
@@ -298,7 +303,7 @@ async def _build_default_handler(  # noqa: PLR0915
                 elif channel.isnumeric():
                     channel_index = int(channel)
                 else:
-                    channel_index = _convert_entity_to_channel_index(channel)
+                    channel_index = await _convert_entity_to_channel_index(channel)
             else:
                 channel_index = None
 
@@ -382,7 +387,11 @@ async def _setup_service_broadcast_channel_message_handler(
             return _SERVICE_CANT_HANDLE_RESPONSE
 
         text = call.data[ATTR_SERVICE_BROADCAST_CHANNEL_MESSAGE_DATA_MESSAGE]
-        channel_index = channel_entity.extra_state_attributes[STATE_ATTRIBUTE_CHANNEL_INDEX]
+        channel_index = await async_current_channel_index(
+            client,
+            channel_entity.extra_state_attributes[STATE_ATTRIBUTE_CHANNEL_INDEX],
+            getattr(channel_entity, "channel_identity", None),
+        )
 
         await _send_text(
             client,

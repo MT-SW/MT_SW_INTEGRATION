@@ -8,6 +8,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
+
 ## 2.8.22
 
 Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
@@ -228,6 +233,11 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ---
 
 # English
+
+## Next version
+
+### Fixed
+- Channel entities and notifications stay on their channel when channels are reordered on the radio.
 
 ## 2.8.22
 

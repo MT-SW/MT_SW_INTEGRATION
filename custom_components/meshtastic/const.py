@@ -177,3 +177,6 @@ MODEM_PRESET_CHANNEL_NAMES = {
 # Secrets in the radio configuration (protobuf JSON names). They must never reach entity
 # attributes (recorder, backups, every API client) or the diagnostics file.
 SECRET_CONFIG_KEYS: Final = frozenset({"psk", "wifiPsk", "privateKey", "password", "fixedPin"})
+
+# zapamiętany kanał encji (nazwa i skrót klucza) w rejestrze encji
+OPTION_CHANNEL = "channel_identity"

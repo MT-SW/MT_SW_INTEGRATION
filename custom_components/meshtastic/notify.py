@@ -23,6 +23,7 @@ from .api import (
     EVENT_MESHTASTIC_API_NODE_UPDATED,
 )
 from .helpers import preset_channel_name
+from .channel_identity import async_current_channel_index, channel_identities
 from .const import (
     ATTR_SERVICE_DATA_ACK,
     ATTR_SERVICE_DATA_CHANNEL,
@@ -297,21 +298,22 @@ class MeshtasticChannelNotify(NotifyEntity):
             self._attr_name = f"Channel {self._attr_name}"
 
         self._attr_extra_state_attributes = {}
-        self.add_gateway(gateway_node_id, channel["index"])
+        self._identities: dict = {}
+        self.add_gateway(gateway_node_id, channel["index"], channel_identities([channel]).get(channel["index"]))
 
     async def async_send_message(self, message: str, title: str | None = None) -> None:  # noqa: ARG002
         if not self.gateways:
             msg = "No gateway available"
             raise ServiceValidationError(msg)
 
-        for gateway_node_id, gateway_node_channel_index in self.gateways.items():
-            service_data = {
-                ATTR_SERVICE_SEND_TEXT_DATA_TEXT: message,
-                ATTR_SERVICE_DATA_FROM: gateway_node_id,
-                ATTR_SERVICE_DATA_CHANNEL: gateway_node_channel_index,
-                ATTR_SERVICE_DATA_ACK: True,
-            }
+        for gateway_node_id, gateway_node_channel_index in list(self.gateways.items()):
             try:
+                service_data = {
+                    ATTR_SERVICE_SEND_TEXT_DATA_TEXT: message,
+                    ATTR_SERVICE_DATA_FROM: gateway_node_id,
+                    ATTR_SERVICE_DATA_CHANNEL: await self._current_index(gateway_node_id, gateway_node_channel_index),
+                    ATTR_SERVICE_DATA_ACK: True,
+                }
                 await self.hass.services.async_call(DOMAIN, SERVICE_SEND_TEXT, service_data, blocking=True)
             except HomeAssistantError:
                 LOGGER.info("Failed to send to channel, trying next gateway", exc_info=True)
@@ -325,11 +327,22 @@ class MeshtasticChannelNotify(NotifyEntity):
     def suggested_object_id(self) -> str | None:
         return f"mesh {self._attr_name}"
 
-    def add_gateway(self, gateway_node_id: int, channel_index: int) -> None:
+    async def _current_index(self, gateway_node_id: int, channel_index: int) -> int:
+        """Gdzie ten kanał jest teraz na radiu tej bramki (mogła się zmienić kolejność)."""
+        for entry in self.hass.config_entries.async_entries(DOMAIN):
+            data = getattr(entry, "runtime_data", None)
+            if data is not None and data.gateway_node.get("num") == gateway_node_id:
+                return await async_current_channel_index(
+                    data.client, channel_index, self._identities.get(gateway_node_id)
+                )
+        return channel_index
+
+    def add_gateway(self, gateway_node_id: int, channel_index: int, identity: object | None = None) -> None:
         if "gateways" not in self._attr_extra_state_attributes:
             self._attr_extra_state_attributes["gateways"] = {}
 
         self._attr_extra_state_attributes["gateways"][gateway_node_id] = channel_index
+        self._identities[gateway_node_id] = identity
 
     @property
     def gateways(self) -> Mapping[int, int]:
@@ -340,4 +353,4 @@ class MeshtasticChannelNotify(NotifyEntity):
             return
 
         for gateway_node_id, channel_index in entity.gateways.items():
-            self.add_gateway(gateway_node_id, channel_index)
+            self.add_gateway(gateway_node_id, channel_index, entity._identities.get(gateway_node_id))

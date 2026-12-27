@@ -10,11 +10,12 @@ from enum import StrEnum
 
 import voluptuous as vol
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, SECRET_CONFIG_KEYS, STATE_ATTRIBUTE_CHANNEL_INDEX, STATE_ATTRIBUTE_CHANNEL_NODE
+from .const import DOMAIN, SECRET_CONFIG_KEYS, STATE_ATTRIBUTE_CHANNEL_INDEX, STATE_ATTRIBUTE_CHANNEL_NODE, OPTION_CHANNEL
 from .coordinator import MeshtasticDataUpdateCoordinator
 from .helpers import node_identity_key
 
@@ -154,8 +155,11 @@ class GatewayChannelEntity(MeshtasticEntity):
         has_logbook: bool = True,  # noqa: FBT001, FBT002
         labels: typing.Mapping[str, str] | None = None,
         default_name: str | None = None,
+        identity: typing.Any | None = None,
     ) -> None:
         super().__init__(config_entry_id, gateway_node, MeshtasticDeviceClass.CHANNEL, index)
+
+        self.channel_identity = identity
 
         self._index = index
         self._attr_messages = []
@@ -206,6 +210,13 @@ class GatewayChannelEntity(MeshtasticEntity):
             "downlink_enabled": self._settings["downlinkEnabled"],
             "use_aead": self._settings["useAead"],
         }
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self.channel_identity is not None and self.registry_entry is not None:
+            er.async_get(self.hass).async_update_entity_options(
+                self.entity_id, DOMAIN, {OPTION_CHANNEL: self.channel_identity._asdict()}
+            )
 
     @property
     def suggested_object_id(self) -> str | None:

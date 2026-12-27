@@ -48,6 +48,7 @@ from .api import (
     EVENT_MESHTASTIC_API_NODE_UPDATED,
     MeshtasticApiClient,
 )
+from .channel_identity import async_follow_moved_channels, channel_identities
 from .const import (
     CONF_CONNECTION_TCP_HOST,
     CONF_CONNECTION_TCP_PORT,
@@ -996,6 +997,14 @@ async def _setup_meshtastic_entities(
     gateway_node_entity.client = client
     await _add_entities_for_entry(hass, [gateway_node_entity, gateway_direct_message], entry)
     channels = await client.async_get_channels()
+    identities = channel_identities(channels)
+    # najpierw przenosimy encje kanałów, które na radiu zmieniły miejsce
+    async_follow_moved_channels(
+        hass,
+        entry.entry_id,
+        GatewayChannelEntity.build_unique_id(entry.entry_id, gateway_node["num"], 0).removesuffix("0"),
+        identities,
+    )
     channel_entities = [
         GatewayChannelEntity(
             config_entry_id=entry.entry_id,
@@ -1009,6 +1018,7 @@ async def _setup_meshtastic_entities(
             has_logbook=has_logbook,
             labels=channel_labels,
             default_name=channel_default_name,
+            identity=identities.get(channel["index"]),
         )
         for channel in channels
         if channel["role"] != "DISABLED"
