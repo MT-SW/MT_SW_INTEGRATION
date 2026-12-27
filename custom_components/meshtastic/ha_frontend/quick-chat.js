@@ -25,9 +25,9 @@ class MtswQuickChat extends LitElement {
     this._edit = null;
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    this._load("quick_get");
+  /* Panel bywa rysowany, zanim zna bramkę — pytamy dopiero z jej identyfikatorem. */
+  updated(changed) {
+    if (changed.has("entryId") && this.entryId) this._load("quick_get");
   }
 
   _text(key) {
@@ -35,6 +35,7 @@ class MtswQuickChat extends LitElement {
   }
 
   async _load(type, data = {}) {
+    if (!this.entryId) return false;
     this._error = false;
     try {
       const result = await this.hass.callWS({ type: `meshtastic/${type}`, entry_id: this.entryId, ...data });

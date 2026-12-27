@@ -8,6 +8,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Poprawione błędy
+- Szybkie odpowiedzi (błyskawica) wczytują się także zaraz po otwarciu panelu.
+
 ## 2.8.22.test.6
 
 ### Poprawione błędy
@@ -207,6 +212,11 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Fixed
+- Quick replies (lightning) load also right after the panel opens.
 
 ## 2.8.22.test.6
 
