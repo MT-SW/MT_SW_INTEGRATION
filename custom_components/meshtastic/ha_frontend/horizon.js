@@ -17,7 +17,7 @@ import { destination, distanceM, bearingDeg, EARTH_RADIUS_M } from "./planner/ge
 const TEXT = {
   pl: {
     title: "Panorama terenu",
-    help: "Widok z bramki dookoła: ciemna sylwetka to teren. Zielone węzły są nad grzbietem przed nimi (powinny być widoczne), czerwone chowają się za terenem. Liczy się geometrię terenu i krzywiznę Ziemi, nie moc radia.",
+    help: "Widok z bramki dookoła: ciemna sylwetka to teren. Zielone węzły są nad grzbietem przed nimi (powinny być widoczne), czerwone chowają się za terenem. Liczy się geometrię terenu i krzywiznę Ziemi, nie moc radia. Przeciągnij widok myszką lub palcem, aby się obrócić; przybliżaj kółkiem myszy albo dwoma palcami.",
     lat: "Szerokość",
     lon: "Długość",
     use_gateway: "Moja bramka",
@@ -46,7 +46,7 @@ const TEXT = {
   },
   en: {
     title: "Terrain panorama",
-    help: "A view around the gateway: the dark silhouette is the terrain. Green nodes stand above the ridge in front of them (should be visible), red ones hide behind the terrain. It uses terrain geometry and Earth curvature, not radio power.",
+    help: "A view around the gateway: the dark silhouette is the terrain. Green nodes stand above the ridge in front of them (should be visible), red ones hide behind the terrain. It uses terrain geometry and Earth curvature, not radio power. Drag the view with the mouse or a finger to turn; zoom with the wheel or two fingers.",
     lat: "Latitude",
     lon: "Longitude",
     use_gateway: "My gateway",
@@ -76,6 +76,7 @@ const TEXT = {
 };
 
 const SAMPLES = 400;
+const MIN_FOV = 10;
 const BEARINGS = 720;
 const K = 4 / 3;
 const EFFECTIVE_R = EARTH_RADIUS_M * K;
@@ -149,6 +150,7 @@ class MeshHorizonTab extends LitElement {
       _labels: { type: Boolean },
       _heading: { type: Number },
       _fov: { type: Number },
+      _pitch: { type: Number },
       _busy: { type: Boolean },
       _error: { type: String },
       _result: { type: Object },
@@ -168,6 +170,9 @@ class MeshHorizonTab extends LitElement {
     this._labels = true;
     this._heading = 0;
     this._fov = 120;
+    this._pitch = 0;
+    this._pointers = new Map();
+    this._angleSpan = 10;
     this._busy = false;
     this._error = "";
     this._result = null;
@@ -239,6 +244,53 @@ class MeshHorizonTab extends LitElement {
     }
   }
 
+  /* ── obracanie i przybliżanie (mysz i dotyk) ── */
+
+  _zoom(factor) {
+    this._fov = Math.min(360, Math.max(MIN_FOV, this._fov * factor));
+    if (this._fov >= 120) this._pitch = 0;
+  }
+
+  _spread() {
+    const [a, b] = [...this._pointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  _down(e) {
+    if (e.button > 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+
+  _move(e) {
+    const prev = this._pointers.get(e.pointerId);
+    if (!prev || !this._result) return;
+    const canvas = e.currentTarget;
+    const before = this._pointers.size === 2 ? this._spread() : 0;
+    this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this._pointers.size === 2) {
+      const after = this._spread();
+      if (before > 0 && after > 0) this._zoom(before / after);
+      return;
+    }
+    const turn = ((prev.x - e.clientX) / canvas.clientWidth) * this._fov;
+    this._heading = (((this._heading + turn) % 360) + 360) % 360;
+    if (this._fov < 120) {
+      const pitch = this._pitch + ((e.clientY - prev.y) / canvas.clientHeight) * this._angleSpan;
+      this._pitch = Math.min(45, Math.max(-45, pitch));
+    }
+  }
+
+  _up(e) {
+    this._pointers.delete(e.pointerId);
+  }
+
+  _wheel(e) {
+    if (!this._result) return;
+    e.preventDefault();
+    this._zoom(Math.exp(Math.sign(e.deltaY) * 0.12));
+  }
+
   /* ── rysowanie ── */
 
   _draw() {
@@ -266,7 +318,12 @@ class MeshHorizonTab extends LitElement {
     const maxNode = targets.length ? Math.max(...targets.map((t) => t.angle)) : 0;
     const top = Math.max(3, Math.ceil(Math.max(maxTerrain, maxNode) + 1));
     const bottom = Math.min(-2, Math.floor(Math.min(...profile.points.map((p) => p.angle)) - 1));
-    const yOf = (a) => 8 + ((top - a) / (top - bottom)) * (height - 36);
+    // przybliżenie powiększa też w pionie; przesunięcie nie wyjeżdża poza teren i węzły
+    const span = (top - bottom) * Math.min(1, this._fov / 120);
+    const room = (top - bottom - span) / 2;
+    const middle = (top + bottom) / 2 + Math.min(room, Math.max(-room, this._pitch));
+    this._angleSpan = span;
+    const yOf = (a) => 8 + ((middle + span / 2 - a) / span) * (height - 36);
     const xOf = (b) => {
       const delta = ((((b - this._heading) % 360) + 540) % 360) - 180;
       return width / 2 + (delta / this._fov) * width;
@@ -276,7 +333,7 @@ class MeshHorizonTab extends LitElement {
     ctx.font = "11px sans-serif";
     ctx.fillStyle = sub;
     ctx.strokeStyle = "rgba(128,128,128,0.25)";
-    const stepA = top - bottom > 20 ? 5 : 2;
+    const stepA = span > 20 ? 5 : span > 8 ? 2 : 1;
     for (let a = Math.ceil(bottom / stepA) * stepA; a <= top; a += stepA) {
       ctx.beginPath();
       ctx.moveTo(0, yOf(a));
@@ -377,12 +434,16 @@ class MeshHorizonTab extends LitElement {
         </div>
         ${this._busy ? html`<div class="note">${this._tr("loading")}</div>` : ""}
         ${this._error ? html`<div class="note err">${this._error}</div>` : ""}
-        <div class="canvas-wrap"><canvas></canvas></div>
+        <div class="canvas-wrap">
+          <canvas class=${this._fov < 120 ? "zoomed" : ""}
+            @pointerdown=${this._down} @pointermove=${this._move} @pointerup=${this._up}
+            @pointercancel=${this._up} @lostpointercapture=${this._up} @wheel=${this._wheel}></canvas>
+        </div>
         <div class="bar">
           <label class="f grow">${this._tr("heading")}: ${Math.round(this._heading)}°
             <input type="range" min="0" max="359" .value=${String(this._heading)} @input=${(e) => (this._heading = Number(e.target.value))} /></label>
-          <label class="f grow">${this._tr("fov")}: ${this._fov}°
-            <input type="range" min="30" max="360" step="10" .value=${String(this._fov)} @input=${(e) => (this._fov = Number(e.target.value))} /></label>
+          <label class="f grow">${this._tr("fov")}: ${Math.round(this._fov)}°
+            <input type="range" min=${MIN_FOV} max="360" step="1" .value=${String(this._fov)} @input=${(e) => (this._fov = Number(e.target.value))} /></label>
         </div>
         ${r
           ? html`<p class="legend">${this._tr("summary", { v: visible, n: r.targets.length })} · ${TERRAIN_ATTRIBUTION}</p>
@@ -422,7 +483,9 @@ class MeshHorizonTab extends LitElement {
       .chip[disabled] { opacity: 0.5; cursor: default; }
       .tog { font-size: 13px; display: flex; gap: 4px; align-items: center; }
       .canvas-wrap { border: 1px solid var(--divider-color); border-radius: 12px; overflow: hidden; background: var(--card-background-color); }
-      canvas { display: block; }
+      canvas { display: block; cursor: grab; touch-action: pan-y; user-select: none; }
+      canvas.zoomed { touch-action: none; }
+      canvas:active { cursor: grabbing; }
       .note { font-size: 13px; padding: 6px 0; color: var(--secondary-text-color); }
       .note.err { color: var(--error-color, #db4437); }
       .legend { font-size: 12px; color: var(--secondary-text-color); }

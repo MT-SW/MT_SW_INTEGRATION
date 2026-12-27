@@ -13,6 +13,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS w panelu** (czerwony przycisk na górnym pasku): wysyłanie po przytrzymaniu, powtarzanie z przerwaniem, lista odpowiedzi, alarm z dźwiękiem po odebraniu SOS i zdarzenie `meshtastic_sos` do automatyzacji. Działa w obie strony z aplikacją MT_SW. Nie zastępuje numeru 112.
 
 ### Ulepszenia
+- Panorama terenu: obracanie i przybliżanie myszką (kółko) i palcami.
 - Home Assistant nie czeka już przy starcie na całą listę węzłów z radia: panel rusza od razu, a lista i urządzenia węzłów dochodzą w tle.
 - Wiadomości: reakcje emoji — widać je pod wiadomością, a kliknięcie dymka otwiera pasek, z którego dodasz własną.
 - Wiadomości: menu wiadomości — odpowiedź z cytatem, kopiowanie (także bez HTTPS i na iPhonie), ponowne wysłanie, przekazanie dalej, szczegóły i usuwanie.
@@ -167,6 +168,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS in the panel** (red button in the top bar): send by holding, repeating that can be stopped, list of answers, audible alarm on a received SOS and the `meshtastic_sos` event for automations. Works both ways with the MT_SW app. It does not replace the emergency number 112.
 
 ### Improvements
+- Terrain panorama: turn and zoom with the mouse (wheel) and fingers.
 - Home Assistant no longer waits at startup for the whole node list from the radio: the panel starts right away, the list and node devices follow in the background.
 - Messages: emoji reactions are shown under the message, and clicking a bubble opens a bar to add your own.
 - Messages: message menu — reply with a quote, copy (also without HTTPS and on iPhone), retry, forward, details and delete.
