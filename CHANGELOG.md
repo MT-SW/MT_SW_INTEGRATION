@@ -18,6 +18,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Lista węzłów: bramka pierwsza, potem ulubione i ostatnio słyszane; na szerokim ekranie lista i szczegóły obok siebie.
 - Zdrowie sieci jak w aplikacji; ustawienia, zdalne kontakty, GPIO i paski mapy w nowym układzie; ocena sygnału, klucz publiczny i wersja oprogramowania w węzłach.
 - Na komputerze menu z boku; nowa karta radia ze wskaźnikami i słupkami; menu ustawień z ikonami; kolorowe plakietki w wiadomościach.
+- Szczegóły węzła w kolejności z aplikacji, z listami odczytów pod wykresami; Funkcje MT_SW jako menu w grupach; mapa z paskiem ikon, oknem „Filtruj mapę” i listą stylów.
 
 ### Poprawione błędy
 - Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
@@ -273,6 +274,7 @@ Full release: all changes from test releases 2.8.22.test.1–8 (below).
 - Channels in the radio's order, with numbers.
 - The channel note is no longer titled “Node note”.
 - Messages: the icon bar above the conversation is now a three-dot menu next to the channel, with labels; “Clear messages” is in that menu too.
+- Node details in the app's order, with reading lists under the charts; MT_SW functions as a grouped menu; map with an icon bar, a "Filter map" window and a style list.
 
 ### Fixed
 - After saving settings it says “Saved to the radio” again.
