@@ -1216,7 +1216,10 @@ class MeshNodesTab extends LitElement {
       <div class="scrim" @click=${() => this._closeDetail()}>
         <div class="dialog" @click=${(e) => e.stopPropagation()}>
           <div class="dialog-header">
-            <span>${this._renderStar(node)} ${this._displayName(node)}</span>
+            <span
+              >${this._renderStar(node)} <span class="chip" style=${this._chipStyle(node)}>${node.short_name || "—"}</span>
+              ${this._displayName(node)}</span
+            >
             <button class="close" @click=${() => this._closeDetail()}>✕</button>
           </div>
           <div class="dialog-body">
@@ -1234,6 +1237,7 @@ class MeshNodesTab extends LitElement {
               ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
               : ""}
 
+            <div class="detail-card">
             ${this._detailRow("nodes.status_message", this._statusText(node))}
             ${this._detailRow("nodes.col.id", node.node_hex)}
             ${this._detailRow("radio.hw_model", node.hw_model)}
@@ -1241,6 +1245,8 @@ class MeshNodesTab extends LitElement {
             ${this._detailRow("nodes.col.signal", this._signalDetail(signalInfo(node)))}
             ${this._detailRow("nodes.col.hops", this._hopsText(node))}
             ${this._detailRow("nodes.col.last_heard", this._absoluteTime(node.last_heard))}
+            </div>
+            <div class="detail-tiles">
             ${this._detailRow("radio.battery", this._formatValue(node.battery_level, " %"))}
             ${this._detailRow("radio.voltage", this._formatValue(node.voltage, " V", 2))}
             ${this._detailRow(
@@ -1254,6 +1260,7 @@ class MeshNodesTab extends LitElement {
             ${this._detailRow("nodes.temperature", this._formatValue(node.temperature, " °C", 1))}
             ${this._detailRow("nodes.humidity", this._formatValue(node.humidity, " %", 0))}
             ${this._detailRow("nodes.pressure", this._formatValue(node.pressure, " hPa", 0))}
+            </div>
             ${typeof node.latitude === "number"
               ? this._detailRow(
                   "nodes.position",
@@ -1874,6 +1881,11 @@ class MeshNodesTab extends LitElement {
           color: var(--error-color, #db4437);
         }
 
+        .detail-card, .detail-tiles { margin: 8px 12px; }
+        .detail-card { background: var(--secondary-background-color); border-radius: 16px; padding: 4px 0; }
+        .detail-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+        .detail-tiles .detail-row { flex-direction: column; justify-content: flex-start; gap: 2px; background: var(--secondary-background-color); border-radius: 12px; padding: 10px 12px; }
+        .detail-tiles .detail-value { text-align: start; font-size: 16px; font-weight: 600; }
         .detail-row {
           display: flex;
           justify-content: space-between;

@@ -81,32 +81,20 @@ class MeshRadioTab extends LitElement {
    * Adres trasy to /meshtastic/web/gateway_<id wpisu>. Lista pochodzi z WS, a nie
    * z encji bramek, więc przycisk działa także przy wyłączonym zbieraniu danych.
    */
-  _renderWebClient() {
+  _renderWebClient(gateway) {
     // Panel działa też bez klienta webowego — wtedy nie ma dokąd prowadzić.
-    const gateways = (this.gateways || []).filter((gateway) => gateway.web_client);
-    if (!gateways.length) {
+    if (!gateway.web_client) {
       return html``;
     }
     return html`
-      <div class="card">
-        <div class="card-header">${t(this.hass, "radio.web_client")}</div>
-        <div class="web-client-grid">
-          ${gateways.map(
-            (gateway) => html`
-              <div class="web-client-item">
-                <img alt="" src="/meshtastic/web/icon.svg" />
-                <span class="web-client-name">${gateway.long_name || gateway.title}</span>
-                ${!gateway.connected
-                  ? html`<ha-button unelevated disabled>
-                      ${t(this.hass, "radio.web_client.unavailable")}
-                    </ha-button>`
-                  : html`<a href="/meshtastic/web/gateway_${gateway.entry_id}" target="_blank" rel="noopener">
-                      <ha-button unelevated>${t(this.hass, "radio.web_client.open")}</ha-button>
-                    </a>`}
-              </div>
-            `
-          )}
-        </div>
+      <div class="web-client-item">
+        <img alt="" src="/meshtastic/web/icon.svg" />
+        <span class="web-client-name">${t(this.hass, "radio.web_client")}</span>
+        ${!gateway.connected
+          ? html`<ha-button unelevated disabled>${t(this.hass, "radio.web_client.unavailable")}</ha-button>`
+          : html`<a href="/meshtastic/web/gateway_${gateway.entry_id}" target="_blank" rel="noopener">
+              <ha-button unelevated>${t(this.hass, "radio.web_client.open")}</ha-button>
+            </a>`}
       </div>
     `;
   }
@@ -231,6 +219,7 @@ class MeshRadioTab extends LitElement {
 
         <div class="section-title">${t(this.hass, "radio.section.device")}</div>
         ${this._renderGauges(gateway)}
+        ${this._renderWebClient(gateway)}
         <div class="stat-grid">
           ${this._renderStat("radio.hw_model", gateway.hw_model)}
           ${this._renderStat("radio.role", gateway.role)}
@@ -296,7 +285,7 @@ class MeshRadioTab extends LitElement {
     }
     return html`
       <div class="tab-content">
-        ${this.gateways.map((gateway) => this._renderGateway(gateway))} ${this._renderWebClient()}
+        ${this.gateways.map((gateway) => this._renderGateway(gateway))}
       </div>
     `;
   }
