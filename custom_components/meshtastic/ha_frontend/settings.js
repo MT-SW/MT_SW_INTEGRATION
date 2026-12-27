@@ -23,6 +23,8 @@ import "./sniffer-panel.js";
 import "./debug-logs.js";
 import "./support.js";
 import "./nodedb-panel.js";
+import "./security-keys.js";
+import { posixTimeZone } from "./timezone.js";
 import "./ota-panel.js";
 import "./functions.js";
 import "./chat-settings.js";
@@ -729,6 +731,7 @@ export class MeshSettingsTab extends LitElement {
         ></mesh-settings-screen>`;
       case "device":
         return html`<mesh-settings-device
+          .hass=${this.hass}
           .config=${this._config}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}
@@ -2147,6 +2150,10 @@ class ConfigSectionPanel extends LitElement {
 class MeshSettingsDevice extends ConfigSectionPanel {
   get _section() { return "device"; }
 
+  static get properties() {
+    return { ...super.properties, hass: { type: Object } };
+  }
+
   render() {
     const d = this._draft;
     return html`
@@ -2197,6 +2204,20 @@ class MeshSettingsDevice extends ConfigSectionPanel {
               .max=${48}
               @change=${(e) => this._updateField("buzzer_gpio", e.detail.value)}
             ></mesh-number-input>
+          </div>
+
+          <div class="settings-section">
+            <mesh-text-input
+              .label=${PL("Time zone")}
+              .description=${PL("Time zone for dates on the device screen and in the log.")}
+              .value=${d.tzdef || ""}
+              @change=${(e) => this._updateField("tzdef", e.detail.value)}
+            ></mesh-text-input>
+            <button class="gen-btn" @click=${() => {
+              const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+              this._updateField("tzdef", posixTimeZone(this.hass?.config?.time_zone || zone));
+            }}>${PL("Use Home Assistant time zone")}</button>
+            ${d.tzdef ? html`<button class="gen-btn" @click=${() => this._updateField("tzdef", "")}>${PL("Clear time zone")}</button>` : ""}
           </div>
 
           <div class="settings-section">
@@ -2858,7 +2879,7 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
         <div class="settings-panel-body">
           <div class="settings-section">
             <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("PKI Keys (Read Only)")}
+              ${PL("PKI Keys")}
             </div>
             <div class="key-section">
               <div class="key-label">${PL("Public Key")}</div>
@@ -2877,12 +2898,12 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
                 ${privKey ? (this._showPrivateKey ? privKey : "•".repeat(44)) : PL("Not available")}
               </div>
             </div>
-            <div class="key-section">
-              <div class="key-label">${PL("Admin Keys")} (${adminKeys.length})</div>
-              ${adminKeys.length
-                ? adminKeys.map((key) => html`<div class="key-display" style="margin-bottom: 6px;">${key}</div>`)
-                : html`<div class="key-display">${PL("No admin keys configured")}</div>`}
-            </div>
+            <mesh-security-keys
+              .wsCommand=${(type, data) => this.wsCommand(type, data)}
+              .publicKey=${pubKey}
+              .privateKey=${privKey}
+              .adminKeys=${adminKeys}
+            ></mesh-security-keys>
           </div>
 
           ${this.entryId
