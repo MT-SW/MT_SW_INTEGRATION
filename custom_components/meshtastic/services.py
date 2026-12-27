@@ -340,15 +340,15 @@ async def _setup_service_send_direct_message_handler(
             raise ServiceValidationError(msg)
 
         to_node_id = _node_num_of(device_entry, client)
-        if to_node_id == gateway_node["num"]:
-            msg = "Can't send direct message to oneself"
-            raise ServiceValidationError(msg)
-
         if device_entry.via_device_id:
             gateway_device_entry = device_registry.async_get(device_entry.via_device_id)
             gateway_node_id = _node_num_of(gateway_device_entry, client)
             if gateway_node_id != gateway_node["num"]:
                 return _SERVICE_CANT_HANDLE_RESPONSE
+        # dopiero teraz: radio wcześniejszej bramki może być adresatem z innej bramki
+        if to_node_id == gateway_node["num"]:
+            msg = "Can't send direct message to oneself"
+            raise ServiceValidationError(msg)
 
         text = call.data[ATTR_SERVICE_SEND_DIRECT_MESSAGE_DATA_MESSAGE]
         await _send_text(
