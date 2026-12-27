@@ -583,6 +583,15 @@ class MeshInterface:
             self._canned_messages = text
         return text
 
+    async def get_ringtone(self) -> str:
+        admin_message = admin_pb2.AdminMessage()
+        admin_message.get_ringtone_request = True
+        response = await self.send_admin_message_await_response(node=None, message=admin_message, timeout=10)
+        return response.app_payload.get_ringtone_response
+
+    async def play_ringtone(self) -> None:
+        await self._send_admin_simple(None, play_ringtone_request=True)
+
     def connected_node_module_config(self) -> localonly_pb2.LocalModuleConfig | None:
         if not self._connected_node_ready.is_set():
             return None
@@ -1851,6 +1860,7 @@ class MeshInterface:
         fixed = {k: values.pop(k) for k in ("fixedLat", "fixedLng", "fixedAltitude", "fixed_lat", "fixed_lng", "fixed_altitude") if k in values}
         canned = values.pop("messages", None) if module and field.name == "canned_message" else None
         mqtt_port = values.pop("port", None) if module and field.name == "mqtt" else None
+        ringtone = values.pop("ringtone", None) if module and field.name == "external_notification" else None
 
         container = module_config_pb2.ModuleConfig() if module else config_pb2.Config()
         target = getattr(container, field.name)
@@ -1905,6 +1915,11 @@ class MeshInterface:
             canned_message = admin_pb2.AdminMessage()
             canned_message.set_canned_message_module_messages = str(canned)
             extra_messages.append(canned_message)
+
+        if ringtone is not None:
+            ringtone_message = admin_pb2.AdminMessage()
+            ringtone_message.set_ringtone_message = str(ringtone)
+            extra_messages.append(ringtone_message)
 
         admin_message = admin_pb2.AdminMessage()
         if module:

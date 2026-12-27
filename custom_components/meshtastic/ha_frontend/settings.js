@@ -196,6 +196,7 @@ const REMOTE_PARTS = {
   detection_sensor: { sections: ["detection_sensor"] },
   paxcounter: { sections: ["paxcounter"] },
   traffic_management: { sections: ["traffic_management"] },
+  tak: { sections: ["tak"] },
   mesh_beacon: { sections: ["mesh_beacon"] },
 };
 
@@ -225,6 +226,7 @@ const MODULE_ITEMS = [
       { id: "detection_sensor", label: PL("Detection Sensor"), icon: "mdi:motion-sensor" },
       { id: "paxcounter", label: PL("Paxcounter"), icon: "mdi:counter" },
       { id: "traffic_management", label: PL("Traffic Management"), icon: "mdi:traffic-light" },
+      { id: "tak", label: PL("TAK (ATAK)"), icon: "mdi:shield-account" },
       { id: "mesh_beacon", label: PL("Mesh Beacon"), icon: "mdi:access-point" },
 ];
 
@@ -281,6 +283,7 @@ const NAV_ICONS = {
   canned_message: "mdi:message-flash",
   audio: "mdi:volume-high",
   neighbor_info: "mdi:account-group",
+  tak: "mdi:shield-account",
   detection_sensor: "mdi:motion-sensor",
   actions: "mdi:power",
 };
@@ -802,6 +805,8 @@ export class MeshSettingsTab extends LitElement {
         return html`<mesh-settings-detection-sensor .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-detection-sensor>`;
       case "paxcounter":
         return html`<mesh-settings-paxcounter .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-paxcounter>`;
+      case "tak":
+        return html`<mesh-settings-tak .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-tak>`;
       case "traffic_management":
         return html`<mesh-settings-traffic-management .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-traffic-management>`;
       case "mesh_beacon":
@@ -1049,6 +1054,9 @@ class MeshSettingsLora extends LitElement {
             <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
+            <mesh-toggle .label=${PL("Disable PA fan")} .description=${PL("Turns off the amplifier fan (boards that have one)")}
+              .checked=${d.pa_fan_disabled === true}
+              @change=${(e) => this._updateField("pa_fan_disabled", e.detail.checked)}></mesh-toggle>
             <mesh-toggle
               .label=${PL("TX Enabled")}
               .description=${PL("Allow radio to transmit")}
@@ -2334,6 +2342,9 @@ class MeshSettingsDevice extends ConfigSectionPanel {
             <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
+            <mesh-toggle .label=${PL("Disable triple click")} .description=${PL("Triple click of the button no longer sends a position ping")}
+              .checked=${d.disable_triple_click === true}
+              @change=${(e) => this._updateField("disable_triple_click", e.detail.checked)}></mesh-toggle>
             <mesh-toggle
               .label=${PL("Double Tap as Button Press")}
               .description=${PL("Use double-tap on the device as a button press")}
@@ -2508,6 +2519,15 @@ class MeshSettingsPosition extends ConfigSectionPanel {
             ></mesh-toggle>
           </div>
         </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Position flags")}</div>
+            <mesh-number-input .label=${PL("GPS EN GPIO")} .value=${d.gps_en_gpio ?? 0} .min=${0} .max=${62}
+              @change=${(e) => this._updateField("gps_en_gpio", e.detail.value)}></mesh-number-input>
+            ${[[1, PL("Altitude")], [2, PL("Altitude above sea level")], [4, PL("Geoidal separation")], [8, PL("DOP (precision)")], [16, PL("Separate HDOP and VDOP")], [32, PL("Satellites in view")], [64, PL("Sequence number")], [128, PL("Timestamp")], [256, PL("Heading")], [512, PL("Speed")]].map(([bit, label]) => html`<mesh-toggle .label=${label}
+              .checked=${(Number(d.position_flags || 0) & bit) !== 0}
+              @change=${(e) => this._updateField("position_flags",
+                e.detail.checked ? Number(this._draft.position_flags || 0) | bit : Number(this._draft.position_flags || 0) & ~bit)}></mesh-toggle>`)}
+          </div>
         <mesh-save-bar
           .dirty=${this._dirty}
           .saving=${this._saving}
@@ -2589,6 +2609,11 @@ class MeshSettingsPower extends ConfigSectionPanel {
             ></mesh-toggle>
           </div>
         </div>
+          <mesh-interval-select kind="all" .minSecs=${0} .label=${PL("Super deep sleep (secs)")}
+            .value=${d.sds_secs ?? 0}
+            @change=${(e) => this._updateField("sds_secs", e.detail.value)}></mesh-interval-select>
+          <mesh-number-input .label=${PL("Battery INA_2XX I2C address")} .value=${d.device_battery_ina_address ?? 0} .min=${0} .max=${127}
+            @change=${(e) => this._updateField("device_battery_ina_address", e.detail.value)}></mesh-number-input>
         <mesh-save-bar
           .dirty=${this._dirty}
           .saving=${this._saving}
@@ -2652,6 +2677,9 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
             <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("UDP")}
             </div>
+            <mesh-toggle .label=${PL("Ethernet")} .description=${PL("Enable Ethernet (only boards with a network port)")}
+              .checked=${d.eth_enabled === true}
+              @change=${(e) => this._updateField("eth_enabled", e.detail.checked)}></mesh-toggle>
             <mesh-toggle
               .label=${PL("UDP Broadcast")}
               .description=${PL("Enable broadcasting packets over UDP on the local network")}
@@ -2798,14 +2826,21 @@ class MeshSettingsDisplay extends ConfigSectionPanel {
               @change=${(e) => this._updateField("oled", e.detail.value)}
             ></mesh-select>
 
-            <mesh-number-input
-              .label=${PL("Heading Bold")}
-              .description=${PL("Use bold for heading text (0 = no, 1 = yes)")}
-              .value=${d.heading_bold ? 1 : 0}
-              .min=${0}
-              .max=${1}
-              @change=${(e) => this._updateField("heading_bold", e.detail.value === 1)}
-            ></mesh-number-input>
+            <mesh-toggle .label=${PL("Use 12-hour clock")}
+              .checked=${d.use_12h_clock === true}
+              @change=${(e) => this._updateField("use_12h_clock", e.detail.checked)}></mesh-toggle>
+            <mesh-toggle .label=${PL("Long node names")}
+              .checked=${d.use_long_node_name === true}
+              @change=${(e) => this._updateField("use_long_node_name", e.detail.checked)}></mesh-toggle>
+            <mesh-toggle .label=${PL("Message bubbles")}
+              .checked=${d.enable_message_bubbles === true}
+              @change=${(e) => this._updateField("enable_message_bubbles", e.detail.checked)}></mesh-toggle>
+            <mesh-select .label=${PL("Compass orientation")} .value=${d.compass_orientation || "DEGREES_0"}
+              .options=${["0", "90", "180", "270", "0_INVERTED", "90_INVERTED", "180_INVERTED", "270_INVERTED"].map((v) => ({ value: `DEGREES_${v}`, label: `${v.replace("_INVERTED", "")}°${v.includes("INV") ? ` ${PL("inverted")}` : ""}` }))}
+              @change=${(e) => this._updateField("compass_orientation", e.detail.value)}></mesh-select>
+            <mesh-toggle .label=${PL("Heading Bold")}
+              .checked=${d.heading_bold === true}
+              @change=${(e) => this._updateField("heading_bold", e.detail.checked)}></mesh-toggle>
           </div>
 
           <div class="settings-section">

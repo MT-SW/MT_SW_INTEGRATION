@@ -1036,6 +1036,12 @@ async def _augment_config_for_panel(
         canned["messages"] = messages
         module_config["cannedMessage"] = canned
 
+    with contextlib.suppress(Exception):
+        ringtone = await asyncio.wait_for(interface.get_ringtone(), timeout=4)
+        external = dict(module_config.get("externalNotification") or {})
+        external["ringtone"] = ringtone
+        module_config["externalNotification"] = external
+
 
 # Zmiany na zdalnym węźle, po których może zniknąć z sieci albo przestać słuchać administratora —
 # panel prosi o wyraźne potwierdzenie, a serwer nie wykona ich bez niego.
@@ -1640,6 +1646,33 @@ async def ws_reorder_channels(
         connection.send_error(msg["id"], "reorder_failed", str(err))
         return
     connection.send_result(msg["id"], {"saved": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/play_ringtone",
+        vol.Required("entry_id"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_play_ringtone(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Odtwórz zapisany dzwonek na bramce."""
+    entry = _entry_by_id(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Nie znaleziono załadowanego wpisu konfiguracyjnego")
+        return
+    try:
+        await entry.runtime_data.client.interface.play_ringtone()
+    except Exception as err:  # noqa: BLE001 - błąd radia nie może zerwać połączenia WS
+        _LOGGER.warning("Odtworzenie dzwonka nie powiodło się: %s", err)
+        connection.send_error(msg["id"], "play_failed", str(err))
+        return
+    connection.send_result(msg["id"], {"sent": True})
 
 
 @websocket_api.websocket_command(
@@ -2705,6 +2738,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_set_owner,
         ws_set_channel,
         ws_reorder_channels,
+        ws_play_ringtone,
         ws_device_action,
         ws_admin_session,
         ws_admin_session_status,

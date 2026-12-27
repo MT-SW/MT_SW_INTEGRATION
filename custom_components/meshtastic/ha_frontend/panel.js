@@ -687,6 +687,7 @@ class MeshtasticPanel extends LitElement {
         case "link_pause":
         case "link_resume":
         case "device_backup":
+        case "play_ringtone":
           return this._softWs({ ...data, type: `meshtastic/${name}`, entry_id: entryId });
         case "ui_settings":
           return this._softWs({ type: "meshtastic/ui_settings" });

@@ -71,7 +71,7 @@ export class MeshToggle extends LitElement {
 
   static get styles() {
     return css`
-      :host { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid transparent; border-bottom-color: var(--divider-color); border-radius: 18px; }
+      :host { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid color-mix(in srgb, var(--secondary-text-color) 35%, transparent); border-radius: 18px; }
       :host([on]) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
       .label-area { display: flex; flex-direction: column; gap: 2px; flex: 1; }
       .label-text { font-size: 15px; font-weight: 600; }

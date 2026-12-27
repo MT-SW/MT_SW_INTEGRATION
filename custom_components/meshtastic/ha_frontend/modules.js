@@ -409,8 +409,7 @@ class MeshSettingsExtNotification extends ModuleConfigPanel {
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
 
-          ${d.enabled ? html`
-            <div class="settings-section">
+                      <div class="settings-section">
               ${this._sectionTitle(PL("Output"))}
               <div class="form-grid">
                 <mesh-number-input .label=${PL("Output GPIO")} .description=${PL("GPIO pin for notification output")}
@@ -458,8 +457,18 @@ class MeshSettingsExtNotification extends ModuleConfigPanel {
                 .checked=${d.active === true}
                 @change=${(e) => this._updateField("active", e.detail.checked)}></mesh-toggle>
             </div>
-          ` : ""}
         </div>
+          <mesh-toggle .label=${PL("Use I2S as buzzer")} .description=${PL("Play the ringtone through the I2S audio output")}
+              .checked=${d.use_i2s_as_buzzer === true}
+              @change=${(e) => this._updateField("use_i2s_as_buzzer", e.detail.checked)}></mesh-toggle>
+          <div class="settings-section">
+            ${this._sectionTitle(PL("Ringtone"))}
+            <mesh-text-input .label=${PL("Ringtone")} .description=${PL("Melody in RTTTL format, up to 230 characters")}
+              .value=${d.ringtone || ""} .maxlength=${230}
+              @change=${(e) => this._updateField("ringtone", e.detail.value)}></mesh-text-input>
+            <button class="gen-btn" ?disabled=${this._dirty}
+              @click=${() => this.wsCommand("meshtastic_ui/play_ringtone", {})}>${PL("Play on node")}</button>
+          </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
       </div>
@@ -590,18 +599,9 @@ class MeshSettingsTelemetry extends ModuleConfigPanel {
         <div class="settings-panel-body">
           <div class="settings-section">
             ${this._sectionTitle(PL("Device Metrics"))}
-            <div class="info-banner">
-              <strong>${PL("Charts not updating?")}</strong>
-              ${PL("Firmware 2.7.x defaults this to 3600 (1 hour), which is why battery / channel utilization / airtime graphs may look frozen. For a live dashboard, set this to 300 (5 min) or 600 (10 min).")}
-              <div class="quick-presets">
-                <button class="quick-preset" type="button"
-                  @click=${() => this._updateField("device_update_interval", 300)}>5 min</button>
-                <button class="quick-preset" type="button"
-                  @click=${() => this._updateField("device_update_interval", 600)}>10 min</button>
-                <button class="quick-preset" type="button"
-                  @click=${() => this._updateField("device_update_interval", 1800)}>30 min</button>
-              </div>
-            </div>
+            <mesh-toggle .label=${PL("Broadcast device metrics")} .description=${PL("Send battery, voltage, channel utilization and airtime to the mesh")}
+              .checked=${d.device_telemetry_enabled === true}
+              @change=${(e) => this._updateField("device_telemetry_enabled", e.detail.checked)}></mesh-toggle>
             <div class="form-grid">
               <mesh-interval-select kind="broadcast_short" .minSecs=${7200} .label=${PL("Update Interval (secs)")}
                 .description=${PL("How often the radio broadcasts device metrics. 0 uses the firmware default (3600s on fw 2.7.x).")}
@@ -616,17 +616,17 @@ class MeshSettingsTelemetry extends ModuleConfigPanel {
               .description=${PL("Enable environment sensor readings")}
               .checked=${d.environment_measurement_enabled === true}
               @change=${(e) => this._updateField("environment_measurement_enabled", e.detail.checked)}></mesh-toggle>
-            ${d.environment_measurement_enabled ? html`
-              <div class="form-grid" style="margin-top: 8px;">
+                          <div class="form-grid" style="margin-top: 8px;">
                 <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Environment Update Interval (secs)")}
                   .value=${d.environment_update_interval ?? 0}
                   @change=${(e) => this._updateField("environment_update_interval", e.detail.value)}></mesh-interval-select>
-                <mesh-number-input .label=${PL("Environment Screen Enabled")}
-                  .description=${PL("Show on screen (1 = yes)")}
-                  .value=${d.environment_screen_enabled ? 1 : 0} .min=${0} .max=${1}
-                  @change=${(e) => this._updateField("environment_screen_enabled", e.detail.value === 1)}></mesh-number-input>
+                <mesh-toggle .label=${PL("Show in Fahrenheit")}
+              .checked=${d.environment_display_fahrenheit === true}
+              @change=${(e) => this._updateField("environment_display_fahrenheit", e.detail.checked)}></mesh-toggle>
+                <mesh-toggle .label=${PL("Show on device screen")}
+              .checked=${d.environment_screen_enabled === true}
+              @change=${(e) => this._updateField("environment_screen_enabled", e.detail.checked)}></mesh-toggle>
               </div>
-            ` : ""}
           </div>
 
           <div class="settings-section">
@@ -635,13 +635,14 @@ class MeshSettingsTelemetry extends ModuleConfigPanel {
               .description=${PL("Enable air quality sensor readings")}
               .checked=${d.air_quality_enabled === true}
               @change=${(e) => this._updateField("air_quality_enabled", e.detail.checked)}></mesh-toggle>
-            ${d.air_quality_enabled ? html`
-              <div class="form-grid" style="margin-top: 8px;">
+                          <div class="form-grid" style="margin-top: 8px;">
                 <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Air Quality Interval (secs)")}
                   .value=${d.air_quality_interval ?? 0}
                   @change=${(e) => this._updateField("air_quality_interval", e.detail.value)}></mesh-interval-select>
+                <mesh-toggle .label=${PL("Show on device screen")}
+              .checked=${d.air_quality_screen_enabled === true}
+              @change=${(e) => this._updateField("air_quality_screen_enabled", e.detail.checked)}></mesh-toggle>
               </div>
-            ` : ""}
           </div>
 
           <div class="settings-section">
@@ -650,17 +651,14 @@ class MeshSettingsTelemetry extends ModuleConfigPanel {
               .description=${PL("Enable power sensor readings (INA sensors)")}
               .checked=${d.power_measurement_enabled === true}
               @change=${(e) => this._updateField("power_measurement_enabled", e.detail.checked)}></mesh-toggle>
-            ${d.power_measurement_enabled ? html`
-              <div class="form-grid" style="margin-top: 8px;">
+                          <div class="form-grid" style="margin-top: 8px;">
                 <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Power Update Interval (secs)")}
                   .value=${d.power_update_interval ?? 0}
                   @change=${(e) => this._updateField("power_update_interval", e.detail.value)}></mesh-interval-select>
-                <mesh-number-input .label=${PL("Power Screen Enabled")}
-                  .description=${PL("Show on screen (1 = yes)")}
-                  .value=${d.power_screen_enabled ? 1 : 0} .min=${0} .max=${1}
-                  @change=${(e) => this._updateField("power_screen_enabled", e.detail.value === 1)}></mesh-number-input>
+                <mesh-toggle .label=${PL("Show on device screen")}
+              .checked=${d.power_screen_enabled === true}
+              @change=${(e) => this._updateField("power_screen_enabled", e.detail.checked)}></mesh-toggle>
               </div>
-            ` : ""}
           </div>
 
           <mesh-mtsw-config kind="local_stats" .hass=${this.hass} .wsCommand=${this.wsCommand}></mesh-mtsw-config>
@@ -856,9 +854,11 @@ class MeshSettingsNeighborInfo extends ModuleConfigPanel {
           <mesh-toggle .label=${PL("Enabled")} .description=${PL("Enable Neighbor Info module")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
+          <mesh-toggle .label=${PL("Transmit over LoRa")} .description=${PL("Also send neighbor info over the radio, not only to MQTT and the app. Does not work on the default public channel.")}
+              .checked=${d.transmit_over_lora === true}
+              @change=${(e) => this._updateField("transmit_over_lora", e.detail.checked)}></mesh-toggle>
 
-          ${d.enabled ? html`
-            <div class="settings-section">
+                      <div class="settings-section">
               <div class="form-grid">
                 <mesh-interval-select kind="neighbor_info" .minSecs=${21600} .label=${PL("Update Interval (secs)")}
                   .description=${PL("How often to broadcast neighbor info (0 = default)")}
@@ -866,7 +866,6 @@ class MeshSettingsNeighborInfo extends ModuleConfigPanel {
                   @change=${(e) => this._updateField("update_interval", e.detail.value)}></mesh-interval-select>
               </div>
             </div>
-          ` : ""}
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -1525,4 +1524,37 @@ class MeshSettingsStatusMessage extends ModuleConfigPanel {
 }
 if (!customElements.get("mesh-settings-status-message")) {
   customElements.define("mesh-settings-status-message", MeshSettingsStatusMessage);
+}
+
+/* ══════════════════════════════════════════════════════════
+   <mesh-settings-tak>
+   ══════════════════════════════════════════════════════════ */
+
+class MeshSettingsTak extends ModuleConfigPanel {
+  get _section() { return "tak"; }
+
+  render() {
+    const d = this._draft;
+    return html`
+      <div class="settings-panel">
+        <div class="settings-panel-header">
+          <h3>${PL("TAK (ATAK)")}</h3>
+          <p>${PL("Team colour and member role shown in ATAK.")}</p>
+        </div>
+        <div class="settings-panel-body">
+          <mesh-select .label=${PL("Team")} .value=${d.team || "Unspecifed_Color"}
+            .options=${[{ value: "Unspecifed_Color", label: PL("Default") }, { value: "White", label: PL("White") }, { value: "Yellow", label: PL("Yellow") }, { value: "Orange", label: PL("Orange") }, { value: "Magenta", label: PL("Magenta") }, { value: "Red", label: PL("Red") }, { value: "Maroon", label: PL("Maroon") }, { value: "Purple", label: PL("Purple") }, { value: "Dark_Blue", label: PL("Dark blue") }, { value: "Blue", label: PL("Blue") }, { value: "Cyan", label: PL("Cyan") }, { value: "Teal", label: PL("Teal") }, { value: "Green", label: PL("Green") }, { value: "Dark_Green", label: PL("Dark green") }, { value: "Brown", label: PL("Brown") }]}
+            @change=${(e) => this._updateField("team", e.detail.value)}></mesh-select>
+          <mesh-select .label=${PL("Member role")} .value=${d.role || "Unspecifed"}
+            .options=${[{ value: "Unspecifed", label: PL("Default") }, { value: "TeamMember", label: PL("Team member") }, { value: "TeamLead", label: PL("Team lead") }, { value: "HQ", label: PL("HQ") }, { value: "Sniper", label: PL("Sniper") }, { value: "Medic", label: PL("Medic") }, { value: "ForwardObserver", label: PL("Forward observer") }, { value: "RTO", label: PL("RTO") }, { value: "K9", label: PL("K9") }]}
+            @change=${(e) => this._updateField("role", e.detail.value)}></mesh-select>
+        </div>
+        <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
+          @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
+      </div>
+    `;
+  }
+}
+if (!customElements.get("mesh-settings-tak")) {
+  customElements.define("mesh-settings-tak", MeshSettingsTak);
 }
