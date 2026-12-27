@@ -53,6 +53,7 @@ Integracja składa się z dwóch niezależnych części: **panelu** i **zbierani
 Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko administratorzy.
 - Węzły: strażnik węzła — gdy wybrany węzeł milczy dłużej niż ustawiony czas, panel to pokazuje i wysyła zdarzenie `meshtastic_node_silence` do automatyzacji; godziny ciszy i przycisk testowy. W szczegółach węzła wykres jego dostępności z 24 godz. do 30 dni.
 
+- Raport tygodniowy sieci (Ustawienia → Funkcje MT_SW, domyślnie wyłączony): ile węzłów było słychać w 7 dni, ile jest aktywnych i ile znanych — powiadomienie i zdarzenie `meshtastic_network_report`.
 <details>
 <summary><b>Radio i wiadomości</b></summary>
 
@@ -383,6 +384,7 @@ The integration has two independent parts: the **panel** and **data collection**
 Works like the phone app, in Polish and English. Visible to administrators only.
 - Nodes: node watchdog — when a chosen node stays silent longer than the set time, the panel shows it and fires a `meshtastic_node_silence` event for automations; quiet hours and a test button. Node details show its availability chart for 24 h up to 30 days.
 
+- Weekly network report (Settings → Funkcje MT_SW, off by default): how many nodes were heard in 7 days, how many are active and known — a notification and a `meshtastic_network_report` event.
 <details>
 <summary><b>Radio and messages</b></summary>
 

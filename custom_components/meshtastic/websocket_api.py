@@ -35,6 +35,7 @@ from . import (
     outbox,
     node_watch,
     quick_chat,
+    weekly_report,
 )
 from .aiomeshtastic.interface import TelemetryType
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN
@@ -2583,4 +2584,5 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     outbox.async_register_commands(hass)
     quick_chat.async_register_commands(hass)
     node_watch.async_register_commands(hass)
+    weekly_report.async_register_commands(hass)
     message_archive.async_register_commands(hass)

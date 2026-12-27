@@ -53,6 +53,7 @@ from .internet_history import History
 from .message_archive import MessageArchive
 from .mqtt_sniffer import MqttSniffer
 from .node_watch import NodeWatch
+from .weekly_report import WeeklyReport
 from .outbox import Outbox
 
 if TYPE_CHECKING:
@@ -246,6 +247,7 @@ class PanelStore:
         self.outbox = Outbox(hass, self, entry)
         self.archive = MessageArchive(hass, self, entry_id)
         self.watch = NodeWatch(hass, self, entry)
+        self.report = WeeklyReport(hass, self, entry)
         self.quick_chat: list[dict[str, Any]] | None = None  # None = domyślne
         self.channel_notes: dict[str, str] = {}
         self.history = History(
@@ -289,6 +291,7 @@ class PanelStore:
         self._purge_removed_tracked()
         self.history.load(data.get("history"))
         self.watch.load(data.get("node_watch"))
+        self.report.load(data.get("weekly_report"))
         self.outbox.load(data.get("outbox"))
         self.archive.load(data.get("archive"))
         saved_notes = data.get("channel_notes")
@@ -350,6 +353,7 @@ class PanelStore:
         self.outbox.async_start()
         self.archive.async_start()
         self.watch.async_start()
+        self.report.async_start()
 
     async def async_stop(self) -> None:
         for unsub in self._unsubscribes:
@@ -361,6 +365,7 @@ class PanelStore:
         self.outbox.stop()
         self.archive.stop()
         self.watch.stop()
+        self.report.stop()
         # wymuś zapis oczekujących zmian, zanim wpis zniknie
         self._save_pending = False
         await self._store.async_save(self._as_dict())
@@ -379,6 +384,7 @@ class PanelStore:
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
             "node_watch": self.watch.dump(),
+            "weekly_report": self.report.dump(),
             "history": self.history.dump(),
             "outbox": self.outbox.dump(),
             "archive": self.archive.config,
