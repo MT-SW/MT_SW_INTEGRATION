@@ -163,7 +163,8 @@ class OtaJob:
 
 
 def _jobs(hass: HomeAssistant) -> dict[str, OtaJob]:
-    return hass.data.setdefault(DOMAIN, {}).setdefault("ota_jobs", {})
+    # hass.data[DOMAIN] zajmuje EntityComponent integracji — zadania OTA mają własny klucz
+    return hass.data.setdefault(f"{DOMAIN}_ota_jobs", {})
 
 
 def _job(hass: HomeAssistant, entry_id: str) -> OtaJob:

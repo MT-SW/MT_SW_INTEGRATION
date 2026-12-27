@@ -10,6 +10,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## Następna wersja
 
+### Poprawione błędy
+- Ekran aktualizacji radia (OTA) nie kończy się już błędem przy otwieraniu.
+
 ### Ulepszenia
 - Sprawdzanie bramek: chmurka w linijce pod wiadomością zamiast pozycji w menu, bramki pokazane krótkimi nazwami; każde sprawdzenie jest zapamiętane.
 - Ustawienia: korekta wzmocnienia i kod QR kanałów są wewnątrz swoich paneli; status aktywności i statystyki lokalne widać także bez firmware v3 (zablokowane).
@@ -184,6 +187,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 # English
 
 ## Next version
+
+### Fixed
+- The radio update (OTA) screen no longer fails with an error when opened.
 
 ### Improvements
 - Gateway check: a cloud in the line under the message instead of a menu entry, gateways shown by short name; every check is remembered.
