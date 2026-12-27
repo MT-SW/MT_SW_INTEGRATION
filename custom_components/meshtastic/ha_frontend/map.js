@@ -371,6 +371,8 @@ class MeshMapTab extends LitElement {
       showLabels: { type: Boolean },
       showPrecision: { type: Boolean },
       showMqtt: { type: Boolean },
+      _maxHops: { type: Number },
+      _maxKm: { type: Number },
       _tiles: { type: Object },
       _showTileSettings: { type: Boolean },
     };
@@ -385,6 +387,8 @@ class MeshMapTab extends LitElement {
     this.showLabels = true;
     this.showPrecision = true;
     this.showMqtt = true;
+    this._maxHops = -1; // -1 = bez limitu
+    this._maxKm = 0; // 0 = bez limitu
     this._tiles = loadTileSettings();
     this._showTileSettings = false;
     this._map = null;
@@ -455,7 +459,20 @@ class MeshMapTab extends LitElement {
   /* Tylko poprawne współrzędne: skończone liczby w zakresie. NaN też jest
      typu "number", a jedna taka linia topologii psuła cały rysownik Canvas
      Leafleta (TypeError: can't access property "x" przy każdym ruchu myszą). */
+  /* Filtry jak w aplikacji: liczba skoków i odległość od własnej bramki.
+     Węzeł bez znanej liczby skoków albo bez bramki z pozycją nie jest chowany. */
+  _passesFilters(node, gateway) {
+    if (node.is_gateway) return true;
+    if (this._maxHops >= 0 && Number.isFinite(node.hops_away) && node.hops_away > this._maxHops) return false;
+    if (this._maxKm > 0 && gateway && window.L) {
+      const m = window.L.latLng(gateway.latitude, gateway.longitude).distanceTo([node.latitude, node.longitude]);
+      if (m > this._maxKm * 1000) return false;
+    }
+    return true;
+  }
+
   _positioned() {
+    const gateway = (this.nodes || []).find((n) => n.is_gateway && Number.isFinite(n.latitude) && Number.isFinite(n.longitude));
     return (this.nodes || []).filter(
       (node) =>
         (this.showMqtt || !node.via_mqtt) &&
@@ -463,7 +480,8 @@ class MeshMapTab extends LitElement {
         Number.isFinite(node.longitude) &&
         Math.abs(node.latitude) <= 90 &&
         Math.abs(node.longitude) <= 180 &&
-        !(node.latitude === 0 && node.longitude === 0)
+        !(node.latitude === 0 && node.longitude === 0) &&
+        this._passesFilters(node, gateway)
     );
   }
 
@@ -998,6 +1016,14 @@ class MeshMapTab extends LitElement {
             />
             ${t(this.hass, "map.show_mqtt")}
           </label>
+          <label>${(this.hass.language || "pl").startsWith("pl") ? "Skoki" : "Hops"}
+            <select @change=${(e) => { this._maxHops = Number(e.target.value); this._redraw(); }}>
+              ${[-1, 0, 1, 2, 3, 4, 5, 6, 7].map((v) => html`<option value=${v} ?selected=${v === this._maxHops}>${v < 0 ? ((this.hass.language || "pl").startsWith("pl") ? "wszystkie" : "all") : `≤ ${v}`}</option>`)}
+            </select></label>
+          <label>${(this.hass.language || "pl").startsWith("pl") ? "Odległość" : "Distance"}
+            <select @change=${(e) => { this._maxKm = Number(e.target.value); this._redraw(); }}>
+              ${[0, 1, 5, 10, 25, 50, 100, 250].map((v) => html`<option value=${v} ?selected=${v === this._maxKm}>${v ? `≤ ${v} km` : ((this.hass.language || "pl").startsWith("pl") ? "bez limitu" : "any")}</option>`)}
+            </select></label>
           <span class="map-toolbar-right">
             <button class="map-settings-toggle" @click=${() => this._toggleTool("antenna")}>${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"}</button>
             <button class="map-settings-toggle" @click=${() => this._toggleTool("horizon")}>${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"}</button>
