@@ -76,7 +76,8 @@ class MeshMtswConfig extends LitElement {
     if (this._state === undefined) {
       body = html`<div class="note">${tr("mtsw.reading")}</div>`;
     } else if (this._state.ok && this._state.supported === false) {
-      body = html`<div class="note">${tr("mtsw.needs_v3")}</div>`;
+      // okienko widać zawsze, ale bez v3 nic w nim nie można zmienić
+      body = html`${this._renderForm(tr, true)}<div class="note">${tr("mtsw.needs_v3")}</div>`;
     } else if (!this._draft) {
       body = html`<button ?disabled=${this._busy} @click=${() => this._load()}>${tr("mtsw.retry")}</button>`;
     } else {
@@ -85,8 +86,8 @@ class MeshMtswConfig extends LitElement {
     return html`${body}${this._error ? html`<div class="error">${this._error}</div>` : ""}`;
   }
 
-  _renderLocalStats(tr) {
-    const draft = this._draft;
+  _renderLocalStats(tr, locked) {
+    const draft = this._draft || {};
     const all = (change) => {
       const next = { ...draft, ...change };
       this._draft = next;
@@ -99,9 +100,9 @@ class MeshMtswConfig extends LitElement {
       });
     };
     const pair = (enabledKey, intervalKey, label, description, intervalLabel) => html`
-      <mesh-toggle .label=${tr(label)} .description=${tr(description)} .checked=${draft[enabledKey] === true}
+      <mesh-toggle .label=${tr(label)} .description=${tr(description)} .checked=${draft[enabledKey] === true} .disabled=${locked}
         @change=${(e) => all({ [enabledKey]: e.detail.checked })}></mesh-toggle>
-      <mesh-interval-select kind="broadcast_short" .minSecs=${MIN_DEVICE_METRICS_SECS} .label=${tr(intervalLabel)}
+      <mesh-interval-select .disabled=${locked} kind="broadcast_short" .minSecs=${MIN_DEVICE_METRICS_SECS} .label=${tr(intervalLabel)}
         .language=${(this.hass.language || "").startsWith("pl") ? "pl" : "en"} .value=${draft[intervalKey] || 0}
         @change=${(e) => all({ [intervalKey]: e.detail.value })}></mesh-interval-select>
     `;
@@ -112,13 +113,13 @@ class MeshMtswConfig extends LitElement {
     `;
   }
 
-  _renderForm(tr) {
-    if (this.kind === "local_stats") return this._renderLocalStats(tr);
+  _renderForm(tr, locked = false) {
+    if (this.kind === "local_stats") return this._renderLocalStats(tr, locked);
     return html`<mesh-toggle
       .label=${tr("presence.title")}
       .description=${tr("presence.device_summary")}
-      .checked=${this._draft.enabled === true}
-      .disabled=${this._busy}
+      .checked=${this._draft?.enabled === true}
+      .disabled=${locked || this._busy}
       @change=${(e) => this._save({ enabled: e.detail.checked })}
     ></mesh-toggle>`;
   }

@@ -589,21 +589,23 @@ export class MeshSettingsTab extends LitElement {
   _renderPanel() {
     switch (this._activePanel) {
       case "lora":
-        return html`${this.remote
+        return html`<mesh-settings-lora
+          .config=${this._config}
+          .wsCommand=${(type, data) => this._ws(type, data)}
+          @config-saved=${this._onSaved}
+          >${this.remote
             ? ""
-            : html`<mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${0} .lnaOnly=${true}></mesh-node-watch>`}<mesh-settings-lora
-          .config=${this._config}
-          .wsCommand=${(type, data) => this._ws(type, data)}
-          @config-saved=${this._onSaved}
-        ></mesh-settings-lora>`;
+            : html`<mesh-node-watch slot="extra" .hass=${this.hass} .entryId=${this.entryId} .nodeId=${0} .lnaOnly=${true}></mesh-node-watch>`}</mesh-settings-lora
+        >`;
       case "channels":
-        return html`${!this.remote && this.hass.user && this.hass.user.is_admin
-            ? html`<mesh-share .hass=${this.hass} .entryId=${this.entryId}></mesh-share>`
-            : ""}<mesh-settings-channels
+        return html`<mesh-settings-channels
           .config=${this._config}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}
-        ></mesh-settings-channels>`;
+          >${!this.remote && this.hass.user && this.hass.user.is_admin
+            ? html`<mesh-share slot="extra" .hass=${this.hass} .entryId=${this.entryId}></mesh-share>`
+            : ""}</mesh-settings-channels
+        >`;
       case "user":
         return html`<mesh-settings-user
           .hass=${this.hass}
@@ -968,6 +970,7 @@ class MeshSettingsLora extends LitElement {
               @change=${(e) => this._updateField("sx126x_rx_boosted_gain", e.detail.checked)}
             ></mesh-toggle>
           </div>
+          <slot name="extra"></slot>
         </div>
         <mesh-save-bar
           .dirty=${this._dirty}
@@ -1235,6 +1238,7 @@ class MeshSettingsChannels extends LitElement {
         </div>
         <div class="settings-panel-body">
           ${Array.from({ length: maxChannels }, (_, i) => this._renderChannel(i))}
+          <slot name="extra"></slot>
         </div>
       </div>
     `;
