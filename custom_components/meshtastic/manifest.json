@@ -101,7 +101,7 @@
       "pid": "7523"
     }
   ],
-  "version": "2.8.21",
+  "version": "2.8.22",
   "zeroconf": [
     "_meshtastic._tcp.local.",
     "_http._tcp.local."
