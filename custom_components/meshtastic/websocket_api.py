@@ -37,6 +37,7 @@ from . import (
     quick_chat,
     sos,
     share,
+    trail,
     vanity_key,
     waypoints,
     weekly_report,
@@ -2671,6 +2672,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     quick_chat.async_register_commands(hass)
     sos.async_register_commands(hass)
     node_watch.async_register_commands(hass)
+    trail.async_register_commands(hass)
     websocket_api.async_register_command(hass, ws_request_pax)
     websocket_api.async_register_command(hass, ws_request_user_info)
     share.async_register_commands(hass)

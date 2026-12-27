@@ -53,6 +53,7 @@ from .internet_history import History
 from .message_archive import MessageArchive
 from .mqtt_sniffer import MqttSniffer
 from .node_watch import NodeWatch
+from .trail import Trail
 from .weekly_report import WeeklyReport
 from .outbox import Outbox
 from .sos import Sos
@@ -254,6 +255,7 @@ class PanelStore:
         self.waypoints: dict[str, Any] = {}
         self.archive = MessageArchive(hass, self, entry_id)
         self.watch = NodeWatch(hass, self, entry)
+        self.trail = Trail()
         self.report = WeeklyReport(hass, self, entry)
         self.quick_chat: list[dict[str, Any]] | None = None  # None = domyślne
         self.channel_notes: dict[str, str] = {}
@@ -298,6 +300,7 @@ class PanelStore:
         self._purge_removed_tracked()
         self.history.load(data.get("history"))
         self.watch.load(data.get("node_watch"))
+        self.trail.load(data.get("trail"))
         self.report.load(data.get("weekly_report"))
         self.outbox.load(data.get("outbox"))
         self.sos.load(data.get("sos"))
@@ -394,6 +397,7 @@ class PanelStore:
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
             "node_watch": self.watch.dump(),
+            "trail": self.trail.dump(),
             "weekly_report": self.report.dump(),
             "history": self.history.dump(),
             "outbox": self.outbox.dump(),
@@ -884,6 +888,8 @@ class PanelStore:
         self._remember_key(packet, local_node)
         self._remember_presence(packet, local_node)
         self.watch.note_packet(packet, local_node)
+        if self.trail.note_packet(packet, local_node, self.gateway_position):
+            self._schedule_save()
         if note_waypoint(self.waypoints, packet):
             self._schedule_save()
         self.outbox.note_packet(packet, local_node)

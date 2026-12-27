@@ -25,6 +25,7 @@ import { t } from "./i18n.js";
 import "./antenna.js";
 import "./horizon.js";
 import { attachPlanner } from "./planner/planner-ui.js";
+import "./trails.js";
 import { escapeHtml } from "./planner/planner-format.js";
 import { MapExtras, MAP_EXTRAS_CSS } from "./map-extras.js";
 import { TracerouteOverlay } from "./traceroute-layer.js";
@@ -1024,6 +1025,7 @@ class MeshMapTab extends LitElement {
           <button class="mbtn ${this._tool === "horizon" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"} @click=${() => this._toggleTool("horizon")}><ha-icon icon="mdi:image-filter-hdr"></ha-icon></button>
           <button class="mbtn ${this._tool === "antenna" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"} @click=${() => this._toggleTool("antenna")}><ha-icon icon="mdi:calculator-variant-outline"></ha-icon></button>
           <button class="mbtn" title=${(this.hass.language || "pl").startsWith("pl") ? "Pokaż całą sieć" : "Show whole network"} @click=${() => { this._fitted = false; this._redraw(); }}><ha-icon icon="mdi:crosshairs-gps"></ha-icon></button>
+          ${this.hass.user?.is_admin ? html`<button class="mbtn ${this._tool === "trails" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Wędrówki i badanie sygnału" : "Hikes and signal survey"} @click=${() => this._toggleTool("trails")}><ha-icon icon="mdi:hiking"></ha-icon></button>` : ""}
         </div>
         ${this._showStyles
           ? html`<div class="map-styles">
@@ -1123,7 +1125,9 @@ class MeshMapTab extends LitElement {
               <button class="map-settings-toggle" style="float:right;margin:8px" @click=${() => { this._tool = null; }}>✕</button>
               ${this._tool === "antenna"
                 ? html`<mtsw-antenna-tab .hass=${this.hass}></mtsw-antenna-tab>`
-                : html`<mtsw-horizon-tab .hass=${this.hass} .nodes=${this.nodes}></mtsw-horizon-tab>`}
+                : this._tool === "trails"
+                  ? html`<mtsw-trails .hass=${this.hass} .entryId=${this.entryId} .map=${this._map}></mtsw-trails>`
+                  : html`<mtsw-horizon-tab .hass=${this.hass} .nodes=${this.nodes}></mtsw-horizon-tab>`}
             </div>`
           : ""}
       </div>
