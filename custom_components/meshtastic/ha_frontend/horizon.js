@@ -11,6 +11,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { PlannerElevation, TERRAIN_ATTRIBUTION } from "./planner/elevation.js";
+import { PlannerOverpass } from "./planner/clutter.js";
 import { setPlannerProxy, createHassProxy } from "./planner/net.js";
 import { destination, distanceM, bearingDeg, EARTH_RADIUS_M } from "./planner/geodesy.js";
 
@@ -26,6 +27,8 @@ const TEXT = {
     radius: "Teren do [km]",
     nodes_to: "Węzły do [km]",
     only_fav: "Tylko ulubione",
+    clutter: "Budynki i lasy (do 3 km)",
+    clutter_failed: "Nie udało się pobrać budynków i lasów — liczę sam teren.",
     labels: "Nazwy węzłów",
     heading: "Kierunek",
     fov: "Szerokość widoku",
@@ -55,6 +58,8 @@ const TEXT = {
     radius: "Terrain to [km]",
     nodes_to: "Nodes to [km]",
     only_fav: "Favorites only",
+    clutter: "Buildings and forests (up to 3 km)",
+    clutter_failed: "Could not load buildings and forests — terrain only.",
     labels: "Node names",
     heading: "Heading",
     fov: "View width",
@@ -115,14 +120,14 @@ const profileAt = (profile, bearing) => {
 };
 
 /* Ustawia węzły względem sylwetki (port HorizonPanorama.place). */
-export function placeNodes(profile, ground, nodes, targetAntennaM, maxDistM) {
+export function placeNodes(profile, ground, nodes, targetAntennaM, maxDistM, bare = ground) {
   const out = [];
   for (const n of nodes) {
     const at = { lat: n.latitude, lon: n.longitude };
     const dist = distanceM(profile.centre, at);
     if (dist <= 0 || dist > maxDistM) continue;
     const bearing = bearingDeg(profile.centre, at);
-    const angle = angleDeg(profile.observer, ground(at.lat, at.lon) + targetAntennaM, dist);
+    const angle = angleDeg(profile.observer, bare(at.lat, at.lon) + targetAntennaM, dist);
     let highest = -Infinity;
     const known = Math.min(dist, profile.radiusM);
     for (let d = profile.stepM; d < known; d += profile.stepM) {
@@ -147,6 +152,7 @@ class MeshHorizonTab extends LitElement {
       _radius: { type: Number },
       _nodesTo: { type: Number },
       _onlyFav: { type: Boolean },
+      _withClutter: { type: Boolean },
       _labels: { type: Boolean },
       _heading: { type: Number },
       _fov: { type: Number },
@@ -167,6 +173,7 @@ class MeshHorizonTab extends LitElement {
     this._radius = 15;
     this._nodesTo = 100;
     this._onlyFav = false;
+    this._withClutter = false;
     this._labels = true;
     this._heading = 0;
     this._fov = 120;
@@ -230,11 +237,25 @@ class MeshHorizonTab extends LitElement {
       // dajemy przeglądarce chwilę na odrysowanie komunikatu przed ciężkim liczeniem
       await new Promise((r) => setTimeout(r, 30));
       const centre = { lat, lon };
-      const profile = buildProfile(this._ground, centre, this._antenna, this._radius * 1000);
+      let surface = this._ground;
+      if (this._withClutter) {
+        try {
+          this._overpass = this._overpass || new PlannerOverpass();
+          const area = await this._overpass.forArea(centre, Math.min(3, this._radius), {});
+          const ground = this._ground;
+          // jak w Planerze: bez przeszkód w promieniu 100 m od stacji
+          surface = (la, lo) => ground(la, lo) + (distanceM(centre, { lat: la, lon: lo }) < 100 ? 0 : area.heightAt(la, lo));
+        } catch (err) {
+          console.error("MT_SW: panorama, budynki i lasy", err);
+          this._error = this._tr("clutter_failed");
+        }
+      }
+      // wysokość własnej stacji liczymy od gruntu, a węzłów — od gruntu pod nimi
+      const profile = buildProfile(surface, centre, this._antenna, this._radius * 1000);
       const list = (this.nodes || []).filter(
         (n) => typeof n.latitude === "number" && typeof n.longitude === "number" && !n.is_gateway && !(this._onlyFav && !n.is_favorite)
       );
-      const targets = placeNodes(profile, this._ground, list, this._targetAntenna, this._nodesTo * 1000);
+      const targets = placeNodes(profile, surface, list, this._targetAntenna, this._nodesTo * 1000, this._ground);
       this._result = { profile, targets };
     } catch (err) {
       console.error("MT_SW: panorama terenu", err);
@@ -429,6 +450,7 @@ class MeshHorizonTab extends LitElement {
         <div class="bar">
           <button class="chip" @click=${() => this._useGateway()}>${this._tr("use_gateway")}</button>
           <label class="tog"><input type="checkbox" .checked=${this._onlyFav} @change=${(e) => (this._onlyFav = e.target.checked)} />${this._tr("only_fav")}</label>
+          <label class="tog"><input type="checkbox" .checked=${this._withClutter} @change=${(e) => (this._withClutter = e.target.checked)} />${this._tr("clutter")}</label>
           <label class="tog"><input type="checkbox" .checked=${this._labels} @change=${(e) => (this._labels = e.target.checked)} />${this._tr("labels")}</label>
           <button class="chip on" ?disabled=${this._busy} @click=${() => this._compute()}>${this._tr("compute")}</button>
         </div>
@@ -446,7 +468,7 @@ class MeshHorizonTab extends LitElement {
             <input type="range" min=${MIN_FOV} max="360" step="1" .value=${String(this._fov)} @input=${(e) => (this._fov = Number(e.target.value))} /></label>
         </div>
         ${r
-          ? html`<p class="legend">${this._tr("summary", { v: visible, n: r.targets.length })} · ${TERRAIN_ATTRIBUTION}</p>
+          ? html`<p class="legend">${this._tr("summary", { v: visible, n: r.targets.length })} · ${TERRAIN_ATTRIBUTION}${this._withClutter ? " · © OpenStreetMap" : ""}</p>
               ${r.targets.length
                 ? html`<div class="table-wrap"><table>
                     <thead><tr><th>${this._tr("node")}</th><th>${this._tr("dist")}</th><th>${this._tr("bearing")}</th><th>${this._tr("state")}</th></tr></thead>

@@ -13,6 +13,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS w panelu** (czerwony przycisk na górnym pasku): wysyłanie po przytrzymaniu, powtarzanie z przerwaniem, lista odpowiedzi, alarm z dźwiękiem po odebraniu SOS i zdarzenie `meshtastic_sos` do automatyzacji. Działa w obie strony z aplikacją MT_SW. Nie zastępuje numeru 112.
 
 ### Ulepszenia
+- Panorama terenu: opcja „Budynki i lasy” (dane OpenStreetMap, do 3 km).
 - Mapa: trasa wybranego węzła z pomiarem zasięgu (kolor = siła sygnału) i zapis do pliku GPX.
 - Planer: najlepsze miejsce na węzeł (do 10 km wokół punktu) oraz zapis i porównanie wyników łącza.
 - Kalkulator anten: „Moje anteny” — zapis i szybkie przywracanie ustawień anteny.
@@ -173,6 +174,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS in the panel** (red button in the top bar): send by holding, repeating that can be stopped, list of answers, audible alarm on a received SOS and the `meshtastic_sos` event for automations. Works both ways with the MT_SW app. It does not replace the emergency number 112.
 
 ### Improvements
+- Terrain panorama: “Buildings and forests” option (OpenStreetMap data, up to 3 km).
 - Map: track of a chosen node with a range test (colour = signal strength) and GPX export.
 - Planner: best place for a node (up to 10 km around a point), plus saving and comparing link results.
 - Antenna calculator: “My antennas” — save and restore antenna settings.
