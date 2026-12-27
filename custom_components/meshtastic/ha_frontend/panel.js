@@ -9,6 +9,7 @@
  */
 
 import { showWhatsNew } from "./whats-new.js";
+import { applyNode } from "./display-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
 import { setSignalPresetFromConfig, setLnaGain } from "./signal-quality.js";
@@ -153,11 +154,14 @@ class MeshtasticPanel extends LitElement {
     this.addEventListener("mtsw-neighbors-close", this._onCloseNeighbors);
     this.addEventListener("mtsw-traceroute-close", this._onCloseTraceroute);
     this.addEventListener("mtsw-node-patch", this._onNodePatch);
+    this._onDisplayPrefs = () => this._publishNodes();
+    window.addEventListener("mtsw-display-prefs", this._onDisplayPrefs);
     this._startPolling();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    window.removeEventListener("mtsw-display-prefs", this._onDisplayPrefs);
     if (this._onReconnect) {
       this._readyConnection.removeEventListener?.("ready", this._onReconnect);
       this._onReconnect = null;
@@ -362,7 +366,7 @@ class MeshtasticPanel extends LitElement {
       this._lnaEntry = this._primaryEntryId;
       this._loadLna();
     }
-    const list = Array.from(this._nodeMap.values());
+    const list = Array.from(this._nodeMap.values(), applyNode);
     const key = (node) => (node.long_name || node.node_hex || "").toLowerCase();
     list.sort((a, b) => key(a).localeCompare(key(b)));
     this._nodes = list;
@@ -766,6 +770,21 @@ class MeshtasticPanel extends LitElement {
     }
   }
 
+  /* Drugie kliknięcie w otwartą zakładkę: widok od nowa, od góry. */
+  async _resetTab() {
+    this._mapTool = undefined;
+    this._mapNeighbors = null;
+    this._traceView = null;
+    this._blank = true;
+    this.requestUpdate();
+    await this.updateComplete;
+    this._blank = false;
+    this.requestUpdate();
+    await this.updateComplete;
+    window.scrollTo(0, 0);
+    this.renderRoot.querySelector(".layout")?.scrollTo(0, 0);
+  }
+
   _selectTab(tab) {
     if (tab === this._activeTab) {
       return;
@@ -912,7 +931,8 @@ class MeshtasticPanel extends LitElement {
                 class="tab ${tab === this._activeTab ? "active" : ""}"
                 @click=${() => {
                   this._fromMtsw = false;
-                  this._selectTab(tab);
+                  if (tab === this._activeTab) this._resetTab();
+                  else this._selectTab(tab);
                 }}
               >
                 <ha-icon icon=${TAB_ICONS[tab]}></ha-icon>
@@ -922,7 +942,7 @@ class MeshtasticPanel extends LitElement {
           )}
         </div>
 
-        <div class="layout-content">${this._renderTab()}</div>
+        <div class="layout-content">${this._blank ? "" : this._renderTab()}</div>
         </div>
         <div class="tab-spacer"></div>
         ${this._renderStatusBanner()}

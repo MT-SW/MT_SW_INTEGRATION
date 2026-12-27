@@ -197,6 +197,21 @@ export function signalLabel(hass, quality) {
   return t(hass, LABEL_KEYS[quality] || LABEL_KEYS.none);
 }
 
+const QUALITY_ICONS = {
+  good: "mdi:signal-cellular-3",
+  fair: "mdi:signal-cellular-2",
+  bad: "mdi:signal-cellular-1",
+  none: "mdi:signal-cellular-outline",
+};
+
+/** Ikona (trójkąt zasięgu) i słowo w kolorze jakości — jak w aplikacji. */
+export function signalBadge(hass, quality) {
+  const q = SIGNAL_QUALITIES.includes(quality) ? quality : "none";
+  return html`<span class="mtsw-signal" style="color:${signalColor(q)};white-space:nowrap;display:inline-flex;align-items:center;gap:4px;"
+    ><ha-icon icon=${QUALITY_ICONS[q]} style="--mdc-icon-size:16px;"></ha-icon>${signalLabel(hass, q)}</span
+  >`;
+}
+
 /**
  * Pokolorowana wartość do szablonu lit: kind = "snr" (ocena SNR względem presetu)
  * albo "rssi" (własne progi RSSI) — tak jak Snr() i Rssi() w aplikacji. Brak

@@ -9,6 +9,7 @@
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t, formatUptime } from "./i18n.js";
 import { setLnaGain } from "./signal-quality.js";
+import { nodePrefs, setNodePref } from "./display-prefs.js";
 
 const CHOICES = [60, 120, 180, 360, 720, 1440, 2880, 4320, 7200, 10080, 20160, 43200];
 const MAX_HOURS = 24 * 90;
@@ -164,6 +165,29 @@ class MeshNodeWatch extends LitElement {
     `;
   }
 
+  _renderPrefs() {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const p = nodePrefs(this.nodeId);
+    const toggle = (key, title, hint) => html`<label class="row"
+        ><input
+          type="checkbox"
+          .checked=${Boolean(p[key])}
+          @change=${(e) => {
+            setNodePref(this.nodeId, key, e.target.checked);
+            this.requestUpdate();
+          }}
+        />${title}</label
+      >
+      <div class="hint">${hint}</div>`;
+    return html`<div class="title">${pl ? "Wskazania tego węzła" : "Readings of this node"}</div>
+      ${toggle("current", pl ? "Odwróć znak prądu" : "Invert current sign",
+        pl ? "Włącz, jeśli czujnik prądu jest podłączony odwrotnie i ładowanie pokazuje się na minusie."
+          : "Turn on if the current sensor is wired backwards and charging shows as negative.")}
+      ${toggle("battery", pl ? "Odwróć wskazanie zasilania / baterii" : "Swap power / battery indication",
+        pl ? "Włącz, jeśli węzeł pokazuje zasilanie, gdy pracuje na baterii, a procent, gdy się ładuje. Procent jest szacowany z napięcia."
+          : "Turn on if the node shows power while on battery, and a percentage while charging. The percentage is estimated from voltage.")}`;
+  }
+
   _renderAvailability() {
     const [days, step] = RANGES.find(([d]) => d === this._days);
     const count = (days * 24) / step;
@@ -228,7 +252,8 @@ class MeshNodeWatch extends LitElement {
             <div class="wcard">${this._renderWatch()}</div>
             <div class="wcard">${this._renderActivity()}</div>
             <div class="wcard">${this._renderAvailability()}</div>
-            <div class="wcard">${this._renderLna()}</div>`
+            <div class="wcard">${this._renderLna()}</div>
+            <div class="wcard">${this._renderPrefs()}</div>`
         : ""}
     `;
   }

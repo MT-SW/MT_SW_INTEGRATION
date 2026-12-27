@@ -11,6 +11,8 @@
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import "./chart.js";
 import { t } from "./i18n.js";
+import { signalBadge } from "./signal-quality.js";
+import { applyPoints, nodePrefs, swapBattery } from "./display-prefs.js";
 import { buildTelemetryCharts } from "./telemetry-charts.js";
 import { buildResourceRows, buildResourceCharts } from "./stats-history.js";
 
@@ -236,7 +238,10 @@ class MtswHealthMetrics extends LitElement {
 
   _value(node) {
     const s = this._series[String(node.node_id)];
-    return s && isNum(s.last) ? s.last : null;
+    if (!s || !isNum(s.last)) return null;
+    // ostatnia wartość zasilania z uwzględnieniem zamiany dla węzła
+    if (this._metric === "power" && nodePrefs(node.node_id).battery) return swapBattery(s.last, node.voltage);
+    return s.last;
   }
 
   _fmt(v) {
@@ -294,7 +299,7 @@ class MtswHealthMetrics extends LitElement {
       Object.entries(metric.kinds).map(async ([key, kind]) => {
         try {
           const r = await this.hass.callWS({ type: "meshtastic/node_history", entry_id: this.entryId, node_id: node.node_id, kind });
-          hist[key] = (r && r.points) || [];
+          hist[key] = applyPoints(node.node_id, (r && r.points) || []);
         } catch (err) {
           console.warn("MT_SW: historia węzła", kind, err);
           hist[key] = [];
@@ -362,6 +367,12 @@ class MtswHealthMetrics extends LitElement {
     return this._pl() ? s.pl : s.en;
   }
 
+  /* W zakładce Sygnał słowo ze znaczkiem zasięgu w kolorze oceny. */
+  _levelBadge(level) {
+    if (this._metric !== "signal") return this._word(level);
+    return signalBadge(this.hass, { good: "good", ok: "fair", bad: "bad" }[level] || "none");
+  }
+
   _online(node) {
     return Boolean(node.last_heard) && Date.now() / 1000 - node.last_heard < 7200;
   }
@@ -409,7 +420,7 @@ class MtswHealthMetrics extends LitElement {
         <small><i class=${this._online(r.node) ? "on" : ""}></i>${this._online(r.node) ? "Online" : pl ? "Nieaktywny" : "Offline"}</small>
       </span>
       <span class="spk">${s ? this._spark(s.values) : ""}</span>
-      <span class="val"><b>${r.value === null ? "–" : this._fmt(r.value)}</b><small>${this._word(level)}</small></span>
+      <span class="val"><b>${r.value === null ? "–" : this._fmt(r.value)}</b><small>${this._levelBadge(level)}</small></span>
       <span class="meter"><i style="width:${this._percent(r.value)}%"></i></span>
     </div>`;
   }
@@ -545,7 +556,7 @@ class MtswHealthMetrics extends LitElement {
           <b>${this._name(node)}</b>
           <small>${this._label(m)}</small>
           <strong>${value === null ? "–" : this._fmt(value)}</strong>
-          <small>${this._word(level)}</small>
+          <small>${this._levelBadge(level)}</small>
         </div>
         <span class="spk">${series ? this._spark(series.values) : ""}</span>
       </div>`}

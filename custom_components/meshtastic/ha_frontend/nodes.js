@@ -29,7 +29,8 @@ import "./node-watch.js";
 import "./share.js";
 import { buildTraceView, hasValidPosition, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import "./health-metrics.js";
-import { signalValue, signalQuality, signalLabel, getSignalPreset } from "./signal-quality.js";
+import { applyPoints } from "./display-prefs.js";
+import { signalValue, signalQuality, signalLabel, signalBadge, getSignalPreset } from "./signal-quality.js";
 
 /* Kategorie danych w szczegółach węzła, nazwane jak w aplikacji na Androida.
    ask: polecenie WS wysyłane przyciskiem "Poproś"; telemetry: rodzaj telemetrii
@@ -215,6 +216,22 @@ class MeshNodesTab extends LitElement {
       console.error("MT_SW: dodawanie kontaktu", err);
       this._addResult = "contact.failed";
     }
+  }
+
+  /* Liczniki jak w aplikacji: online (słyszane w ciągu 2 godzin), aktywne (status aktywności),
+     wyświetlone i łącznie. */
+  _renderCounts(shown) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const all = this.nodes || [];
+    const since = Date.now() / 1000 - 7200;
+    const states = all.map((n) => presenceState(n)).filter(Boolean);
+    const items = [
+      [all.filter((n) => n.last_heard > since).length, "online"],
+      states.length ? [states.filter((s) => s === "online").length, pl ? "aktywnych" : "active"] : null,
+      [shown.length, pl ? "wyświetlonych" : "shown"],
+      [all.length, pl ? "łącznie" : "total"],
+    ].filter(Boolean);
+    return html`<div class="counts">${items.map(([n, label]) => html`<span><b>${n}</b>${label}</span>`)}</div>`;
   }
 
   _visibleNodes() {
@@ -566,9 +583,9 @@ class MeshNodesTab extends LitElement {
     return html`
       ${info && (info.snr !== null || info.rssi !== null)
         ? html`<div class="stat-row signal">
-            <span>${info.snr !== null ? html`SNR: ${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)}` : ""}</span>
-            <span>${info.rssi !== null ? html`RSSI: ${signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`)}` : ""}</span>
-            <span>${signalLabel(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor))}</span>
+            ${info.snr !== null ? html`<span>SNR: ${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)}</span>` : ""}
+            ${info.rssi !== null ? html`<span>RSSI: ${signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`)}</span>` : ""}
+            <span class="quality">${signalBadge(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor))}</span>
           </div>`
         : ""}
       ${inHops
@@ -1026,7 +1043,7 @@ class MeshNodesTab extends LitElement {
         node_id: node.node_id,
         kind,
       });
-      return (result && result.points) || [];
+      return applyPoints(nodeId, (result && result.points) || []);
     } catch (err) {
       console.error("MT_SW: nie udało się pobrać historii", kind, err);
       return [];
@@ -1650,7 +1667,7 @@ class MeshNodesTab extends LitElement {
   _signalFields(node, field) {
     const info = signalInfo(node);
     if (!info) return "";
-    const quality = signalLabel(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor));
+    const quality = signalBadge(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor));
     return html`${info.snr === null || info.snr === undefined ? "" : field("mdi:waveform", "SNR", html`${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)} · ${quality}`)}
     ${info.rssi === null || info.rssi === undefined ? "" : field("mdi:access-point", "RSSI", signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`))}`;
   }
@@ -1802,10 +1819,7 @@ class MeshNodesTab extends LitElement {
     return html`
       <div class="master">
       <div class="tab-content">
-        <div class="counts">
-          <span>${t(this.hass, "nodes.count", { n: nodes.length })}</span>
-          <span>${(this.hass.language || "").startsWith("pl") ? "łącznie" : "total"} ${(this.nodes || []).length}</span>
-        </div>
+        ${this._renderCounts(nodes)}
         <div class="search-bar">
           <ha-icon icon="mdi:magnify"></ha-icon>
           <input
@@ -2461,7 +2475,9 @@ class MeshNodesTab extends LitElement {
           letter-spacing: 0.04em;
           color: var(--secondary-text-color);
         }
-        .counts { display: flex; gap: 16px; font-size: 13px; color: var(--secondary-text-color); max-width: 900px; margin: 0 auto 6px; padding: 0 4px; }
+        .counts { display: flex; justify-content: center; gap: 8px; max-width: 900px; margin: 0 auto 8px; font-size: 12px; color: var(--secondary-text-color); }
+        .counts span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 6px 2px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; overflow-wrap: anywhere; }
+        .counts b { font-size: 17px; color: var(--primary-text-color); }
         .search-bar { display: flex; align-items: center; gap: 8px; max-width: 900px; margin: 0 auto 10px; padding: 6px 10px 6px 16px; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 28px; }
         .search-bar input { flex: 1 1 auto; width: 100%; max-width: none; margin: 0; min-width: 0; border: none; background: none; outline: none; color: var(--primary-text-color); font: inherit; font-size: 15px; padding: 8px 0; }
         .search-bar button { border: none; background: none; color: var(--secondary-text-color); border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; }
@@ -2493,6 +2509,8 @@ class MeshNodesTab extends LitElement {
         .stat-row b { color: var(--primary-text-color); font-weight: 600; }
         .stat-row .r { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
         .stat-row.sensors { justify-content: flex-start; }
+        .stat-row.signal { justify-content: flex-start; column-gap: 16px; }
+        .stat-row .quality { margin-inline-start: auto; }
         .stat-row .place { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
         .stat-row.resources { justify-content: flex-end; }
         .relay { border: 1px solid var(--divider-color); border-radius: 8px; padding: 1px 8px; background: var(--secondary-background-color); color: var(--primary-text-color); font-weight: 600; font-size: 12px; }
