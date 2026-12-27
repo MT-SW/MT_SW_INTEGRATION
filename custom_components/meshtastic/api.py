@@ -661,6 +661,12 @@ class MeshtasticApiClient:
         except MeshtasticError as e:
             raise MeshtasticApiClientError(str(e)) from e
 
+    async def async_reorder_channels(self, order: list[int]) -> None:
+        try:
+            await self._interface.reorder_channels(order)
+        except MeshtasticError as e:
+            raise MeshtasticApiClientError(str(e)) from e
+
     async def async_device_action(self, action: str) -> None:
         try:
             await self._interface.device_action(action)

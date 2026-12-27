@@ -1616,6 +1616,34 @@ async def ws_set_owner(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): f"{WS_PREFIX}/reorder_channels",
+        vol.Required("entry_id"): str,
+        vol.Required("order"): vol.All([vol.All(int, vol.Range(min=0, max=7))], vol.Length(min=1, max=8)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_reorder_channels(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Zmień kolejność kanałów bramki (pominięte na liście są wyłączane)."""
+    entry = _entry_by_id(hass, msg["entry_id"])
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "Nie znaleziono załadowanego wpisu konfiguracyjnego")
+        return
+    try:
+        await entry.runtime_data.client.async_reorder_channels(msg["order"])
+    except Exception as err:  # noqa: BLE001 - błąd radia nie może zerwać połączenia WS
+        _LOGGER.warning("Zmiana kolejności kanałów nie powiodła się: %s", err)
+        connection.send_error(msg["id"], "reorder_failed", str(err))
+        return
+    connection.send_result(msg["id"], {"saved": True})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): f"{WS_PREFIX}/set_channel",
         vol.Required("entry_id"): str,
         vol.Required("channel"): dict,
@@ -2676,6 +2704,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_set_channel_note,
         ws_set_owner,
         ws_set_channel,
+        ws_reorder_channels,
         ws_device_action,
         ws_admin_session,
         ws_admin_session_status,

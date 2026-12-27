@@ -710,6 +710,7 @@ export class MeshSettingsTab extends LitElement {
       case "channels":
         return html`<mesh-settings-channels
           .config=${this._config}
+          .remote=${this.remote}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}
           >${!this.remote && this.hass.user && this.hass.user.is_admin
@@ -1108,6 +1109,7 @@ class MeshSettingsChannels extends LitElement {
     return {
       config: { type: Object },
       wsCommand: { type: Object },
+      remote: { type: Boolean },
     };
   }
 
@@ -1129,6 +1131,25 @@ class MeshSettingsChannels extends LitElement {
       saveBarStyles,
       css`
         :host { display: block; }
+        .channel-handle { flex: none; cursor: grab; touch-action: none; color: var(--secondary-text-color); }
+        .channel-card.dragging { border-color: var(--primary-color); opacity: 0.8; }
+        .add-channel {
+          display: flex; align-items: center; gap: 8px; margin: 4px 0 12px auto; padding: 12px 20px;
+          border: 0; border-radius: 22px; cursor: pointer; font: 600 14px inherit;
+          background: var(--primary-color); color: var(--text-primary-color);
+        }
+        .channel-scrim {
+          position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6);
+          padding: calc(64px + env(safe-area-inset-top, 0px)) 12px calc(72px + env(safe-area-inset-bottom, 0px));
+        }
+        .channel-dialog {
+          width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 16px;
+          border-radius: 24px; background: var(--card-background-color); border: 1px solid var(--divider-color);
+        }
+        .dialog-title { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+        .dialog-title button { background: none; border: 0; color: inherit; cursor: pointer; }
+        .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+        .delete-channel { margin-right: auto; color: var(--error-color, #db4437); }
         .psk-row {
           display: flex; gap: 8px; align-items: flex-end;
         }
@@ -1339,9 +1360,76 @@ class MeshSettingsChannels extends LitElement {
     this.requestUpdate();
   }
 
+  /* Numery włączonych kanałów w kolejności na radiu. */
+  get _active() {
+    return (this.config?.channels || [])
+      .map((channel, i) => (channel.role && channel.role !== "DISABLED" ? i : -1))
+      .filter((i) => i >= 0);
+  }
+
+  _addChannel() {
+    const active = this._active;
+    const free = Array.from({ length: 8 }, (_, i) => i).find((i) => !active.includes(i));
+    if (free === undefined) return;
+    this._updateChannelField(free, "role", active.length ? "SECONDARY" : "PRIMARY");
+    this._generatePsk(free);
+    this._expandedIndex = free;
+  }
+
+  _closeDialog() {
+    this._expandedIndex = null;
+    this._dirtyIndexes.clear();
+    this._resetAllDrafts();
+  }
+
+  async _reorder(order) {
+    this._saving = true;
+    this.requestUpdate();
+    const result = await this.wsCommand("meshtastic_ui/reorder_channels", { order });
+    this._saving = false;
+    if (result?.success) {
+      this._expandedIndex = null;
+      this._dirtyIndexes.clear();
+      this.dispatchEvent(new CustomEvent("config-saved", { bubbles: true, composed: true }));
+    }
+    this.requestUpdate();
+  }
+
+  _deleteChannel(index) {
+    if (!window.confirm(PL("Delete this channel? The channels below move up."))) return;
+    this._reorder(this._active.filter((i) => i !== index));
+  }
+
+  _dragStart(event, index) {
+    event.preventDefault();
+    event.target.setPointerCapture(event.pointerId);
+    this._drag = { index, order: this._active };
+    this.requestUpdate();
+  }
+
+  _dragMove(event) {
+    if (!this._drag) return;
+    const cards = [...this.renderRoot.querySelectorAll(".channel-card.active")];
+    const to = cards.findIndex((card) => event.clientY < card.getBoundingClientRect().bottom);
+    const order = this._drag.order.filter((i) => i !== this._drag.index);
+    order.splice(to < 0 ? order.length : to, 0, this._drag.index);
+    if (order.join() === this._drag.order.join()) return;
+    this._drag = { ...this._drag, order };
+    this.requestUpdate();
+  }
+
+  _dragEnd() {
+    const drag = this._drag;
+    this._drag = null;
+    this.requestUpdate();
+    if (drag && drag.order.join() !== this._active.join()) this._reorder(drag.order);
+  }
+
   render() {
     const channels = this.config?.channels || [];
     const maxChannels = Math.max(channels.length, 8);
+    const active = this._drag ? this._drag.order : this._active;
+    const order = [...active, ...Array.from({ length: maxChannels }, (_, i) => i).filter((i) => !active.includes(i))];
 
     return html`
       <div class="settings-panel">
@@ -1350,7 +1438,11 @@ class MeshSettingsChannels extends LitElement {
           <p>${PL("Configure up to 8 channels. Each channel can have its own name and encryption key.")}</p>
         </div>
         <div class="settings-panel-body">
-          ${Array.from({ length: maxChannels }, (_, i) => this._renderChannel(i))}
+          ${order.filter((i) => this._active.includes(i)).map((i) => this._renderChannel(i))}
+          ${this._active.length < 8
+            ? html`<button class="add-channel" @click=${this._addChannel}><ha-icon icon="mdi:plus"></ha-icon>${PL("Add channel")}</button>`
+            : ""}
+          ${this._expandedIndex !== null && !this._active.includes(this._expandedIndex) ? this._renderChannel(this._expandedIndex, true) : ""}
           <slot name="extra"></slot>
         </div>
       </div>
@@ -1363,16 +1455,25 @@ class MeshSettingsChannels extends LitElement {
     return channel?.preset_name || (this.config?.channels || [])[0]?.preset_name || "";
   }
 
-  _renderChannel(index) {
+  _renderChannel(index, dialogOnly = false) {
     const draft = this._drafts[index] || { role: "DISABLED", name: "", psk: "", uplink_enabled: false, downlink_enabled: false };
     const isExpanded = this._expandedIndex === index;
     const isDirty = this._dirtyIndexes.has(index);
     const roleName = CHANNEL_ROLES.find((r) => r.value === draft.role)?.label || PL("Disabled");
 
+    const active = this._active.includes(index);
+    const movable = active && !this.remote && this._active.length > 1;
+
     return html`
-      <div class="channel-card">
+      ${dialogOnly ? "" : html`<div class="channel-card active ${this._drag?.index === index ? "dragging" : ""}">
         <div class="channel-card-header"
-          @click=${() => { this._expandedIndex = isExpanded ? null : index; this.requestUpdate(); }}>
+          @click=${() => { this._expandedIndex = index; this.requestUpdate(); }}>
+          ${movable ? html`<ha-icon class="channel-handle" icon="mdi:drag" title=${PL("Drag to reorder")}
+            @click=${(e) => e.stopPropagation()}
+            @pointerdown=${(e) => this._dragStart(e, index)}
+            @pointermove=${this._dragMove}
+            @pointerup=${this._dragEnd}
+            @pointercancel=${this._dragEnd}></ha-icon>` : ""}
           <span class="channel-index">${index}</span>
           <span class="channel-card-title ${draft.role === "PRIMARY" ? "main" : ""}">
             ${draft.role !== "DISABLED" ? draft.name || this._presetName(index) || `${PL("Channel")} ${index}` : roleName}
@@ -1383,10 +1484,16 @@ class MeshSettingsChannels extends LitElement {
             ${draft.downlink_enabled ? html`<ha-icon icon="mdi:cloud-download-outline" title=${PL("Downlink Enabled")}></ha-icon>` : ""}
             <ha-icon class=${String(draft.psk || "").length > 4 ? "lock-own" : "lock-open"}
               icon=${String(draft.psk || "").length > 4 ? "mdi:lock" : "mdi:lock-open-alert"}></ha-icon>`}
-          <ha-icon icon=${isExpanded ? "mdi:chevron-up" : "mdi:chevron-right"}></ha-icon>
+          <ha-icon icon="mdi:chevron-right"></ha-icon>
         </div>
+      </div>`}
         ${isExpanded ? html`
-          <div class="channel-card-body">
+          <div class="channel-scrim" @click=${(e) => { if (e.target === e.currentTarget) this._closeDialog(); }}>
+          <div class="channel-dialog">
+            <div class="dialog-title">
+              <span>${PL("Channel")} ${index}</span>
+              <button title=${PL("Close")} @click=${this._closeDialog}><ha-icon icon="mdi:close"></ha-icon></button>
+            </div>
             <div class="form-grid">
               <mesh-select
                 .label=${PL("Role")}
@@ -1440,19 +1547,20 @@ class MeshSettingsChannels extends LitElement {
 
             ${this._renderPosition(index, draft)}
 
-            ${isDirty ? html`
-              <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
-                <button class="gen-btn" @click=${() => { this._resetAllDrafts(); }}>${PL("Discard")}</button>
-                <button class="gen-btn" style="background: var(--primary-color); color: var(--text-primary-color); border-color: var(--primary-color);"
-                  ?disabled=${this._saving}
-                  @click=${() => this._saveChannel(index)}>
-                  ${this._saving ? PL("Saving...") : PL("Save Channel")}
-                </button>
-              </div>
-            ` : ""}
+            <div class="dialog-actions">
+              ${active && !this.remote && this._active.length > 1
+                ? html`<button class="gen-btn delete-channel" ?disabled=${this._saving} @click=${() => this._deleteChannel(index)}>${PL("Delete channel")}</button>`
+                : ""}
+              <button class="gen-btn" @click=${this._closeDialog}>${PL("Discard")}</button>
+              <button class="gen-btn" style="background: var(--primary-color); color: var(--text-primary-color); border-color: var(--primary-color);"
+                ?disabled=${this._saving || !isDirty}
+                @click=${async () => { await this._saveChannel(index); if (!this._dirtyIndexes.has(index)) { this._expandedIndex = null; this.requestUpdate(); } }}>
+                ${this._saving ? PL("Saving...") : PL("Save Channel")}
+              </button>
+            </div>
+          </div>
           </div>
         ` : ""}
-      </div>
     `;
   }
 }

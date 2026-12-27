@@ -608,6 +608,10 @@ class MeshtasticPanel extends LitElement {
           });
           this._toast(t(this.hass, "settings.channel_saved"));
           return { success: true };
+        case "reorder_channels":
+          await this.hass.callWS({ type: "meshtastic/reorder_channels", entry_id: entryId, order: data.order });
+          this._toast(t(this.hass, "settings.channel_saved"));
+          return { success: true };
         case "device_action":
           await this.hass.callWS({
             type: "meshtastic/device_action",

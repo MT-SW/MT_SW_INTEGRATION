@@ -1704,6 +1704,37 @@ class MeshInterface:
         if cached is not None and 0 <= index < len(cached):
             cached[index] = channel_message
 
+    async def reorder_channels(self, order: list[int]) -> None:
+        """Ułóż kanały bramki w nowej kolejności; pominięte na liście są wyłączane.
+
+        Przenosimy całe wiadomości z lokalnej kopii, więc razem z kanałem idzie wszystko,
+        także pola, których panel nie pokazuje. Pierwszy na liście zostaje podstawowym.
+        """
+        cached = self._connected_node_channels
+        if cached is None or len(set(order)) != len(order) or not order or not all(0 <= i < len(cached) for i in order):
+            msg = "Niepoprawna kolejność kanałów"
+            raise ValueError(msg)
+        new_channels = []
+        for index in range(len(cached)):
+            channel = channel_pb2.Channel()
+            if index < len(order):
+                channel.CopyFrom(cached[order[index]])
+                channel.role = channel_pb2.Channel.PRIMARY if index == 0 else channel_pb2.Channel.SECONDARY
+            channel.index = index
+            new_channels.append(channel)
+        messages = []
+        for index, channel in enumerate(new_channels):
+            if channel != cached[index]:
+                admin_message = admin_pb2.AdminMessage()
+                admin_message.set_channel.CopyFrom(channel)
+                messages.append(admin_message)
+        if not messages:
+            return
+        self._logger.info("Zapisuję nową kolejność kanałów (%d zmian)", len(messages))
+        await self._write_in_edit_transaction(None, *messages)
+        for index, channel in enumerate(new_channels):
+            cached[index] = channel
+
     async def device_action(self, action: str, node: int | None = None) -> None:
         """Restart, wyłączenie, reset fabryczny albo reset bazy węzłów."""
         admin_message = admin_pb2.AdminMessage()
