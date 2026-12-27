@@ -19,7 +19,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Zdrowie sieci jak w aplikacji; ustawienia, zdalne kontakty, GPIO i paski mapy w nowym układzie; ocena sygnału, klucz publiczny i wersja oprogramowania w węzłach.
 - Na komputerze menu z boku; nowa karta radia ze wskaźnikami i słupkami; menu ustawień z ikonami; kolorowe plakietki w wiadomościach.
 - Szczegóły węzła w kolejności z aplikacji, z listami odczytów pod wykresami; Funkcje MT_SW jako menu w grupach; mapa z paskiem ikon, oknem „Filtruj mapę” i listą stylów.
-- Szczegóły węzła: można poprosić węzeł o metryki jakości powietrza.
+- Szczegóły węzła: prośby o jakość powietrza, statystyki hosta, PAX i informacje o użytkowniku; powiadomienie o aktywności węzła; ostatnia wydana wersja oprogramowania przy bramce.
+- Mapa: cieniowanie rzeźby terenu (domyślnie wyłączone).
 
 ### Poprawione błędy
 - Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
@@ -276,7 +277,8 @@ Full release: all changes from test releases 2.8.22.test.1–8 (below).
 - The channel note is no longer titled “Node note”.
 - Messages: the icon bar above the conversation is now a three-dot menu next to the channel, with labels; “Clear messages” is in that menu too.
 - Node details in the app's order, with reading lists under the charts; MT_SW functions as a grouped menu; map with an icon bar, a "Filter map" window and a style list.
-- Node details: you can ask a node for air quality metrics.
+- Node details: requests for air quality, host metrics, PAX and user info; node activity notification; latest firmware release shown for the gateway.
+- Map: terrain hillshading (off by default).
 
 ### Fixed
 - After saving settings it says “Saved to the radio” again.

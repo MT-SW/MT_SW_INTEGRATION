@@ -378,6 +378,7 @@ class MeshMapTab extends LitElement {
       _tiles: { type: Object },
       _showFilters: { state: true },
       _showStyles: { state: true },
+      _hillshade: { state: true },
       _favOnly: { state: true },
       _maxAge: { state: true },
       _hideInactive: { state: true },
@@ -399,6 +400,7 @@ class MeshMapTab extends LitElement {
     this._maxKm = 0; // 0 = bez limitu
     this._maxAge = 0; // godziny, 0 = dowolny
     this._hiddenRoles = new Set();
+    this._hillshade = Boolean(localStorage.getItem("mtsw-hillshade"));
     this._tiles = loadTileSettings();
     this._showTileSettings = false;
     this._extras = new MapExtras(this);
@@ -569,6 +571,7 @@ class MeshMapTab extends LitElement {
 
     this._map = L.map(container, { preferCanvas: true, zoomControl: false }).setView([50.87, 20.63], 9);
     L.control.zoom({ position: "bottomright" }).addTo(this._map);
+    this._applyHillshade(L);
     this._applyTileLayer(L);
     this._extras.attach(L, this._map);
     this._markerLayer = L.layerGroup().addTo(this._map);
@@ -601,6 +604,28 @@ class MeshMapTab extends LitElement {
 
   /* Warstwę kafli przestawiamy tylko przy faktycznej zmianie adresu —
      odtwarzanie jej przy każdym odświeżeniu migałoby na ekranie. */
+  /* Cieniowanie terenu: półprzezroczysta nakładka, domyślnie wyłączona, pamiętana w tej przeglądarce. */
+  _applyHillshade(L) {
+    if (this._hillLayer) {
+      this._map.removeLayer(this._hillLayer);
+      this._hillLayer = null;
+    }
+    if (!this._hillshade) return;
+    this._hillLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 19,
+      maxNativeZoom: 16,
+      opacity: 0.35,
+      zIndex: 5,
+      attribution: "Hillshade © Esri",
+    }).addTo(this._map);
+  }
+
+  _toggleHillshade(on) {
+    this._hillshade = on;
+    localStorage.setItem("mtsw-hillshade", on ? "1" : "");
+    if (this._map && window.L) this._applyHillshade(window.L);
+  }
+
   _applyTileLayer(L) {
     const spec = this._tileSpec();
     if (!spec.url) {
@@ -1008,6 +1033,7 @@ class MeshMapTab extends LitElement {
                 </button>`
               )}
               <button @click=${() => { this._showTileSettings = !this._showTileSettings; this._showStyles = false; }}><span>${(this.hass.language || "pl").startsWith("pl") ? "Własne źródło i klucze" : "Custom source and keys"}</span></button>
+              <button @click=${() => this._toggleHillshade(!this._hillshade)}><span>${(this.hass.language || "pl").startsWith("pl") ? "Cieniowanie rzeźby terenu" : "Terrain hillshading"}</span>${this._hillshade ? html`<ha-icon icon="mdi:check"></ha-icon>` : ""}</button>
             </div>`
           : ""}
         ${this._showFilters
