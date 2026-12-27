@@ -542,6 +542,9 @@ const PL_STRINGS = {
 
   /* ── nawigacja, komunikaty i akcje ── */
   "Radio Config": "Konfiguracja radia",
+  "Administration": "Zarządzanie",
+  "Advanced": "Zaawansowane",
+  "Configuration": "Konfiguracja",
   "Device Config": "Konfiguracja urządzenia",
   "Module Config": "Konfiguracja modułów",
   Other: "Inne",

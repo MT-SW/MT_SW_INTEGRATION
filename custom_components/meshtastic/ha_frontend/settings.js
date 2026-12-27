@@ -197,32 +197,18 @@ const REMOTE_PARTS = {
   mesh_beacon: { sections: ["mesh_beacon"] },
 };
 
-const NAV_ITEMS = [
-  {
-    group: "Radio Config",
-    items: [
-      { id: "lora", label: PL("LoRa"), icon: "mdi:antenna" },
-      { id: "channels", label: PL("Channels"), icon: "mdi:forum" },
-      { id: "user", label: PL("User"), icon: "mdi:account" },
-      { id: "status_message", label: PL("Status Message"), icon: "mdi:message-badge" },
-    ],
-  },
-  {
-    group: "Device Config",
-    items: [
+const DEVICE_ITEMS = [
       { id: "device", label: PL("Device"), icon: "mdi:cellphone-cog" },
       { id: "position", label: PL("Position"), icon: "mdi:crosshairs-gps" },
       { id: "power", label: PL("Power"), icon: "mdi:battery-charging" },
       { id: "network", label: PL("Network"), icon: "mdi:wifi" },
       { id: "display", label: PL("Display"), icon: "mdi:monitor" },
       { id: "bluetooth", label: PL("Bluetooth"), icon: "mdi:bluetooth" },
-      { id: "security", label: PL("Security"), icon: "mdi:shield-lock" },
       { id: "screen", label: PL("Screen"), icon: "mdi:monitor-dashboard" },
-    ],
-  },
-  {
-    group: "Module Config",
-    items: [
+      { id: "status_message", label: PL("Status Message"), icon: "mdi:message-badge" },
+];
+
+const MODULE_ITEMS = [
       { id: "mqtt", label: PL("MQTT"), icon: "mdi:transit-connection-variant" },
       { id: "serial", label: PL("Serial"), icon: "mdi:serial-port" },
       { id: "ext_notification", label: PL("Ext. Notification"), icon: "mdi:bell-ring" },
@@ -238,13 +224,25 @@ const NAV_ITEMS = [
       { id: "paxcounter", label: PL("Paxcounter"), icon: "mdi:counter" },
       { id: "traffic_management", label: PL("Traffic Management"), icon: "mdi:traffic-light" },
       { id: "mesh_beacon", label: PL("Mesh Beacon"), icon: "mdi:access-point" },
+];
+
+const NAV_ITEMS = [
+  {
+    group: "Configuration",
+    items: [
+      { id: "user", label: PL("User"), icon: "mdi:account" },
+      { id: "lora", label: PL("LoRa"), icon: "mdi:antenna" },
+      { id: "channels", label: PL("Channels"), icon: "mdi:forum" },
+      { id: "security", label: PL("Security"), icon: "mdi:shield-lock" },
+      { id: "_device", label: PL("Device Config"), icon: "mdi:cellphone-cog", sub: DEVICE_ITEMS },
+      { id: "_modules", label: PL("Module Config"), icon: "mdi:cog", sub: MODULE_ITEMS },
+      { id: "actions", label: PL("Administration"), icon: "mdi:cog" },
     ],
   },
   {
-    group: "Other",
+    group: "Advanced",
     items: [
       { id: "mtsw_functions", label: "Funkcje MT_SW", icon: "mdi:tune" },
-      { id: "actions", label: PL("Device Actions"), icon: "mdi:cog" },
     ],
   },
 ];
@@ -365,6 +363,8 @@ export class MeshSettingsTab extends LitElement {
         .settings-nav-header { color: var(--primary-color); }
         .settings-nav-item { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 10px 12px; }
         .settings-nav-item ha-icon { --mdc-icon-size: 20px; flex: none; opacity: 0.85; }
+        .settings-nav-item .nav-more { margin-inline-start: auto; }
+        .settings-nav-item.nav-up { font-weight: 600; color: var(--primary-color); }
         .settings-content .card, .settings-content .section { border-radius: 16px; }
         .phone-back { display: none; }
         @media (max-width: 600px) {
@@ -397,6 +397,32 @@ export class MeshSettingsTab extends LitElement {
       ...group,
       items: group.items.filter((item) => !localOnly.has(item.id)),
     })).filter((group) => group.items.length);
+  }
+
+  /* W podmenu (urządzenie, moduły) widać tylko jego pozycje i powrót. */
+  _navGroups() {
+    const groups = this._navItems();
+    if (!this._sub) return groups;
+    const parent = groups.flatMap((group) => group.items).find((item) => item.id === this._sub);
+    return parent ? [{ group: parent.label, back: true, items: parent.sub }] : groups;
+  }
+
+  _navClick(item) {
+    if (item.sub) {
+      this._sub = item.id;
+      this.requestUpdate();
+      return;
+    }
+    this._fromMtsw = false;
+    this._open = true;
+    this.requestUpdate();
+    if (item.goto) {
+      mtswNav.back = false;
+      this._gotoTab(item.goto);
+    } else {
+      mtswNav.back = item.id === "mtsw_functions";
+      this._selectPanel(item.id);
+    }
   }
 
   /* Po zapisie na bramce odświeżamy dane; na zdalnym węźle to byłby kolejny
@@ -442,25 +468,20 @@ export class MeshSettingsTab extends LitElement {
       ${this._error ? html`<div class="error-banner">${this._error}</div>` : ""}
       <div class="settings-layout ${this._open ? "open" : "closed"}">
         <div class="settings-nav">
-          ${this._navItems().map((group) => html`
+          ${this._navGroups().map((group) => html`
             <div class="settings-nav-group">
-              <div class="settings-nav-header">${PL(group.group)}</div>
+              ${group.back
+                ? html`<div class="settings-nav-item nav-up" @click=${() => { this._sub = null; this.requestUpdate(); }}>
+                    <ha-icon icon="mdi:arrow-left"></ha-icon><span>${group.group}</span>
+                  </div>`
+                : html`<div class="settings-nav-header">${PL(group.group)}</div>`}
               ${group.items.map((item) => html`
                 <div
                   class="settings-nav-item ${this._activePanel === item.id ? "active" : ""}"
-                  @click=${() => {
-                    this._fromMtsw = false;
-                    this._open = true;
-                    this.requestUpdate();
-                    if (item.goto) {
-                      mtswNav.back = false;
-                      this._gotoTab(item.goto);
-                    } else {
-                      mtswNav.back = item.id === "mtsw_functions";
-                      this._selectPanel(item.id);
-                    }
-                  }}
-                ><ha-icon icon=${NAV_ICONS[item.id] || "mdi:tune"}></ha-icon><span>${item.label}</span></div>
+                  @click=${() => this._navClick(item)}
+                ><ha-icon icon=${NAV_ICONS[item.id] || item.icon || "mdi:tune"}></ha-icon><span>${item.label}</span>${item.sub
+                    ? html`<ha-icon class="nav-more" icon="mdi:chevron-right"></ha-icon>`
+                    : ""}</div>
               `)}
             </div>
           `)}

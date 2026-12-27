@@ -615,69 +615,80 @@ class MeshRemoteAdmin extends LitElement {
     `;
   }
 
+  /* Okno zdalnych kontaktów i list w układzie z aplikacji. */
   _renderNodeDb() {
     const busy = Boolean(this._busy);
-    return html`
-      <div class="sub">${this._tr("node_db")}</div>
-      <div class="row">
-        <input
-          class="grow"
-          placeholder=${`${this._tr("target")} — ${this._tr("on_this")}: ${this.nodeHex || ""}`}
-          .value=${this._target}
-          @input=${(e) => (this._target = e.target.value)}
-        />
-      </div>
-      <div class="buttons">
-        <button ?disabled=${busy} @click=${() => this._flag("fav", true)}>${this._tr("fav_add")}</button>
-        <button ?disabled=${busy} @click=${() => this._flag("fav", false)}>${this._tr("fav_remove")}</button>
-        <button ?disabled=${busy} @click=${() => this._flag("ign", true)}>${this._tr("ign_add")}</button>
-        <button ?disabled=${busy} @click=${() => this._flag("ign", false)}>${this._tr("ign_remove")}</button>
-      </div>
-      <div class="help">${this._tr("node_db_help")}</div>
+    const pl = (this.hass.language || "").startsWith("pl");
+    const kind = this._listKind || "fav";
+    const head = (icon, title, text) => html`<div class="head">
+      <ha-icon icon=${icon}></ha-icon>
+      <div><b>${title}</b>${text ? html`<small>${text}</small>` : ""}</div>
+    </div>`;
+    const seg = (id, icon, label) => html`<button
+      class="seg ${kind === id ? "on" : ""}"
+      @click=${() => { this._listKind = id; this.requestUpdate(); }}
+    >
+      <ha-icon icon=${icon}></ha-icon>${label}
+    </button>`;
+    return html`<div class="card">
+      <h3>${pl ? "Zdalne kontakty i listy" : "Remote contacts and lists"}</h3>
+      ${head("mdi:card-account-phone-outline", pl ? "Teraz na urządzeniu" : "On the device now",
+        this._lists ? "" : pl ? "Jeszcze nie odczytano" : "Not read yet")}
       ${this._renderLists()}
-      <div class="sub">${this._tr("add_contact")}</div>
-      <div class="row">
-        <input
-          class="grow"
-          placeholder=${this._tr("long_name")}
-          maxlength="39"
-          .value=${this._longName}
-          @input=${(e) => (this._longName = e.target.value)}
-        />
-        <input
-          class="short"
-          placeholder=${this._tr("short_name")}
-          maxlength="4"
-          .value=${this._shortName}
-          @input=${(e) => (this._shortName = e.target.value)}
-        />
-        <button ?disabled=${busy} @click=${() => this._addContact()}>${this._tr("add")}</button>
+      <hr />
+      ${head("mdi:playlist-star", pl ? "Listy i kontakty na zdalnym urządzeniu" : "Lists and contacts on the remote device", this._tr("node_db_help"))}
+      <input
+        class="wide"
+        placeholder=${`${this._tr("target")} — ${this._tr("on_this")}: ${this.nodeHex || ""}`}
+        .value=${this._target}
+        @input=${(e) => (this._target = e.target.value)}
+      />
+      <select class="wide" @change=${(e) => { if (e.target.value) this._target = e.target.value; e.target.value = ""; }}>
+        <option value="">${pl ? "Wybierz z listy węzłów" : "Pick from the node list"}</option>
+        ${(this.nodes || []).map((node) => {
+          const hex = `!${(node.node_id >>> 0).toString(16).padStart(8, "0")}`;
+          return html`<option value=${hex}>${node.long_name || node.short_name || hex} (${hex})</option>`;
+        })}
+      </select>
+      <div class="pair">
+        ${seg("fav", "mdi:star-outline", pl ? "Ulubione" : "Favourites")}
+        ${seg("ign", "mdi:minus-circle-outline", pl ? "Ignorowane" : "Ignored")}
       </div>
-    `;
+      <button class="big" ?disabled=${busy} @click=${() => this._flag(kind, true)}>${pl ? "Dodaj do listy" : "Add to list"}</button>
+      <button class="big" ?disabled=${busy} @click=${() => this._flag(kind, false)}>${pl ? "Usuń z listy" : "Remove from list"}</button>
+      <hr />
+      ${head("mdi:account-plus-outline", this._tr("add_contact"), "")}
+      <input class="wide" placeholder=${this._tr("long_name")} maxlength="39" .value=${this._longName}
+        @input=${(e) => (this._longName = e.target.value)} />
+      <input class="wide" placeholder=${this._tr("short_name")} maxlength="4" .value=${this._shortName}
+        @input=${(e) => (this._shortName = e.target.value)} />
+      <button class="big" ?disabled=${busy} @click=${() => this._addContact()}>${this._tr("add")}</button>
+    </div>`;
   }
 
   _renderGpio() {
     const busy = Boolean(this._busy);
-    return html`
-      <div class="sub">${this._tr("gpio")}</div>
-      <div class="row">
-        <span class="value">${this._tr("pin")}:</span>
-        <input
-          class="short"
-          type="number"
-          min="0"
-          max="62"
-          placeholder=${this._tr("pin")}
-          .value=${String(this._pin)}
-          @input=${(e) => (this._pin = Number(e.target.value))}
-        />
-        <button ?disabled=${busy} @click=${() => this._gpioWrite(true)}>${this._tr("high")}</button>
-        <button ?disabled=${busy} @click=${() => this._gpioWrite(false)}>${this._tr("low")}</button>
-        <button ?disabled=${busy} @click=${() => this._gpioRead()}>${this._tr("read")}</button>
-        ${this._pinState ? html`<span class="value">${this._pinState}</span>` : ""}
+    const tile = (icon, label, cls, run) => html`<button class="tile ${cls}" ?disabled=${busy} @click=${run}>
+      <ha-icon icon=${icon}></ha-icon>${label}
+    </button>`;
+    return html`<div class="card">
+      <h3>
+        ${this._tr("gpio")}
+        <button class="info" title=${this._tr("gpio_help_title")}
+          @click=${() => { this._gpioHelp = !this._gpioHelp; this.requestUpdate(); }}>
+          <ha-icon icon="mdi:information-outline"></ha-icon>
+        </button>
+      </h3>
+      ${this._gpioHelp ? html`<div class="help">${this._tr("gpio_help")}</div>` : ""}
+      <input class="wide" type="number" min="0" max="62" placeholder=${this._tr("pin")} .value=${String(this._pin)}
+        @input=${(e) => (this._pin = Number(e.target.value))} />
+      <div class="tiles">
+        ${tile("mdi:power", this._tr("high"), "", () => this._gpioWrite(true))}
+        ${tile("mdi:power-off", this._tr("low"), "off", () => this._gpioWrite(false))}
+        ${tile("mdi:magnify", this._tr("read"), "", () => this._gpioRead())}
       </div>
-      <div class="help"><b>${this._tr("gpio_help_title")}</b><br />${this._tr("gpio_help")}</div>
-    `;
+      ${this._pinState ? html`<div class="help">${this._pinState}</div>` : ""}
+    </div>`;
   }
 
   _renderSettings() {
@@ -801,6 +812,22 @@ class MeshRemoteAdmin extends LitElement {
       .status.err {
         color: var(--error-color, #f44336);
       }
+      .card { margin: 0 8px 12px; padding: 12px; border-radius: 22px; background: var(--secondary-background-color); display: flex; flex-direction: column; gap: 10px; }
+      .card h3 { display: flex; justify-content: space-between; align-items: center; margin: 0; font-size: 18px; color: var(--primary-color); }
+      .card hr { width: 100%; border: none; border-top: 1px solid var(--divider-color); margin: 4px 0; }
+      .card .buttons, .card .help, .card .sub, .card .row { padding-left: 0; padding-right: 0; }
+      .head { display: flex; gap: 12px; align-items: flex-start; }
+      .head > ha-icon { color: var(--primary-color); background: var(--card-background-color); border-radius: 50%; padding: 9px; flex: none; }
+      .head small { display: block; font-size: 13px; color: var(--secondary-text-color); }
+      .card .wide { width: 100%; box-sizing: border-box; border-radius: 18px; padding: 13px 14px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font: inherit; }
+      .card .big, .card .seg, .card .tile { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 22px; padding: 12px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font: inherit; cursor: pointer; }
+      .card .seg.on, .card .tile { border-color: var(--primary-color); color: var(--primary-color); }
+      .card .tile.off { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
+      .card button:disabled { opacity: 0.5; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .card .tile { flex-direction: column; }
+      .info { border: none; background: none; color: var(--primary-color); cursor: pointer; }
     `;
   }
 }
