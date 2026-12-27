@@ -8,7 +8,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
+## 2.8.22.test.3
 
 ### Poprawione błędy
 - Ekran aktualizacji radia (OTA) nie kończy się już błędem przy otwieraniu.
@@ -187,7 +187,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
+## 2.8.22.test.3
 
 ### Fixed
 - The radio update (OTA) screen no longer fails with an error when opened.
