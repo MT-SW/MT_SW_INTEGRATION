@@ -1487,12 +1487,12 @@ class MeshMessagesTab extends LitElement {
           .conversation {
             flex: 0 0 auto;
             width: auto;
-            max-width: 280px;
+            max-width: 160px;
             margin: 6px 4px;
           }
 
           .conversation-name {
-            max-width: 190px;
+            max-width: 120px;
           }
         }
 
