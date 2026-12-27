@@ -327,19 +327,6 @@ class MeshRemoteAdmin extends LitElement {
     }
   }
 
-  _renderQuick() {
-    const busy = Boolean(this._busy);
-    return html`
-      <div class="sub">${this._tr("quick")}</div>
-      <div class="buttons">
-        ${["/ping", "/hello", "/test"].map(
-          (c) => html`<button ?disabled=${busy} @click=${() => this._quick(c)}>${c}</button>`
-        )}
-      </div>
-      <div class="help">${this._tr("quick_help")}</div>
-    `;
-  }
-
   async _startSession() {
     const result = await this._ws("admin_session", { force: true }, "session");
     if (result) {
@@ -630,8 +617,13 @@ class MeshRemoteAdmin extends LitElement {
     >
       <ha-icon icon=${icon}></ha-icon>${label}
     </button>`;
-    return html`<div class="card">
-      <h3>${pl ? "Zdalne kontakty i listy" : "Remote contacts and lists"}</h3>
+    const toggle = html`<button class="fold" @click=${() => { this._dbOpen = !this._dbOpen; this.requestUpdate(); }}>
+      <ha-icon icon="mdi:card-account-phone-outline"></ha-icon>
+      <span>${pl ? "Zdalne kontakty i listy" : "Remote contacts and lists"}</span>
+      <ha-icon icon=${this._dbOpen ? "mdi:chevron-up" : "mdi:chevron-right"}></ha-icon>
+    </button>`;
+    if (!this._dbOpen) return toggle;
+    return html`${toggle}<div class="card">
       ${head("mdi:card-account-phone-outline", pl ? "Teraz na urządzeniu" : "On the device now",
         this._lists ? "" : pl ? "Jeszcze nie odczytano" : "Not read yet")}
       ${this._renderLists()}
@@ -723,7 +715,7 @@ class MeshRemoteAdmin extends LitElement {
       ${this._busy ? html`<div class="status">${this._tr("busy")}</div>` : ""}
       ${this._notice ? html`<div class="status ok">${this._notice}</div>` : ""}
       ${this._error ? html`<div class="status err">${this._error}</div>` : ""}
-      ${this._renderSession()} ${this._renderQuick()} ${this._renderNodeDb()} ${this._renderGpio()} ${this._renderSettings()}
+      ${this._renderSession()} ${this._renderNodeDb()} ${this._renderGpio()} ${this._renderSettings()}
     `;
   }
 
@@ -828,6 +820,9 @@ class MeshRemoteAdmin extends LitElement {
       .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
       .card .tile { flex-direction: column; }
       .info { border: none; background: none; color: var(--primary-color); cursor: pointer; }
+      .fold { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: none; border-top: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); font: inherit; font-size: 15px; text-align: start; cursor: pointer; }
+      .fold ha-icon { color: var(--primary-color); }
+      .fold span { flex: 1; }
     `;
   }
 }

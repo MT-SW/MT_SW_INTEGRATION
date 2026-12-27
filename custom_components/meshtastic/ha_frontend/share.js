@@ -114,6 +114,7 @@ class MeshShare extends LitElement {
       :host { display: block; margin: 8px 0; }
       label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
       img { display: block; width: 100%; max-width: 280px; height: auto; margin: 8px 0; image-rendering: pixelated; }
+      :host > button { display: block; width: calc(100% - 28px); margin: 0 14px 4px; padding: 11px; border-radius: 24px; border-color: var(--primary-color); color: var(--primary-color); }
       button { background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 12px; margin: 4px 4px 4px 0; font: inherit; cursor: pointer; }
     `;
   }

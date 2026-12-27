@@ -87,9 +87,16 @@ const CHART_LEVEL = { battery: "power", snr: "signal", airtime: "ether" };
 const TAB_ICON = { power: "mdi:battery-outline", signal: "mdi:signal-cellular-outline", ether: "mdi:signal", environment: "mdi:thermometer", resources: "mdi:chip", traffic: "mdi:swap-vertical", neighbors: "mdi:account-group" };
 const TYPES = [["line", "Linia", "Line"], ["gauge", "Zegar", "Gauge"], ["bars", "Słupki", "Bars"], ["heat", "Mapa cieplna", "Heatmap"]];
 
+/* Widoki tylko do szczegółów węzła (bez zakładki w Zdrowiu sieci). */
+const EMBEDDED = [
+  { id: "device", pl: "Metryka urządzenia", en: "Device metrics", charts: ["battery", "voltage", "airtime"], kinds: { device: "device_metrics" } },
+];
+const metricById = (id) => METRICS.find((m) => m.id === id) || EMBEDDED.find((m) => m.id === id);
+
 class MtswHealthMetrics extends LitElement {
   static get properties() {
     return {
+      embed: { attribute: false },
       _type: { state: true },
       _problems: { state: true },
       _more: { state: true },
@@ -285,7 +292,7 @@ class MtswHealthMetrics extends LitElement {
     this._detail = node;
     this._hist = null;
     this._loading = true;
-    const metric = METRICS.find((m) => m.id === this._metric);
+    const metric = metricById(this._metric);
     const hist = {};
     await Promise.all(
       Object.entries(metric.kinds).map(async ([key, kind]) => {
@@ -312,7 +319,7 @@ class MtswHealthMetrics extends LitElement {
   _charts() {
     const tr = (k) => t(this.hass, k);
     const h = this._hist || {};
-    const m = METRICS.find((x) => x.id === this._metric);
+    const m = metricById(this._metric);
     const r = (k) => this._ranged(h[k]);
     switch (m.id) {
       case "resources":
@@ -508,11 +515,12 @@ class MtswHealthMetrics extends LitElement {
     const node = this._detail;
     const pl = this._pl();
     const charts = this._hist ? this._charts() : [];
-    const m = METRICS.find((x) => x.id === this._metric);
+    const m = metricById(this._metric);
     const value = this._value(node);
     const level = levelOf(this._metric, value);
     const series = this._series[String(node.node_id)];
     return html`
+      ${this.embed ? "" : html`
       <div class="bar"><button class="chip" @click=${() => { this._detail = null; this._hist = null; }}>← ${this._tr("back")}</button>
         <b>${this._label(m)} — ${this._name(node)}</b></div>
       <div class="hero" style="--state:${stateOf(level).color}">
@@ -524,7 +532,7 @@ class MtswHealthMetrics extends LitElement {
           <small>${this._word(level)}</small>
         </div>
         <span class="spk">${series ? this._spark(series.values) : ""}</span>
-      </div>
+      </div>`}
       <div class="bar scroll">${RANGES.map(
         ([label], i) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
       )}</div>
@@ -538,7 +546,18 @@ class MtswHealthMetrics extends LitElement {
     `;
   }
 
+  /* Osadzone w szczegółach węzła: od razu wykresy wskazanego węzła. */
+  updated(changed) {
+    if (!changed.has("embed") || !this.embed) return;
+    const key = `${this.embed.node.node_id}:${this.embed.metric}`;
+    if (key === this._embedKey) return;
+    this._embedKey = key;
+    this._metric = this.embed.metric;
+    this._open(this.embed.node);
+  }
+
   render() {
+    if (this.embed && !this._detail) return html``;
     if (this._detail) return html`<div class="wrap">${this._renderDetail()}</div>`;
     const all = this._rows();
     const rows = this._problems ? all.filter((r) => ["ok", "bad"].includes(levelOf(this._metric, r.value))) : all;

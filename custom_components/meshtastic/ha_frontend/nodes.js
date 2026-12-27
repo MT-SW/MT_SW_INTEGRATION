@@ -27,6 +27,7 @@ import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
 import { buildTraceView, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
+import "./health-metrics.js";
 import { signalValue, signalQuality, signalLabel, getSignalPreset } from "./signal-quality.js";
 
 /* Kategorie danych w szczegółach węzła, nazwane jak w aplikacji na Androida.
@@ -747,18 +748,13 @@ class MeshNodesTab extends LitElement {
       <div class="detail-section">${t(this.hass, "commands.title")}</div>
       <div class="route-note">${t(this.hass, "commands.hint")}</div>
       ${ready ? "" : html`<div class="status error">🔒 ${t(this.hass, "commands.need_keys")}</div>`}
-      <div class="actions">
-        ${["/ping", "/hello", "/test"].map(
-          (command) => html`<button
-            class="action"
-            title=${t(this.hass, `commands.${command.slice(1)}`)}
-            ?disabled=${!ready || Boolean(this._busy)}
-            @click=${() => this._sendCommand(node, command)}
-          >
-            ${command}
-          </button>`
-        )}
-      </div>
+      ${[["/ping", "mdi:navigation-variant-outline"], ["/hello", "mdi:hand-wave-outline"], ["/test", "mdi:tune-variant"]].map(
+        ([command, icon]) => html`<button class="cmd" ?disabled=${!ready || Boolean(this._busy)} @click=${() => this._sendCommand(node, command)}>
+          <ha-icon icon=${icon}></ha-icon>
+          <span><b>${command}</b><small>${t(this.hass, `commands.${command.slice(1)}`)}</small></span>
+          <ha-icon icon="mdi:send-outline"></ha-icon>
+        </button>`
+      )}
     `;
   }
 
@@ -860,21 +856,12 @@ class MeshNodesTab extends LitElement {
       case "neighbors":
         await this._loadNeighborHistory(node);
         break;
-      case "signal": {
-        const [signal, stats] = await Promise.all([
-          this._loadNodeHistory(node, "signal"),
-          this._loadNodeHistory(node, "local_stats"),
-        ]);
-        this._telemetryHistory = { titleKey: "nodes.cat.signal", noteKey: "nodes.signal.note", hist: { signal, stats } };
-        break;
-      }
+      case "signal":
       case "device":
       case "environment":
-      case "power": {
-        const points = await this._loadNodeHistory(node, TELEMETRY_KINDS[id]);
-        this._telemetryHistory = { titleKey: `nodes.cat.${id}`, hist: { [id]: points } };
+      case "power":
+        // wykresy rysuje mtsw-health-metrics pod wierszem kategorii
         break;
-      }
       case "packets":
         this._statsRequest = { mode: "packets" };
         break;
@@ -1354,7 +1341,11 @@ class MeshNodesTab extends LitElement {
 
   /* Wynik wybranej kategorii — pod jej wierszem, jak w aplikacji. */
   _renderCategoryResult(node) {
+    const embed = ["signal", "device", "environment", "power"].includes(this._activeCategory) ? this._activeCategory : "";
     return html`
+      ${embed
+        ? html`<mtsw-health-metrics .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes} .embed=${{ node, metric: embed }}></mtsw-health-metrics>`
+        : ""}
       ${this._renderTraceroute(node)} ${this._renderTraceHistory()} ${this._renderNeighborHistory()}
       ${this._renderPositionHistory()} ${this._renderTelemetryHistory()} ${this._renderEmptyNote(node)}
       ${this._statsRequest
@@ -1390,7 +1381,7 @@ class MeshNodesTab extends LitElement {
     const tr = (key) => t(this.hass, key);
     return html`<section class="sec">
       <h3>${(this.hass.language || "").startsWith("pl") ? "Telemetria" : "Telemetry"}</h3>
-      ${CATEGORIES.map((category) => {
+      ${CATEGORIES.filter((c) => c.id !== "position").map((category) => {
         const tiles = this._categoryTiles(node, category.id).filter(Boolean);
         const active = this._activeCategory === category.id;
         return html`<div class="cat">
@@ -1401,9 +1392,9 @@ class MeshNodesTab extends LitElement {
               class="round ${active ? "on" : ""}"
               title=${tr("nodes.cat.history")}
               ?disabled=${busy}
-              @click=${() => this._showHistory(node, category.id)}
+              @click=${() => (active ? this._resetViews() : this._showHistory(node, category.id))}
             >
-              <ha-icon icon="mdi:chart-line"></ha-icon>
+              <ha-icon icon=${active ? "mdi:close" : "mdi:chart-line"}></ha-icon>
             </button>
             ${category.ask || category.telemetry
               ? html`<button
@@ -1420,11 +1411,34 @@ class MeshNodesTab extends LitElement {
           ${active ? this._renderCategoryResult(node) : ""}
         </div>`;
       })}
+      ${this._renderPositionRow(node)}
     </section>`;
   }
 
+  _renderPositionRow(node) {
+    const category = CATEGORIES.find((c) => c.id === "position");
+    const active = this._activeCategory === "position";
+    const busy = Boolean(this._busy);
+    return html`<div class="cat">
+      <div class="cat-row">
+        <ha-icon icon="mdi:map-marker"></ha-icon>
+        <span>${t(this.hass, "nodes.cat.position")}</span>
+        <button class="round ${active ? "on" : ""}" title=${t(this.hass, "nodes.cat.history")} ?disabled=${busy}
+          @click=${() => (active ? this._resetViews() : this._showHistory(node, "position"))}>
+          <ha-icon icon=${active ? "mdi:close" : "mdi:chart-line"}></ha-icon>
+        </button>
+        ${category && (category.ask || category.telemetry)
+          ? html`<button class="round" title=${t(this.hass, "nodes.cat.ask.position")} ?disabled=${busy}
+              @click=${() => this._askNode(node, category)}><ha-icon icon="mdi:refresh"></ha-icon></button>`
+          : html`<span class="round-space"></span>`}
+      </div>
+      ${this._renderMiniMap(node)}
+      ${active ? this._renderCategoryResult(node) : ""}
+    </div>`;
+  }
+
   _gatewayFirmware() {
-    return this.firmware || "";
+    return (String(this.firmware || "").match(/\d+\.\d+\.\d+/) || [""])[0];
   }
 
   _renderDetail() {
@@ -1477,14 +1491,6 @@ class MeshNodesTab extends LitElement {
               </div>
             </section>
 
-            ${node.is_gateway && this._gatewayFirmware()
-              ? html`<section class="sec">
-                  <h3>${pl ? "Oprogramowanie" : "Firmware"}</h3>
-                  <div class="fields">
-                    ${field("mdi:chip", pl ? "Obecnie zainstalowana wersja" : "Installed version", this._gatewayFirmware(), true)}
-                  </div>
-                </section>`
-              : ""}
             <section class="sec">
               <h3>${pl ? "Akcje" : "Actions"}</h3>
               ${this._renderActions(node)}
@@ -1494,22 +1500,6 @@ class MeshNodesTab extends LitElement {
             </section>
 
             ${this._renderTelemetryCard(node)}
-
-            ${typeof node.latitude === "number"
-              ? html`<section class="sec">
-                  <h3>${t(this.hass, "nodes.position")}</h3>
-                  ${this._renderMiniMap(node)}
-                  <div class="fields">
-                    ${field(
-                      "mdi:map-marker",
-                      t(this.hass, "nodes.position"),
-                      `${node.latitude.toFixed(5)}, ${node.longitude.toFixed(5)}` +
-                        (node.altitude !== null && node.altitude !== undefined ? ` • ${node.altitude} m MSL` : ""),
-                      true
-                    )}
-                  </div>
-                </section>`
-              : ""}
 
             ${node.is_gateway
               ? ""
@@ -1549,6 +1539,14 @@ class MeshNodesTab extends LitElement {
               const quick = this._renderQuickCommands(node);
               return quick ? html`<section class="sec">${quick}</section>` : "";
             })()}
+            ${node.is_gateway && this._gatewayFirmware()
+              ? html`<section class="sec">
+                  <h3>${pl ? "Oprogramowanie" : "Firmware"}</h3>
+                  <div class="fields">
+                    ${field("mdi:chip", pl ? "Obecnie zainstalowana wersja" : "Installed version", this._gatewayFirmware(), true)}
+                  </div>
+                </section>`
+              : ""}
           </div>
         </div>
       </div>
@@ -2268,7 +2266,7 @@ class MeshNodesTab extends LitElement {
         .sec .actions .action.danger { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
         .cat { border-top: 1px solid var(--divider-color); margin: 0 12px; }
         .cat-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; }
-        .cat-row > span { flex: 1; font-size: 15px; font-weight: 500; }
+        .cat-row > span:not(.round-space) { flex: 1; font-size: 15px; font-weight: 500; }
         .cat-row > ha-icon { color: var(--primary-color); }
         .cat-row.link { cursor: pointer; padding: 6px 14px; }
         .round { width: 42px; height: 42px; flex: none; border-radius: 50%; border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); display: grid; place-items: center; cursor: pointer; }
@@ -2292,6 +2290,15 @@ class MeshNodesTab extends LitElement {
           .master > .scrim { position: sticky; top: 0; inset: auto; height: var(--mtsw-tab-height, 80vh); box-sizing: border-box; background: none; padding: 8px 12px; z-index: 1; }
           .master > .scrim .dialog.node-detail { width: 100%; height: 100%; max-height: 100%; }
         }
+        .sec .actions .action.primary { background: none; color: var(--primary-color); }
+        .sec .actions .action:hover { background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
+        .cat mtsw-health-metrics { display: block; padding-bottom: 8px; }
+        .cmd { display: flex; align-items: center; gap: 14px; width: calc(100% - 24px); margin: 0 12px 8px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--divider-color); background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; text-align: start; cursor: pointer; }
+        .cmd ha-icon { color: var(--primary-color); }
+        .cmd span { flex: 1; display: flex; flex-direction: column; }
+        .cmd b { font-family: monospace; font-size: 15px; }
+        .cmd small { color: var(--secondary-text-color); }
+        .cmd:disabled { opacity: 0.5; cursor: default; }
       `,
     ];
   }
