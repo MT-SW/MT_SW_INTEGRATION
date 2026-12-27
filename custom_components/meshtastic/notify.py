@@ -15,6 +15,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .api import (
     ATTR_EVENT_MESHTASTIC_API_CONFIG_ENTRY_ID,
@@ -54,6 +55,10 @@ if TYPE_CHECKING:
     from .data import MeshtasticConfigEntry
 
 
+# Bramka się wyładowała: pozostałe przejmują wspólne encje powiadomień.
+SIGNAL_GATEWAY_UNLOADED = f"{DOMAIN}_notify_gateway_unloaded"
+
+
 def _create_node_entity_filter_factory(config_entry: MeshtasticConfigEntry) -> Callable[[int], bool]:
     create_nodes = config_entry.options.get(CONF_OPTION_NOTIFY_PLATFORM, {}).get(
         CONF_OPTION_NOTIFY_PLATFORM_NODES, CONF_OPTION_NOTIFY_PLATFORM_NODES_DEFAULT
@@ -81,6 +86,34 @@ async def async_setup_entry(
     platform = entity_platform.async_get_current_platform()
     await _add_node_entities(hass, config_entry, platform, entity_registry, async_add_entities)
     await _add_channel_entities(hass, config_entry, platform, entity_registry, async_add_entities)
+
+    gateway_num = (await config_entry.runtime_data.client.async_get_own_node())["num"]
+
+    @callback
+    def _announce_unload() -> None:
+        # Wyładowana bramka nie jest już drogą wysyłania dla wspólnych kanałów.
+        for plat in entity_platform.async_get_platforms(hass, DOMAIN):
+            for entity in list(plat.entities.values()):
+                if isinstance(entity, MeshtasticChannelNotify):
+                    entity.remove_gateway(gateway_num)
+        async_dispatcher_send(hass, SIGNAL_GATEWAY_UNLOADED, {})
+
+    # wywołania przy wyładowaniu idą od ostatniego: najpierw zniknie nasz nasłuch, potem ogłoszenie
+    config_entry.async_on_unload(_announce_unload)
+
+    @callback
+    def _take_over(claimed: dict) -> None:
+        async def _add() -> None:
+            await _add_node_entities(
+                hass, config_entry, platform, entity_registry, async_add_entities, claimed=claimed
+            )
+            await _add_channel_entities(
+                hass, config_entry, platform, entity_registry, async_add_entities, claimed=claimed
+            )
+
+        config_entry.async_create_task(hass, _add())
+
+    config_entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_GATEWAY_UNLOADED, _take_over))
 
     should_create_node = _create_node_entity_filter_factory(config_entry)
 
@@ -120,6 +153,7 @@ async def _add_node_entities(
     platform: EntityPlatform,
     entity_registry: EntityRegistry,
     async_add_entities: AddEntitiesCallback,
+    claimed: dict | None = None,
 ) -> None:
     should_create_node = _create_node_entity_filter_factory(config_entry)
     nodes = await config_entry.runtime_data.client.async_get_all_nodes()
@@ -137,6 +171,11 @@ async def _add_node_entities(
             if existing_entity.name != e.name:
                 existing_entity.update_from(e)
                 entity_registry.async_update_entity(registered_entity_id, name=e.name)
+        elif claimed is not None:
+            # przejęcie po innej bramce: każdą encję dodaje tylko jedna
+            if e.unique_id not in claimed:
+                claimed[e.unique_id] = e
+                new_entities.append(e)
         elif _is_unique_id_registered(entity_registry, e.unique_id):
             LOGGER.debug("Skipping add for %s: already registered but not live yet", e.unique_id)
         else:
@@ -175,6 +214,7 @@ async def _add_channel_entities(
     platform: EntityPlatform,
     entity_registry: EntityRegistry,
     async_add_entities: AddEntitiesCallback,
+    claimed: dict | None = None,
 ) -> None:
     if not (
         config_entry.options.get(CONF_OPTION_NOTIFY_PLATFORM, {}).get(
@@ -197,6 +237,12 @@ async def _add_channel_entities(
         existing_entity = _find_existing_entity(hass, e.unique_id)
         if existing_entity is not None:
             existing_entity.update_from(e)
+        elif claimed is not None:
+            if e.unique_id in claimed:
+                claimed[e.unique_id].update_from(e)
+            else:
+                claimed[e.unique_id] = e
+                new_entities.append(e)
         elif _is_unique_id_registered(entity_registry, e.unique_id):
             LOGGER.debug("Skipping add for %s: already registered but not live yet", e.unique_id)
         else:
@@ -343,6 +389,13 @@ class MeshtasticChannelNotify(NotifyEntity):
 
         self._attr_extra_state_attributes["gateways"][gateway_node_id] = channel_index
         self._identities[gateway_node_id] = identity
+
+    def remove_gateway(self, gateway_node_id: int) -> None:
+        if self._attr_extra_state_attributes.get("gateways", {}).pop(gateway_node_id, None) is None:
+            return
+        self._identities.pop(gateway_node_id, None)
+        if self.hass is not None:
+            self.async_write_ha_state()
 
     @property
     def gateways(self) -> Mapping[int, int]:
