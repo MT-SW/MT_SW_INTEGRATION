@@ -654,6 +654,7 @@ class MeshtasticPanel extends LitElement {
         case "ota_status":
         case "ota_start":
         case "ota_fetch":
+        case "ota_catalog":
         case "ota_delete":
         case "link_pause":
         case "link_resume":

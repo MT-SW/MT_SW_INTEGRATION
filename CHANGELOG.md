@@ -13,6 +13,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS w panelu** (czerwony przycisk na górnym pasku): wysyłanie po przytrzymaniu, powtarzanie z przerwaniem, lista odpowiedzi, alarm z dźwiękiem po odebraniu SOS i zdarzenie `meshtastic_sos` do automatyzacji. Działa w obie strony z aplikacją MT_SW. Nie zastępuje numeru 112.
 
 ### Ulepszenia
+- Aktualizacja radia: wybór „Nasze MT_SW / Oryginalne” z listą wersji i modeli, pobieranie z kontrolą sumy; przed aktualizacją zapisuje się kopia ustawień.
 - Okno „Nowości” po aktualizacji.
 - Akcje urządzenia: zapis konfiguracji radia do pliku i wczytanie z pliku (bez kluczy bezpieczeństwa).
 - Sniffer: „Wczytaj zapis” — przeglądanie wcześniej wyeksportowanego pliku JSON.
@@ -177,6 +178,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **SOS in the panel** (red button in the top bar): send by holding, repeating that can be stopped, list of answers, audible alarm on a received SOS and the `meshtastic_sos` event for automations. Works both ways with the MT_SW app. It does not replace the emergency number 112.
 
 ### Improvements
+- Radio update: choose “Our MT_SW / Original” with a list of versions and models, checksum-verified download; a settings backup is saved before updating.
 - A “What’s new” window after an update.
 - Device actions: save the radio configuration to a file and load it back (without security keys).
 - Sniffer: “Load capture” — browse a previously exported JSON file.

@@ -103,6 +103,7 @@ class MeshSettingsOta extends LitElement {
       _mode: { type: String, state: true },
       _address: { type: String, state: true },
       _url: { type: String, state: true },
+      _cat: { type: Object, state: true },
       _busy: { type: String, state: true },
       _error: { type: String, state: true },
       _notice: { type: String, state: true },
@@ -116,6 +117,7 @@ class MeshSettingsOta extends LitElement {
     this._mode = "wifi";
     this._address = "";
     this._url = "";
+    this._cat = { source: "ours", versions: null, version: "", files: [], filter: "", file: "" };
     this._busy = "";
     this._error = "";
     this._notice = "";
@@ -210,6 +212,74 @@ class MeshSettingsOta extends LitElement {
     return this._act("resume", () => this._ws("link_resume"));
   }
 
+  _tx(pl, en) {
+    return ((this.hass && this.hass.language) || "pl").startsWith("pl") ? pl : en;
+  }
+
+  /* Lista wydań: źródło → wersja → plik dla modelu; pobranie z kontrolą sumy po stronie HA. */
+  async _catalog(patch) {
+    this._cat = { ...this._cat, ...patch };
+    const { source, version } = this._cat;
+    await this._act("catalog", async () => {
+      if ("source" in patch || !this._cat.versions) {
+        const res = await this._ws("ota_catalog", { source });
+        this._cat = { ...this._cat, versions: res.versions, version: "", files: [], file: "" };
+      } else if (version) {
+        const res = await this._ws("ota_catalog", { source, version });
+        this._cat = { ...this._cat, files: res.files, file: "" };
+      }
+    });
+  }
+
+  _catalogDownload() {
+    const { source, version, file } = this._cat;
+    return this._act("catalog", async () => {
+      const res = await this._ws("ota_catalog", { source, version, file });
+      this._file = res.name;
+      this._notice = this._tr("saved", { f: res.name });
+    });
+  }
+
+  _renderCatalog(busy) {
+    const c = this._cat;
+    const files = c.files.filter((f) => f.name.toLowerCase().includes(c.filter.toLowerCase()));
+    return html`<div class="row" style="flex-wrap:wrap;gap:8px">
+      <select ?disabled=${busy} @change=${(e) => this._catalog({ source: e.target.value })}>
+        <option value="ours" ?selected=${c.source === "ours"}>${this._tx("Nasze MT_SW", "Our MT_SW")}</option>
+        <option value="original" ?selected=${c.source === "original"}>${this._tx("Oryginalne", "Original")}</option>
+      </select>
+      ${c.versions
+        ? html`<select ?disabled=${busy} @change=${(e) => this._catalog({ version: e.target.value })}>
+            <option value="">${this._tx("wersja…", "version…")}</option>
+            ${c.versions.map((v) => html`<option value=${v} ?selected=${v === c.version}>${v.replace("firmware-", "")}</option>`)}
+          </select>`
+        : html`<button ?disabled=${busy} @click=${() => this._catalog({})}>${this._tx("Pokaż listę wersji", "Show versions")}</button>`}
+      ${c.files.length
+        ? html`<input placeholder=${this._tx("szukaj modelu", "search model")} .value=${c.filter} @input=${(e) => (this._cat = { ...c, filter: e.target.value, file: "" })} />
+            <select ?disabled=${busy} @change=${(e) => (this._cat = { ...c, file: e.target.value })}>
+              <option value="">${this._tx("model…", "model…")} (${files.length})</option>
+              ${files.map((f) => html`<option value=${f.name} ?selected=${f.name === c.file}>${f.name.replace(/^(MT_SW_)?firmware-/, "")}</option>`)}
+            </select>
+            <button ?disabled=${busy || !c.file} @click=${() => this._catalogDownload()}>${this._tx("Pobierz na serwer", "Download to server")}</button>`
+        : ""}
+    </div>
+    <p class="help">${this._tx("Wybierz plik dokładnie dla swojego modelu. Suma kontrolna jest sprawdzana przy pobieraniu.", "Pick the file made exactly for your model. The checksum is verified on download.")}</p>`;
+  }
+
+  /* Kopia ustawień radia przed aktualizacją (bez sekcji Bezpieczeństwo). */
+  async _backupSettings() {
+    const config = await this.wsCommand("meshtastic_ui/get_config", {});
+    if (!config?.local_config) throw new Error("backup");
+    const { security: _security, ...local } = config.local_config;
+    const data = { format: "mtsw-config", version: 1, local_config: local, module_config: config.module_config };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `konfiguracja-przed-aktualizacja-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   _fetchUrl() {
     return this._act("fetch", async () => {
       const result = await this._ws("ota_fetch", { url: this._url.trim() });
@@ -261,9 +331,11 @@ class MeshSettingsOta extends LitElement {
     if (!window.confirm(this._tr("confirm", { f: this._file }))) {
       return undefined;
     }
-    return this._act("start", () =>
-      this._ws("ota_start", { file: this._file, mode: this._mode, address: this._address.trim() })
-    );
+    return this._act("start", async () => {
+      // najpierw kopia ustawień do pliku; bez niej nie zaczynamy
+      await this._backupSettings();
+      await this._ws("ota_start", { file: this._file, mode: this._mode, address: this._address.trim() });
+    });
   }
 
   _remaining(seconds) {
@@ -341,6 +413,8 @@ class MeshSettingsOta extends LitElement {
               </label>`
             )
           : html`<p class="help">${this._tr("no_files")}</p>`}
+
+        ${this._renderCatalog(busy)}
 
         <div class="row">
           <label class="upload">

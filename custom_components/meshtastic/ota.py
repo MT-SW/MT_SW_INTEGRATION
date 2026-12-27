@@ -37,6 +37,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import dfu
+from . import firmware_catalog
 from .const import CONF_CONNECTION_BLUETOOTH_ADDRESS, CONF_CONNECTION_TCP_HOST, CONF_CONNECTION_TYPE, DOMAIN, LOGGER
 
 if TYPE_CHECKING:
@@ -614,6 +615,39 @@ async def ws_ota_fetch(hass, connection, msg) -> None:
 
 
 @websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/ota_catalog",
+        vol.Required("entry_id"): str,
+        vol.Required("source"): vol.In(["ours", "original"]),
+        vol.Optional("version"): str,
+        vol.Optional("file"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_ota_catalog(hass, connection, msg) -> None:
+    """Lista wersji, lista plików wersji albo (gdy podano plik) pobranie go na serwer HA."""
+    source, version, file = msg["source"], msg.get("version"), msg.get("file")
+    try:
+        if not version:
+            result = {"versions": await firmware_catalog.versions(hass, source)}
+        elif not file:
+            listed = await firmware_catalog.files(hass, source, version)
+            result = {"files": [{"name": f["name"], "size": f["size"]} for f in listed]}
+        else:
+            data = await firmware_catalog.download(hass, source, version, file)
+            name = _safe_name(file)
+            validate_firmware(name, data)
+            await hass.async_add_executor_job((_ota_dir(hass) / name).write_bytes, data)
+            result = {"name": name, "size": len(data)}
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, OtaError) as err:
+        _LOGGER.debug("Lista firmware: %s", type(err).__name__)
+        connection.send_error(msg["id"], "catalog_failed", str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
     {vol.Required("type"): f"{WS_PREFIX}/ota_delete", vol.Required("entry_id"): str, vol.Required("file"): str}
 )
 @websocket_api.require_admin
@@ -684,7 +718,7 @@ class OtaUploadView(HomeAssistantView):
 def async_register_ota(hass: HomeAssistant) -> None:
     """Zarejestruj komendy i widok OTA. Błąd rejestracji nie może zatrzymać panelu."""
     try:
-        for handler in (ws_ota_status, ws_ota_start, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume):
+        for handler in (ws_ota_status, ws_ota_start, ws_ota_catalog, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume):
             websocket_api.async_register_command(hass, handler)
         hass.http.register_view(OtaUploadView())
     except Exception:  # noqa: BLE001
