@@ -21,6 +21,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Szczegóły węzła w kolejności z aplikacji, z listami odczytów pod wykresami; Funkcje MT_SW jako menu w grupach; mapa z paskiem ikon, oknem „Filtruj mapę” i listą stylów.
 - Szczegóły węzła: prośby o jakość powietrza, statystyki hosta, PAX i informacje o użytkowniku; powiadomienie o aktywności węzła; ostatnia wydana wersja oprogramowania przy bramce.
 - Mapa: cieniowanie rzeźby terenu (domyślnie wyłączone).
+- Karty węzłów pokazują wszystkie czujniki jak aplikacja: wiatr, deszcz, światło, UV, promieniowanie, odległość, wagę, glebę, IAQ, PAX, kanały zasilania, sygnał Wi-Fi i Bluetooth.
 - Mapa: Wędrówki i badanie sygnału z pozycji bramki, z zapisem trasy do GPX.
 
 ### Poprawione błędy
@@ -280,6 +281,7 @@ Full release: all changes from test releases 2.8.22.test.1–8 (below).
 - Node details in the app's order, with reading lists under the charts; MT_SW functions as a grouped menu; map with an icon bar, a "Filter map" window and a style list.
 - Node details: requests for air quality, host metrics, PAX and user info; node activity notification; latest firmware release shown for the gateway.
 - Map: terrain hillshading (off by default).
+- Node cards show every sensor like the app: wind, rain, light, UV, radiation, distance, weight, soil, IAQ, PAX, power channels, Wi-Fi and Bluetooth signal.
 - Map: hikes and signal survey from the gateway position, with GPX export.
 
 ### Fixed

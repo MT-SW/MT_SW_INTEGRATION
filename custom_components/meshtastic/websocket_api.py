@@ -406,14 +406,38 @@ def _card_stats(
             used = total - free
         return round(100 * _as_int(used) / total)
 
-    supply = env.get("voltage", power.get("ch1Voltage"))
-    current = env.get("current", power.get("ch1Current"))
+    air: Mapping[str, Any] = latest("airQualityMetrics")
+    pax: Mapping[str, Any] = latest("paxcounter")
+    # Jak w aplikacji: napięcie i prąd czujnika osobno, kanały miernika zasilania jako Kan. 1-3.
+    channels = [
+        {"channel": i, "voltage": _as_float(power.get(f"ch{i}Voltage")), "current": _as_float(power.get(f"ch{i}Current"))}
+        for i in (1, 2, 3)
+        if power.get(f"ch{i}Voltage") is not None or power.get(f"ch{i}Current") is not None
+    ]
     return {
-        "temperature": _as_float(env.get("temperature")),
-        "humidity": _as_float(env.get("relativeHumidity")),
+        "power_channels": channels,
+        "wind_speed": _as_float(env.get("windSpeed")),
+        "wind_direction": _as_int(env.get("windDirection")),
+        "wind_gust": _as_float(env.get("windGust")),
+        "rainfall_1h": _as_float(env.get("rainfall1h")),
+        "rainfall_24h": _as_float(env.get("rainfall24h")),
+        "lux": _as_float(env.get("lux")),
+        "uv_lux": _as_float(env.get("uvLux")),
+        "radiation": _as_float(env.get("radiation")),
+        "distance_mm": _as_float(env.get("distance")),
+        "weight": _as_float(env.get("weight")),
+        "soil_temperature": _as_float(env.get("soilTemperature")),
+        "soil_moisture": _as_int(env.get("soilMoisture")),
+        "iaq": _as_int(env.get("iaq")),
+        "pax_ble": _as_int(pax.get("ble")),
+        "pax_wifi": _as_int(pax.get("wifi")),
+        "wifi_rssi": _as_int(stats.get("wifiRssi")),
+        "ble_rssi": _as_int(stats.get("bleRssi")),
+        "temperature": _as_float(env.get("temperature", air.get("co2Temperature"))),
+        "humidity": _as_float(env.get("relativeHumidity", air.get("co2Humidity"))),
         "pressure": _as_float(env.get("barometricPressure")),
-        "supply_voltage": _as_float(supply),
-        "current": _as_float(current),
+        "supply_voltage": _as_float(env.get("voltage")),
+        "current": _as_float(env.get("current")),
         # 0 to u firmware "brak odczytu"
         "noise_floor": _as_float(stats.get("noiseFloor")) or None,
         "nodes_online": _as_int(stats.get("numOnlineNodes")),
@@ -531,9 +555,6 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "channel_utilization": _as_float(device_metrics.get("channelUtilization")),
         "air_util_tx": _as_float(device_metrics.get("airUtilTx")),
         "uptime_seconds": _as_int(device_metrics.get("uptimeSeconds")),
-        "temperature": _as_float(environment_metrics.get("temperature")),
-        "humidity": _as_float(environment_metrics.get("relativeHumidity")),
-        "pressure": _as_float(environment_metrics.get("barometricPressure")),
         "neighbors": neighbors,
         **_card_stats(node, saved_state, store, node_id),
     }

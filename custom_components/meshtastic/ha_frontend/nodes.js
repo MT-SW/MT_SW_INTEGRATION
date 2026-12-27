@@ -494,7 +494,28 @@ class MeshNodesTab extends LitElement {
         item("mdi:thermometer", "Temp.", node.temperature, "°C", 1),
         item("mdi:water-percent", pl ? "Wilg." : "Hum.", node.humidity, "%"),
         item("mdi:gauge", "Baro", node.pressure, " hPa", 1),
+        item("mdi:weather-windy", pl ? "Wiatr" : "Wind", node.wind_speed === null || node.wind_speed === undefined ? null : node.wind_speed * 3.6,
+          ` km/h${node.wind_direction === null || node.wind_direction === undefined ? "" : ` ${node.wind_direction}°`}`, 1),
+        item("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1),
+        item("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1),
+        item("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1),
+        item("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx"),
+        item("mdi:sun-wireless", "UV", node.uv_lux, "", 1),
+        item("mdi:radioactive", pl ? "Promien." : "Radiation", node.radiation, " µR/h", 1),
+        item("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm"),
+        item("mdi:weight", pl ? "Waga" : "Weight", node.weight, " kg", 1),
+        item("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1),
+        item("mdi:sprout", pl ? "Wilg. gleby" : "Soil hum.", node.soil_moisture, "%"),
+        item("mdi:air-filter", "IAQ", node.iaq || null, ""),
+        item("mdi:account-multiple", "PAX B:", node.pax_ble || node.pax_wifi ? node.pax_ble || 0 : null, ` W:${node.pax_wifi || 0}`),
       ], "sensors")}
+      ${row(
+        (node.power_channels || []).flatMap((c) => [
+          item("mdi:flash", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.voltage, " V", 2),
+          item("mdi:current-dc", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.current, " mA", 1),
+        ]),
+        "sensors"
+      )}
       ${row(
         [
           item("", "TX:", node.packets_tx),
@@ -510,6 +531,8 @@ class MeshNodesTab extends LitElement {
         item("mdi:chart-donut", "RAM", node.ram_percent, "%"),
         item("mdi:harddisk", "Flash", node.flash_percent, "%"),
         item("mdi:memory", "PSRAM", node.psram_percent, "%"),
+        item("mdi:wifi", "Wi-Fi", node.wifi_rssi, " dBm"),
+        item("mdi:bluetooth", "BLE", node.ble_rssi, " dBm"),
       ], "resources")}
     `;
   }
