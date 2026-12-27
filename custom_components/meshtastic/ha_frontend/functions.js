@@ -521,8 +521,7 @@ class MtswFunctionsTab extends LitElement {
     return html`
       <div class="wrap">
         ${this._group(pl ? "Dane i historia" : "Data and history", SETTINGS_PAGES.map((i) => this._row(i, () => this._open(i.id))))}
-        ${this._group(pl ? "Planowanie sieci" : "Network planning", PLANNING.map((i) => this._row(i, () => this._go(i.where))))}
-        ${this._group(pl ? "Skróty" : "Shortcuts", SHORTCUTS.filter((i) => !this.remote || i.where.startsWith("tab:")).map((i) => this._row(i, () => this._go(i.where))))}
+        ${this._group(pl ? "Skróty" : "Shortcuts", [...PLANNING, ...SHORTCUTS].filter((i) => !this.remote || i.where.startsWith("tab:") || PLANNING.includes(i)).map((i) => this._row(i, () => this._go(i.where))))}
         ${this._group(
           pl ? "Pozostałe funkcje" : "Other functions",
           SECTIONS.map((s) => this._row({ icon: s.items[0].icon, pl: [s.pl], en: [s.en] }, () => this._open(s.en)))
