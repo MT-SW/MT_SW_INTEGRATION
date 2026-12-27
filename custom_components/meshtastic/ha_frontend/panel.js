@@ -930,7 +930,8 @@ class MeshtasticPanel extends LitElement {
         appearance: none;
         background: none;
         border: none;
-        border-bottom: 2px solid transparent;
+        border-bottom: 3px solid transparent;
+        border-radius: 12px 12px 0 0;
         padding: 14px 16px;
         font-family: inherit;
         font-size: 14px;
@@ -951,6 +952,7 @@ class MeshtasticPanel extends LitElement {
       }
 
       .tab.active {
+        background: var(--secondary-background-color);
         color: var(--primary-color);
         border-bottom-color: var(--primary-color);
       }

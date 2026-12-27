@@ -1905,9 +1905,9 @@ class MeshMessagesTab extends LitElement {
           flex: 1;
           resize: none;
           padding: 8px 10px;
-          border-radius: 8px;
+          border-radius: 22px;
           border: 1px solid var(--divider-color);
-          background: var(--primary-background-color);
+          background: var(--secondary-background-color);
           color: var(--primary-text-color);
           font-family: inherit;
           font-size: 14px;
