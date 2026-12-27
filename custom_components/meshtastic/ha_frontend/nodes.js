@@ -1579,7 +1579,8 @@ class MeshNodesTab extends LitElement {
     this._latestAsked = true;
     try {
       const data = await this.hass.callWS({ type: "meshtastic/ota_catalog", entry_id: this.entryId, source: "ours" });
-      this._latestFirmware = (data.versions || [])[0] || "";
+      const list = data.versions || [];
+      this._latestFirmware = (list.find((v) => !v.alpha) || list[0])?.name || "";
     } catch (err) {
       console.error("MT_SW: lista wydań", err);
     }
