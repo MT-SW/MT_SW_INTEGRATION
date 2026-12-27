@@ -226,7 +226,10 @@ class MeshNodesTab extends LitElement {
 
     const direction = this._sortAsc ? 1 : -1;
     return [...list].sort((a, b) => {
-      // Ulubione zawsze na górze, niezależnie od wybranego sortowania.
+      // Jak w aplikacji: najpierw bramka, potem ulubione, dalej wybrane sortowanie (domyślnie najświeższe).
+      if (a.is_gateway !== b.is_gateway) {
+        return a.is_gateway ? -1 : 1;
+      }
       if (a.is_favorite !== b.is_favorite) {
         return a.is_favorite ? -1 : 1;
       }
@@ -588,7 +591,11 @@ class MeshNodesTab extends LitElement {
   }
 
   _renderRow(node) {
-    const open = () => {
+    const open = async () => {
+        if (this._detail && this._detail.node_id !== node.node_id) {
+          this._closeDetail();
+          await this.updateComplete;
+        }
         this._detail = node;
         this._traceHistory = [];
         this._neighborHistory = [];
@@ -603,7 +610,7 @@ class MeshNodesTab extends LitElement {
     };
     return html`
       <div
-        class="node-card ${node.is_ignored ? "ignored" : ""}"
+        class="node-card ${node.is_ignored ? "ignored" : ""} ${this._detail && this._detail.node_id === node.node_id ? "selected" : ""}"
         style="--node:rgb(${(node.node_id >>> 16) & 255},${(node.node_id >>> 8) & 255},${node.node_id & 255})"
         @click=${open}
       >
@@ -1533,6 +1540,117 @@ class MeshNodesTab extends LitElement {
     `;
   }
 
+  render() {
+    if (!this.hass) {
+      return html``;
+    }
+    const nodes = this._visibleNodes();
+
+    return html`
+      <div class="master">
+      <div class="tab-content">
+        <div class="counts">
+          <span>${t(this.hass, "nodes.count", { n: nodes.length })}</span>
+          <span>${(this.hass.language || "").startsWith("pl") ? "łącznie" : "total"} ${(this.nodes || []).length}</span>
+        </div>
+        <div class="search-bar">
+          <ha-icon icon="mdi:magnify"></ha-icon>
+          <input
+            type="search"
+            .value=${this._filter}
+            placeholder=${t(this.hass, "nodes.filter")}
+            @input=${(e) => {
+              this._filter = e.target.value;
+            }}
+          />
+          ${this.hass.user && this.hass.user.is_admin
+            ? html`<button
+                title=${t(this.hass, "contact.add")}
+                @click=${() => ((this._adding = !this._adding), (this._addResult = null))}
+              >
+                <ha-icon icon="mdi:account-plus"></ha-icon>
+              </button>`
+            : ""}
+          <button
+            class=${this._filtersOpen || Object.values(this._toggles).some(Boolean) ? "on" : ""}
+            title=${(this.hass.language || "").startsWith("pl") ? "Filtry i sortowanie" : "Filters and sorting"}
+            @click=${() => (this._filtersOpen = !this._filtersOpen)}
+          >
+            <ha-icon icon="mdi:filter-variant"></ha-icon>
+          </button>
+        </div>
+        ${this._adding
+          ? html`<form class="actions" @submit=${(e) => this._addContact(e)}>
+              <input name="id" required placeholder=${t(this.hass, "contact.id")} />
+              <input name="long" required maxlength="39" placeholder=${t(this.hass, "contact.long")} />
+              <input name="short" maxlength="4" placeholder=${t(this.hass, "contact.short")} />
+              <button class="action primary" type="submit">${t(this.hass, "contact.save")}</button>
+              ${this._addResult ? html`<div class="status">${t(this.hass, this._addResult)}</div>` : ""}
+            </form>`
+          : ""}
+
+        ${(this.nodes || []).some((n) => n.silent_since)
+          ? html`<div class="status error">
+              🔕 ${t(this.hass, "watch.banner")}
+              ${this.nodes
+                .filter((n) => n.silent_since)
+                .map(
+                  (n) => html`<button class="chip" @click=${() => (this._detail = n)}>${this._displayName(n)}</button>`
+                )}
+            </div>`
+          : ""}
+
+        ${this._filtersOpen
+          ? html`<div class="filter-shade" @click=${() => (this._filtersOpen = false)}></div>
+          <div class="filter-anchor"><div class="filter-box">
+        <div class="chips">
+          ${FILTERS.map(
+            (filter) => html`
+              <button
+                class="chip ${this._toggles[filter.key] ? "on" : ""}"
+                @click=${() => this._toggleFilter(filter.key)}
+              >
+                ${t(this.hass, filter.labelKey)}
+              </button>
+            `
+          )}
+          <button
+            class="chip ${autoAskEnabled() ? "on" : ""}"
+            title=${t(this.hass, "presence.ask_summary")}
+            @click=${() => {
+              setAutoAsk(!autoAskEnabled());
+              this.requestUpdate();
+            }}
+          >
+            ${t(this.hass, "presence.ask")}
+          </button>
+        </div>
+              <div class="sort-bar">
+                ${COLUMNS.map(
+                  (column) => html`<button
+                    class=${this._sortKey === column.key ? "on" : ""}
+                    @click=${() => this._toggleSort(column.key)}
+                  >
+                    ${t(this.hass, column.labelKey)}${this._sortKey === column.key ? (this._sortAsc ? " ▲" : " ▼") : ""}
+                  </button>`
+                )}
+              </div>
+            </div></div>`
+          : ""}
+
+        ${nodes.length === 0
+          ? html`<div class="empty-state">${t(this.hass, "nodes.empty")}</div>`
+          : html`
+              <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
+            `}
+      </div>
+      ${this._current()
+        ? this._renderDetail()
+        : html`<div class="pick">${(this.hass.language || "").startsWith("pl") ? "Wybierz węzeł z listy" : "Pick a node from the list"}</div>`}
+      </div>
+    `;
+  }
+
   static get styles() {
     return [
       layoutStyles,
@@ -2150,6 +2268,14 @@ class MeshNodesTab extends LitElement {
         @media (max-width: 640px) {
           .dialog.node-detail { width: 100%; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
           .tiles { padding-left: 0; }
+        }
+        .pick { display: none; }
+        .node-card.selected { box-shadow: 0 0 0 2px var(--primary-color); }
+        @media (min-width: 1200px) {
+          .master { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+          .master .pick { display: grid; place-items: center; position: sticky; top: 0; height: var(--mtsw-tab-height, 80vh); color: var(--secondary-text-color); }
+          .master > .scrim { position: sticky; top: 0; inset: auto; height: var(--mtsw-tab-height, 80vh); box-sizing: border-box; background: none; padding: 8px 12px; z-index: 1; }
+          .master > .scrim .dialog.node-detail { width: 100%; height: 100%; max-height: 100%; }
         }
       `,
     ];
