@@ -12,7 +12,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ### Ulepszenia
 - Lista węzłów: numer ID w jednej linijce z nazwą.
-- Sprawdzanie bramek przeniesione na dół okna szczegółów wiadomości.
+- Sprawdzanie bramek: chmurka obok X w oknie szczegółów wiadomości.
 - Pod wiadomością ikona z liczbą węzłów, przez które została przekazana.
 
 ## 2.8.22.test.3
@@ -198,7 +198,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ### Improvements
 - Node list: the ID sits on the same line as the name.
-- The gateway check moved to the bottom of the message details window.
+- Gateway check: a cloud next to the X in the message details window.
 - An icon under the message shows how many nodes relayed it.
 
 ## 2.8.22.test.3

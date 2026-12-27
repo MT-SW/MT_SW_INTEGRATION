@@ -33,6 +33,7 @@ class MeshMessageInfo extends LitElement {
       canCheck: { attribute: false }, // „Uzupełnij z sieci” włączone dla tej wiadomości
       known: { attribute: false }, // zapamiętane bramki z wcześniejszego sprawdzenia
       _checking: { state: true },
+      _shown: { state: true },
       _found: { state: true },
       _failed: { state: true },
     };
@@ -62,18 +63,27 @@ class MeshMessageInfo extends LitElement {
     return node?.short_name || (nodeId >>> 0).toString(16).padStart(8, "0").slice(-4);
   }
 
+  /* Chmurka przy X: pierwsze dotknięcie pokazuje zapamiętane bramki (albo pyta
+     strony, gdy jeszcze nic nie ma), kolejne sprawdza jeszcze raz. */
+  _onCloud() {
+    const saved = this._found ?? this.known;
+    if (this.canCheck && (this._shown || !saved)) this._check();
+    this._shown = true;
+  }
+
+  _renderCloud() {
+    const saved = this._found ?? this.known;
+    if (!saved && !this.canCheck) return "";
+    return html`<button class="cloud" title=${historyText(this.hass, "check")} ?disabled=${this._checking} @click=${() => this._onCloud()}>
+      <ha-icon icon=${saved ? "mdi:cloud-check-outline" : "mdi:cloud-search-outline"}></ha-icon>
+    </button>`;
+  }
+
   _renderGateways() {
+    if (!this._shown) return "";
     const found = this._found ?? this.known;
-    if (!found && !this.canCheck) return "";
     return html`
-      <div class="detail-section gateways-head">
-        <span>${historyText(this.hass, "check")}</span>
-        ${this.canCheck
-          ? html`<button class="cloud" title=${historyText(this.hass, found ? "again" : "check")} ?disabled=${this._checking} @click=${() => this._check()}>
-              <ha-icon icon=${found ? "mdi:cloud-check-outline" : "mdi:cloud-search-outline"}></ha-icon>
-            </button>`
-          : ""}
-      </div>
+      <div class="detail-section">${historyText(this.hass, "check")}</div>
       ${this._checking
         ? html`<div class="note">…</div>`
         : !found
@@ -229,7 +239,10 @@ class MeshMessageInfo extends LitElement {
         <div class="dialog" @click=${(e) => e.stopPropagation()}>
           <div class="dialog-header">
             <span>${t(this.hass, "messages.info.title")}</span>
-            <button class="close" @click=${() => this._close()}>✕</button>
+            <span class="head-buttons">
+              ${this._renderCloud()}
+              <button class="close" @click=${() => this._close()}>✕</button>
+            </span>
           </div>
           <div class="dialog-body">
             ${this.message.direction === "out" ? this._renderOut(this.message) : this._renderIn(this.message)}
@@ -317,10 +330,10 @@ class MeshMessageInfo extends LitElement {
         text-align: end;
       }
 
-      .gateways-head {
+      .head-buttons {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        gap: 8px;
       }
 
       .cloud {
