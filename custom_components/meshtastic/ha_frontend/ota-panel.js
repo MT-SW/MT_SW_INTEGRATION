@@ -7,8 +7,8 @@
  * (jak w aplikacji) oraz czasowe odłączenie integracji od radia, np. żeby zrobić OTA inną aplikacją.
  */
 
+import "./components.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
-import { settingsStyles } from "./styles.js";
 
 const TEXT = {
   pl: {
@@ -104,6 +104,14 @@ class MeshSettingsOta extends LitElement {
       _address: { type: String, state: true },
       _url: { type: String, state: true },
       _cat: { type: Object, state: true },
+      _channel: { state: true },
+      _other: { state: true },
+      _advanced: { state: true },
+      _wipe: { state: true },
+      _ownFile: { state: true },
+      _autoBackup: { state: true },
+      _autoRestore: { state: true },
+      _backupTs: { state: true },
       _busy: { type: String, state: true },
       _error: { type: String, state: true },
       _notice: { type: String, state: true },
@@ -117,7 +125,15 @@ class MeshSettingsOta extends LitElement {
     this._mode = "wifi";
     this._address = "";
     this._url = "";
-    this._cat = { source: "ours", versions: null, version: "", files: [], filter: "", file: "" };
+    this._cat = { source: "ours", versions: null, version: "", files: [], model: "", file: "" };
+    this._channel = "stable";
+    this._other = false;
+    this._advanced = false;
+    this._wipe = false;
+    this._ownFile = false;
+    this._autoBackup = localStorage.getItem("mtsw-ota-backup") !== "0";
+    this._autoRestore = localStorage.getItem("mtsw-ota-restore") === "1";
+    this._backupTs = null;
     this._busy = "";
     this._error = "";
     this._notice = "";
@@ -126,7 +142,10 @@ class MeshSettingsOta extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this._refresh();
+    this._refresh().then(() => {
+      this._catalog({});
+      this._backup("info");
+    });
     this._schedule();
   }
 
@@ -219,65 +238,61 @@ class MeshSettingsOta extends LitElement {
   /* Lista wydań: źródło → wersja → plik dla modelu; pobranie z kontrolą sumy po stronie HA. */
   async _catalog(patch) {
     this._cat = { ...this._cat, ...patch };
-    const { source, version } = this._cat;
+    const { source } = this._cat;
     await this._act("catalog", async () => {
       if ("source" in patch || !this._cat.versions) {
         const res = await this._ws("ota_catalog", { source });
         this._cat = { ...this._cat, versions: res.versions, version: "", files: [], file: "" };
-      } else if (version) {
+      }
+      const list = this._versions;
+      const version = list.some((v) => v.name === this._cat.version) ? this._cat.version : list[0]?.name || "";
+      this._cat = { ...this._cat, version };
+      if (version) {
         const res = await this._ws("ota_catalog", { source, version });
-        this._cat = { ...this._cat, files: res.files, file: "" };
+        const own = this._norm(this._status?.device?.pio_env);
+        const wanted = this._cat.model || own;
+        const match = res.files.find((f) => this._norm(this._model(f.name)) === wanted);
+        this._cat = { ...this._cat, files: res.files, file: match?.name || "" };
       }
     });
   }
 
-  _catalogDownload() {
-    const { source, version, file } = this._cat;
-    return this._act("catalog", async () => {
-      const res = await this._ws("ota_catalog", { source, version, file });
-      this._file = res.name;
-      this._notice = this._tr("saved", { f: res.name });
-    });
+  get _versions() {
+    return (this._cat.versions || []).filter((v) => v.alpha === (this._channel === "alpha"));
   }
 
-  _renderCatalog(busy) {
-    const c = this._cat;
-    const files = c.files.filter((f) => f.name.toLowerCase().includes(c.filter.toLowerCase()));
-    return html`<div class="row" style="flex-wrap:wrap;gap:8px">
-      <select ?disabled=${busy} @change=${(e) => this._catalog({ source: e.target.value })}>
-        <option value="ours" ?selected=${c.source === "ours"}>${this._tx("Nasze MT_SW", "Our MT_SW")}</option>
-        <option value="original" ?selected=${c.source === "original"}>${this._tx("Oryginalne", "Original")}</option>
-      </select>
-      ${c.versions
-        ? html`<select ?disabled=${busy} @change=${(e) => this._catalog({ version: e.target.value })}>
-            <option value="">${this._tx("wersja…", "version…")}</option>
-            ${c.versions.map((v) => html`<option value=${v} ?selected=${v === c.version}>${v.replace("firmware-", "")}</option>`)}
-          </select>`
-        : html`<button ?disabled=${busy} @click=${() => this._catalog({})}>${this._tx("Pokaż listę wersji", "Show versions")}</button>`}
-      ${c.files.length
-        ? html`<input placeholder=${this._tx("szukaj modelu", "search model")} .value=${c.filter} @input=${(e) => (this._cat = { ...c, filter: e.target.value, file: "" })} />
-            <select ?disabled=${busy} @change=${(e) => (this._cat = { ...c, file: e.target.value })}>
-              <option value="">${this._tx("model…", "model…")} (${files.length})</option>
-              ${files.map((f) => html`<option value=${f.name} ?selected=${f.name === c.file}>${f.name.replace(/^(MT_SW_)?firmware-/, "")}</option>`)}
-            </select>
-            <button ?disabled=${busy || !c.file} @click=${() => this._catalogDownload()}>${this._tx("Pobierz na serwer", "Download to server")}</button>`
-        : ""}
-    </div>
-    <p class="help">${this._tx("Wybierz plik dokładnie dla swojego modelu. Suma kontrolna jest sprawdzana przy pobieraniu.", "Pick the file made exactly for your model. The checksum is verified on download.")}</p>`;
+  _model(file) {
+    return file.replace(/^(MT_SW_)?firmware-/i, "").replace(/-\d+\.\d+\.\d+.*$|\.(bin|zip)$/i, "");
   }
 
-  /* Kopia ustawień radia przed aktualizacją (bez sekcji Bezpieczeństwo). */
-  async _backupSettings() {
-    const config = await this.wsCommand("meshtastic_ui/get_config", {});
-    if (!config?.local_config) throw new Error("backup");
-    const { security: _security, ...local } = config.local_config;
-    const data = { format: "mtsw-config", version: 1, local_config: local, module_config: config.module_config };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `konfiguracja-przed-aktualizacja-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  _norm(value) {
+    return String(value || "").toLowerCase().replace(/_/g, "-");
+  }
+
+  _setChannel(channel) {
+    this._channel = channel;
+    this._error = "";
+    if (channel !== "local") this._catalog({});
+  }
+
+  async _backup(action) {
+    if (!this.wsCommand) return;
+    if (action === "restore" && !window.confirm(this._tx(
+      "Wgrać zapisane nazwy, ustawienia, kanały i klucze do podłączonego urządzenia? Może się ono uruchomić ponownie.",
+      "Load the saved names, settings, channels and keys into the connected device? It may restart."))) return;
+    try {
+      const result = await this._ws("device_backup", { action });
+      this._backupTs = result.last;
+      if (action !== "info") this._notice = action === "save" ? this._tx("Kopia zapisana.", "Backup saved.") : this._tx("Ustawienia przywrócone.", "Settings restored.");
+    } catch (err) {
+      console.error("MT_SW: kopia ustawień", err);
+      if (action !== "info") this._error = this._tr("op_failed");
+    }
+  }
+
+  _remember(key, field, value) {
+    this[field] = value;
+    localStorage.setItem(key, value ? "1" : "0");
   }
 
   _fetchUrl() {
@@ -320,21 +335,40 @@ class MeshSettingsOta extends LitElement {
   }
 
   _start() {
-    if (this._file && this._file.toLowerCase().endsWith(".zip")) {
-      this._mode = "dfu";
-    }
-    if (!this._file) {
+    const local = this._channel === "local";
+    const file = local ? this._file : this._cat.file;
+    if (!file) {
       this._error = this._tr("select_file");
       return undefined;
     }
-    // eslint-disable-next-line no-alert
-    if (!window.confirm(this._tr("confirm", { f: this._file }))) {
+    const own = this._norm(this._status?.device?.pio_env);
+    if (local && !this._other && !this._ownFile && own && !this._norm(file).includes(own)) {
+      this._error = this._tx("Nazwa pliku nie pasuje do modelu urządzenia. Włącz „Własny plik”, jeśli na pewno jest właściwy.",
+        "The file name does not match the device model. Turn on “Own file” if you are sure it is right.");
       return undefined;
     }
+    const zip = file.toLowerCase().endsWith(".zip");
+    if (zip) this._mode = "dfu";
+    const wipe = this._wipe && !this._other;
+    const question = wipe
+      ? this._tx("Urządzenie zostanie również skasowane — wszystkie ustawienia, kanały i klucze zostaną utracone. Skasować i zaktualizować?",
+        "The device will also be erased — all settings, channels and keys will be lost. Erase and update?")
+      : this._tr("confirm", { f: file });
+    if (!window.confirm(question)) return undefined;
     return this._act("start", async () => {
-      // najpierw kopia ustawień do pliku; bez niej nie zaczynamy
-      await this._backupSettings();
-      await this._ws("ota_start", { file: this._file, mode: this._mode, address: this._address.trim() });
+      if (!local) {
+        const { source, version } = this._cat;
+        this._file = (await this._ws("ota_catalog", { source, version, file })).name;
+      }
+      await this._ws("ota_start", {
+        file: this._file,
+        mode: this._mode,
+        address: this._address.trim(),
+        other: this._other,
+        backup: this._autoBackup && !this._other,
+        wipe,
+        restore: wipe && this._autoRestore,
+      });
     });
   }
 
@@ -354,7 +388,7 @@ class MeshSettingsOta extends LitElement {
       state = this._tr("pause_down");
     }
     return html`
-      <div class="settings-section">
+      <div class="card">
         <h4>${this._tr("pause_title")}</h4>
         <p class="help">${this._tr("pause_help")}</p>
         <p class="state">${state}</p>
@@ -389,227 +423,258 @@ class MeshSettingsOta extends LitElement {
     `;
   }
 
-  _renderOta() {
+  _segments(items, value, pick) {
+    return html`<div class="segments">
+      ${items.map(([id, label]) => html`<button class=${id === value ? "on" : ""} @click=${() => pick(id)}>${id === value ? "✓ " : ""}${label}</button>`)}
+    </div>`;
+  }
+
+  _switch(label, description, checked, change) {
+    return html`<mesh-toggle .label=${label} .description=${description} .checked=${checked}
+      @change=${(e) => change(e.detail.checked)}></mesh-toggle>`;
+  }
+
+  _card(title, body, kind = "") {
+    return html`<div class="card ${kind}">${title ? html`<h4>${title}</h4>` : ""}${body}</div>`;
+  }
+
+  /* Prosty zapis opisu wydania: nagłówki, punkty, odnośniki; reszta jako zwykłe akapity. */
+  _notes(text) {
+    const inline = (line) => line.replace(/\*\*|`|<[^>]+>/g, "").split(/(https:\/\/[^\s)]+)/).map((part, i) =>
+      i % 2 ? html`<a href=${part} target="_blank" rel="noopener noreferrer">${part}</a>` : part);
+    return text.split(/\r?\n/).filter((l) => l.trim() && !/^\s*(---|<!--)/.test(l)).map((line) => {
+      if (/^#{1,6}\s/.test(line)) return html`<h5>${inline(line.replace(/^#+\s*/, ""))}</h5>`;
+      if (/^\s*[-*•]\s/.test(line)) return html`<p class="bullet">${inline(line.replace(/^\s*[-*•]\s*/, ""))}</p>`;
+      return html`<p>${inline(line.replace(/^>\s*/, ""))}</p>`;
+    });
+  }
+
+  _header() {
+    const device = this._status?.device || {};
+    // wydania mają nazwy typu „v2”, więc numer bierzemy z nazwy pliku dla modelu
+    const tag = this._cat.version.replace("firmware-", "");
+    const version = (this._cat.file.match(/\d+\.\d+\.\d+(\.[0-9a-f]+)?/) || tag.match(/\d+\.\d+\.\d+(\.[0-9a-f]+)?/) || [""])[0];
+    const number = (v) => (String(v).match(/(\d+)\.(\d+)\.(\d+)/) || []).slice(1).map(Number);
+    let state = "";
+    if (this._channel === "local") state = this._tx("Źródło: Plik lokalny", "Source: Local file");
+    else if (version && device.firmware) {
+      const [mine, theirs] = [number(device.firmware), number(version)];
+      const diff = mine.map((n, i) => (theirs[i] || 0) - n).find((d) => d) || 0;
+      state = diff < 0
+        ? this._tx(`Wersja ${version} jest starsza niż to oprogramowanie`, `Version ${version} is older than this firmware`)
+        : version === device.firmware ? this._tx("Masz tę wersję", "You have this version")
+          : this._tx(`Dostępna wersja ${version}`, `Version ${version} available`);
+    }
+    return html`<div class="card head">
+      <ha-icon icon="mdi:chip"></ha-icon>
+      <div class="name">${device.pio_env || device.model || "—"}</div>
+      <div>Firmware ${device.firmware || "—"}</div>
+      <div class="gold">${state}</div>
+      <button class="link" @click=${() => { this._advanced = !this._advanced; }}>
+        ${this._tx("Zaawansowane", "Advanced")} ${this._advanced ? "▴" : "▾"}
+      </button>
+    </div>`;
+  }
+
+  _renderAdvanced(busy) {
     const files = this._status?.files || [];
-    const running = Boolean(this._status?.job?.running);
-    const busy = Boolean(this._busy) || running;
     return html`
-      <div class="settings-section">
-        <h4>${this._tr("ota_title")}</h4>
-        <p class="help">${this._tr("ota_help")}</p>
-
-        <div class="sub">${this._tr("files")}</div>
+      ${this._renderPause()}
+      ${this._card(this._tr("mode"), html`
+        ${this._segments([["wifi", "Wi-Fi"], ["ble", "Bluetooth"], ["dfu", "nRF52 DFU"]], this._mode, (m) => { this._mode = m; this._touchedMode = true; })}
+        <input class="field" placeholder=${this._mode === "wifi" ? this._tr("address_wifi") : this._tr("address_ble")}
+          .value=${this._address} @input=${(e) => (this._address = e.target.value)} />
+      `)}
+      ${this._card(this._tr("files"), html`
         ${files.length
-          ? files.map(
-              (f) => html`<label class="file">
-                <input
-                  type="radio"
-                  name="fw"
-                  .checked=${this._file === f.name}
-                  @change=${() => (this._file = f.name)}
-                />
-                <span>${f.name} <small>(${Math.round(f.size / 1024)} kB)</small></span>
-                <button ?disabled=${busy} @click=${() => this._delete(f.name)}>${this._tr("delete")}</button>
-              </label>`
-            )
+          ? files.map((f) => html`<div class="file">
+              <span>${f.name} <small>(${Math.round(f.size / 1024)} kB)</small></span>
+              <button ?disabled=${busy} @click=${() => this._delete(f.name)}>${this._tr("delete")}</button>
+            </div>`)
           : html`<p class="help">${this._tr("no_files")}</p>`}
-
-        ${this._renderCatalog(busy)}
-
         <div class="row">
-          <label class="upload">
-            ${this._tr("upload")}
-            <input type="file" accept=".bin,.zip" ?disabled=${busy} @change=${(e) => this._onFile(e)} />
-          </label>
-        </div>
-        <div class="row">
-          <input
-            class="grow"
-            placeholder=${this._tr("fetch")}
-            .value=${this._url}
-            @input=${(e) => (this._url = e.target.value)}
-          />
+          <input class="field grow" placeholder=${this._tr("fetch")} .value=${this._url} @input=${(e) => (this._url = e.target.value)} />
           <button ?disabled=${busy || !this._url.trim()} @click=${() => this._fetchUrl()}>${this._tr("fetch_btn")}</button>
         </div>
+      `)}
+    `;
+  }
 
-        <div class="sub">${this._tr("mode")}</div>
-        <div class="row">
-          <label
-            ><input
-              type="radio"
-              name="mode"
-              .checked=${this._mode === "wifi"}
-              @change=${() => {
-                this._mode = "wifi";
-                this._touchedMode = true;
-              }}
-            />
-            ${this._tr("mode_wifi")}</label
-          >
-          <label
-            ><input
-              type="radio"
-              name="mode"
-              .checked=${this._mode === "ble"}
-              @change=${() => {
-                this._mode = "ble";
-                this._touchedMode = true;
-              }}
-            />
-            ${this._tr("mode_ble")}</label
-          >
-          <label
-            ><input
-              type="radio"
-              name="mode"
-              .checked=${this._mode === "dfu"}
-              @change=${() => {
-                this._mode = "dfu";
-                this._touchedMode = true;
-              }}
-            />
-            ${this._tr("mode_dfu")}</label
-          >
-        </div>
-        <div class="row">
-          <input
-            class="grow"
-            placeholder=${this._mode === "ble" || this._mode === "dfu" ? this._tr("address_ble") : this._tr("address_wifi")}
-            .value=${this._address}
-            @input=${(e) => (this._address = e.target.value)}
-          />
-        </div>
-        <div class="row">
-          <button class="primary" ?disabled=${busy || !this._file} @click=${() => this._start()}>
-            ${this._tr("start")}
+  _renderOta() {
+    const busy = Boolean(this._busy) || Boolean(this._status?.job?.running);
+    const files = this._status?.files || [];
+    const local = this._channel === "local";
+    const c = this._cat;
+    const models = [...new Set(c.files.map((f) => this._model(f.name)))];
+    const current = c.file ? this._model(c.file) : "";
+    const notes = this._versions.find((v) => v.name === c.version)?.notes;
+    const tcp = this._status?.connection_type === "tcp";
+    return html`
+      ${this._header()}
+      ${this._advanced ? this._renderAdvanced(busy) : ""}
+      ${this._segments([["stable", this._tx("Stabilna", "Stable")], ["alpha", "Alpha"], ["local", this._tx("Plik lokalny", "Local file")]], this._channel, (v) => this._setChannel(v))}
+      ${this._segments([["original", this._tx("Oryginalne", "Original")], ["ours", this._tx("Nasze MT_SW", "Our MT_SW")]], local ? "" : c.source, (source) => {
+        if (local) this._channel = "stable";
+        this._catalog({ source, version: "" });
+      })}
+      ${this._segments([[false, this._tx("Podłączone urządzenie", "Connected device")], [true, this._tx("Inne urządzenie", "Other device")]], this._other, (v) => {
+        this._other = v;
+        this._address = "";
+      })}
+      ${this._other
+        ? this._card(this._tx("Inne urządzenie", "Other device"), html`
+            <p class="help">${this._tx("Urządzenie musi już czekać w trybie aktualizacji. Wybierz sposób i podaj jego adres.",
+              "The device must already be waiting in update mode. Choose the way and give its address.")}</p>
+            ${this._segments([["wifi", "Wi-Fi"], ["ble", "Bluetooth"], ["dfu", "nRF52 DFU"]], this._mode, (m) => { this._mode = m; this._touchedMode = true; })}
+            <input class="field" placeholder=${this._mode === "wifi" ? this._tr("address_wifi") : this._tr("address_ble")}
+              .value=${this._address} @input=${(e) => (this._address = e.target.value)} />`)
+        : ""}
+      ${this._card("", html`<p>${this._tx("MT_SW_FIRMWARE zainstalujesz tutaj: wybierz wersję z listy albo pobierz plik z naszego repozytorium z linku poniżej i wgraj go jako plik lokalny.",
+        "Install MT_SW_FIRMWARE here: pick a version from the list, or download a file from our repository and load it as a local file.")}</p>
+        <a href="https://github.com/MT-SW/MT_SW_FIRMWARE/releases" target="_blank" rel="noopener noreferrer">github.com/MT-SW/MT_SW_FIRMWARE/releases</a>`)}
+      ${local
+        ? html`
+            ${this._card(this._tx("ESP32: najpierw wgraj pełny plik (-full.bin)", "ESP32: flash the full file (-full.bin) first"), html`<p class="help">${this._tx(
+              "Aktualizacja przez Wi-Fi działa na ESP32 dopiero po jednorazowym wgraniu pełnego pliku (-full.bin) przez stronę internetową (flasher). UWAGA: ten plik kasuje wszystkie ustawienia, więc najpierw zrób kopię. Jeśli oryginalne oprogramowanie było wgrane przez flasher z wymazaniem, masz to już załatwione.",
+              "Wi-Fi updates on ESP32 work only after flashing the full file (-full.bin) once through a web flasher. It erases all settings, so make a backup first. If you flashed the original firmware with the web flasher using erase, you are already set.")}</p>`)}
+            ${this._switch(this._tx("Własny plik (bez sprawdzania nazwy)", "Own file (no name check)"),
+              this._tx("Wgraj własny plik bez sprawdzania jego nazwy względem modelu urządzenia. Używaj tylko firmware zbudowanego dla tego urządzenia.",
+                "Load your own file without checking its name against the device model. Use only firmware built for this device."),
+              this._ownFile, (v) => (this._ownFile = v))}
+            ${this._ownFile ? this._card(this._tx("Ryzyko: plik niesprawdzony", "Risk: unverified file"), html`<p>${this._tx(
+              "Wgrywanie własnego pliku jest ryzykowne i odbywa się na Twoją odpowiedzialność. Firmware dla innej płytki może sprawić, że urządzenie przestanie się uruchamiać, a naprawa będzie wymagać kabla.",
+              "Loading your own file is risky and at your own responsibility. Firmware built for another board can stop the device from booting; repairing it may need a cable.")}</p>`, "danger") : ""}
+            ${files.map((f) => html`<label class="file card">
+              <input type="radio" name="fw" .checked=${this._file === f.name} @change=${() => (this._file = f.name)} />
+              <span>${f.name}</span>
+            </label>`)}
+          `
+        : html`<div class="row two">
+            <label class="select">${this._tx("Model urządzenia", "Device model")}
+              <select ?disabled=${busy} @change=${(e) => {
+                const file = c.files.find((f) => this._model(f.name) === e.target.value)?.name || "";
+                this._cat = { ...c, model: this._norm(e.target.value), file };
+              }}>
+                <option value="">${this._tx("Wybierz model", "Pick a model")}</option>
+                ${models.map((m) => html`<option value=${m} ?selected=${m === current}>${m}</option>`)}
+              </select>
+            </label>
+            <label class="select">${this._tx("Wersja firmware", "Firmware version")}
+              <select ?disabled=${busy} @change=${(e) => this._catalog({ version: e.target.value })}>
+                ${this._versions.length ? "" : html`<option>${this._busy ? this._tx("Wczytywanie…", "Loading…") : "—"}</option>`}
+                ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${v.name.replace("firmware-", "")}</option>`)}
+              </select>
+            </label>
+          </div>`}
+      ${this._other ? "" : html`
+        ${tcp
+          ? this._card("", html`<p class="help">${this._tx("Kasowanie podczas aktualizacji jest niedostępne przy połączeniu przez sieć — usunęłoby Wi-Fi w radiu.",
+              "Erasing during the update is not available over the network — it would remove Wi-Fi from the radio.")}</p>`)
+          : this._switch(this._tx("Wykasuj urządzenie podczas aktualizacji", "Erase the device during the update"),
+              this._tx("Przywraca ustawienia fabryczne po aktualizacji. Wszystkie ustawienia zostaną usunięte.", "Restores factory settings after the update. All settings are removed."),
+              this._wipe, (v) => (this._wipe = v))}
+        ${this._card(this._tx("Kopia ustawień urządzenia", "Device settings backup"), html`
+          ${this._switch(this._tx("Kopia ustawień przed aktualizacją", "Back up settings before updating"), "", this._autoBackup, (v) => this._remember("mtsw-ota-backup", "_autoBackup", v))}
+          ${this._switch(this._tx("Przywracaj samo po wyczyszczeniu", "Restore automatically after erasing"), "", this._autoRestore, (v) => this._remember("mtsw-ota-restore", "_autoRestore", v))}
+          <p>${this._backupTs
+            ? `${this._tx("Ostatnia kopia", "Last backup")}: ${new Date(this._backupTs * 1000).toLocaleString()}`
+            : this._tx("Nie ma jeszcze kopii tego urządzenia", "No backup of this device yet")}</p>
+          <div class="row two">
+            <button class="primary" ?disabled=${busy} @click=${() => this._backup("save")}>${this._tx("Zapisz teraz", "Save now")}</button>
+            <button ?disabled=${busy || !this._backupTs} @click=${() => this._backup("restore")}>${this._tx("Przywróć ustawienia", "Restore settings")}</button>
+          </div>
+          <button class="link" @click=${() => this._backupSettings().catch((err) => console.error("MT_SW: plik kopii", err))}>
+            ${this._tx("Pobierz ustawienia do pliku", "Download settings to a file")}
           </button>
-        </div>
-        ${this._renderJob()}
-      </div>
+        `)}
+      `}
+      ${this._card(this._tx("Przed aktualizacją upewnij się, że:", "Before updating, make sure that:"), html`
+        <p class="check">${this._tx("urządzenie jest naładowane albo podłączone do zasilania", "the device is charged or powered")}</p>
+        <p class="check">${this._tx("Home Assistant i urządzenie są w tej samej sieci (albo w zasięgu Bluetooth)", "Home Assistant and the device are on the same network (or in Bluetooth range)")}</p>
+        <p class="check">${this._tx("Home Assistant będzie włączony do końca aktualizacji", "Home Assistant stays on until the update ends")}</p>
+        <p class="help">${this._tx("Urządzenie uruchomi się ponownie kilka razy i połączy się samo po zakończeniu.", "The device restarts a few times and reconnects by itself.")}</p>
+      `)}
+      ${local
+        ? html`<label class="big">${this._tx("Wybierz plik lokalny", "Choose a local file")}
+            <input type="file" accept=".bin,.zip" ?disabled=${busy} @change=${(e) => this._onFile(e)} /></label>`
+        : ""}
+      <button class="big" ?disabled=${busy || !(local ? this._file : c.file)} @click=${() => this._start()}>${this._tx("Aktualizuj", "Update")}</button>
+      ${this._renderJob()}
+      ${!local && notes ? this._card(this._tx("Informacje o wersji", "Release notes"), html`<div class="notes">${this._notes(notes)}</div>`) : ""}
     `;
   }
 
   render() {
     return html`
-      <div class="settings-panel">
-        <div class="settings-panel-header">
-          <h3>${this._tr("title")}</h3>
-          <p>${this._tr("intro")}</p>
-        </div>
-        <div class="settings-panel-body">
-          ${this._busy ? html`<div class="msg">${this._tr("busy")}</div>` : ""}
-          ${this._notice ? html`<div class="msg ok">${this._notice}</div>` : ""}
-          ${this._error ? html`<div class="msg err">${this._error}</div>` : ""}
-          ${this._renderPause()} ${this._renderOta()}
-        </div>
+      <div class="wrap">
+        <h3>${this._tx("Aktualizacja oprogramowania", "Firmware update")}</h3>
+        ${this._busy ? html`<div class="msg">${this._tr("busy")}</div>` : ""}
+        ${this._notice ? html`<div class="msg ok">${this._notice}</div>` : ""}
+        ${this._error ? html`<div class="msg err">${this._error}</div>` : ""}
+        ${this._renderOta()}
       </div>
     `;
   }
 
   static get styles() {
-    return [
-      settingsStyles,
-      css`
-        :host {
-          display: block;
-        }
-        .help {
-          font-size: 13px;
-          color: var(--secondary-text-color);
-          margin: 4px 0 8px;
-        }
-        .state {
-          font-weight: 600;
-          margin: 4px 0 8px;
-        }
-        .sub {
-          margin: 14px 0 4px;
-          font-size: 12px;
-          font-weight: 600;
-          text-transform: uppercase;
-          color: var(--secondary-text-color);
-        }
-        .row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          align-items: center;
-          margin: 6px 0;
-        }
-        .file {
-          display: flex;
-          gap: 8px;
-          align-items: center;
-          padding: 4px 0;
-        }
-        .file span {
-          flex: 1;
-          word-break: break-all;
-        }
-        input.grow {
-          flex: 1 1 240px;
-        }
-        input:not([type="radio"]):not([type="file"]) {
-          padding: 6px 8px;
-          border: 1px solid var(--divider-color);
-          border-radius: 6px;
-          background: var(--card-background-color, transparent);
-          color: var(--primary-text-color);
-          font: inherit;
-          min-width: 0;
-        }
-        button,
-        .upload {
-          padding: 6px 12px;
-          border: 1px solid var(--divider-color);
-          border-radius: 6px;
-          background: transparent;
-          color: var(--primary-text-color);
-          font: inherit;
-          cursor: pointer;
-        }
-        button.primary {
-          background: var(--primary-color);
-          color: var(--text-primary-color, #fff);
-          border-color: var(--primary-color);
-        }
-        button:disabled {
-          opacity: 0.5;
-          cursor: default;
-        }
-        .upload input {
-          display: none;
-        }
-        .msg {
-          padding: 6px 10px;
-          border-radius: 6px;
-          margin-bottom: 8px;
-          background: var(--secondary-background-color);
-        }
-        .msg.ok {
-          color: var(--success-color, #4caf50);
-        }
-        .msg.err {
-          color: var(--error-color, #f44336);
-        }
-        .job {
-          margin-top: 12px;
-          padding: 10px;
-          border: 1px solid var(--divider-color);
-          border-radius: 8px;
-        }
-        .job.err {
-          border-color: var(--error-color, #f44336);
-        }
-        .job.ok {
-          border-color: var(--success-color, #4caf50);
-        }
-        progress {
-          width: 100%;
-          margin-top: 6px;
-        }
-      `,
-    ];
+    return css`
+      :host { display: block; }
+      .wrap { max-width: 640px; margin: 0 auto; padding: 8px 12px 24px; }
+      h3 { text-align: center; }
+      h4 { margin: 0 0 10px; font-size: 16px; }
+      h5 { margin: 14px 0 6px; font-size: 17px; }
+      p { margin: 6px 0; }
+      a { color: var(--primary-color); word-break: break-all; }
+      .card {
+        display: block; border: 1px solid var(--divider-color); border-radius: 22px; padding: 16px; margin-bottom: 12px;
+        background: var(--card-background-color); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+      }
+      .card.danger { background: rgba(219, 68, 55, 0.18); border-color: var(--error-color, #db4437); }
+      mesh-toggle { margin-bottom: 12px; }
+      .head { text-align: center; }
+      .head ha-icon { --mdc-icon-size: 48px; color: var(--secondary-text-color); }
+      .name { font-size: 22px; font-weight: 600; margin: 8px 0 2px; }
+      .gold { color: var(--primary-color); font-weight: 600; margin-top: 4px; }
+      .help { font-size: 13px; color: var(--secondary-text-color); }
+      .state { font-weight: 600; }
+      .check::before { content: "✓ "; color: var(--primary-color); font-weight: 700; }
+      .segments { display: flex; margin-bottom: 12px; }
+      .segments button { flex: 1; border-radius: 0; border-color: var(--divider-color); color: var(--primary-text-color); }
+      .segments button:first-child { border-radius: 24px 0 0 24px; }
+      .segments button:last-child { border-radius: 0 24px 24px 0; }
+      .segments button.on { border-color: var(--primary-color); color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
+      button, .big {
+        border: 1px solid var(--primary-color); border-radius: 24px; padding: 11px 14px; background: none;
+        color: var(--primary-color); font: 600 14px inherit; cursor: pointer;
+      }
+      button.primary, .big { background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
+      button.link { border: 0; color: var(--primary-text-color); display: block; margin: 8px auto 0; }
+      button:disabled { opacity: 0.45; cursor: default; }
+      .big { display: block; width: 100%; box-sizing: border-box; padding: 24px; margin-bottom: 12px; text-align: center; }
+      .big input { display: none; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+      .two > * { flex: 1 1 140px; min-width: 0; }
+      .grow { flex: 1 1 200px; }
+      .field, .select {
+        box-sizing: border-box; border: 1px solid var(--divider-color); border-radius: 22px; padding: 10px 16px;
+        background: none; color: var(--primary-text-color); font: inherit;
+      }
+      .field { width: 100%; }
+      .select { display: block; font-size: 12px; color: var(--secondary-text-color); }
+      .select select { display: block; width: 100%; border: 0; background: var(--card-background-color); color: var(--primary-text-color); font: inherit; font-size: 15px; }
+      .file { display: flex; gap: 10px; align-items: center; }
+      .file span { flex: 1; min-width: 0; word-break: break-all; }
+      .notes { overflow-wrap: anywhere; }
+      .bullet { padding-left: 14px; text-indent: -12px; }
+      .bullet::before { content: "• "; }
+      .msg { padding: 10px 14px; border-radius: 14px; margin-bottom: 10px; background: var(--secondary-background-color); }
+      .msg.ok { color: var(--success-color, #4caf50); }
+      .msg.err { color: var(--error-color, #f44336); }
+      .job { margin-bottom: 12px; padding: 14px; border: 1px solid var(--divider-color); border-radius: 18px; }
+      .job.err { border-color: var(--error-color, #f44336); }
+      .job.ok { border-color: var(--success-color, #4caf50); }
+      progress { width: 100%; margin-top: 6px; }
+    `;
   }
 }
 

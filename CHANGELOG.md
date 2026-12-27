@@ -28,6 +28,10 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Szczegóły węzła na telefonie mieszczą się na ekranie i dają się zamknąć.
 - Karty węzłów pokazują wszystkie czujniki jak aplikacja: wiatr, deszcz, światło, UV, promieniowanie, odległość, wagę, glebę, IAQ, PAX, kanały zasilania, sygnał Wi-Fi i Bluetooth.
 - Mapa: Wędrówki i badanie sygnału z pozycji bramki, z zapisem trasy do GPX.
+- Aktualizacja radia jak w aplikacji: stabilna, alpha lub plik lokalny, podłączone lub inne urządzenie, model i wersja, opis wydania, kopia ustawień na serwerze z przywracaniem, kasowanie po aktualizacji (nie przez sieć).
+- Kopia i przywracanie kluczy, nowy klucz, klucze administratora, strefa czasowa z Home Assistanta.
+- Kanały: edycja w oknie, „Dodaj kanał”, przeciąganie kolejności, usuwanie.
+- Ustawienia sniffera w osobnym oknie, czas trasy, planowanie sieci w skrótach.
 
 ### Poprawione błędy
 - Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
@@ -266,6 +270,10 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ### Fixed
 - Channel entities and notifications stay on their channel when channels are reordered on the radio.
+- Radio update like the app: stable, alpha or local file, connected or other device, model and version, release notes, settings backup on the server with restore, erase after update (not over the network).
+- Key backup and restore, new private key, admin keys, time zone from Home Assistant.
+- Channels: editing in a window, “Add channel”, drag to reorder, delete.
+- Sniffer settings in their own window, route time, network planning tools under shortcuts.
 
 ## 2.8.22
 

@@ -48,6 +48,32 @@ async def versions(hass: Any, source: str) -> list[str]:
     return sorted(names, key=_version_key, reverse=True)
 
 
+ORIGINAL_NOTES = "https://api.meshtastic.org/github/firmware/list"
+
+
+async def releases(hass: Any, source: str) -> list[dict[str, Any]]:
+    """Wersje z oznaczeniem alfa i opisem wydania."""
+    if source == "ours":
+        return [
+            {"name": r["tag_name"], "alpha": bool(r.get("prerelease")), "notes": r.get("body") or ""}
+            for r in await _json(hass, OURS)
+            if any(_usable(a["name"]) for a in r["assets"])
+        ]
+    info: dict[str, tuple[bool, str]] = {}
+    try:
+        data = (await _json(hass, ORIGINAL_NOTES)).get("releases", {})
+        for kind in ("alpha", "stable"):
+            for release in data.get(kind, []):
+                info[str(release.get("id", "")).removeprefix("v")] = (kind == "alpha", release.get("release_notes") or "")
+    except (aiohttp.ClientError, TimeoutError, ValueError, AttributeError):
+        pass  # bez opisów lista nadal działa, wszystko jako stabilne
+    out = []
+    for name in await versions(hass, source):
+        alpha, notes = info.get(name.removeprefix("firmware-"), (False, ""))
+        out.append({"name": name, "alpha": alpha, "notes": notes})
+    return out
+
+
 async def files(hass: Any, source: str, version: str) -> list[dict[str, Any]]:
     if source == "ours":
         release = next((r for r in await _json(hass, OURS) if r["tag_name"] == version), None)

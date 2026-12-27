@@ -36,6 +36,7 @@ from homeassistant.components import websocket_api
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from . import device_backup
 from . import dfu
 from . import firmware_catalog
 from .const import CONF_CONNECTION_BLUETOOTH_ADDRESS, CONF_CONNECTION_TCP_HOST, CONF_CONNECTION_TYPE, DOMAIN, LOGGER
@@ -80,7 +81,8 @@ MAX_PAUSE_MINUTES = 60
 _BEACON = re.compile(r"^Meshtastic_[0-9A-Fa-f]{4}\s+\S{1,32}$")
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
-STATES_RUNNING = ("preparing", "waiting", "connecting", "erasing", "uploading", "verifying")
+STATES_RUNNING = ("preparing", "waiting", "connecting", "erasing", "uploading", "verifying", "restoring")
+AFTER_UPDATE_TIMEOUT_S = 180.0
 
 
 class OtaError(Exception):
@@ -391,8 +393,48 @@ async def _upload_ble(mac: str, data: bytes, digest: str, job: OtaJob) -> None:
         raise OtaError(msg) from err
 
 
+async def _wait_ready(interface: Any) -> None:
+    deadline = time.monotonic() + AFTER_UPDATE_TIMEOUT_S
+    await asyncio.sleep(20.0)  # radio dopiero się restartuje
+    while not (interface.link_up and interface.connected_node() is not None):
+        if time.monotonic() > deadline:
+            msg = "Radio nie wróciło po aktualizacji."
+            raise OtaError(msg)
+        await asyncio.sleep(3.0)
+
+
+async def _wipe(hass: HomeAssistant, entry: ConfigEntry, job: OtaJob, restore: bool) -> None:
+    """Po udanej aktualizacji: ustawienia fabryczne, a na życzenie przywrócenie kopii."""
+    interface = entry.runtime_data.client.interface
+    try:
+        job.set("restoring", "Czekam, aż radio wróci po aktualizacji…", 1.0)
+        await _wait_ready(interface)
+        item = await device_backup.latest(hass, entry.entry_id, interface) if restore else None
+        job.set("restoring", "Kasuję ustawienia radia…")
+        await interface.device_action("factory_reset")
+        if item is not None:
+            await _wait_ready(interface)
+            job.set("restoring", "Przywracam ustawienia…")
+            await device_backup.restore(hass, entry.entry_id, interface, item)
+        job.set("done", "Gotowe.", 1.0)
+    except Exception as err:  # noqa: BLE001 - błąd ma trafić do panelu, nie zawiesić zadania
+        job.error = "Firmware wgrane, ale nie udało się dokończyć kasowania lub przywracania."
+        job.set("error", job.error)
+        _LOGGER.warning("Kasowanie po aktualizacji nieudane (%s)", type(err).__name__)
+    finally:
+        job.finished_at = time.time()
+
+
 async def _run(  # noqa: PLR0913
-    hass: HomeAssistant, entry: ConfigEntry, job: OtaJob, data: bytes, address_hint: str | None, mode: str
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    job: OtaJob,
+    data: bytes,
+    address_hint: str | None,
+    mode: str,
+    other: bool = False,
+    wipe: bool = False,
+    restore: bool = False,
 ) -> None:
     interface = entry.runtime_data.client.interface
     digest_bytes = hashlib.sha256(data).digest()
@@ -418,6 +460,19 @@ async def _run(  # noqa: PLR0913
             # Sprawdzamy przed restartem radia — po nim nie ma już odwrotu do zwykłej pracy bez ponownego uruchomienia.
             msg = "Do OTA przez Bluetooth podaj adres BLE radia (AA:BB:CC:DD:EE:FF)."
             raise OtaError(msg)
+        if other:
+            # inne urządzenie: musi już czekać w trybie OTA, podłączonego radia nie ruszamy
+            if mode == "ble":
+                job.address = str(mac)
+                await _upload_ble(str(mac), data, digest, job)
+            else:
+                if not address_hint:
+                    msg = "Dla innego urządzenia podaj jego adres IP."
+                    raise OtaError(msg)
+                job.address = address_hint
+                await _upload(address_hint, data, digest, job)
+            job.set("done", "Gotowe.", 1.0)
+            return
         job.set("preparing", "Proszę radio o restart do trybu OTA…", 0.0)
         try:
             await asyncio.wait_for(
@@ -482,6 +537,8 @@ async def _run(  # noqa: PLR0913
         job.finished_at = time.time()
         with contextlib.suppress(Exception):
             await interface.resume_link()
+        if wipe and not other and job.state == "done":
+            await _wipe(hass, entry, job, restore)
 
 
 def _entry(hass: HomeAssistant, entry_id: str) -> ConfigEntry | None:
@@ -510,6 +567,18 @@ def _status(hass: HomeAssistant, entry: ConfigEntry, files: list[dict[str, Any]]
         "files": files,
         "connection_type": entry.data.get(CONF_CONNECTION_TYPE),
         "host": entry.data.get(CONF_CONNECTION_TCP_HOST),
+        "device": _device(interface),
+    }
+
+
+def _device(interface: Any) -> dict[str, Any]:
+    info = getattr(interface, "_connected_node_info", None)
+    metadata = interface.connected_node_metadata()
+    node = interface.connected_node() or {}
+    return {
+        "pio_env": getattr(info, "pio_env", "") or "",
+        "firmware": getattr(metadata, "firmware_version", "") or "",
+        "model": (node.get("user") or {}).get("hwModel", ""),
     }
 
 
@@ -536,6 +605,10 @@ async def ws_ota_status(hass, connection, msg) -> None:
         vol.Required("file"): str,
         vol.Optional("address", default=""): vol.All(str, vol.Length(max=64)),
         vol.Optional("mode", default="wifi"): vol.In(["wifi", "ble", "dfu"]),
+        vol.Optional("other", default=False): bool,
+        vol.Optional("backup", default=False): bool,
+        vol.Optional("wipe", default=False): bool,
+        vol.Optional("restore", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -574,10 +647,24 @@ async def ws_ota_start(hass, connection, msg) -> None:
         connection.send_error(msg["id"], "bad_address", "Nieprawidłowy adres radia.")
         return
 
+    if msg["wipe"] and entry.data.get(CONF_CONNECTION_TYPE) == "tcp":
+        connection.send_error(msg["id"], "bad_option", "Kasowanie usunęłoby Wi-Fi w radiu — niedostępne przy połączeniu przez sieć.")
+        return
+    if msg["backup"] and not msg["other"]:
+        try:
+            await device_backup.save(hass, entry.entry_id, entry.runtime_data.client.interface)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Kopia przed aktualizacją nieudana (%s)", type(err).__name__)
+            connection.send_error(msg["id"], "backup_failed", "Nie udało się zapisać kopii ustawień — aktualizacja nie ruszyła.")
+            return
+
     job = _jobs(hass)[entry.entry_id] = OtaJob()  # świeży stan
     job.file = name
     job.started_at = time.time()
-    job.task = hass.async_create_background_task(_run(hass, entry, job, data, address or None, mode), "meshtastic_ota")
+    job.task = hass.async_create_background_task(
+        _run(hass, entry, job, data, address or None, mode, msg["other"], msg["wipe"], msg["restore"]),
+        "meshtastic_ota",
+    )
     connection.send_result(msg["id"], {"started": True})
 
 
@@ -631,7 +718,7 @@ async def ws_ota_catalog(hass, connection, msg) -> None:
     source, version, file = msg["source"], msg.get("version"), msg.get("file")
     try:
         if not version:
-            result = {"versions": await firmware_catalog.versions(hass, source)}
+            result = {"versions": await firmware_catalog.releases(hass, source)}
         elif not file:
             listed = await firmware_catalog.files(hass, source, version)
             result = {"files": [{"name": f["name"], "size": f["size"]} for f in listed]}
@@ -719,7 +806,7 @@ class OtaUploadView(HomeAssistantView):
 def async_register_ota(hass: HomeAssistant) -> None:
     """Zarejestruj komendy i widok OTA. Błąd rejestracji nie może zatrzymać panelu."""
     try:
-        for handler in (ws_ota_status, ws_ota_start, ws_ota_catalog, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume):
+        for handler in (ws_ota_status, ws_ota_start, ws_ota_catalog, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume, device_backup.ws_device_backup):
             websocket_api.async_register_command(hass, handler)
         hass.http.register_view(OtaUploadView())
     except Exception:  # noqa: BLE001
