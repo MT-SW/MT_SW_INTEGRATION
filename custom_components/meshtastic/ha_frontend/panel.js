@@ -39,6 +39,15 @@ const DEVICE_ACTIONS = {
 };
 const TABS = ["radio", "messages", "nodes", "health", "map", "settings"];
 
+const TAB_ICONS = {
+  radio: "mdi:radio-handheld",
+  messages: "mdi:message-text",
+  nodes: "mdi:account-group",
+  health: "mdi:heart-pulse",
+  map: "mdi:map",
+  settings: "mdi:cog",
+};
+
 function tabFromPath() {
   const parts = location.pathname.replace(/\/+$/, "").split("/");
   const tab = parts[parts.length - 1];
@@ -863,13 +872,15 @@ class MeshtasticPanel extends LitElement {
                   this._selectTab(tab);
                 }}
               >
-                ${t(this.hass, `tab.${tab}`)}
+                <ha-icon icon=${TAB_ICONS[tab]}></ha-icon>
+                <span>${t(this.hass, `tab.${tab}`)}</span>
               </button>
             `
           )}
         </div>
 
         ${this._renderTab()}
+        <div class="tab-spacer"></div>
         ${this._renderStatusBanner()}
       </ha-top-app-bar-fixed>
     `;
@@ -943,6 +954,62 @@ class MeshtasticPanel extends LitElement {
 
       .tab:hover {
         color: var(--primary-text-color);
+      }
+
+      .tab ha-icon {
+        --mdc-icon-size: 18px;
+        margin-inline-end: 6px;
+      }
+
+      .tab-spacer {
+        display: none;
+      }
+
+      /* Na telefonie zakładki są na dole, jak w aplikacji. */
+      @media (max-width: 640px) {
+        :host {
+          --mtsw-tab-height: calc(
+            100vh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
+              var(--safe-area-inset-bottom, 0px) - 58px
+          );
+        }
+        .tab-bar {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 6;
+          gap: 0;
+          height: 58px;
+          box-sizing: content-box;
+          padding: 0 2px var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+          border-bottom: none;
+          border-top: 1px solid var(--divider-color);
+        }
+        .tab {
+          flex: 1 0 auto;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 2px;
+          padding: 4px 6px;
+          font-size: 11px;
+          border: none;
+          border-radius: 16px;
+          margin: 3px 0;
+        }
+        .tab ha-icon {
+          --mdc-icon-size: 22px;
+          margin: 0;
+        }
+        .tab-spacer {
+          display: block;
+          height: 58px;
+        }
+        .status-banner {
+          bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+        }
       }
 
       .tab-placeholder {

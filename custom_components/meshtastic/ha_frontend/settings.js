@@ -483,9 +483,9 @@ export class MeshSettingsTab extends LitElement {
         .mtsw-page h3 { margin: 14px 0 6px; font-weight: 500; }
         .mtsw-page h4 { margin: 18px 0 8px; font-weight: 500; color: var(--secondary-text-color); font-size: 14px; }
         .mtsw-page .hint { font-size: 12px; color: var(--secondary-text-color); margin: 0 0 8px; }
-        .mtsw-row { display: flex; gap: 12px; align-items: center; cursor: pointer; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+        .mtsw-row { display: flex; gap: 12px; align-items: center; cursor: pointer; background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 14px 16px; margin-bottom: 8px; }
         .mtsw-row:hover { background: var(--secondary-background-color); }
-        .mtsw-row ha-icon { color: var(--secondary-text-color); flex: none; }
+        .mtsw-row ha-icon { color: var(--primary-color); flex: none; }
         .mtsw-row span { display: flex; flex-direction: column; gap: 2px; }
         .mtsw-row small { color: var(--secondary-text-color); font-size: 12px; }
         .mtsw-go { margin-left: auto; }
