@@ -16,7 +16,7 @@ import { preparePhoto } from "./photo.js";
 import "./components.js";
 import "./image-viewer.js";
 import "./message-info.js";
-import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions } from "./message-tools.js";
+import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { reassemble, byteLength, splitPartCount, COMPOSER_MAX_BYTES } from "./message-split.js";
 
@@ -46,6 +46,9 @@ class MeshMessagesTab extends LitElement {
       _viewerSrc: { type: String },
       _bar: { type: String },
       _emojiFor: { type: Object },
+      _menuFor: { type: Object },
+      _replyTo: { type: Object },
+      _forward: { type: Object },
     };
   }
 
@@ -69,6 +72,9 @@ class MeshMessagesTab extends LitElement {
     this._viewerSrc = null; // adres zdjęcia otwartego na pełnym ekranie
     this._bar = null; // klucz wiadomości z otwartym paskiem reakcji
     this._emojiFor = null; // wiadomość, dla której otwarte jest okno wyboru emoji
+    this._menuFor = null; // wiadomość, dla której otwarte jest menu
+    this._replyTo = null; // { key: rozmowa, message } — odpowiedź z cytatem
+    this._forward = null; // wiadomość do przekazania (wybór rozmowy)
     this._shownImages = new Set(); // obrazki załadowane ręcznie, gdy automatyka jest wyłączona
     this._failedImages = new Set();
     this._settingsRequested = false;
@@ -301,7 +307,121 @@ class MeshMessagesTab extends LitElement {
 
   _openMenu(message) {
     this._bar = null;
-    this._info = { id: message.id, ts: message.ts };
+    this._menuFor = message;
+  }
+
+  _renderMenu(conversation) {
+    const message = this._menuFor;
+    if (!message) {
+      return "";
+    }
+    const retry = message.direction === "out" && this._statusOf(message).retryable;
+    const items = [
+      message.id ? { id: "reply", icon: "mdi:reply", label: t(this.hass, "messages.reply") } : null,
+      { id: "copy", icon: "mdi:content-copy", label: t(this.hass, "messages.copy") },
+      retry ? { id: "retry", icon: "mdi:refresh", label: t(this.hass, "messages.retry") } : null,
+      { id: "forward", icon: "mdi:share", label: t(this.hass, "messages.forward") },
+      { id: "info", icon: "mdi:information-outline", label: t(this.hass, "messages.details") },
+      { id: "delete", icon: "mdi:trash-can-outline", label: t(this.hass, "messages.delete") },
+    ].filter(Boolean);
+    return html`<mesh-sheet
+      .heading=${t(this.hass, "messages.menu_title")}
+      .items=${items}
+      @close=${() => (this._menuFor = null)}
+      @pick=${(e) => this._menuAction(e.detail, conversation, message)}
+    ></mesh-sheet>`;
+  }
+
+  async _menuAction(action, conversation, message) {
+    this._menuFor = null;
+    if (action === "reply") {
+      this._replyTo = { key: conversation.key, message };
+      await this.updateComplete;
+      this.renderRoot.querySelector("textarea")?.focus();
+    } else if (action === "copy") {
+      // bez „await” przed kopiowaniem: iPhone pozwala kopiować tylko prosto z kliknięcia
+      const ok = await copyText(message.text);
+      this._toast(t(this.hass, ok ? "messages.copied" : "messages.copy_failed"));
+    } else if (action === "retry") {
+      await this._retry(conversation, message);
+    } else if (action === "forward") {
+      this._forward = message;
+    } else if (action === "info") {
+      this._info = { id: message.id, ts: message.ts };
+    } else if (action === "delete") {
+      await this._deleteMessage(conversation, message);
+    }
+  }
+
+  _toast(message) {
+    this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }));
+  }
+
+  /* Ponowienie jak w aplikacji: nowa wysyłka, a nieudany wpis znika z historii. */
+  async _retry(conversation, message) {
+    const extra = message.reply_id ? { reply_id: message.reply_id } : {};
+    console.debug("MT_SW: ponowienie wiadomości");
+    if (await this._sendText(conversation, message.text, extra)) {
+      await this._deleteMessage(conversation, message);
+    }
+  }
+
+  async _forwardTo(key, conversations) {
+    const message = this._forward;
+    this._forward = null;
+    const target = conversations.find((c) => c.key === key);
+    if (!message || !target) {
+      return;
+    }
+    this._selected = target.key;
+    console.debug("MT_SW: przekazanie wiadomości");
+    await this._sendText(target, message.text);
+  }
+
+  _renderForward(conversations) {
+    if (!this._forward) {
+      return "";
+    }
+    const items = conversations.map((c) => ({
+      id: c.key,
+      icon: c.kind === "channel" ? "mdi:pound" : "mdi:account",
+      label: c.name,
+    }));
+    return html`<mesh-sheet
+      .heading=${t(this.hass, "messages.forward_to")}
+      .items=${items}
+      @close=${() => (this._forward = null)}
+      @pick=${(e) => this._forwardTo(e.detail, conversations)}
+    ></mesh-sheet>`;
+  }
+
+  _findById(conversation, id) {
+    return conversation.messages.find((m) => (m.split ? m.split.parts : [m]).some((part) => part.id === id));
+  }
+
+  _senderName(message) {
+    return message.direction === "out" ? t(this.hass, "messages.you") : message.from_name || this._nodeName(message.from);
+  }
+
+  _renderQuote(conversation, message) {
+    if (!message.reply_id || message.emoji) {
+      return "";
+    }
+    const quoted = this._findById(conversation, message.reply_id);
+    return html`<button class="quote" @click=${(e) => { e.stopPropagation(); if (quoted) { this._scrollTo(quoted); } }}>
+      ${quoted
+        ? html`<b>${this._senderName(quoted)}</b><span>${quoted.text}</span>`
+        : html`<span>${t(this.hass, "messages.quote_missing")}</span>`}
+    </button>`;
+  }
+
+  /* Przewija sam wątek (scrollIntoView potrafi przesunąć całą stronę Home Assistanta). */
+  _scrollTo(message) {
+    const thread = this.renderRoot.querySelector(".thread");
+    const row = thread?.querySelector(`[data-key="${this._messageKey(message)}"]`);
+    if (row) {
+      thread.scrollTop += row.getBoundingClientRect().top - thread.getBoundingClientRect().top - thread.clientHeight / 3;
+    }
   }
 
   _renderEmojiPicker(conversation) {
@@ -358,9 +478,15 @@ class MeshMessagesTab extends LitElement {
     }
   }
 
+  _replyFor(conversation) {
+    return conversation && this._replyTo && this._replyTo.key === conversation.key ? this._replyTo.message : null;
+  }
+
   async _send(conversation) {
-    if (await this._sendText(conversation, (this._draft || "").trim())) {
+    const reply = this._replyFor(conversation);
+    if (await this._sendText(conversation, (this._draft || "").trim(), reply ? { reply_id: reply.id } : {})) {
       this._draft = "";
+      this._replyTo = null;
     }
   }
 
@@ -424,18 +550,23 @@ class MeshMessagesTab extends LitElement {
     }
   }
 
-  async _deleteMessage(message) {
+  /* Usuwa wiadomość razem z wszystkimi jej częściami i reakcjami na nią. */
+  async _deleteMessage(conversation, message) {
     if (this._deleting) {
       return;
     }
     this._deleting = true;
+    const parts = message.split ? message.split.parts : [message];
+    const reactions = parts.flatMap((part) => conversation.reactions.get(part.id) || []);
     try {
-      await this.hass.callWS({
-        type: "meshtastic/delete_message",
-        entry_id: this.entryId,
-        ts: message.ts,
-        message_id: message.id ?? null,
-      });
+      for (const item of [...parts, ...reactions]) {
+        await this.hass.callWS({
+          type: "meshtastic/delete_message",
+          entry_id: this.entryId,
+          ts: item.ts,
+          message_id: item.id ?? null,
+        });
+      }
     } catch (err) {
       console.error("MT_SW: nie udało się usunąć wiadomości", err);
       this._error = t(this.hass, "messages.delete_failed");
@@ -543,11 +674,12 @@ class MeshMessagesTab extends LitElement {
             ?disabled=${this._deleting}
             @click=${(e) => {
               e.stopPropagation();
-              this._deleteMessage(message);
+              this._deleteMessage(conversation, message);
             }}
           >
             <ha-icon icon="mdi:trash-can-outline"></ha-icon>
           </button>
+          ${this._renderQuote(conversation, message)}
           <div class="text">${this._renderText(message.text)}</div>
           ${this._renderSplitNote(message)}
           ${this._renderImages(message.text)}
@@ -660,6 +792,16 @@ class MeshMessagesTab extends LitElement {
                 ${draftImages.map((url) => html`<img src=${url} referrerpolicy="no-referrer" alt=${t(this.hass, "messages.image_alt")} @error=${(e) => { e.target.style.display = "none"; }} />`)}
               </div>`
             : ""}
+          ${this._replyFor(active)
+            ? html`<div class="reply-bar">
+                <ha-icon icon="mdi:reply"></ha-icon>
+                <div>
+                  <b>${this._senderName(this._replyFor(active))}</b>
+                  <span>${this._replyFor(active).text}</span>
+                </div>
+                <button title=${t(this.hass, "messages.reply_cancel")} @click=${() => (this._replyTo = null)}>✕</button>
+              </div>`
+            : ""}
           <div class="composer">
             <button
               class="add-photo"
@@ -714,6 +856,8 @@ class MeshMessagesTab extends LitElement {
       ></mesh-confirm-dialog>
       <mesh-image-viewer .src=${this._viewerSrc || ""} @close=${() => { this._viewerSrc = null; }}></mesh-image-viewer>
       ${this._renderEmojiPicker(active)}
+      ${this._renderMenu(active)}
+      ${this._renderForward(conversations)}
       ${this._info
         ? html`<mesh-message-info
             .hass=${this.hass}
@@ -903,6 +1047,56 @@ class MeshMessagesTab extends LitElement {
           background: var(--secondary-background-color);
           color: var(--primary-text-color);
           font-size: 20px;
+          cursor: pointer;
+        }
+
+        .quote {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          margin-bottom: 4px;
+          padding: 4px 8px;
+          border: none;
+          border-inline-start: 3px solid currentColor;
+          border-radius: 6px;
+          background: rgba(127, 127, 127, 0.18);
+          color: inherit;
+          font: inherit;
+          font-size: 12px;
+          text-align: start;
+          cursor: pointer;
+        }
+
+        .quote span,
+        .reply-bar span {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          overflow-wrap: anywhere;
+        }
+
+        .reply-bar {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 16px;
+          border-top: 1px solid var(--divider-color);
+          background: var(--card-background-color);
+          font-size: 12px;
+        }
+
+        .reply-bar > div {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .reply-bar button {
+          width: 36px;
+          height: 36px;
+          border: none;
+          background: none;
+          color: var(--secondary-text-color);
           cursor: pointer;
         }
 

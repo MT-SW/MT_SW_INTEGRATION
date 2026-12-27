@@ -176,3 +176,31 @@ class MeshSheet extends LitElement {
 if (!customElements.get("mesh-sheet")) {
   customElements.define("mesh-sheet", MeshSheet);
 }
+
+/* Kopiowanie działa też bez HTTPS i na iPhonie: gdy przeglądarka nie daje schowka,
+   zaznaczamy tekst w ukrytym polu i kopiujemy go poleceniem „copy” (musi być w obsłudze kliknięcia). */
+export async function copyText(text) {
+  if (globalThis.isSecureContext && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (err) {
+      // próbujemy starszym sposobem
+    }
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+  document.body.appendChild(area);
+  area.focus({ preventScroll: true });
+  area.select();
+  area.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (err) {
+    ok = false;
+  }
+  area.remove();
+  return ok;
+}
