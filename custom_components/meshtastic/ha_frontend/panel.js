@@ -8,6 +8,7 @@
  * i pobieranie danych przez WebSocket API integracji.
  */
 
+import { showWhatsNew } from "./whats-new.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
 import { setSignalPresetFromConfig, setLnaGain } from "./signal-quality.js";
@@ -150,6 +151,10 @@ class MeshtasticPanel extends LitElement {
   }
 
   updated(changed) {
+    if (!this._whatsNewShown && this.hass) {
+      this._whatsNewShown = true;
+      showWhatsNew(this.shadowRoot, this.hass.language);
+    }
     // hass wjeżdża do panelu już po pierwszym renderze, więc pierwsze
     // pobranie danych odpalamy dopiero tutaj.
     if (changed.has("hass") && !changed.get("hass") && this.hass) {
