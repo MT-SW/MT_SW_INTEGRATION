@@ -19,6 +19,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Węzły: status aktywności (czy ktoś jest przy węźle) — ikona na liście i w szczegółach, filtr „Tylko aktywne”, sortowanie wg aktywności, pytanie o status i przełącznik w ustawieniach własnego radia (MT_SW_FIRMWARE v3). Zmiana statusu wysyła zdarzenie `meshtastic_node_presence` do automatyzacji.
 - Ustawienia → Telemetria: statystyki lokalne własnego radia (dodatkowa i rozszerzona telemetria oraz co ile je wysyłać; MT_SW_FIRMWARE v3).
 - Diagnostyka węzła: statystyki sieci LAN (adres w sieci lokalnej, Wi-Fi lub Ethernet, UDP i MQTT; MT_SW_FIRMWARE v3).
+- Administracja zdalna: odczyt list ulubionych i ignorowanych zdalnego węzła (MT_SW_FIRMWARE v3).
 
 ## 2.8.22.test.1
 
@@ -157,6 +158,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Nodes: activity status (is anyone at the node) — icon on the list and in the details, an “Active only” filter, sorting by activity, asking for the status and a switch in your radio's settings (MT_SW_FIRMWARE v3). A status change fires the `meshtastic_node_presence` event for automations.
 - Settings → Telemetry: your radio's local statistics (extra and extended telemetry and how often to send them; MT_SW_FIRMWARE v3).
 - Node diagnostics: LAN statistics (local network address, Wi-Fi or Ethernet, UDP and MQTT; MT_SW_FIRMWARE v3).
+- Remote administration: reading a remote node's favorite and ignored lists (MT_SW_FIRMWARE v3).
 
 ## 2.8.22.test.1
 

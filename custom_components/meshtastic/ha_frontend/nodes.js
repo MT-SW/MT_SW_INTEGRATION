@@ -1150,6 +1150,7 @@ class MeshNodesTab extends LitElement {
                   .entryId=${this.entryId}
                   .nodeId=${node.node_id}
                   .nodeHex=${node.node_hex}
+                  .nodes=${this.nodes}
                 ></mesh-remote-admin>`}
 
             ${this._neighborsShown && node.neighbors && node.neighbors.length

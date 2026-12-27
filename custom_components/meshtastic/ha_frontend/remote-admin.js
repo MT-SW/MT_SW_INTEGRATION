@@ -19,6 +19,14 @@ import "./settings.js";
 const TEXT = {
   pl: {
     title: "Administracja zdalna",
+    lists_read: "Odczytaj listy z węzła",
+    lists_reading: "Odczytywanie list…",
+    lists_fav: "Ulubione na tym węźle",
+    lists_ign: "Ignorowane na tym węźle",
+    lists_empty: "Lista jest pusta.",
+    lists_help: "Odczyt wymaga MT_SW_FIRMWARE v3 i klucza administratora. Kliknięcie pozycji wpisuje jej numer w polu powyżej.",
+    lists_old: "Ten węzeł ma starsze firmware niż MT_SW_FIRMWARE v3, więc nic nie wysłano.",
+    lists_failed: "Węzeł nie oddał list.",
     open: "Otwórz",
     close: "Zamknij",
     session: "Sesja administratora",
@@ -73,6 +81,14 @@ const TEXT = {
     quick_sent: "Wysłano {c}.",
   },
   en: {
+    lists_read: "Read the lists from the node",
+    lists_reading: "Reading the lists…",
+    lists_fav: "Favorites on this node",
+    lists_ign: "Ignored on this node",
+    lists_empty: "The list is empty.",
+    lists_help: "Reading needs MT_SW_FIRMWARE v3 and the admin key. Clicking an entry puts its ID in the field above.",
+    lists_old: "This node's firmware is older than MT_SW_FIRMWARE v3, so nothing was sent.",
+    lists_failed: "The node did not return the lists.",
     title: "Remote administration",
     open: "Open",
     close: "Close",
@@ -186,6 +202,9 @@ class MeshRemoteAdmin extends LitElement {
       entryId: { type: String },
       nodeId: { type: Number },
       nodeHex: { type: String },
+      nodes: { type: Array },
+      _lists: { state: true },
+      _listsState: { type: String, state: true },
       _session: { type: Object, state: true },
       _busy: { type: String, state: true },
       _notice: { type: String, state: true },
@@ -213,6 +232,8 @@ class MeshRemoteAdmin extends LitElement {
     this._pinState = "";
     this._settings = false;
     this._missing = [];
+    this._lists = null;
+    this._listsState = "";
     this._bridge = (type, data) => this._settingsWs(type, data);
   }
 
@@ -227,6 +248,8 @@ class MeshRemoteAdmin extends LitElement {
 
   updated(changed) {
     if (changed.has("nodeId") && changed.get("nodeId") !== undefined) {
+      this._lists = null;
+      this._listsState = "";
       this._session = null;
       this._notice = "";
       this._error = "";
@@ -339,8 +362,66 @@ class MeshRemoteAdmin extends LitElement {
         this._error = this._tr("failed");
       } else {
         this._notice = this._tr("done");
+        // pokazane listy odświeżamy, żeby nie kłamały po zmianie
+        if (this._lists) await this._readLists();
       }
     }
+  }
+
+  async _readLists() {
+    const nodeId = this.nodeId;
+    this._listsState = "reading";
+    try {
+      const result = await this.hass.callWS({
+        type: "meshtastic/ondemand",
+        entry_id: this.entryId,
+        node_id: nodeId,
+        query: "favorite_ignored",
+        timeout: 40,
+      });
+      if (nodeId !== this.nodeId) return;
+      this._lists = (result.data && result.data.nodes) || [];
+      this._listsState = "";
+    } catch (err) {
+      console.error("MT_SW: odczyt list węzła", err);
+      if (nodeId !== this.nodeId) return;
+      this._listsState = String(err && err.message).startsWith("old_firmware") ? "old" : "failed";
+    }
+  }
+
+  _renderLists() {
+    const name = (id) => {
+      const hex = `!${(id >>> 0).toString(16).padStart(8, "0")}`;
+      const node = (this.nodes || []).find((n) => n.node_id === id);
+      const label = node && (node.long_name || node.short_name);
+      return { hex, label: label ? `${label} (${hex})` : hex };
+    };
+    const list = (key, flag) => {
+      const items = this._lists.filter((entry) => entry[flag]);
+      return html`
+        <div class="sub">${this._tr(key)} (${items.length})</div>
+        ${items.length
+          ? html`<div class="buttons">
+              ${items.map((entry) => {
+                const node = name(entry.nodeId);
+                return html`<button @click=${() => (this._target = node.hex)}>${node.label}</button>`;
+              })}
+            </div>`
+          : html`<div class="help">${this._tr("lists_empty")}</div>`}
+      `;
+    };
+    const reading = this._listsState === "reading";
+    return html`
+      <div class="buttons">
+        <button ?disabled=${reading || Boolean(this._busy)} @click=${() => this._readLists()}>
+          ${this._tr(reading ? "lists_reading" : "lists_read")}
+        </button>
+      </div>
+      ${this._listsState === "old" ? html`<div class="help">${this._tr("lists_old")}</div>` : ""}
+      ${this._listsState === "failed" ? html`<div class="help">${this._tr("lists_failed")}</div>` : ""}
+      ${this._lists ? html`${list("lists_fav", "favorite")}${list("lists_ign", "ignored")}` : ""}
+      <div class="help">${this._tr("lists_help")}</div>
+    `;
   }
 
   async _addContact() {
@@ -553,6 +634,7 @@ class MeshRemoteAdmin extends LitElement {
         <button ?disabled=${busy} @click=${() => this._flag("ign", false)}>${this._tr("ign_remove")}</button>
       </div>
       <div class="help">${this._tr("node_db_help")}</div>
+      ${this._renderLists()}
       <div class="sub">${this._tr("add_contact")}</div>
       <div class="row">
         <input
