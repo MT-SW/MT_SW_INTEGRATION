@@ -167,6 +167,8 @@ function rateChannel(util) {
   return util < 25 ? 2 : util < 50 ? 1 : 0;
 }
 
+const VIEW_ICONS = { power: "mdi:battery-outline", signal: "mdi:signal-cellular-outline", ether: "mdi:signal", environment: "mdi:thermometer", resources: "mdi:chip", traffic: "mdi:swap-vertical", neighbors: "mdi:account-group" };
+
 class MeshHealthTab extends LitElement {
   static get properties() {
     return {
@@ -544,7 +546,7 @@ class MeshHealthTab extends LitElement {
       <div class="wrap">
         <h3>${this._tr("title")}</h3>
         <div class="viewbar">
-          ${METRICS.map((m) => html`<button class="vb ${this._view === m.id ? "on" : ""}" @click=${() => (this._view = m.id)}>${(this.hass && this.hass.language || "pl").startsWith("pl") ? m.pl : m.en}</button>`)}
+          ${METRICS.map((m) => html`<button class="vb ${this._view === m.id ? "on" : ""}" @click=${() => (this._view = m.id)}><ha-icon icon=${VIEW_ICONS[m.id] || "mdi:chart-line"}></ha-icon>${(this.hass && this.hass.language || "pl").startsWith("pl") ? m.pl : m.en}</button>`)}
           <button class="vb ${this._view === "summary" ? "on" : ""}" @click=${() => (this._view = "summary")}>${this._tr("summary")}</button>
         </div>
         ${this._view !== "summary"
@@ -671,8 +673,9 @@ class MeshHealthTab extends LitElement {
       .legend, .empty { font-size: 12px; color: var(--secondary-text-color); }
       .empty { padding: 24px 16px; font-size: 14px; }
       .viewbar { flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 6px; border-radius: 28px; background: var(--card-background-color); }
-      .viewbar .vb { flex: 1 0 auto; border: none; background: none; border-radius: 22px; padding: 10px 16px; }
-      .viewbar .vb.on { background: var(--secondary-background-color); color: var(--primary-color); font-weight: 600; }
+      .viewbar .vb { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-bottom: 3px solid transparent; background: none; border-radius: 0; padding: 10px 16px; color: var(--primary-color); }
+      .viewbar .vb ha-icon { --mdc-icon-size: 18px; }
+      .viewbar .vb.on { background: none; border-bottom-color: var(--primary-color); color: var(--primary-color); font-weight: 600; }
       .chip { border-radius: 18px; padding: 7px 14px; }
       .search { border-radius: 24px; padding: 11px 16px; }
     `;

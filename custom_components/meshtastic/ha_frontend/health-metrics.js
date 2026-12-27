@@ -75,9 +75,24 @@ function levelOf(metric, v) {
   }
 }
 
+/* Stany jak w aplikacji: dobrze / średnio / źle / brak danych. */
+const STATES = [
+  { id: "good", color: "var(--primary-color)", pl: "Dobrze", en: "Good" },
+  { id: "ok", color: "#f4212e", pl: "Średnio", en: "Fair" },
+  { id: "bad", color: "#b03cff", pl: "Źle", en: "Bad" },
+  { id: "", color: "#4ea1ff", pl: "Brak danych", en: "No data" },
+];
+const stateOf = (id) => STATES.find((s) => s.id === id) || STATES[3];
+const CHART_LEVEL = { battery: "power", snr: "signal", airtime: "ether" };
+const TAB_ICON = { power: "mdi:battery-outline", signal: "mdi:signal-cellular-outline", ether: "mdi:signal", environment: "mdi:thermometer", resources: "mdi:chip", traffic: "mdi:swap-vertical", neighbors: "mdi:account-group" };
+const TYPES = [["line", "Linia", "Line"], ["gauge", "Zegar", "Gauge"], ["bars", "Słupki", "Bars"], ["heat", "Mapa cieplna", "Heatmap"]];
+
 class MtswHealthMetrics extends LitElement {
   static get properties() {
     return {
+      _type: { state: true },
+      _problems: { state: true },
+      _more: { state: true },
       hass: { type: Object },
       entryId: { type: String },
       nodes: { type: Array },
@@ -104,6 +119,9 @@ class MtswHealthMetrics extends LitElement {
 
   constructor() {
     super();
+    this._type = "line";
+    this._problems = false;
+    this._more = false;
     this.nodes = [];
     this._metric = "power";
     this._search = "";
@@ -327,42 +345,217 @@ class MtswHealthMetrics extends LitElement {
     });
   }
 
+  _pl() {
+    return ((this.hass && this.hass.language) || "pl").startsWith("pl");
+  }
+
+  _num(v, digits = 1) {
+    const text = v.toFixed(digits);
+    return this._pl() ? text.replace(".", ",") : text;
+  }
+
+  _word(level) {
+    const s = stateOf(level);
+    return this._pl() ? s.pl : s.en;
+  }
+
+  _online(node) {
+    return Boolean(node.last_heard) && Date.now() / 1000 - node.last_heard < 7200;
+  }
+
+  /* Wypełnienie paska pod węzłem (0–100). */
+  _percent(v) {
+    if (!isNum(v)) return 0;
+    const p = this._metric === "signal" ? ((v + 20) / 30) * 100 : v;
+    return Math.max(0, Math.min(100, p));
+  }
+
+  _scoreCard(rows) {
+    const pl = this._pl();
+    const counts = STATES.map((s) => rows.filter((r) => levelOf(this._metric, r.value) === s.id).length);
+    const rated = counts[0] + counts[1] + counts[2];
+    let from = 0;
+    const slices = STATES.map((s, i) => {
+      const to = from + (rows.length ? (counts[i] / rows.length) * 100 : 0);
+      const slice = `${s.color} ${from}% ${to}%`;
+      from = to;
+      return slice;
+    });
+    return html`<div class="score">
+      <div class="donut" style="background:conic-gradient(${rows.length ? slices.join(",") : "var(--divider-color) 0 100%"})">
+        <span>${rated ? `${Math.round((counts[0] / rated) * 100)}%` : "–"}</span>
+      </div>
+      <div>
+        <b>${pl ? "Kondycja sieci" : "Network health"}</b>
+        <small>${pl ? `${counts[0]} z ${rated} węzłów w dobrym stanie` : `${counts[0]} of ${rated} nodes in good state`}</small>
+        <small>Online ${rows.filter((r) => this._online(r.node)).length} / ${rows.length}</small>
+        <div class="legend">${STATES.map((s, i) => html`<span><i style="background:${s.color}"></i>${counts[i]} ${pl ? s.pl : s.en}</span>`)}</div>
+      </div>
+    </div>`;
+  }
+
+  _nodeCard(r) {
+    const pl = this._pl();
+    const s = this._series[String(r.node.node_id)];
+    const level = levelOf(this._metric, r.value);
+    const color = stateOf(level).color;
+    return html`<div class="hnode" style="--state:${color}" @click=${() => this._open(r.node)}>
+      <span class="badge">${r.node.short_name || "?"}</span>
+      <span class="nm">
+        <b>${r.node.is_favorite ? "★ " : ""}${this._name(r.node)}</b>
+        <small><i class=${this._online(r.node) ? "on" : ""}></i>${this._online(r.node) ? "Online" : pl ? "Nieaktywny" : "Offline"}</small>
+      </span>
+      <span class="spk">${s ? this._spark(s.values) : ""}</span>
+      <span class="val"><b>${r.value === null ? "–" : this._fmt(r.value)}</b><small>${this._word(level)}</small></span>
+      <span class="meter"><i style="width:${this._percent(r.value)}%"></i></span>
+    </div>`;
+  }
+
+  _gauge(last, lo, hi) {
+    const span = hi - lo || 1;
+    const share = Math.max(0, Math.min(1, (last - lo) / span));
+    return html`<svg class="gauge" viewBox="0 0 120 66">
+      <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="var(--divider-color)" stroke-width="10"></path>
+      <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="currentColor" stroke-width="10" pathLength="100" stroke-dasharray="${share * 100} 100"></path>
+    </svg>`;
+  }
+
+  /* Słupki: średnie z 24 równych odcinków czasu. */
+  _bars(points) {
+    const t0 = points[0].ts;
+    const span = points[points.length - 1].ts - t0 || 1;
+    const sums = Array.from({ length: 24 }, () => [0, 0]);
+    points.forEach((p) => {
+      const i = Math.min(23, Math.floor(((p.ts - t0) / span) * 24));
+      sums[i][0] += p.v;
+      sums[i][1] += 1;
+    });
+    const values = sums.map(([sum, count]) => (count ? sum / count : null));
+    const present = values.filter(isNum);
+    const lo = Math.min(0, ...present);
+    const hi = Math.max(...present, lo + 1);
+    return html`<div class="bars">${values.map(
+      (v) => html`<i title=${isNum(v) ? this._num(v) : ""} style="height:${isNum(v) ? Math.max(3, ((v - lo) / (hi - lo)) * 100) : 0}%"></i>`
+    )}</div>`;
+  }
+
+  /* Mapa cieplna: wiersz na dzień, pole na godzinę (ostatnie 14 dni). */
+  _heat(points) {
+    const days = new Map();
+    points.forEach((p) => {
+      const d = new Date(p.ts);
+      const key = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (!days.has(key)) days.set(key, Array.from({ length: 24 }, () => [0, 0]));
+      const cell = days.get(key)[d.getHours()];
+      cell[0] += p.v;
+      cell[1] += 1;
+    });
+    const lo = Math.min(...points.map((p) => p.v));
+    const hi = Math.max(...points.map((p) => p.v));
+    return html`<div class="heat">
+      <span></span>${[0, 6, 12, 18].map((h) => html`<small class="hour">${h}:00</small>`)}
+      ${[...days].slice(-14).map(
+        ([day, cells]) => html`<small>${day}</small>${cells.map(([sum, count]) => {
+          const v = count ? sum / count : null;
+          const alpha = v === null ? 0 : 0.35 + 0.65 * ((v - lo) / (hi - lo || 1));
+          return html`<i title=${v === null ? "" : this._num(v)} class=${v === null ? "none" : ""} style="opacity:${v === null ? 1 : alpha}"></i>`;
+        })}`
+      )}
+    </div>`;
+  }
+
+  _seriesCard(chart, s) {
+    const pl = this._pl();
+    const points = chart.points.map((p) => ({ ts: p.ts, v: p[s.key] })).filter((p) => isNum(p.v) && p.ts);
+    const vals = points.map((p) => p.v);
+    const type = chart.derivative || !vals.length ? "line" : this._type;
+    const lo = vals.length ? Math.min(...vals) : 0;
+    const hi = vals.length ? Math.max(...vals) : 0;
+    const last = vals[vals.length - 1];
+    const unit = chart.unit || "";
+    const f = (v) => `${this._num(v, Math.abs(v) >= 100 ? 0 : 2)} ${unit}`;
+    const metric = CHART_LEVEL[chart.id];
+    const shares = metric && !chart.derivative && vals.length
+      ? STATES.slice(0, 3).map((st) => (vals.filter((v) => levelOf(metric, v) === st.id).length / vals.length) * 100)
+      : null;
+    return html`<div class="scard" style="color:${s.color || "var(--primary-color)"}">
+      <div class="shead"><span><i></i>${s.label}</span>${vals.length && !chart.derivative ? html`<b>${f(last)}</b>` : ""}</div>
+      ${shares
+        ? html`<small>${pl ? "Czas w każdym stanie" : "Time in each state"}</small>
+            <div class="states">${shares.map((share, i) => html`<i style="width:${share}%;background:${STATES[i].color}"></i>`)}</div>
+            <div class="legend">${shares.map((share, i) =>
+              share ? html`<span><i style="background:${STATES[i].color}"></i>${Math.round(share)}% ${(pl ? STATES[i].pl : STATES[i].en).toLowerCase()}</span>` : "")}</div>`
+        : ""}
+      ${type === "gauge" ? this._gauge(last, Math.min(0, lo), chart.id === "battery" ? 100 : hi) : ""}
+      ${type === "bars" ? this._bars(points) : ""}
+      ${type === "heat" ? this._heat(points) : ""}
+      ${type === "line"
+        ? html`<mesh-line-chart .points=${chart.points} .series=${[s]} .unit=${unit} .height=${150} .fit=${!chart.derivative}
+            .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
+            .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>`
+        : ""}
+      ${vals.length && !chart.derivative
+        ? html`<div class="minmax">
+            <span><small>${this._tr("min")}</small>${f(lo)}</span>
+            <span><small>${this._tr("max")}</small>${f(hi)}</span>
+            <span><small>${this._tr("last")}</small>${f(last)}</span>
+          </div>`
+        : ""}
+    </div>`;
+  }
+
   _renderDetail() {
     const node = this._detail;
+    const pl = this._pl();
     const charts = this._hist ? this._charts() : [];
     const m = METRICS.find((x) => x.id === this._metric);
+    const value = this._value(node);
+    const level = levelOf(this._metric, value);
+    const series = this._series[String(node.node_id)];
     return html`
       <div class="bar"><button class="chip" @click=${() => { this._detail = null; this._hist = null; }}>← ${this._tr("back")}</button>
-        <b>${this._name(node)}</b><span class="hex">${node.node_hex || ""}</span></div>
-      <div class="bar">${RANGES.map(
+        <b>${this._label(m)} — ${this._name(node)}</b></div>
+      <div class="hero" style="--state:${stateOf(level).color}">
+        <div class="ring"><ha-icon icon=${TAB_ICON[m.id] || "mdi:chart-line"}></ha-icon></div>
+        <div>
+          <b>${this._name(node)}</b>
+          <small>${this._label(m)}</small>
+          <strong>${value === null ? "–" : this._fmt(value)}</strong>
+          <small>${this._word(level)}</small>
+        </div>
+        <span class="spk">${series ? this._spark(series.values) : ""}</span>
+      </div>
+      <div class="bar scroll">${RANGES.map(
         ([label], i) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
+      )}</div>
+      <div class="bar scroll">${TYPES.map(
+        ([id, plName, enName]) => html`<button class="chip ${this._type === id ? "on" : ""}" @click=${() => (this._type = id)}>${pl ? plName : enName}</button>`
       )}</div>
       ${this._loading ? html`<p class="hint">…</p>` : ""}
       ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
       ${m.id === "traffic" && charts.length ? html`<p class="hint">${this._tr("note_traffic")}</p>` : ""}
-      ${charts.map(
-        (c) => html`<div class="card">
-          <div class="stats">${this._stats(c)}</div>
-          <mesh-line-chart .points=${c.points} .series=${c.series} .unit=${c.unit} .height=${150} .fit=${!c.derivative}
-            .derivative=${!!c.derivative} .rate=${!!c.derivative} .language=${this.hass.language}
-            .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
-        </div>`
-      )}
+      ${charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
     `;
   }
 
   render() {
     if (this._detail) return html`<div class="wrap">${this._renderDetail()}</div>`;
-    const rows = this._rows();
+    const all = this._rows();
+    const rows = this._problems ? all.filter((r) => ["ok", "bad"].includes(levelOf(this._metric, r.value))) : all;
+    const pl = this._pl();
     return html`
       <div class="wrap">
-        <div class="bar">
-          <input class="search" placeholder=${this._tr("search")} .value=${this._search} @input=${(e) => (this._search = e.target.value)} />
-          <select @change=${(e) => (this._sort = e.target.value)}>
-            <option value="value" ?selected=${this._sort === "value"}>${this._tr("sort_value")}</option>
-            <option value="heard" ?selected=${this._sort === "heard"}>${this._tr("sort_heard")}</option>
-          </select>
+        ${this._scoreCard(all)}
+        <div class="bar scroll">
+          <button class="chip ${this._sort === "value" ? "on" : ""}" @click=${() => (this._sort = "value")}>${this._tr("sort_value")}</button>
+          <button class="chip ${this._sort === "heard" ? "on" : ""}" @click=${() => (this._sort = "heard")}>${this._tr("sort_heard")}</button>
+          <button class="chip ${this._problems ? "on" : ""}" @click=${() => (this._problems = !this._problems)}>${pl ? "Tylko problemy" : "Problems only"}</button>
+          <button class="chip ${this._fav === "fav" ? "on" : ""}" title=${this._tr("f_fav_only")} @click=${() => (this._fav = this._fav === "fav" ? "all" : "fav")}><ha-icon icon="mdi:star-outline"></ha-icon></button>
+          <button class="chip" title=${this._tr("f_reset")} @click=${() => { this._resetFilters(); this._problems = false; }}><ha-icon icon="mdi:filter-off-outline"></ha-icon></button>
+          <button class="chip ${this._more ? "on" : ""}" title=${this._tr("sort")} @click=${() => (this._more = !this._more)}><ha-icon icon=${this._more ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon></button>
         </div>
+        ${this._more
+          ? html`<div class="more">
         <div class="bar filters">
           <label>${this._tr("f_activity")}
             <select @change=${(e) => (this._act = Number(e.target.value))}>
@@ -396,17 +589,10 @@ class MtswHealthMetrics extends LitElement {
           <button class="chip" @click=${() => this._resetFilters()}>${this._tr("f_reset")}</button>
           <span class="hint">${this._tr("shown")}: ${rows.length} ${this._tr("of")} ${(this.nodes || []).length}</span>
         </div>
-        ${rows.length
-          ? rows.map((r) => {
-              const s = this._series[String(r.node.node_id)];
-              return html`<div class="row" @click=${() => this._open(r.node)}>
-                <span class="dot ${levelOf(this._metric, r.value)}"></span>
-                <span class="nm">${this._name(r.node)}<small>${r.node.node_hex || ""}</small></span>
-                <span class="spk ${levelOf(this._metric, r.value)}">${s ? this._spark(s.values) : ""}</span>
-                <b class="val">${r.value === null ? this._tr("nodata") : this._fmt(r.value)}</b>
-              </div>`;
-            })
-          : html`<p class="hint">${this._tr("empty")}</p>`}
+          </div>`
+          : ""}
+        <input class="search wide" placeholder=${this._tr("search")} .value=${this._search} @input=${(e) => (this._search = e.target.value)} />
+        ${rows.length ? rows.map((r) => this._nodeCard(r)) : html`<p class="hint">${this._tr("empty")}</p>`}
       </div>
     `;
   }
@@ -440,6 +626,54 @@ class MtswHealthMetrics extends LitElement {
       .filters label { font-size: 12px; color: var(--secondary-text-color); display: flex; flex-direction: column; gap: 2px; }
       .filters .chk { flex-direction: row; align-items: center; gap: 6px; color: var(--primary-text-color); font-size: 13px; }
       .hint { font-size: 13px; color: var(--secondary-text-color); }
+      .bar.scroll { flex-wrap: nowrap; overflow-x: auto; }
+      .bar.scroll .chip { flex: none; border-radius: 14px; padding: 8px 14px; }
+      .chip.on { background: color-mix(in srgb, var(--primary-color) 18%, transparent); color: var(--primary-color); }
+      .chip ha-icon { --mdc-icon-size: 18px; display: block; }
+      .search.wide { width: 100%; box-sizing: border-box; border-radius: 22px; padding: 13px 16px; margin-bottom: 10px; }
+      .score, .hero { display: flex; gap: 18px; align-items: center; padding: 18px; border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--primary-color) 20%, var(--card-background-color)), var(--card-background-color)); margin-bottom: 10px; }
+      .donut { width: 112px; height: 112px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+      .donut span { width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center; background: var(--card-background-color); font-size: 24px; font-weight: 700; }
+      .score b, .hero b { display: block; font-size: 17px; }
+      .score small, .hero small { display: block; color: var(--secondary-text-color); margin-top: 2px; }
+      .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-top: 6px; color: var(--primary-text-color); }
+      .legend i, .shead i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+      .shead i { background: currentColor; }
+      .hnode { display: grid; grid-template-columns: auto minmax(0, 1fr) 100px auto; gap: 8px 12px; align-items: center; padding: 12px; margin-bottom: 8px; border-radius: 20px; border-left: 6px solid var(--state); background: linear-gradient(180deg, color-mix(in srgb, var(--state) 12%, var(--card-background-color)), var(--card-background-color)); cursor: pointer; }
+      .badge { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--state); display: grid; place-items: center; font-weight: 700; font-size: 12px; box-sizing: border-box; }
+      .hnode .nm { white-space: normal; }
+      .hnode .nm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .hnode .nm small { margin: 0; display: flex; align-items: center; gap: 6px; }
+      .hnode .nm small i { width: 9px; height: 9px; border-radius: 50%; background: var(--disabled-text-color, #999); }
+      .hnode .nm small i.on { background: var(--primary-color); }
+      .hnode .spk, .hero .spk { color: var(--state); }
+      .hnode .val { width: auto; min-width: 70px; color: var(--state); display: flex; flex-direction: column; text-align: right; }
+      .hnode .val b { font-size: 18px; }
+      .meter { grid-column: 1 / -1; height: 8px; border-radius: 5px; border: 1px solid var(--divider-color); overflow: hidden; }
+      .meter i { display: block; height: 100%; background: var(--state); }
+      .hero .ring { width: 80px; height: 80px; flex: none; border-radius: 50%; border: 3px solid var(--state); color: var(--state); display: grid; place-items: center; }
+      .hero .ring ha-icon { --mdc-icon-size: 34px; }
+      .hero strong { display: block; font-size: 30px; color: var(--state); }
+      .hero .spk { margin-left: auto; }
+      .scard { border-radius: 22px; background: var(--card-background-color); padding: 14px; margin: 10px 0; }
+      .shead { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 8px; }
+      .shead span { color: var(--primary-text-color); }
+      .shead b { font-size: 22px; }
+      .scard > small { color: var(--secondary-text-color); }
+      .states { display: flex; height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid var(--divider-color); margin-top: 6px; }
+      .states i { display: block; height: 100%; }
+      .gauge { display: block; width: min(280px, 100%); margin: 8px auto; }
+      .bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; margin-top: 8px; }
+      .bars i { flex: 1; border-radius: 4px 4px 0 0; background: currentColor; }
+      .heat { display: grid; grid-template-columns: 40px repeat(24, minmax(0, 1fr)); gap: 2px; margin-top: 8px; align-items: center; }
+      .heat small { font-size: 10px; color: var(--secondary-text-color); }
+      .heat .hour { grid-column: span 6; }
+      .heat i { height: 18px; border-radius: 3px; background: currentColor; }
+      .heat i.none { background: var(--divider-color); }
+      .minmax { display: flex; gap: 28px; margin-top: 10px; }
+      .minmax span { display: flex; flex-direction: column; font-size: 15px; }
+      .minmax small { color: var(--secondary-text-color); font-size: 12px; }
+      @media (max-width: 500px) { .hnode { grid-template-columns: auto minmax(0, 1fr) auto; } .hnode .spk { display: none; } }
     `;
   }
 }
