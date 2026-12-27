@@ -8,14 +8,10 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
-## Następna wersja
-
-### Poprawione błędy
-- Diagnostyka na żądanie otwiera się zaraz pod swoim przyciskiem.
-
 ## 2.8.22.test.8
 
 ### Poprawione błędy
+- Diagnostyka na żądanie otwiera się zaraz pod swoim przyciskiem.
 - Diagnostyka na żądanie: status aktywności i statystyki sieci LAN mają nazwy i opisy.
 
 ## 2.8.22.test.7
@@ -229,14 +225,10 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # English
 
-## Next version
-
-### Fixed
-- On-demand diagnostics open right under their button.
-
 ## 2.8.22.test.8
 
 ### Fixed
+- On-demand diagnostics open right under their button.
 - On-demand diagnostics: activity status and LAN statistics have names and descriptions.
 
 ## 2.8.22.test.7
