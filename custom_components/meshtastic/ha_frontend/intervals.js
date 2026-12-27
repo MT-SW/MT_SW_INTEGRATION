@@ -168,16 +168,14 @@ export class MeshIntervalSelect extends LitElement {
         gap: 4px;
       }
       label {
-        font-size: 12px;
+        font-size: 14px;
         font-weight: 600;
-        color: var(--secondary-text-color);
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+        color: var(--primary-text-color);
       }
       select {
-        padding: 8px 12px;
+        padding: 12px 16px;
         border: 1px solid var(--divider-color);
-        border-radius: 8px;
+        border-radius: 18px;
         background: var(--primary-background-color);
         color: var(--primary-text-color);
         font-size: 14px;

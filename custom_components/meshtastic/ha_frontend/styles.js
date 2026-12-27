@@ -91,7 +91,7 @@ export const emptyStateStyles = css`
 export const formStyles = css`
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 
@@ -102,11 +102,9 @@ export const formStyles = css`
   }
 
   .form-field label {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
-    color: var(--secondary-text-color);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    color: var(--primary-text-color);
   }
 
   .form-field .description {

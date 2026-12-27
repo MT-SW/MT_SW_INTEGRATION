@@ -1047,7 +1047,7 @@ class MeshSettingsLora extends LitElement {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
             <mesh-toggle
@@ -1403,7 +1403,7 @@ class MeshSettingsChannels extends LitElement {
             </div>
 
             <div style="margin-top: 16px;">
-              <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 8px;">
+              <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 8px;">
                 ${PL("Encryption Key (PSK)")}
               </div>
               <div class="psk-row">
@@ -2201,7 +2201,7 @@ class MeshSettingsDevice extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
             <mesh-toggle
@@ -2319,7 +2319,7 @@ class MeshSettingsPosition extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Fixed Position")}
             </div>
             <mesh-toggle
@@ -2361,7 +2361,7 @@ class MeshSettingsPosition extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
             <mesh-toggle
@@ -2448,7 +2448,7 @@ class MeshSettingsPower extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
             <mesh-toggle
@@ -2490,7 +2490,7 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
         </div>
         <div class="settings-panel-body">
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("WiFi")}
             </div>
             <mesh-toggle
@@ -2519,7 +2519,7 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("UDP")}
             </div>
             <mesh-toggle
@@ -2534,7 +2534,7 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("IP Configuration")}
             </div>
             <div class="form-grid">
@@ -2567,7 +2567,7 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Services")}
             </div>
             <div class="form-grid">
@@ -2679,7 +2679,7 @@ class MeshSettingsDisplay extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
             <mesh-toggle
@@ -2861,7 +2861,7 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
         </div>
         <div class="settings-panel-body">
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("PKI Keys (Read Only)")}
             </div>
             <div class="key-section">
@@ -2905,7 +2905,7 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
           </div>
 
           <div class="settings-section">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); letter-spacing: 0.5px; margin-bottom: 12px;">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
               ${PL("Options")}
             </div>
             <mesh-toggle
