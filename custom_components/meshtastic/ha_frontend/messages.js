@@ -1554,7 +1554,7 @@ class MeshMessagesTab extends LitElement {
 
         .split {
           display: grid;
-          grid-template-columns: minmax(200px, 280px) 1fr;
+          grid-template-columns: minmax(220px, 340px) 1fr;
           height: var(--mtsw-tab-height, calc(100vh - 105px));
           border-top: 1px solid var(--divider-color);
         }
@@ -1623,6 +1623,9 @@ class MeshMessagesTab extends LitElement {
           .split.open .pane { display: flex; }
           .conversation.active { border-color: var(--divider-color); }
           .pane-header .pane-back { display: grid; }
+          .pane-header { gap: 4px; padding: 6px 4px; }
+          .pane-header button { width: 36px; height: 36px; }
+          .pane-header .chip { display: none; }
         }
 
         .pane {

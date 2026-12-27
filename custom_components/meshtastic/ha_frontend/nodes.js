@@ -2364,7 +2364,8 @@ class MeshNodesTab extends LitElement {
         .node-card { background: linear-gradient(180deg, color-mix(in srgb, var(--node) 16%, var(--card-background-color)), var(--card-background-color) 65%); border-width: 2px; }
         .node-card ha-icon { --mdc-icon-size: 16px; margin-inline-end: 4px; flex: none; }
         .head-main { flex: 1; min-width: 0; }
-        .head-main .name { font-size: 16px; }
+        .head-main .name { font-size: 16px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        .head-main .name-line > :not(.name) { flex: none; }
         .sub-line { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
         .sub-line .heard { color: var(--primary-color); }
         .node-head .chip { font-size: 15px; padding: 7px 12px; min-width: 44px; text-align: center; }
@@ -2431,6 +2432,7 @@ class MeshNodesTab extends LitElement {
         .sheet-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
         .sheet-button, .sheet .action { border: 1px solid var(--primary-color); border-radius: 24px; background: none; color: var(--primary-color); font: inherit; font-weight: 600; padding: 12px 24px; cursor: pointer; }
         .sheet-button:disabled, .sheet .action:disabled { opacity: 0.4; cursor: default; }
+        .route-note a { color: var(--primary-color); }
         .pick { display: none; }
         .node-card.selected { box-shadow: 0 0 0 2px var(--primary-color); }
         @media (min-width: 1200px) {

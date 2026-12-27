@@ -1289,11 +1289,9 @@ class MeshSettingsMeshBeacon extends ModuleConfigPanel {
       ...(Array.isArray(super.styles) ? super.styles : [super.styles]),
       css`
         .section-title {
-          font-size: 12px;
+          font-size: 16px;
           font-weight: 600;
-          text-transform: uppercase;
-          color: var(--secondary-text-color);
-          letter-spacing: 0.5px;
+          color: var(--primary-color);
           margin-bottom: 12px;
         }
         .key-row { display: flex; gap: 8px; align-items: flex-end; }
@@ -1458,11 +1456,9 @@ class MeshSettingsRemoteHardware extends ModuleConfigPanel {
       ...(Array.isArray(super.styles) ? super.styles : [super.styles]),
       css`
         .section-title {
-          font-size: 12px;
+          font-size: 16px;
           font-weight: 600;
-          text-transform: uppercase;
-          color: var(--secondary-text-color);
-          letter-spacing: 0.5px;
+          color: var(--primary-color);
           margin-bottom: 12px;
         }
         .pin-row {

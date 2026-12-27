@@ -38,11 +38,9 @@ export const layoutStyles = css`
   }
 
   .section-title {
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 600;
-    text-transform: uppercase;
-    color: var(--secondary-text-color);
-    letter-spacing: 0.5px;
+    color: var(--primary-color);
     margin-bottom: 12px;
   }
 

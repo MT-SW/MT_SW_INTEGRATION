@@ -368,6 +368,8 @@ export class MeshSettingsTab extends LitElement {
         .settings-nav-item .nav-text small { font-size: 12px; color: var(--secondary-text-color); white-space: normal; }
         .settings-nav-item.active { background: color-mix(in srgb, var(--primary-color) 18%, transparent); color: var(--primary-text-color); }
         .settings-nav-item .nav-more { margin-inline-start: auto; --mdc-icon-size: 20px; opacity: 0.6; }
+        /* Na węższym ekranie podmenu zastępuje główne menu, żeby formularz miał miejsce. */
+        @media (max-width: 1199px) { .settings-layout .settings-nav.has-sub { display: none; } }
         .settings-nav-item.danger, .settings-nav-item.danger ha-icon { color: var(--error-color, #db4437); }
         .nav-search { display: flex; align-items: center; gap: 10px; margin: 4px 8px 12px; padding: 0 16px; border: 1px solid var(--divider-color); border-radius: 18px; background: var(--card-background-color); }
         .nav-search input { flex: 1; min-width: 0; height: 48px; border: none; outline: none; background: none; color: var(--primary-text-color); font: inherit; }
@@ -2813,18 +2815,15 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
           font-size: 12px;
           word-break: break-all;
           background: var(--primary-background-color);
-          padding: 8px 12px;
-          border-radius: 6px;
+          padding: 14px 16px;
+          border-radius: 18px;
           border: 1px solid var(--divider-color);
           color: var(--secondary-text-color);
         }
         .key-label {
-          font-size: 12px;
+          font-size: 14px;
           font-weight: 600;
-          color: var(--secondary-text-color);
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          margin-bottom: 4px;
+          margin-bottom: 6px;
         }
         .key-section { margin-bottom: 16px; }
         .key-reveal {
