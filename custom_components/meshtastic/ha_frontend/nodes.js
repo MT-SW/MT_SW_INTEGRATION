@@ -27,7 +27,7 @@ import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
 import { buildTraceView, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
-import { signalValue } from "./signal-quality.js";
+import { signalValue, signalQuality, signalLabel, getSignalPreset } from "./signal-quality.js";
 
 /* Kategorie danych w szczegółach węzła, nazwane jak w aplikacji na Androida.
    ask: polecenie WS wysyłane przyciskiem "Poproś"; telemetry: rodzaj telemetrii
@@ -90,6 +90,7 @@ class MeshNodesTab extends LitElement {
       nodes: { type: Array },
       _filter: { type: String },
       _toggles: { type: Object },
+      firmware: { type: String },
       _sortKey: { type: String },
       _filtersOpen: { state: true },
       _sortAsc: { type: Boolean },
@@ -520,6 +521,7 @@ class MeshNodesTab extends LitElement {
         ? html`<div class="stat-row signal">
             <span>${info.snr !== null ? html`SNR: ${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)}` : ""}</span>
             <span>${info.rssi !== null ? html`RSSI: ${signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`)}` : ""}</span>
+            <span>${signalLabel(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor))}</span>
           </div>`
         : ""}
       ${inHops
@@ -1421,6 +1423,10 @@ class MeshNodesTab extends LitElement {
     </section>`;
   }
 
+  _gatewayFirmware() {
+    return this.firmware || "";
+  }
+
   _renderDetail() {
     const node = this._current();
     if (!node) {
@@ -1467,9 +1473,18 @@ class MeshNodesTab extends LitElement {
                 ${node.is_gateway ? "" : field("mdi:rabbit", t(this.hass, "nodes.col.hops"), this._hopsText(node))}
                 ${presenceState(node) ? field("mdi:account-check", t(this.hass, "presence.title"), presenceText(this.hass, node)) : ""}
                 ${field("mdi:eye-outline", t(this.hass, "nodes.tracked"), t(this.hass, node.is_tracked ? "common.yes" : "common.no"))}
+                ${field("mdi:lock-outline", pl ? "Klucz publiczny" : "Public key", node.public_key, true)}
               </div>
             </section>
 
+            ${node.is_gateway && this._gatewayFirmware()
+              ? html`<section class="sec">
+                  <h3>${pl ? "Oprogramowanie" : "Firmware"}</h3>
+                  <div class="fields">
+                    ${field("mdi:chip", pl ? "Obecnie zainstalowana wersja" : "Installed version", this._gatewayFirmware(), true)}
+                  </div>
+                </section>`
+              : ""}
             <section class="sec">
               <h3>${pl ? "Akcje" : "Actions"}</h3>
               ${this._renderActions(node)}

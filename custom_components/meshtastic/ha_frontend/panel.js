@@ -755,6 +755,7 @@ class MeshtasticPanel extends LitElement {
           .hass=${this.hass}
           .entryId=${entryId}
           .nodes=${this._nodes}
+          .firmware=${((this._gateways || []).find((g) => g.entry_id === entryId) || {}).firmware_version}
         ></mesh-nodes-tab>`;
       case "health":
         return html`<mtsw-health-tab .hass=${this.hass} .entryId=${entryId} .nodes=${this._nodes}></mtsw-health-tab>`;
