@@ -16,6 +16,7 @@ import { preparePhoto } from "./photo.js";
 import "./components.js";
 import "./image-viewer.js";
 import "./message-info.js";
+import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { reassemble, byteLength, splitPartCount, COMPOSER_MAX_BYTES } from "./message-split.js";
 
@@ -43,6 +44,8 @@ class MeshMessagesTab extends LitElement {
       _pendingPhoto: { type: Object },
       _uploading: { type: Boolean },
       _viewerSrc: { type: String },
+      _bar: { type: String },
+      _emojiFor: { type: Object },
     };
   }
 
@@ -64,6 +67,8 @@ class MeshMessagesTab extends LitElement {
     this._pendingPhoto = null; // zdjęcie wybrane, a jeszcze niewysłane (czeka na potwierdzenie)
     this._uploading = false;
     this._viewerSrc = null; // adres zdjęcia otwartego na pełnym ekranie
+    this._bar = null; // klucz wiadomości z otwartym paskiem reakcji
+    this._emojiFor = null; // wiadomość, dla której otwarte jest okno wyboru emoji
     this._shownImages = new Set(); // obrazki załadowane ręcznie, gdy automatyka jest wyłączona
     this._failedImages = new Set();
     this._settingsRequested = false;
@@ -208,7 +213,9 @@ class MeshMessagesTab extends LitElement {
     const list = [...map.values()];
     for (const conversation of list) {
       // Długie wiadomości przyszły jako części „[xx i/n] …” — składamy je w jedną, jak w aplikacji.
-      conversation.messages = reassemble(conversation.messages, (m) => this._conversationKey(m));
+      const split = splitReactions(conversation.messages);
+      conversation.reactions = split.reactions;
+      conversation.messages = reassemble(split.messages, (m) => this._conversationKey(m));
       const last = conversation.messages[conversation.messages.length - 1];
       conversation.lastTs = last ? last.ts : 0;
       conversation.preview = last ? last.text : "";
@@ -224,15 +231,107 @@ class MeshMessagesTab extends LitElement {
     return conversations.find((c) => c.key === this._selected) || conversations[0];
   }
 
+  _messageKey(message) {
+    return `${message.ts}:${message.id}`;
+  }
+
+  async _react(conversation, message, emoji) {
+    this._bar = null;
+    this._emojiFor = null;
+    if (!emoji || !message.id) {
+      return;
+    }
+    rememberEmoji(emoji);
+    await this._sendText(conversation, emoji, { reply_id: message.id, emoji: true });
+  }
+
+  /* Reakcje na wiadomość (także na którąkolwiek z jej części), zebrane po emoji. */
+  _reactionsOf(conversation, message) {
+    const parts = message.split ? message.split.parts : [message];
+    const groups = new Map();
+    for (const part of parts) {
+      for (const reaction of conversation.reactions.get(part.id) || []) {
+        const emoji = reaction.text;
+        const who = reaction.direction === "out" ? "me" : reaction.from;
+        const group = groups.get(emoji) || new Map();
+        group.set(who, reaction);
+        groups.set(emoji, group);
+      }
+    }
+    return [...groups.entries()];
+  }
+
+  _renderReactions(conversation, message) {
+    const groups = this._reactionsOf(conversation, message);
+    if (!groups.length) {
+      return "";
+    }
+    return html`<div class="reactions">
+      ${groups.map(([emoji, byWho]) => {
+        const list = [...byWho.values()];
+        const mine = byWho.get("me");
+        const state = mine ? outgoingStatus(this.hass, mine).kind : "";
+        const names = list
+          .map((r) => (r.direction === "out" ? t(this.hass, "messages.you") : r.from_name || this._nodeName(r.from)))
+          .join(", ");
+        return html`<button class="reaction ${state}" title=${names} @click=${() => this._react(conversation, message, emoji)}>
+          ${emoji}${list.length > 1 ? html` <span>${list.length}</span>` : ""}
+        </button>`;
+      })}
+      <button class="reaction add" title=${t(this.hass, "messages.react")} @click=${() => (this._emojiFor = message)}>
+        <ha-icon icon="mdi:emoticon-plus-outline"></ha-icon>
+      </button>
+    </div>`;
+  }
+
+  /* Pasek nad dymkiem, kolejność jak w aplikacji: menu, dodaj emoji, ostatnio używane. */
+  _renderQuickBar(conversation, message) {
+    return html`<div class="quick-bar">
+      <button title=${t(this.hass, "messages.more")} @click=${() => this._openMenu(message)}>
+        <ha-icon icon="mdi:dots-vertical"></ha-icon>
+      </button>
+      ${message.id
+        ? html`<button title=${t(this.hass, "messages.react")} @click=${() => { this._bar = null; this._emojiFor = message; }}>
+              <ha-icon icon="mdi:emoticon-plus-outline"></ha-icon>
+            </button>
+            ${quickEmoji().map((emoji) => html`<button @click=${() => this._react(conversation, message, emoji)}>${emoji}</button>`)}`
+        : ""}
+    </div>`;
+  }
+
+  _openMenu(message) {
+    this._bar = null;
+    this._info = { id: message.id, ts: message.ts };
+  }
+
+  _renderEmojiPicker(conversation) {
+    if (!this._emojiFor) {
+      return "";
+    }
+    const target = this._emojiFor;
+    return html`<mesh-sheet .heading=${t(this.hass, "messages.react")} @close=${() => (this._emojiFor = null)}>
+      <div class="emoji-grid">
+        ${PICKER_EMOJI.map((emoji) => html`<button @click=${() => this._react(conversation, target, emoji)}>${emoji}</button>`)}
+      </div>
+      <div class="emoji-own">
+        <input type="text" placeholder=${t(this.hass, "messages.emoji_own")}
+          @keydown=${(e) => { if (e.key === "Enter") { this._react(conversation, target, firstGrapheme(e.target.value)); } }} />
+        <ha-button @click=${(e) => this._react(conversation, target, firstGrapheme(e.target.parentElement.querySelector("input").value))}>
+          ${t(this.hass, "messages.send")}
+        </ha-button>
+      </div>
+    </mesh-sheet>`;
+  }
+
   /* Wyślij gotowy tekst do rozmowy; true, gdy poszedł. Błąd trafia do this._error. */
-  async _sendText(conversation, text) {
+  async _sendText(conversation, text, extra = {}) {
     if (!text || this._sending || !conversation) {
       return false;
     }
     this._sending = true;
     this._error = null;
 
-    const payload = { type: "meshtastic/send_message", entry_id: this.entryId, text };
+    const payload = { type: "meshtastic/send_message", entry_id: this.entryId, text, ...extra };
     if (conversation.kind === "channel") {
       payload.channel_index = conversation.channelIndex;
     } else {
@@ -405,7 +504,8 @@ class MeshMessagesTab extends LitElement {
     return html`<div class="split-note">${t(this.hass, key, vars)}</div>`;
   }
 
-  _renderMessage(message) {
+  _renderMessage(conversation, message) {
+    const key = this._messageKey(message);
     const meta = [];
     // Dymek jest krótki: przy połączeniu bezpośrednim pokazuje sygnał (SNR i RSSI), a po
     // skokach — liczbę skoków i przekaźnik, przez który wiadomość doleciała. SNR i RSSI po
@@ -427,11 +527,12 @@ class MeshMessagesTab extends LitElement {
     }
 
     return html`
-      <div class="bubble-row ${message.direction}">
+      <div class="bubble-row ${message.direction}" data-key=${key}>
+        ${this._bar === key ? this._renderQuickBar(conversation, message) : ""}
         <div
           class="bubble"
           style="cursor: pointer"
-          @click=${() => (this._info = { id: message.id, ts: message.ts })}
+          @click=${() => (this._bar = this._bar === key ? null : key)}
         >
           ${message.direction === "in"
             ? html`<div class="sender">${message.from_name || this._nodeName(message.from)}</div>`
@@ -464,6 +565,7 @@ class MeshMessagesTab extends LitElement {
             ${this._renderAck(message)}
           </div>
         </div>
+        ${this._renderReactions(conversation, message)}
       </div>
     `;
   }
@@ -492,6 +594,7 @@ class MeshMessagesTab extends LitElement {
         @click=${() => {
           this._selected = conversation.key;
           this._error = null;
+          this._bar = null;
         }}
       >
         <span class="conversation-name">
@@ -548,7 +651,7 @@ class MeshMessagesTab extends LitElement {
         <section class="pane">
           <div class="thread">
             ${active && active.messages.length
-              ? active.messages.map((message) => this._renderMessage(message))
+              ? active.messages.map((message) => this._renderMessage(active, message))
               : html`<div class="empty-state">${t(this.hass, "messages.no_messages")}</div>`}
           </div>
 
@@ -610,6 +713,7 @@ class MeshMessagesTab extends LitElement {
         @cancel=${() => { this._pendingPhoto = null; }}
       ></mesh-confirm-dialog>
       <mesh-image-viewer .src=${this._viewerSrc || ""} @close=${() => { this._viewerSrc = null; }}></mesh-image-viewer>
+      ${this._renderEmojiPicker(active)}
       ${this._info
         ? html`<mesh-message-info
             .hass=${this.hass}
@@ -765,10 +869,93 @@ class MeshMessagesTab extends LitElement {
 
         .bubble-row {
           display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 2px;
+          flex-shrink: 0;
         }
 
         .bubble-row.out {
-          justify-content: flex-end;
+          align-items: flex-end;
+        }
+
+        .quick-bar {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          max-width: 100%;
+          padding: 4px;
+          border-radius: 24px;
+          border: 1px solid var(--divider-color);
+          background: var(--card-background-color);
+        }
+
+        .quick-bar button,
+        .emoji-grid button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 40px;
+          height: 40px;
+          padding: 0;
+          border: none;
+          border-radius: 50%;
+          background: var(--secondary-background-color);
+          color: var(--primary-text-color);
+          font-size: 20px;
+          cursor: pointer;
+        }
+
+        .reactions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          max-width: min(560px, 80%);
+        }
+
+        .reaction {
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          min-width: 32px;
+          min-height: 28px;
+          justify-content: center;
+          padding: 0 8px;
+          border-radius: 14px;
+          border: 1px solid var(--divider-color);
+          background: var(--card-background-color);
+          color: var(--primary-text-color);
+          font-size: 13px;
+          cursor: pointer;
+        }
+
+        .reaction.pending { opacity: 0.5; }
+        .reaction.error { border-color: var(--error-color, #db4437); }
+        .reaction.add ha-icon { --mdc-icon-size: 16px; }
+
+        .emoji-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+          justify-items: center;
+          gap: 4px;
+          padding: 4px 12px;
+        }
+
+        .emoji-own {
+          display: flex;
+          gap: 8px;
+          padding: 8px 16px;
+        }
+
+        .emoji-own input {
+          flex: 1;
+          min-width: 0;
+          padding: 8px 10px;
+          border-radius: 8px;
+          border: 1px solid var(--divider-color);
+          background: var(--primary-background-color);
+          color: var(--primary-text-color);
+          font-size: 16px;
         }
 
         .bubble {

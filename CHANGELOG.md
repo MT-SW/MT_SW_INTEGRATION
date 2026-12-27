@@ -12,6 +12,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ### Ulepszenia
 - Home Assistant nie czeka już przy starcie na całą listę węzłów z radia: panel rusza od razu, a lista i urządzenia węzłów dochodzą w tle.
+- Wiadomości: reakcje emoji — widać je pod wiadomością, a kliknięcie dymka otwiera pasek, z którego dodasz własną.
 
 ## 2.8.22.test.1
 
@@ -143,6 +144,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ### Improvements
 - Home Assistant no longer waits at startup for the whole node list from the radio: the panel starts right away, the list and node devices follow in the background.
+- Messages: emoji reactions are shown under the message, and clicking a bubble opens a bar to add your own.
 
 ## 2.8.22.test.1
 

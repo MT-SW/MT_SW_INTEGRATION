@@ -50,6 +50,8 @@ _LOGGER = logging.getLogger(__name__)
 WS_PREFIX = DOMAIN
 
 DEFAULT_MESSAGE_LIMIT = 500
+# Najdłuższe złożone emoji (np. rodzina) mieści się z zapasem.
+MAX_EMOJI_BYTES = 40
 
 
 def _loaded_entries(hass: HomeAssistant) -> list[ConfigEntry]:
@@ -637,6 +639,9 @@ async def ws_timeseries(
         vol.Required("text"): vol.All(str, vol.Length(min=1, max=1400)),
         vol.Optional("channel_index"): vol.All(int, vol.Range(min=0, max=7)),
         vol.Optional("node_id"): int,
+        # reply_id: odpowiedź albo reakcja na wiadomość o tym numerze; emoji: tekst jest reakcją
+        vol.Optional("reply_id"): vol.All(int, vol.Range(min=1, max=0xFFFFFFFF)),
+        vol.Optional("emoji", default=False): bool,
     }
 )
 @websocket_api.async_response
@@ -662,13 +667,20 @@ async def ws_send_message(
     if len(text.encode("utf-8")) > COMPOSER_MAX_BYTES:
         connection.send_error(msg["id"], "too_long", f"Wiadomość przekracza {COMPOSER_MAX_BYTES} bajtów")
         return
+    reply_id = msg.get("reply_id")
+    emoji = 1 if msg["emoji"] else None
+    if emoji and (reply_id is None or len(text.encode("utf-8")) > MAX_EMOJI_BYTES):
+        connection.send_error(msg["id"], "invalid_reaction", "Reakcja wymaga reply_id i jednego emoji")
+        return
+    _LOGGER.debug("Wysyłka z panelu: reply=%s reaction=%s", reply_id is not None, bool(emoji))
     # Długi tekst dzielimy tak samo jak aplikacja MT_SW: części ze znacznikiem „[xx i/n] ”.
     chunks = split_for_mesh(text)
 
     async def _send(chunk: str) -> Any:
-        if node_id is not None:
-            return await client.send_text(chunk, destination_id=node_id, want_ack=True, wait_ack=False)
-        return await client.send_text(chunk, channel_index=channel_index, want_ack=True, wait_ack=False)
+        target = {"destination_id": node_id} if node_id is not None else {"channel_index": channel_index}
+        return await client.send_text(
+            chunk, **target, want_ack=True, wait_ack=False, reply_id=reply_id, emoji=emoji
+        )
 
     try:
         sent = await _send(chunks[0])
