@@ -792,22 +792,20 @@ class MeshMessagesTab extends LitElement {
                   : ""}
               </div>`
             : ""}
-          <button
-            class="bubble-delete"
-            title=${t(this.hass, "messages.delete")}
-            ?disabled=${this._deleting}
-            @click=${(e) => {
-              e.stopPropagation();
-              this._deleteMessage(conversation, message);
-            }}
-          >
-            <ha-icon icon="mdi:trash-can-outline"></ha-icon>
-          </button>
           ${this._renderQuote(conversation, message)}
           <div class="text">${this._renderText(message.text, this._searchFor(conversation)?.query.trim())}</div>
           ${this._renderSplitNote(message)}
           ${this._renderImages(message.text)}
-          <div class="meta">
+          <div
+            class="meta"
+            title=${t(this.hass, "messages.show_details")}
+            @click=${(e) => {
+              // dotknięcie linijki pod tekstem od razu otwiera szczegóły (bez paska reakcji)
+              e.stopPropagation();
+              this._bar = null;
+              this._info = { id: message.id, ts: message.ts };
+            }}
+          >
             <span title=${new Date(message.ts).toLocaleString(this.hass.language)}>
               ${formatRelative(this.hass, message.ts)}
             </span>
@@ -1802,36 +1800,6 @@ class MeshMessagesTab extends LitElement {
           background: var(--primary-color);
           color: var(--text-primary-color, #fff);
           border-color: transparent;
-        }
-
-        .bubble-delete {
-          position: absolute;
-          top: 4px;
-          inset-inline-end: 4px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border: none;
-          background: rgba(0, 0, 0, 0.15);
-          border-radius: 50%;
-          color: inherit;
-          cursor: pointer;
-          width: 22px;
-          height: 22px;
-          padding: 0;
-          opacity: 0;
-        }
-
-        .bubble-delete ha-icon {
-          --mdc-icon-size: 14px;
-        }
-
-        .bubble:hover .bubble-delete {
-          opacity: 0.6;
-        }
-
-        .bubble-delete:hover {
-          opacity: 1;
         }
 
         .meta {

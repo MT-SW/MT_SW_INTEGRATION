@@ -8,6 +8,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 # Polski
 
+## Następna wersja
+
+### Ulepszenia
+- Lista węzłów: odczyty w jednej linijce z ikonami (także czas pracy), status aktywności jako ludzik obok tarczy i globusa; kolumny „Bateria” i „Czas pracy” usunięte.
+- Wiadomości: dotknięcie linijki pod tekstem od razu otwiera szczegóły; ikona kosza z dymka usunięta (usuwanie jest w menu wiadomości).
+
 ## 2.8.22.test.2
 
 ### Nowe funkcje
@@ -174,6 +180,12 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ---
 
 # English
+
+## Next version
+
+### Improvements
+- Node list: readings on one line with icons (uptime included), activity status as a person icon next to the shield and globe; the “Battery” and “Uptime” columns are gone.
+- Messages: tapping the line under the text opens details right away; the trash icon on the bubble is gone (delete is in the message menu).
 
 ## 2.8.22.test.2
 
