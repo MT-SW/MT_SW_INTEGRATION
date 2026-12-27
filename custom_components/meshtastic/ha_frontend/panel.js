@@ -20,6 +20,7 @@ import "./nodes.js";
 import "./map.js";
 import "./health.js";
 import "./functions.js";
+import { mtswNav } from "./settings.js";
 import "./settings.js";
 
 const POLL_MS = 10000;
@@ -703,6 +704,7 @@ class MeshtasticPanel extends LitElement {
   _onGoto(e) {
     const where = (e.detail && e.detail.where) || "";
     const [kind, name] = where.split(":");
+    this._fromMtsw = mtswNav.back;
     if (kind === "map") {
       this._mapTool = name;
       this.requestUpdate();
@@ -841,11 +843,23 @@ class MeshtasticPanel extends LitElement {
         </ha-icon-button>
 
         <div class="tab-bar">
+          ${this._fromMtsw && this._activeTab !== "settings"
+            ? html`<button
+                class="tab active"
+                @click=${() => {
+                  this._fromMtsw = false;
+                  this._selectTab("settings");
+                }}
+              >← Funkcje MT_SW</button>`
+            : ""}
           ${TABS.map(
             (tab) => html`
               <button
                 class="tab ${tab === this._activeTab ? "active" : ""}"
-                @click=${() => this._selectTab(tab)}
+                @click=${() => {
+                  this._fromMtsw = false;
+                  this._selectTab(tab);
+                }}
               >
                 ${t(this.hass, `tab.${tab}`)}
               </button>

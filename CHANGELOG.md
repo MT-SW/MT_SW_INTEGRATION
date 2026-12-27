@@ -14,6 +14,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Ekran aktualizacji radia (OTA) nie kończy się już błędem przy otwieraniu.
 
 ### Ulepszenia
+- „Funkcje MT_SW”: Sniffer, Firmware, Pamięć, Czat i Debugowanie rozwijają się na miejscu; z pozostałych stron wraca się jednym przyciskiem w to samo miejsce.
 - Sprawdzanie bramek: chmurka w linijce pod wiadomością zamiast pozycji w menu, bramki pokazane krótkimi nazwami; każde sprawdzenie jest zapamiętane.
 - Ustawienia: korekta wzmocnienia i kod QR kanałów są wewnątrz swoich paneli; status aktywności i statystyki lokalne widać także bez firmware v3 (zablokowane).
 - Lista węzłów: odczyty w jednej linijce z ikonami (także czas pracy), status aktywności jako ludzik obok tarczy i globusa; kolumny „Bateria” i „Czas pracy” usunięte.
@@ -192,6 +193,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - The radio update (OTA) screen no longer fails with an error when opened.
 
 ### Improvements
+- “MT_SW features”: Sniffer, Firmware, Storage, Chat and Debugging unfold in place; other pages have one button that brings you back to the same spot.
 - Gateway check: a cloud in the line under the message instead of a menu entry, gateways shown by short name; every check is remembered.
 - Settings: the gain correction and the channel QR code sit inside their panels; activity status and local statistics are shown without v3 firmware too (locked).
 - Node list: readings on one line with icons (uptime included), activity status as a person icon next to the shield and globe; the “Battery” and “Uptime” columns are gone.

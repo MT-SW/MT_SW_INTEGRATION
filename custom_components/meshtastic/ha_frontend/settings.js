@@ -257,6 +257,9 @@ const NAV_ITEMS = [
    a <wersja> serwer bierze z manifest.json. */
 const INTEGRATION_VERSION = (import.meta.url.match(/\/frontend\/([^/~]+)[^/]*\//) || [])[1] || "?";
 
+/* „Funkcje MT_SW”: powrót w to samo miejsce, z tymi samymi rozwiniętymi pozycjami. */
+export const mtswNav = { back: false, open: new Set() };
+
 export class MeshSettingsTab extends LitElement {
   static get properties() {
     return {
@@ -272,7 +275,8 @@ export class MeshSettingsTab extends LitElement {
     this.remote = false;
     this._missing = [];
     this._parts = {}; // zdalny węzeł: zakładka -> "loading" | "done" | "failed"
-    this._activePanel = "lora";
+    this._activePanel = mtswNav.back ? "mtsw_functions" : "lora";
+    this._fromMtsw = false;
     this._config = null;
     this._loading = true;
     this._error = null;
@@ -398,7 +402,16 @@ export class MeshSettingsTab extends LitElement {
               ${group.items.map((item) => html`
                 <div
                   class="settings-nav-item ${this._activePanel === item.id ? "active" : ""}"
-                  @click=${() => (item.goto ? this._gotoTab(item.goto) : this._selectPanel(item.id))}
+                  @click=${() => {
+                    this._fromMtsw = false;
+                    if (item.goto) {
+                      mtswNav.back = false;
+                      this._gotoTab(item.goto);
+                    } else {
+                      mtswNav.back = item.id === "mtsw_functions";
+                      this._selectPanel(item.id);
+                    }
+                  }}
                 >${item.label}</div>
               `)}
             </div>
@@ -410,6 +423,16 @@ export class MeshSettingsTab extends LitElement {
           </div>
         </div>
         <div class="settings-content">
+          ${this._fromMtsw && this._activePanel !== "mtsw_functions"
+            ? html`<button
+                class="mtsw-back"
+                style="margin: 8px 16px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); cursor: pointer;"
+                @click=${() => {
+                  this._fromMtsw = false;
+                  this._selectPanel("mtsw_functions");
+                }}
+              >← Funkcje MT_SW</button>`
+            : ""}
           ${this._renderContent()}
         </div>
       </div>
@@ -437,8 +460,23 @@ export class MeshSettingsTab extends LitElement {
       <span><b>${text}</b>${hint ? html`<small>${hint}</small>` : ""}</span>
       <ha-icon class="mtsw-go" icon="mdi:chevron-right"></ha-icon>
     </div>`;
-    const tab = (w) => () => this._gotoTab(w);
-    const panel = (id) => () => this._selectPanel(id);
+    const tab = (w) => () => {
+      mtswNav.back = true;
+      this._gotoTab(w);
+    };
+    const unfold = (icon, text, id) => {
+      const open = mtswNav.open.has(id);
+      return html`<div class="mtsw-row" aria-expanded=${open} @click=${() => {
+          if (open) mtswNav.open.delete(id);
+          else mtswNav.open.add(id);
+          this.requestUpdate();
+        }}>
+          <ha-icon icon=${icon}></ha-icon>
+          <span><b>${text}</b></span>
+          <ha-icon class="mtsw-go" icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"}></ha-icon>
+        </div>
+        ${open ? html`<div class="mtsw-unfolded">${this._renderPanelById(id)}</div>` : ""}`;
+    };
     return html`
       <style>
         .mtsw-page { padding: 8px 16px 24px; max-width: 1000px; }
@@ -467,15 +505,15 @@ export class MeshSettingsTab extends LitElement {
           <h4>${PL("Keys")}</h4>
           <mesh-settings-keys .wsCommand=${(type, data) => this._ws(type, data)}></mesh-settings-keys>`}
         <h4>Skróty</h4>
-        <p class="hint">Te ustawienia zostają w swoich zwykłych miejscach. Wiersze poniżej tylko je otwierają.</p>
+        <p class="hint">Wiersze ze strzałką w dół rozwijają się tutaj. Pozostałe otwierają zakładkę z przyciskiem powrotu.</p>
         ${row("mdi:heart-pulse", "Zdrowie sieci", "", tab("tab:health"))}
         ${row("mdi:radio-tower", "Śledzenie węzłów i szybkie komendy", "", tab("tab:nodes"))}
         ${this.remote ? "" : html`
-          ${row("mdi:radar", "Sniffer", "", panel("sniffer"))}
-          ${row("mdi:update", "Firmware (OTA)", "", panel("ota"))}
-          ${row("mdi:database", "Pamięć", "", panel("storage"))}
-          ${row("mdi:chat-outline", "Czat", "", panel("chat"))}
-          ${row("mdi:bug-outline", "Debugowanie", "", panel("debug_logs"))}`}
+          ${unfold("mdi:radar", "Sniffer", "sniffer")}
+          ${unfold("mdi:update", "Firmware (OTA)", "ota")}
+          ${unfold("mdi:database", "Pamięć", "storage")}
+          ${unfold("mdi:chat-outline", "Czat", "chat")}
+          ${unfold("mdi:bug-outline", "Debugowanie", "debug_logs")}`}
         <mtsw-functions-tab
           .hass=${this.hass}
           .entryId=${this.entryId}
@@ -483,12 +521,26 @@ export class MeshSettingsTab extends LitElement {
             const w = (e.detail && e.detail.where) || "";
             if (w.startsWith("settings:")) {
               e.stopPropagation();
+              this._fromMtsw = true;
               this._selectPanel(w.slice(9));
+            } else {
+              mtswNav.back = true;
             }
           }}
         ></mtsw-functions-tab>
       </div>
     `;
+  }
+
+  /* Treść innego panelu ustawień narysowana wewnątrz „Funkcje MT_SW”. */
+  _renderPanelById(id) {
+    const current = this._activePanel;
+    this._activePanel = id;
+    try {
+      return this._renderPanel();
+    } finally {
+      this._activePanel = current;
+    }
   }
 
   _gotoTab(where) {
