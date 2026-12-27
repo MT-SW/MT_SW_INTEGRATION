@@ -162,10 +162,6 @@ class MtswHealthMetrics extends LitElement {
     clearInterval(this._timer);
   }
 
-  updated(changed) {
-    if (changed.has("metric") && this.metric && this.metric !== this._metric) this._pick(this.metric);
-  }
-
   _tr(key) {
     const lang = (this.hass && this.hass.language) || "pl";
     return (TEXT[lang.startsWith("pl") ? "pl" : "en"] || TEXT.pl)[key] || key;
@@ -567,8 +563,9 @@ class MtswHealthMetrics extends LitElement {
     `;
   }
 
-  /* Osadzone w szczegółach węzła: od razu wykresy wskazanego węzła. */
+  /* Zmiana zakładki w Zdrowiu sieci; osadzone w szczegółach węzła: od razu wykresy wskazanego węzła. */
   updated(changed) {
+    if (changed.has("metric") && this.metric && this.metric !== this._metric) this._pick(this.metric);
     if (!changed.has("embed") || !this.embed) return;
     const key = `${this.embed.node.node_id}:${this.embed.metric}`;
     if (key === this._embedKey) return;
