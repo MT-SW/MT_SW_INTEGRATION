@@ -51,6 +51,7 @@ from .sniffer import CAPACITY_CHOICES, DEFAULT_CAPACITY, SnifferLog
 from .sniffer_decode import ChannelKeys
 from .internet_history import History
 from .mqtt_sniffer import MqttSniffer
+from .outbox import Outbox
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -240,6 +241,7 @@ class PanelStore:
         self.log_capacity: dict[str, int] = {"sniffer": DEFAULT_CAPACITY, "debug": DEFAULT_CAPACITY}
         self._mqtt_sniffer = MqttSniffer(hass, lambda: getattr(entry.runtime_data, "client", None))
         self._mqtt_sniffer_stored: bool | None = None
+        self.outbox = Outbox(hass, self, entry)
         self.history = History(
             hass,
             lambda: getattr(entry.runtime_data, "client", None),
@@ -280,6 +282,7 @@ class PanelStore:
         self.removed_tracked = saved_removed if isinstance(saved_removed, dict) else {}
         self._purge_removed_tracked()
         self.history.load(data.get("history"))
+        self.outbox.load(data.get("outbox"))
         saved_mutes = data.get("mutes")
         self._mutes = saved_mutes if isinstance(saved_mutes, dict) else {}
         saved_presence = data.get("presence")
@@ -332,6 +335,7 @@ class PanelStore:
         if self.sniffer.mqtt_enabled:
             self._mqtt_sniffer.start(self._handle_mqtt_entry)
         self._hass.async_create_task(self.history.async_apply_mqtt())
+        self.outbox.async_start()
 
     async def async_stop(self) -> None:
         for unsub in self._unsubscribes:
@@ -340,6 +344,7 @@ class PanelStore:
         self._listeners = []
         await self._mqtt_sniffer.stop()
         await self.history.async_stop()
+        self.outbox.stop()
         # wymuś zapis oczekujących zmian, zanim wpis zniknie
         self._save_pending = False
         await self._store.async_save(self._as_dict())
@@ -358,6 +363,7 @@ class PanelStore:
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
             "history": self.history.dump(),
+            "outbox": self.outbox.dump(),
             "presence": self._presence,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,
             "log_capacity": self.log_capacity,
@@ -403,6 +409,11 @@ class PanelStore:
 
     def schedule_save(self) -> None:
         self._schedule_save()
+
+    def changed_outbox(self) -> None:
+        """Zapisz kolejkę i odśwież otwarte panele."""
+        self._schedule_save()
+        self._notify("outbox", self.outbox.public())
 
     def add_history(self, rows: list[dict[str, Any]], channel: int) -> int:
         """Wstaw wiadomości z internetu w ich czasie; te, które już mamy, pomijamy."""
@@ -824,6 +835,7 @@ class PanelStore:
         self._remember_replay(packet, local_node)
         self._remember_key(packet, local_node)
         self._remember_presence(packet, local_node)
+        self.outbox.note_packet(packet, local_node)
         if self.history.note_connected(_now_ms()):
             self._schedule_save()
         self._spot_own_position(packet, local_node)

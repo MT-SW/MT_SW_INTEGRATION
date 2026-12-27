@@ -54,6 +54,7 @@ class MeshtasticPanel extends LitElement {
       _channels: { type: Object },
       _channelsError: { type: Object },
       _nodes: { type: Array },
+      _outbox: { type: Object },
       _messages: { type: Array },
       _timeseries: { type: Array },
       _selectedEntryId: { type: String },
@@ -408,6 +409,10 @@ class MeshtasticPanel extends LitElement {
     if (!incoming) {
       return;
     }
+    if (event.kind === "outbox") {
+      this._outbox = incoming;
+      return;
+    }
     if (event.kind === "ack") {
       this._messages = this._messages.map((m) =>
         m.id === incoming.id && m.direction === "out" ? { ...m, ...incoming } : m
@@ -707,6 +712,7 @@ class MeshtasticPanel extends LitElement {
           .nodes=${this._nodes}
           .channels=${entryId ? this._channels[entryId] || [] : []}
           .selectKey=${this._dmKey || null}
+          .outboxEvent=${this._outbox || null}
         ></mesh-messages-tab>`;
       case "nodes":
         return html`<mesh-nodes-tab

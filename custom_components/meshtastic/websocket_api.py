@@ -26,7 +26,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.storage import Store
 
 from .ota import async_register_ota
-from . import debug_logs, internet_history, nodedb_cleanup, ondemand
+from . import debug_logs, internet_history, nodedb_cleanup, ondemand, outbox
 from .aiomeshtastic.interface import TelemetryType
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN
 from .helpers import panel_enabled, preset_channel_name
@@ -756,6 +756,8 @@ def ws_subscribe_messages(
         return
 
     def _forward(kind: str, payload: dict[str, Any]) -> None:
+        if kind == "outbox" and not connection.user.is_admin:
+            return
         connection.send_message(websocket_api.event_message(msg["id"], {"kind": kind, "message": payload}))
 
     connection.subscriptions[msg["id"]] = store.add_listener(_forward)
@@ -2537,3 +2539,4 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     async_register_ota(hass)
     async_register_planner_proxy(hass)
     internet_history.async_register_commands(hass)
+    outbox.async_register_commands(hass)

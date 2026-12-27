@@ -55,6 +55,9 @@ class MeshMessagesTab extends LitElement {
       _muteFor: { type: Object },
       _search: { type: Object },
       _history: { type: Object },
+      outboxEvent: { type: Object },
+      _outbox: { type: Object },
+      _later: { type: Object },
       _fetchOpen: { type: Object },
       _heardFor: { type: Object },
     };
@@ -105,6 +108,8 @@ class MeshMessagesTab extends LitElement {
     this._loadMutes();
     this._historyEntry = null;
     this._loadHistory();
+    this._outboxEntry = null;
+    this._loadOutbox();
     this._tick = setInterval(() => this.requestUpdate(), TICK_MS);
   }
 
@@ -856,6 +861,107 @@ class MeshMessagesTab extends LitElement {
     </div>`;
   }
 
+  async _loadOutbox() {
+    if (!this.hass || !this.entryId || this._outboxEntry === this.entryId || this.hass.user?.is_admin === false) {
+      return;
+    }
+    this._outboxEntry = this.entryId;
+    try {
+      this._outbox = await this.hass.callWS({ type: "meshtastic/outbox_get", entry_id: this.entryId });
+    } catch (err) {
+      console.warn("MT_SW: nie wczytano wiadomości zaplanowanych", err);
+    }
+  }
+
+  async _setOutbox(data) {
+    try {
+      this._outbox = await this.hass.callWS({ type: "meshtastic/outbox_set", entry_id: this.entryId, ...data });
+      return true;
+    } catch (err) {
+      console.error("MT_SW: nie zapisano kolejki wiadomości", err);
+      this._error = t(this.hass, "later.failed");
+      return false;
+    }
+  }
+
+  _targetOf(conversation) {
+    return conversation.kind === "channel" ? { channel_index: conversation.channelIndex } : { node_id: conversation.nodeId };
+  }
+
+  _openLater(conversation) {
+    const next = new Date(Date.now() + 3600 * 1000);
+    next.setMinutes(0, 0, 0);
+    this._later = { conversation, day: next.getDate() === new Date().getDate() ? 0 : 1, time: `${String(next.getHours()).padStart(2, "0")}:00` };
+  }
+
+  _laterTime() {
+    const [hours, minutes] = (this._later.time || "").split(":").map(Number);
+    const at = new Date();
+    at.setDate(at.getDate() + this._later.day);
+    at.setHours(hours, minutes, 0, 0);
+    return Number.isNaN(at.getTime()) ? 0 : Math.floor(at.getTime() / 1000);
+  }
+
+  async _schedule(sendAt) {
+    const text = (this._draft || "").trim();
+    const conversation = this._later.conversation;
+    this._later = null;
+    if (text && (await this._setOutbox({ add: { text, send_at: sendAt, ...this._targetOf(conversation) } }))) {
+      this._draft = "";
+    }
+  }
+
+  _renderLater() {
+    if (!this._later) {
+      return "";
+    }
+    const chosen = this._laterTime();
+    const dm = this._later.conversation.kind === "dm";
+    const days = [0, 1, 2, 3, 4, 5, 6];
+    return html`<div class="later-backdrop" @click=${() => (this._later = null)}>
+      <div class="later-dialog" @click=${(e) => e.stopPropagation()}>
+        <h3>${t(this.hass, "later.title")}</h3>
+        <div class="later-row">
+          ${days.map((day) => {
+            const date = new Date();
+            date.setDate(date.getDate() + day);
+            return html`<button class=${day === this._later.day ? "on" : ""} @click=${() => (this._later = { ...this._later, day })}>
+              ${date.toLocaleDateString(this.hass.language, { day: "numeric", month: "numeric" })}
+            </button>`;
+          })}
+        </div>
+        <input type="time" .value=${this._later.time} @input=${(e) => (this._later = { ...this._later, time: e.target.value })} />
+        <p>${t(this.hass, "later.info")}</p>
+        <div class="later-row end">
+          <button @click=${() => (this._later = null)}>${t(this.hass, "messages.reply_cancel")}</button>
+          ${dm ? html`<button @click=${() => this._schedule(0)}>${t(this.hass, "later.available")}</button>` : ""}
+          <button class="on" ?disabled=${chosen * 1000 <= Date.now()} @click=${() => this._schedule(this._laterTime())}>${t(this.hass, "later.schedule")}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* Czekające wiadomości: dymki pod najnowszą, z terminem i krzyżykiem. */
+  _renderWaiting(conversation) {
+    const items = (this._outbox?.waiting || []).filter((item) =>
+      conversation?.kind === "channel" ? item.channel_index === conversation.channelIndex : item.node_id === conversation?.nodeId
+    );
+    return items.map(
+      (item) => html`<div class="bubble-row out">
+        <div class="bubble waiting">
+          <div class="text">${item.text}</div>
+          <div class="meta">
+            <ha-icon icon="mdi:clock-outline"></ha-icon>
+            <span>${t(this.hass, "later.status")} · ${item.send_at
+              ? new Date(item.send_at * 1000).toLocaleString(this.hass.language, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })
+              : t(this.hass, "later.available")}</span>
+            <button title=${t(this.hass, "messages.reply_cancel")} @click=${() => this._setOutbox({ cancel: item.id })}>✕</button>
+          </div>
+        </div>
+      </div>`
+    );
+  }
+
   async _loadMutes() {
     if (!this.hass || !this.entryId || this._mutesEntry === this.entryId) {
       return;
@@ -943,6 +1049,9 @@ class MeshMessagesTab extends LitElement {
   }
 
   updated(changed) {
+    if (changed.has("outboxEvent") && this.outboxEvent) {
+      this._outbox = this.outboxEvent;
+    }
     if (changed.has("_selected") && this._selected && this._selected.startsWith("dm:")) {
       askPresenceOnOpen(this.hass, this.entryId, Number(this._selected.slice(3)));
     }
@@ -951,6 +1060,7 @@ class MeshMessagesTab extends LitElement {
     }
     if (changed.has("hass") || changed.has("entryId")) {
       this._loadHistory();
+      this._loadOutbox();
       this._loadMutes();
     }
     // Przejście z listy węzłów: rozmowa może jeszcze nie istnieć w historii,
@@ -1039,6 +1149,7 @@ class MeshMessagesTab extends LitElement {
             ${active && active.messages.length
               ? active.messages.map((message) => this._renderMessage(active, message))
               : html`<div class="empty-state">${t(this.hass, "messages.no_messages")}</div>`}
+            ${this._renderWaiting(active)}
           </div>
 
           ${draftImages.length
@@ -1087,6 +1198,11 @@ class MeshMessagesTab extends LitElement {
             <div class="composer-side">
               <span class="counter ${remaining < 20 ? "low" : ""}">${remaining}</span>
               ${parts > 1 ? html`<span class="split-hint">${t(this.hass, "msgstatus.split_hint", { n: parts })}</span>` : ""}
+              ${this._outbox && (this._draft || "").trim()
+                ? html`<button class="add-photo" title=${t(this.hass, "later.title")} @click=${() => this._openLater(active)}>
+                    <ha-icon icon="mdi:clock-outline"></ha-icon>
+                  </button>`
+                : ""}
               <ha-button
                 unelevated
                 ?disabled=${this._sending || !(this._draft || "").trim()}
@@ -1113,6 +1229,7 @@ class MeshMessagesTab extends LitElement {
       ${this._renderMenu(active)}
       ${this._renderForward(conversations)}
       ${this._renderMute()}
+      ${this._renderLater()}
       ${this._fetchOpen
         ? html`<mtsw-history-fetch
             .hass=${this.hass}
@@ -1151,6 +1268,17 @@ class MeshMessagesTab extends LitElement {
       layoutStyles,
       emptyStateStyles,
       css`
+        .later-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 200; display: flex; align-items: center; justify-content: center; }
+        .later-dialog { background: var(--card-background-color); color: var(--primary-text-color); border-radius: 12px; width: 92%; max-width: 420px; padding: 20px; box-sizing: border-box; max-height: 85vh; overflow-y: auto; }
+        .later-dialog h3 { margin: 0 0 12px; }
+        .later-dialog p { font-size: 12px; color: var(--secondary-text-color); }
+        .later-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .later-row.end { justify-content: flex-end; margin: 0; }
+        .later-dialog button, .later-dialog input { font: inherit; border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 12px; background: var(--secondary-background-color); color: var(--primary-text-color); cursor: pointer; }
+        .later-dialog button.on { background: var(--primary-color); color: var(--text-primary-color); }
+        .later-dialog button:disabled { opacity: 0.5; }
+        .bubble.waiting { opacity: 0.7; border: 1px dashed var(--divider-color); }
+        .bubble.waiting .meta button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0 6px; }
         .gap-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 13px; background: var(--secondary-background-color); }
         .gap-bar span { flex: 1; }
         .gap-bar button { font: inherit; cursor: pointer; background: none; border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 10px; color: var(--primary-text-color); }
