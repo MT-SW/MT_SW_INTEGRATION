@@ -138,7 +138,14 @@ _LAST_TELEMETRY_KEYS = {
     # napięcie, prąd i czujniki na kartach węzłów
     EventMeshtasticApiTelemetryType.ENVIRONMENT_METRICS: "environmentMetrics",
     EventMeshtasticApiTelemetryType.POWER_METRICS: "powerMetrics",
+    EventMeshtasticApiTelemetryType.AIR_QUALITY_METRICS: "airQualityMetrics",
+    EventMeshtasticApiTelemetryType.HOST_METRICS: "hostMetrics",
 }
+
+# Węzeł z kilkoma czujnikami śle je w osobnych pakietach — składamy je razem,
+# a pole nieodświeżone przez dobę znika.
+_MERGED_TELEMETRY_KEYS = {"environmentMetrics", "powerMetrics", "airQualityMetrics"}
+_MERGED_FIELD_MAX_AGE_MS = 24 * 3600 * 1000
 
 # SENT < ACK: późne niejawne potwierdzenie nie zdejmuje potwierdzenia adresata
 _ACK_RANK = {"SENT": 1, "ACK": 2, "NAK": 2}
@@ -848,7 +855,21 @@ class PanelStore:
         last_key = _LAST_TELEMETRY_KEYS.get(telemetry_type)
         if last_key is not None:
             state = self._node_state.setdefault(str(node_id), {})
-            state.setdefault("telemetry", {})[last_key] = {"ts": _now_ms(), "data": dict(data)}
+            telemetry = state.setdefault("telemetry", {})
+            now = _now_ms()
+            if last_key in _MERGED_TELEMETRY_KEYS:
+                previous = telemetry.get(last_key) or {}
+                seen = previous.get("fields") or {}
+                merged = {
+                    key: value
+                    for key, value in (previous.get("data") or {}).items()
+                    if now - seen.get(key, previous.get("ts", 0)) < _MERGED_FIELD_MAX_AGE_MS
+                }
+                merged.update(data)
+                fields = {key: now if key in data else seen.get(key, previous.get("ts", now)) for key in merged}
+                telemetry[last_key] = {"ts": now, "data": merged, "fields": fields}
+            else:
+                telemetry[last_key] = {"ts": now, "data": dict(data)}
             self._schedule_save()
         stats_fields = _STATS_HISTORY_FIELDS.get(telemetry_type)
         if stats_fields is not None:
@@ -869,7 +890,15 @@ class PanelStore:
     def last_point(self, node_id: int, kind: EventMeshtasticApiTelemetryType) -> dict[str, Any]:
         """Ostatni odczyt z historii węzła — zostaje po restarcie, zanim węzeł przyśle nowy."""
         series = self._node_history.get(str(node_id), {}).get(kind.value) or []
-        return series[-1] if series else {}
+        if not series:
+            return {}
+        # pola z ostatniej doby przed najnowszym odczytem, nowsze wygrywają
+        since = int(series[-1].get("ts", 0)) - _MERGED_FIELD_MAX_AGE_MS
+        merged: dict[str, Any] = {}
+        for point in series[-200:]:
+            if int(point.get("ts", 0)) >= since:
+                merged.update({key: value for key, value in point.items() if value is not None})
+        return merged
 
     @callback
     def _handle_packet(self, event: Event) -> None:

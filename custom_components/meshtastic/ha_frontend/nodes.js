@@ -510,6 +510,15 @@ class MeshNodesTab extends LitElement {
         item("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1),
         item("mdi:sprout", pl ? "Wilg. gleby" : "Soil hum.", node.soil_moisture, "%"),
         item("mdi:air-filter", "IAQ", node.iaq || null, ""),
+        item("mdi:molecule", pl ? "Gaz" : "Gas", node.gas_resistance, " MΩ", 2),
+        item("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx"),
+        item("mdi:remote", "IR", node.ir_lux, " lx"),
+        item("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1),
+        ...(node.one_wire || []).map((v, i) => item("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
+        item("mdi:molecule-co2", "CO2", node.co2, " ppm"),
+        item("mdi:blur", "PM1.0", node.pm10, " µg/m³"),
+        item("mdi:blur", "PM2.5", node.pm25, " µg/m³"),
+        item("mdi:blur", "PM10", node.pm100, " µg/m³"),
         item("mdi:account-multiple", "PAX B:", node.pax_ble || node.pax_wifi ? node.pax_ble || 0 : null, ` W:${node.pax_wifi || 0}`),
       ], "sensors")}
       ${row(
@@ -1448,6 +1457,7 @@ class MeshNodesTab extends LitElement {
         this._tile("mdi:waves", "AirUtil", node.air_util_tx, "%", 1),
       ];
     }
+    const num = (v) => typeof v === "number";
     if (id === "environment") {
       const { temperature: temp, humidity: hum } = node;
       let dew = null;
@@ -1462,7 +1472,58 @@ class MeshNodesTab extends LitElement {
         this._tile("mdi:thermometer-water", pl ? "Punkt rosy" : "Dew point", dew, "°C"),
         this._tile("mdi:gauge", pl ? "Ciśnienie" : "Pressure", node.pressure, " hPa"),
         this._tile("mdi:current-dc", pl ? "Prąd" : "Current", node.current, " mA", 1),
+        this._tile("mdi:weather-windy", pl ? "Wiatr" : "Wind", num(node.wind_speed) ? node.wind_speed * 3.6 : null, " km/h", 1),
+        this._tile("mdi:compass", pl ? "Kierunek wiatru" : "Wind direction", node.wind_direction, "°"),
+        this._tile("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1),
+        this._tile("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1),
+        this._tile("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1),
+        this._tile("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1),
+        this._tile("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx"),
+        this._tile("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx"),
+        this._tile("mdi:remote", "IR", node.ir_lux, " lx"),
+        this._tile("mdi:sun-wireless", "UV", node.uv_lux, "", 1),
+        this._tile("mdi:radioactive", pl ? "Promieniowanie" : "Radiation", node.radiation, " µR/h", 1),
+        this._tile("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm"),
+        this._tile("mdi:weight", pl ? "Waga" : "Weight", node.weight, " kg", 1),
+        this._tile("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1),
+        this._tile("mdi:sprout", pl ? "Wilg. gleby" : "Soil humidity", node.soil_moisture, "%"),
+        this._tile("mdi:air-filter", "IAQ", node.iaq || null, ""),
+        this._tile("mdi:molecule", pl ? "Opór gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2),
+        ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
       ];
+    }
+    if (id === "power") {
+      return (node.power_channels || []).flatMap((c) => [
+        this._tile("mdi:flash", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.voltage, " V", 2),
+        this._tile("mdi:current-dc", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.current, " mA", 1),
+      ]);
+    }
+    if (id === "air") {
+      return [
+        this._tile("mdi:molecule-co2", "CO2", node.co2, " ppm"),
+        this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³"),
+        this._tile("mdi:blur", "PM2.5", node.pm25, " µg/m³"),
+        this._tile("mdi:blur", "PM10", node.pm100, " µg/m³"),
+        this._tile("mdi:blur", pl ? "PM1.0 środow." : "PM1.0 env.", node.pm10_env, " µg/m³"),
+        this._tile("mdi:blur", pl ? "PM2.5 środow." : "PM2.5 env.", node.pm25_env, " µg/m³"),
+        this._tile("mdi:blur", pl ? "PM10 środow." : "PM10 env.", node.pm100_env, " µg/m³"),
+        ...Object.entries(node.particles || {}).map(([size, v]) => this._tile("mdi:grain", `${pl ? "Cząstki" : "Particles"} ${size} µm`, v, "")),
+      ];
+    }
+    if (id === "host") {
+      return [
+        this._tile("mdi:cpu-64-bit", "CPU", node.cpu_usage, "%"),
+        this._tile("mdi:memory", "RAM", node.ram_percent, "%"),
+        this._tile("mdi:harddisk", "Flash", node.flash_percent, "%"),
+        this._tile("mdi:memory", pl ? "Wolna pamięć" : "Free memory", node.host_freemem_mb, " MB"),
+        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolny dysk" : "Free disk"} ${i + 1}`, v, " GB", 1)),
+        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]} min`, v, "", 2)),
+      ];
+    }
+    if (id === "pax") {
+      return node.pax_ble || node.pax_wifi
+        ? [this._tile("mdi:bluetooth", "PAX BLE", node.pax_ble || 0, ""), this._tile("mdi:wifi", "PAX WiFi", node.pax_wifi || 0, "")]
+        : [];
     }
     return [];
   }
@@ -2464,11 +2525,13 @@ class MeshNodesTab extends LitElement {
         .route-note a { color: var(--primary-color); }
         .pick { display: none; }
         .node-card.selected { box-shadow: 0 0 0 2px var(--primary-color); }
-        @media (min-width: 1200px) {
-          .master { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-          .master .pick { display: grid; place-items: center; position: sticky; top: 0; height: var(--mtsw-tab-height, 80vh); color: var(--secondary-text-color); }
-          .master > .scrim { position: sticky; top: 0; inset: auto; height: var(--mtsw-tab-height, 80vh); box-sizing: border-box; background: none; padding: 8px 12px; z-index: 1; }
-          .master > .scrim .dialog.node-detail { width: 100%; height: 100%; max-height: 100%; }
+        /* Komputer: lista i szczegóły obok siebie, każde przewijane osobno. */
+        @media (min-width: 1000px) {
+          .master { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: var(--mtsw-tab-height, 90vh); overflow: hidden; }
+          .master > :first-child { min-height: 0; overflow-y: auto; }
+          .master .pick { display: grid; place-items: center; color: var(--secondary-text-color); }
+          .master > .scrim.detail { position: static; min-height: 0; box-sizing: border-box; background: none; padding: 8px 12px; }
+          .master > .scrim.detail .dialog.node-detail { width: 100%; height: 100%; max-height: 100%; }
         }
         .sec .actions .action.primary { background: none; color: var(--primary-color); }
         .sec .actions .action:hover { background: color-mix(in srgb, var(--primary-color) 14%, transparent); }

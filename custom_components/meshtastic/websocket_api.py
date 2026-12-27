@@ -387,7 +387,7 @@ def _card_stats(
     saved = saved_state.get("telemetry") or {}
 
     def latest(key: str) -> Mapping[str, Any]:
-        return node.get(key) or (saved.get(key) or {}).get("data") or {}
+        return {**((saved.get(key) or {}).get("data") or {}), **(node.get(key) or {})}
 
     stats = {**latest("localStats"), **latest("localStatsExtended")}
     env: Mapping[str, Any] = latest("environmentMetrics")
@@ -408,14 +408,38 @@ def _card_stats(
 
     air: Mapping[str, Any] = latest("airQualityMetrics")
     pax: Mapping[str, Any] = latest("paxcounter")
+    host: Mapping[str, Any] = latest("hostMetrics")
+    particles = {
+        label: _as_int(air.get(f"particles{key}um"))
+        for key, label in (("03", "0.3"), ("05", "0.5"), ("10", "1.0"), ("25", "2.5"), ("50", "5.0"), ("100", "10"))
+        if air.get(f"particles{key}um") is not None
+    }
     # Jak w aplikacji: napięcie i prąd czujnika osobno, kanały miernika zasilania jako Kan. 1-3.
     channels = [
         {"channel": i, "voltage": _as_float(power.get(f"ch{i}Voltage")), "current": _as_float(power.get(f"ch{i}Current"))}
-        for i in (1, 2, 3)
+        for i in range(1, 9)
         if power.get(f"ch{i}Voltage") is not None or power.get(f"ch{i}Current") is not None
     ]
     return {
         "power_channels": channels,
+        "particles": particles,
+        "pm10_env": _as_int(air.get("pm10Environmental")),
+        "pm25_env": _as_int(air.get("pm25Environmental")),
+        "pm100_env": _as_int(air.get("pm100Environmental")),
+        "host_freemem_mb": round(int(host["freememBytes"]) / 1048576) if host.get("freememBytes") else None,
+        "host_disk_gb": [round(int(host[k]) / 1073741824, 1) for k in ("diskfree1Bytes", "diskfree2Bytes", "diskfree3Bytes") if host.get(k)],
+        # firmware podaje obciążenie pomnożone przez 100
+        "host_load": [int(host[k]) / 100 for k in ("load1", "load5", "load15") if host.get(k) is not None],
+        "host_text": host.get("userString") or None,
+        "gas_resistance": _as_float(env.get("gasResistance")),
+        "white_lux": _as_float(env.get("whiteLux")),
+        "ir_lux": _as_float(env.get("irLux")),
+        "wind_lull": _as_float(env.get("windLull")),
+        "one_wire": [_as_float(v) for v in env.get("oneWireTemperature") or []],
+        "co2": _as_int(air.get("co2")),
+        "pm10": _as_int(air.get("pm10Standard")),
+        "pm25": _as_int(air.get("pm25Standard")),
+        "pm100": _as_int(air.get("pm100Standard")),
         "wind_speed": _as_float(env.get("windSpeed")),
         "wind_direction": _as_int(env.get("windDirection")),
         "wind_gust": _as_float(env.get("windGust")),
