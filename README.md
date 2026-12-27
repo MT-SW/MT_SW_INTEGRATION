@@ -57,6 +57,8 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - Węzły: szybkie komendy `/ping`, `/hello` i `/test` w szczegółach węzła (prywatnie, po wymianie kluczy).
 
 - Węzły: prywatna notatka o węźle (wyszukiwarka listy też ją przeszukuje) i ręczne dodanie węzła do radia po ID.
+- Ustawienia → Bezpieczeństwo: kolor węzła — szukanie nowego klucza w wybranym kolorze i zapis do radia (firmware 2.8+).
+
 <details>
 <summary><b>Radio i wiadomości</b></summary>
 
@@ -391,6 +393,8 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - Nodes: quick commands `/ping`, `/hello` and `/test` in node details (private, after a key exchange).
 
 - Nodes: a private note about a node (the list search looks through it too) and adding a node to the radio by ID.
+- Settings → Security: node color — find a new key with the chosen color and write it to the radio (firmware 2.8+).
+
 <details>
 <summary><b>Radio and messages</b></summary>
 

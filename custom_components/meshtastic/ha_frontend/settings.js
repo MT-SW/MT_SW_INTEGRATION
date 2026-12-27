@@ -12,6 +12,7 @@ import {
   css,
 } from "./vendor/lit/lit-element.js";
 import "./components.js";
+import "./node-color.js";
 import "./intervals.js";
 import { registerVersionClick, intervalsUnlocked } from "./intervals.js";
 import { PL } from "./pl-settings.js";
@@ -649,6 +650,8 @@ export class MeshSettingsTab extends LitElement {
         ></mesh-settings-bluetooth>`;
       case "security":
         return html`<mesh-settings-security
+          .hass=${this.hass}
+          .entryId=${this.remote ? null : this.entryId}
           .config=${this._config}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}
@@ -2686,6 +2689,12 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
                 : html`<div class="key-display">${PL("No admin keys configured")}</div>`}
             </div>
           </div>
+
+          ${this.entryId
+            ? html`<div class="settings-section">
+                <mesh-node-color .hass=${this.hass} .entryId=${this.entryId}></mesh-node-color>
+              </div>`
+            : ""}
 
           <div class="settings-section">
             <mesh-toggle

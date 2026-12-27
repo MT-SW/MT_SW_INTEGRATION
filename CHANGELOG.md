@@ -30,6 +30,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Raport tygodniowy sieci (Ustawienia → Funkcje MT_SW, domyślnie wyłączony): ile węzłów było słychać w 7 dni, ile jest aktywnych i ile znanych — powiadomienie i zdarzenie `meshtastic_network_report`.
 - Węzły: szybkie komendy `/ping`, `/hello` i `/test` w szczegółach węzła (prywatnie, po wymianie kluczy).
 - Węzły: prywatna notatka o węźle (wyszukiwarka listy też ją przeszukuje) i ręczne dodanie węzła do radia po ID.
+- Ustawienia → Bezpieczeństwo: kolor węzła — szukanie nowego klucza w wybranym kolorze i zapis do radia (firmware 2.8+).
 
 ## 2.8.22.test.1
 
@@ -179,6 +180,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Weekly network report (Settings → Funkcje MT_SW, off by default): how many nodes were heard in 7 days, how many are active and known — a notification and a `meshtastic_network_report` event.
 - Nodes: quick commands `/ping`, `/hello` and `/test` in node details (private, after a key exchange).
 - Nodes: a private note about a node (the list search looks through it too) and adding a node to the radio by ID.
+- Settings → Security: node color — find a new key with the chosen color and write it to the radio (firmware 2.8+).
 
 ## 2.8.22.test.1
 
