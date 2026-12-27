@@ -11,6 +11,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.8.22.test.7
 
 ### Ulepszenia
+- Kanały w kolejności z radia, z numerami.
+- Notatka kanału nie nazywa się już „Notatka o węźle”.
 - Wiadomości: pasek ikon nad rozmową zastąpiony menu pod trzema kropkami przy kanale, z opisami; szersze nazwy kanałów na telefonie; w tym menu jest też „Wyczyść wiadomości”.
 
 ### Poprawione błędy
@@ -219,6 +221,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.8.22.test.7
 
 ### Improvements
+- Channels in the radio's order, with numbers.
+- The channel note is no longer titled “Node note”.
 - Messages: the icon bar above the conversation is now a three-dot menu next to the channel, with labels; wider channel names on phones; “Clear messages” is in that menu too.
 
 ### Fixed

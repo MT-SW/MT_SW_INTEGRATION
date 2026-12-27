@@ -340,7 +340,12 @@ class MeshMessagesTab extends LitElement {
       conversation.lastTs = last ? last.ts : 0;
       conversation.preview = last ? last.text : "";
     }
-    list.sort((a, b) => b.lastTs - a.lastTs);
+    // kanały w kolejności z radia (0, 1, 2…), rozmowy prywatne od najnowszej
+    list.sort((a, b) =>
+      a.kind !== b.kind ? (a.kind === "channel" ? -1 : 1)
+        : a.kind === "channel" ? a.channelIndex - b.channelIndex
+          : b.lastTs - a.lastTs
+    );
     return list;
   }
 
@@ -348,7 +353,9 @@ class MeshMessagesTab extends LitElement {
     if (!conversations.length) {
       return null;
     }
-    return conversations.find((c) => c.key === this._selected) || conversations[0];
+    // bez wyboru otwieramy rozmowę z najnowszą wiadomością, choć lista idzie po numerach kanałów
+    return conversations.find((c) => c.key === this._selected)
+      || conversations.reduce((best, c) => (c.lastTs > best.lastTs ? c : best), conversations[0]);
   }
 
   _messageKey(message) {
@@ -1044,7 +1051,7 @@ class MeshMessagesTab extends LitElement {
     }
     return html`<div class="later-backdrop" @click=${() => (this._noteFor = null)}>
       <div class="later-dialog" @click=${(e) => e.stopPropagation()}>
-        <h3>${t(this.hass, "note.title")}</h3>
+        <h3>${t(this.hass, "note.channel_title")}</h3>
         <textarea rows="3" maxlength="200" style="width: 100%; box-sizing: border-box; font: inherit"
           .value=${this._noteFor.text} @input=${(e) => (this._noteFor = { ...this._noteFor, text: e.target.value })}></textarea>
         <p>${t(this.hass, "note.info")}</p>
@@ -1146,7 +1153,7 @@ class MeshMessagesTab extends LitElement {
         ? { id: "fetch", icon: "mdi:cloud-download-outline", label: historyText(this.hass, "title") }
         : null,
       channel && this.hass.user?.is_admin !== false
-        ? { id: "note", icon: "mdi:note-text-outline", label: t(this.hass, "note.title") }
+        ? { id: "note", icon: "mdi:note-text-outline", label: t(this.hass, "note.channel_title") }
         : null,
       {
         id: "quick",
@@ -1236,7 +1243,7 @@ class MeshMessagesTab extends LitElement {
         }}
       >
         <span class="conversation-name">
-          ${conversation.kind === "channel" ? "#" : ""}${conversation.name}
+          ${conversation.kind === "channel" ? `${conversation.channelIndex} #` : ""}${conversation.name}
         </span>
         ${isMuted(this._mutes, conversation.key)
           ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
