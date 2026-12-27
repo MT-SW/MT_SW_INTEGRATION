@@ -1036,6 +1036,17 @@ class MeshMessagesTab extends LitElement {
             <ha-icon icon="mdi:cloud-download-outline"></ha-icon>
           </button>`
         : ""}
+      ${this._outbox
+        ? html`<button
+            class=${this._outbox.auto_retry ? "active" : ""}
+            title=${t(this.hass, this._outbox.auto_retry ? "later.retry_on" : "later.retry_off")}
+            @click=${() => {
+              const on = !this._outbox.auto_retry;
+              this._setOutbox({ auto_retry: on });
+              this._toast(t(this.hass, on ? "later.retry_on" : "later.retry_off"));
+            }}
+          ><ha-icon icon="mdi:autorenew"></ha-icon></button>`
+        : ""}
       <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
         <ha-icon icon="mdi:magnify"></ha-icon>
       </button>
@@ -1277,6 +1288,7 @@ class MeshMessagesTab extends LitElement {
         .later-dialog button, .later-dialog input { font: inherit; border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 12px; background: var(--secondary-background-color); color: var(--primary-text-color); cursor: pointer; }
         .later-dialog button.on { background: var(--primary-color); color: var(--text-primary-color); }
         .later-dialog button:disabled { opacity: 0.5; }
+        .thread-header button.active ha-icon { color: var(--warning-color, #ffa600); }
         .bubble.waiting { opacity: 0.7; border: 1px dashed var(--divider-color); }
         .bubble.waiting .meta button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0 6px; }
         .gap-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 13px; background: var(--secondary-background-color); }

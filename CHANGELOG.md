@@ -22,6 +22,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Administracja zdalna: odczyt list ulubionych i ignorowanych zdalnego węzła (MT_SW_FIRMWARE v3).
 - Wiadomości: „Uzupełnij z sieci” — kanał można uzupełnić o wiadomości z publicznych stron (MeshView, lorastats.pl, MeshMap, PotatoMesh) i z bufora MQTT, z oznaczeniem „z internetu”; „Sprawdź w sieci” pokazuje, które bramki odebrały wiadomość. Źródła dodajesz w Ustawienia → Funkcje MT_SW.
 - Wiadomości: „Wyślij później” — o wybranej godzinie albo w rozmowie prywatnej, gdy osoba będzie dostępna.
+- Wiadomości: automatyczne ponawianie nieudanych wiadomości (przycisk nad rozmową), gdy sieć znów będzie słychać.
 
 ## 2.8.22.test.1
 
@@ -163,6 +164,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Remote administration: reading a remote node's favorite and ignored lists (MT_SW_FIRMWARE v3).
 - Messages: "Fill in from the internet" — a channel can be filled in with messages from public pages (MeshView, lorastats.pl, MeshMap, PotatoMesh) and from an MQTT buffer, marked "from the internet"; "Check on the internet" shows which gateways received a message. Add the sources in Settings → MT_SW functions.
 - Messages: "Send later" — at a chosen time, or in a direct chat when the person is available.
+- Messages: automatic retry of failed messages (button above the chat) once the mesh is heard again.
 
 ## 2.8.22.test.1
 

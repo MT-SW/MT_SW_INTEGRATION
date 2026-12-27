@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: MIT
 
-"""„Wyślij później” — zasady jak w aplikacji MT_SW.
+"""„Wyślij później” i automatyczne ponawianie — zasady jak w aplikacji MT_SW.
 
-Czekające wiadomości są zapisywane razem z magazynem
+Czekające wiadomości i przełącznik ponawiania są zapisywane razem z magazynem
 panelu. W logach nie ma treści ani nazw.
 """
 
@@ -30,6 +30,40 @@ WS_PREFIX = "meshtastic"
 CHECK_SECONDS = 20
 WAITING_SECONDS = 7 * 24 * 3600
 MAX_WAITING = 100
+RETRY_AGE_MS = 24 * 3600 * 1000
+ACK_TIMEOUT_MS = 5 * 60 * 1000
+OUT_OF_RANGE_ERRORS = ("MAX_RETRANSMIT", "NO_ROUTE", "TIMEOUT")
+
+
+class RetryBackoff:
+    """Po błędzie czekamy na 2, potem 5, 10 i 15 pakietów z sieci; sukces zaczyna od nowa."""
+
+    PACKETS_NEEDED = (2, 5, 10, 15)
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.step = 0
+        self.waiting = False
+        self.heard = 0
+
+    def failed(self) -> None:
+        if not self.waiting:
+            self.waiting = True
+            self.heard = 0
+
+    def packet_heard(self) -> None:
+        if self.waiting:
+            self.heard += 1
+
+    def is_due(self) -> bool:
+        return self.waiting and self.heard >= self.PACKETS_NEEDED[self.step]
+
+    def sent(self) -> None:
+        self.step = min(self.step + 1, len(self.PACKETS_NEEDED) - 1)
+        self.waiting = False
+        self.heard = 0
 
 
 class Outbox:
@@ -38,18 +72,23 @@ class Outbox:
         self._store = store
         self._entry = entry
         self.waiting: list[dict[str, Any]] = []
+        self.auto_retry = False
+        self._backoff = RetryBackoff()
+        self._in_flight: int | None = None
+        self._attempts: dict[int, int] = {}
         self._busy = False
         self._unsub: Callable[[], None] | None = None
 
     def load(self, data: Any) -> None:
         data = data if isinstance(data, dict) else {}
         self.waiting = [item for item in data.get("waiting", []) if isinstance(item, dict)]
+        self.auto_retry = bool(data.get("auto_retry"))
 
     def dump(self) -> dict[str, Any]:
-        return {"waiting": self.waiting}
+        return {"waiting": self.waiting, "auto_retry": self.auto_retry}
 
     def public(self) -> dict[str, Any]:
-        return {"waiting": self.waiting}
+        return {"waiting": self.waiting, "auto_retry": self.auto_retry}
 
     def async_start(self) -> None:
         self._unsub = async_track_time_interval(self._hass, self._tick, timedelta(seconds=CHECK_SECONDS))
@@ -74,6 +113,7 @@ class Outbox:
         sender = packet.get("from")
         if not sender or sender == local_node or packet.get("viaMqtt"):
             return
+        self._backoff.packet_heard()
         for item in self.waiting:
             if item.get("node_id") == sender and not item.get("send_at"):
                 item["heard"] = True
@@ -90,6 +130,7 @@ class Outbox:
         self._busy = True
         try:
             await self._send_waiting()
+            await self._retry_failed()
         finally:
             self._busy = False
 
@@ -131,6 +172,74 @@ class Outbox:
             return False
         return True
 
+    def _failed_messages(self) -> list[dict[str, Any]]:
+        now = int(time.time() * 1000)
+        failed = []
+        found = False
+        for message in self._store.messages():
+            if message.get("direction") != "out" or not message.get("id"):
+                continue
+            ack = message.get("ack")
+            error = message.get("ack_error")
+            timed_out = not ack and message.get("want_ack") and now - message.get("ts", now) >= ACK_TIMEOUT_MS
+            if message["id"] == self._in_flight:
+                found = True
+                if ack in ("SENT", "ACK") and not error:
+                    LOGGER.debug("Automatyczne ponawianie: doszło, zaczynamy od nowa")
+                    self._backoff.reset()
+                    self._in_flight = None
+                elif error or timed_out:
+                    self._in_flight = None
+            if (error in OUT_OF_RANGE_ERRORS or timed_out) and now - message.get("ts", 0) < RETRY_AGE_MS:
+                failed.append(message)
+        if not found:
+            self._in_flight = None
+        return failed
+
+    async def _retry_failed(self) -> None:
+        if not self.auto_retry:
+            return
+        failed = self._failed_messages()
+        # po jednej: nic więcej nie wychodzi, póki ostatnia nie ma wyniku
+        if self._in_flight is not None:
+            return
+        if not failed:
+            self._backoff.reset()
+            return
+        self._backoff.failed()
+        if not self._backoff.is_due():
+            return
+        message = min(failed, key=lambda item: (self._attempts.get(item["id"], 0), item.get("ts", 0)))
+        target = (
+            {"channel_index": message["to_channel"]}
+            if message.get("to_channel") is not None
+            else {"node_id": message.get("to_node")}
+        )
+        LOGGER.debug("Automatyczne ponawianie: wysyłam jedną z %d nieudanych", len(failed))
+        self._backoff.sent()
+        attempts = self._attempts.get(message["id"], 0) + 1
+        before = {item.get("id") for item in self._store.messages()}
+        sent = await self._send(
+            message["text"], target, message.get("reply_id") or None, message.get("emoji") or None
+        )
+        if not sent:
+            self._attempts[message["id"]] = attempts
+            return
+        await asyncio.sleep(0)
+        new = next(
+            (
+                item
+                for item in reversed(self._store.messages())
+                if item.get("direction") == "out" and item.get("text") == message["text"] and item.get("id") not in before
+            ),
+            None,
+        )
+        if new is not None:
+            self._in_flight = new["id"]
+            self._attempts[new["id"]] = attempts
+            self._store.delete_message(message["id"], message.get("ts"))
+
+
 # ── WebSocket ─────────────────────────────────────────────────────────
 
 
@@ -155,6 +264,7 @@ async def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     {
         vol.Required("type"): f"{WS_PREFIX}/outbox_set",
         vol.Required("entry_id"): str,
+        vol.Optional("auto_retry"): bool,
         vol.Optional("cancel"): int,
         vol.Optional("add"): {
             vol.Required("text"): vol.All(str, vol.Length(min=1, max=1400)),
@@ -182,6 +292,9 @@ async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         outbox.add(add["text"], target, add["send_at"])
     if "cancel" in msg:
         outbox.cancel(msg["cancel"])
+    if "auto_retry" in msg:
+        outbox.auto_retry = msg["auto_retry"]
+        LOGGER.debug("Automatyczne ponawianie: %s", "włączone" if outbox.auto_retry else "wyłączone")
     store.changed_outbox()
     connection.send_result(msg["id"], outbox.public())
 

@@ -61,6 +61,7 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - **Menu wiadomości** (trzy kropki na pasku reakcji): odpowiedz z cytatem, kopiuj (także bez HTTPS i na iPhonie), ponów wysyłanie nieudanej wiadomości, przekaż do innej rozmowy, szczegóły, usuń.
 - **Uzupełnij z sieci** (chmurka w kanale): wiadomości z publicznych stron (MeshView, lorastats.pl, MeshMap, PotatoMesh) lub z bufora MQTT, oznaczone „z internetu”; **Sprawdź w sieci** pokazuje bramki, które odebrały wiadomość. Źródła dodajesz w Ustawienia → Funkcje MT_SW; nic nie jest czytane bez kliknięcia.
 - **Wyślij później** (zegar obok „Wyślij”): o wybranej godzinie (do 7 dni naprzód) albo, w rozmowie prywatnej, gdy osoba będzie znów słyszana i obecna.
+- **Automatyczne ponawianie** (strzałki w kółku nad rozmową): nieudane wiadomości z ostatniej doby wychodzą ponownie, po jednej, gdy radio usłyszy znów kilka pakietów.
 - **Wyciszanie:** rozmowę i kanał wyciszysz głośnikiem nad wątkiem, a jedno urządzenie na kanale z menu jego wiadomości; na 1 godzinę, 24 godziny, 2 dni, tydzień, 2 tygodnie, miesiąc albo na zawsze. Wyciszone są oznaczone ikoną. Panel sam nie wysyła powiadomień, więc to oznaczenie — nie zmienia ustawień radia ani automatyzacji.
 - **Szukanie w rozmowie:** lupa nad wątkiem; trafienia są zaznaczone, Enter i strzałki przechodzą od najnowszego do starszych.
 
@@ -386,6 +387,7 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - **Message menu** (three dots on the reaction bar): reply with a quote, copy (also without HTTPS and on iPhone), retry a failed message, forward to another conversation, details, delete.
 - **Fill in from the internet** (cloud in a channel): messages from public pages (MeshView, lorastats.pl, MeshMap, PotatoMesh) or from an MQTT buffer, marked "from the internet"; **Check on the internet** shows the gateways that received a message. Add the sources in Settings → MT_SW functions; nothing is read without a click.
 - **Send later** (clock next to "Send"): at a chosen time (up to 7 days ahead) or, in a direct chat, when the person is heard again and present.
+- **Automatic retry** (circular arrows above the chat): failed messages from the last day go out again, one at a time, once the radio hears a few packets again.
 - **Muting:** mute a conversation or a channel with the speaker button above the thread, or a single device on a channel from its message menu; for 1 hour, 24 hours, 2 days, 1 week, 2 weeks, 1 month or forever. Muted items are marked with an icon. The panel itself sends no notifications, so this is a marker — it changes neither radio settings nor automations.
 - **Search in a conversation:** the magnifier above the thread; matches are highlighted, Enter and the arrows step from the newest to older ones.
 
