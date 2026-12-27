@@ -46,7 +46,7 @@
 
 Integracja składa się z dwóch niezależnych części: **panelu** i **zbierania danych** (encji). Możesz włączyć obie albo jedną — zobacz [tryb pracy](#pl-install).
 
-Panel ma wygląd w stylu aplikacji MT_SW: te same barwy, karty węzłów w ich kolorach, a na telefonie zakładki na dole.
+Panel ma wygląd w stylu aplikacji MT_SW: te same barwy, karty węzłów w ich kolorach, a na telefonie zakładki na dole. Lista węzłów: bramka pierwsza, potem ulubione i ostatnio słyszane; na szerokim ekranie szczegóły wybranego węzła są obok listy.
 
 <a id="pl-panel"></a>
 
@@ -397,7 +397,7 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 
 The integration has two independent parts: the **panel** and **data collection** (entities). You can enable both or just one — see [mode](#en-install).
 
-The panel looks like the MT_SW app: the same colours, node cards in node colours and, on a phone, tabs at the bottom.
+The panel looks like the MT_SW app: the same colours, node cards in node colours and, on a phone, tabs at the bottom. Node list: gateway first, then favourites and most recently heard; on wide screens the selected node's details sit next to the list.
 
 <a id="en-panel"></a>
 
