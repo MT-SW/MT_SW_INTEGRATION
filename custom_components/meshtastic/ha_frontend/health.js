@@ -670,6 +670,11 @@ class MeshHealthTab extends LitElement {
       .dot.bad { background: var(--error-color, #db4437); }
       .legend, .empty { font-size: 12px; color: var(--secondary-text-color); }
       .empty { padding: 24px 16px; font-size: 14px; }
+      .viewbar { flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 6px; border-radius: 28px; background: var(--card-background-color); }
+      .viewbar .vb { flex: 1 0 auto; border: none; background: none; border-radius: 22px; padding: 10px 16px; }
+      .viewbar .vb.on { background: var(--secondary-background-color); color: var(--primary-color); font-weight: 600; }
+      .chip { border-radius: 18px; padding: 7px 14px; }
+      .search { border-radius: 24px; padding: 11px 16px; }
     `;
   }
 }

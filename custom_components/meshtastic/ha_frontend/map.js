@@ -1184,6 +1184,17 @@ class MeshMapTab extends LitElement {
           background: var(--secondary-background-color);
         }
       </style>
+        .mtsw-map .map-toolbar { justify-content: flex-start; gap: 8px; margin: 8px; padding: 8px; border: none; border-radius: 24px; background: var(--card-background-color); }
+        .mtsw-map .map-toolbar label { border: 1px solid var(--divider-color); border-radius: 18px; padding: 7px 12px; font-size: 13px; }
+        .mtsw-map .map-toolbar label:has(input:checked) { border-color: var(--primary-color); color: var(--primary-color); }
+        .mtsw-map .map-toolbar label input[type="checkbox"] { position: absolute; opacity: 0; pointer-events: none; }
+        .mtsw-map .map-toolbar label:has(input:focus-visible) { outline: 2px solid var(--primary-color); }
+        .mtsw-map .map-toolbar select { border: none; background: var(--card-background-color); color: inherit; font: inherit; }
+        .mtsw-map .map-toolbar .map-settings-toggle { border: 1px solid var(--divider-color); border-radius: 18px; padding: 7px 12px; background: none; color: var(--primary-text-color); }
+        @media (max-width: 640px) {
+          .mtsw-map .map-toolbar, .mtsw-map .map-toolbar-right { flex-wrap: nowrap; overflow-x: auto; }
+          .mtsw-map .map-toolbar > *, .mtsw-map .map-toolbar-right > * { flex: none; white-space: nowrap; }
+        }
     `;
   }
 }
