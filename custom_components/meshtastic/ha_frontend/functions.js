@@ -10,6 +10,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import "./history.js";
 
 const SECTIONS = [
  {
@@ -442,7 +443,7 @@ const SECTIONS = [
 
 class MtswFunctionsTab extends LitElement {
   static get properties() {
-    return { hass: { type: Object } };
+    return { hass: { type: Object }, entryId: { type: String } };
   }
 
   _lang() {
@@ -458,6 +459,7 @@ class MtswFunctionsTab extends LitElement {
     const lang = this._lang();
     return html`
       <div class="wrap">
+        <mtsw-history-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-history-settings>
         <h4>${lang === "pl" ? "Pozostałe funkcje" : "Other functions"}</h4>
         <p class="legend">${lang === "pl" ? "Wszystko, co dodaliśmy od siebie. Kliknij funkcję z ikoną strzałki, żeby ją otworzyć." : "Everything we added ourselves. Click a function with an arrow to open it."}</p>
         ${SECTIONS.map(

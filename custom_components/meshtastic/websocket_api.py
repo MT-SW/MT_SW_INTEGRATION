@@ -26,7 +26,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.storage import Store
 
 from .ota import async_register_ota
-from . import debug_logs, nodedb_cleanup, ondemand
+from . import debug_logs, internet_history, nodedb_cleanup, ondemand
 from .aiomeshtastic.interface import TelemetryType
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN
 from .helpers import panel_enabled, preset_channel_name
@@ -2536,3 +2536,4 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     debug_logs.async_register_commands(hass)
     async_register_ota(hass)
     async_register_planner_proxy(hass)
+    internet_history.async_register_commands(hass)

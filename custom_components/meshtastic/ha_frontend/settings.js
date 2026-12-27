@@ -257,6 +257,7 @@ const INTEGRATION_VERSION = (import.meta.url.match(/\/frontend\/([^/~]+)[^/]*\//
 export class MeshSettingsTab extends LitElement {
   static get properties() {
     return {
+      entryId: { type: String },
       hass: { type: Object },
       wsCommand: { type: Object }, // function reference
       remote: { type: Boolean }, // ustawienia zdalnego węzła, nie bramki
@@ -474,6 +475,7 @@ export class MeshSettingsTab extends LitElement {
           ${row("mdi:bug-outline", "Debugowanie", "", panel("debug_logs"))}`}
         <mtsw-functions-tab
           .hass=${this.hass}
+          .entryId=${this.entryId}
           @mtsw-goto=${(e) => {
             const w = (e.detail && e.detail.where) || "";
             if (w.startsWith("settings:")) {

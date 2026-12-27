@@ -64,7 +64,18 @@ def _base64_bytes(data: bytes) -> str:
 class MqttSniffer:
     """Utrzymuje jedno niezależne połączenie MQTT i karmi wspólny SnifferLog."""
 
-    def __init__(self, hass: HomeAssistant, get_client: Callable[[], Any]) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        get_client: Callable[[], Any],
+        *,
+        identifier: str = "ha-meshtastic-sniffer",
+        topics: Callable[[str], list[str]] | None = None,
+    ) -> None:
+        # identifier: broker rozłącza drugie połączenie o tej samej nazwie
+        self._identifier = identifier
+        # topics: węższa subskrypcja (bufor „Uzupełnij z sieci”); None = cały ruch
+        self._topics = topics
         self._hass = hass
         self._get_client = get_client
         self._task: asyncio.Task | None = None
@@ -110,14 +121,19 @@ class MqttSniffer:
                 await asyncio.sleep(RECONNECT_DELAY_SECONDS)
                 continue
 
-            topic = f"{mqtt_config['root']}/2/e/#"
+            root = mqtt_config["root"]
+            topics = [f"{root}/2/e/#"] if self._topics is None else self._topics(root)
+            if not topics:
+                await asyncio.sleep(RECONNECT_DELAY_SECONDS)
+                continue
             try:
                 self._client = aiomqtt.Client(**mqtt_config["client_kwargs"])
                 async with self._client:
                     self._connected = True
                     self.last_error = None
-                    LOGGER.debug("MQTT sniffer: connected, subscribing to %s", topic)
-                    await self._client.subscribe(topic)
+                    LOGGER.debug("MQTT sniffer: connected, subscribing %d topics", len(topics))
+                    for topic in topics:
+                        await self._client.subscribe(topic)
                     async for message in self._client.messages:
                         self._handle_message(message, on_entry)
             except MqttError as err:
@@ -157,7 +173,7 @@ class MqttSniffer:
                 "username": mqtt.username or None,
                 "password": mqtt.password or None,
                 "tls_context": get_default_context() if mqtt.tls_enabled else None,
-                "identifier": "ha-meshtastic-sniffer",
+                "identifier": self._identifier,
             },
         }
 

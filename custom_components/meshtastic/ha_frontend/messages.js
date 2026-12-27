@@ -16,6 +16,7 @@ import { preparePhoto } from "./photo.js";
 import "./components.js";
 import "./image-viewer.js";
 import "./message-info.js";
+import { historyText } from "./history.js";
 import { askPresenceOnOpen } from "./presence.js";
 import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText, MUTE_OPTIONS, isMuted } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
@@ -53,7 +54,9 @@ class MeshMessagesTab extends LitElement {
       _mutes: { type: Object },
       _muteFor: { type: Object },
       _search: { type: Object },
-      _search: { type: Object },
+      _history: { type: Object },
+      _fetchOpen: { type: Object },
+      _heardFor: { type: Object },
     };
   }
 
@@ -84,6 +87,10 @@ class MeshMessagesTab extends LitElement {
     this._muteFor = null; // { key, name } — co wyciszamy
     this._mutesEntry = null;
     this._search = null; // { key: rozmowa, query, index: numer trafienia od najstarszego albo null }
+    this._history = null; // „Uzupełnij z sieci”: źródła, luka, znalezione bramki
+    this._historyEntry = null;
+    this._fetchOpen = null; // { channelIndex, name }
+    this._heardFor = null; // numer pakietu dla „Sprawdź w sieci”
     this._shownImages = new Set(); // obrazki załadowane ręcznie, gdy automatyka jest wyłączona
     this._failedImages = new Set();
     this._settingsRequested = false;
@@ -96,6 +103,8 @@ class MeshMessagesTab extends LitElement {
     this._loadUiSettings();
     this._mutesEntry = null;
     this._loadMutes();
+    this._historyEntry = null;
+    this._loadHistory();
     this._tick = setInterval(() => this.requestUpdate(), TICK_MS);
   }
 
@@ -303,6 +312,8 @@ class MeshMessagesTab extends LitElement {
     const list = [...map.values()];
     for (const conversation of list) {
       // Długie wiadomości przyszły jako części „[xx i/n] …” — składamy je w jedną, jak w aplikacji.
+      // wiadomości z internetu przychodzą po czasie, w którym były wysłane
+      conversation.messages.sort((a, b) => a.ts - b.ts);
       const split = splitReactions(conversation.messages);
       conversation.reactions = split.reactions;
       conversation.messages = reassemble(split.messages, (m) => this._conversationKey(m));
@@ -408,6 +419,10 @@ class MeshMessagesTab extends LitElement {
       conversation.kind === "channel" && message.direction === "in"
         ? { id: "mute", icon: "mdi:account-voice-off", label: t(this.hass, "messages.mute_sender") }
         : null,
+      conversation.kind === "channel" && message.id && this._hasSources()
+        && this._history.sources.some((s) => ["meshview", "lorastats", "mqtt"].includes(s.type))
+        ? { id: "heard", icon: "mdi:cloud-search-outline", label: historyText(this.hass, "check") }
+        : null,
       { id: "info", icon: "mdi:information-outline", label: t(this.hass, "messages.details") },
       { id: "delete", icon: "mdi:trash-can-outline", label: t(this.hass, "messages.delete") },
     ].filter(Boolean);
@@ -435,6 +450,8 @@ class MeshMessagesTab extends LitElement {
       this._muteFor = { key: this._senderMuteKey(conversation, message), name: this._senderName(message) };
     } else if (action === "forward") {
       this._forward = message;
+    } else if (action === "heard") {
+      this._heardFor = message.id;
     } else if (action === "info") {
       this._info = { id: message.id, ts: message.ts };
     } else if (action === "delete") {
@@ -782,6 +799,9 @@ class MeshMessagesTab extends LitElement {
               ${formatRelative(this.hass, message.ts)}
             </span>
             ${meta.length ? html`<span class="dot">·</span><span>${meta.map((m, i) => (i ? html` · ${m}` : m))}</span>` : ""}
+            ${message.internet
+              ? html`<span class="dot">·</span><span>${t(this.hass, "messages.internet")}</span>`
+              : ""}
             ${message.replayed
               ? html`<span class="dot">·</span><span>${t(this.hass, "messages.replayed")}</span>`
               : ""}
@@ -794,6 +814,46 @@ class MeshMessagesTab extends LitElement {
         ${this._renderReactions(conversation, message)}
       </div>
     `;
+  }
+
+  async _loadHistory(again = false) {
+    if (!this.hass || !this.entryId || (!again && this._historyEntry === this.entryId)) {
+      return;
+    }
+    this._historyEntry = this.entryId;
+    try {
+      this._history = await this.hass.callWS({ type: "meshtastic/history_get", entry_id: this.entryId });
+    } catch (err) {
+      console.warn("MT_SW: nie wczytano źródeł uzupełniania", err);
+    }
+  }
+
+  async _dismissGap() {
+    try {
+      this._history = await this.hass.callWS({ type: "meshtastic/history_set", entry_id: this.entryId, dismiss_gap: true });
+    } catch (err) {
+      console.error("MT_SW: nie zamknięto paska uzupełniania", err);
+    }
+  }
+
+  /* Źródła dodaje i czyta tylko administrator. */
+  _hasSources() {
+    return Boolean(this.hass?.user?.is_admin !== false && this._history?.sources.length);
+  }
+
+  _openFetch(conversation) {
+    this._fetchOpen = { channelIndex: conversation.channelIndex, name: conversation.name };
+  }
+
+  _renderGap(conversation) {
+    if (conversation?.kind !== "channel" || !this._hasSources() || !this._history.gap_since) {
+      return "";
+    }
+    return html`<div class="gap-bar">
+      <span>${historyText(this.hass, "title")}?</span>
+      <button @click=${() => this._openFetch(conversation)}>${historyText(this.hass, "fetch")}</button>
+      <button title=${historyText(this.hass, "close")} @click=${() => this._dismissGap()}>✕</button>
+    </div>`;
   }
 
   async _loadMutes() {
@@ -865,6 +925,11 @@ class MeshMessagesTab extends LitElement {
     const channel = (this.channels || []).find((c) => c.index === conversation.channelIndex);
     return html`<div class="thread-header">
       <span>${conversation.kind === "channel" ? "#" : ""}${conversation.name}</span>
+      ${conversation.kind === "channel" && this._hasSources()
+        ? html`<button title=${historyText(this.hass, "title")} @click=${() => this._openFetch(conversation)}>
+            <ha-icon icon="mdi:cloud-download-outline"></ha-icon>
+          </button>`
+        : ""}
       <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
         <ha-icon icon="mdi:magnify"></ha-icon>
       </button>
@@ -885,6 +950,7 @@ class MeshMessagesTab extends LitElement {
       this._loadUiSettings();
     }
     if (changed.has("hass") || changed.has("entryId")) {
+      this._loadHistory();
       this._loadMutes();
     }
     // Przejście z listy węzłów: rozmowa może jeszcze nie istnieć w historii,
@@ -968,6 +1034,7 @@ class MeshMessagesTab extends LitElement {
         <section class="pane">
           ${this._renderThreadHeader(active)}
           ${this._renderSearchBar(active)}
+          ${this._renderGap(active)}
           <div class="thread">
             ${active && active.messages.length
               ? active.messages.map((message) => this._renderMessage(active, message))
@@ -1046,6 +1113,28 @@ class MeshMessagesTab extends LitElement {
       ${this._renderMenu(active)}
       ${this._renderForward(conversations)}
       ${this._renderMute()}
+      ${this._fetchOpen
+        ? html`<mtsw-history-fetch
+            .hass=${this.hass}
+            .entryId=${this.entryId}
+            .channelIndex=${this._fetchOpen.channelIndex}
+            .channelName=${this._fetchOpen.name}
+            .fillHours=${this._history?.fill_hours}
+            @mtsw-history-changed=${() => this._loadHistory(true)}
+            @close=${() => (this._fetchOpen = null)}
+          ></mtsw-history-fetch>`
+        : ""}
+      ${this._heardFor
+        ? html`<mtsw-history-heard
+            .hass=${this.hass}
+            .entryId=${this.entryId}
+            .packetId=${this._heardFor}
+            .known=${this._history?.heard?.[this._heardFor]}
+            .nameOf=${(num) => this._nodeName(num)}
+            @mtsw-history-changed=${() => this._loadHistory(true)}
+            @close=${() => (this._heardFor = null)}
+          ></mtsw-history-heard>`
+        : ""}
       ${this._info
         ? html`<mesh-message-info
             .hass=${this.hass}
@@ -1062,6 +1151,10 @@ class MeshMessagesTab extends LitElement {
       layoutStyles,
       emptyStateStyles,
       css`
+        .gap-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 13px; background: var(--secondary-background-color); }
+        .gap-bar span { flex: 1; }
+        .gap-bar button { font: inherit; cursor: pointer; background: none; border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 10px; color: var(--primary-text-color); }
+
         .tab-content {
           padding: 16px;
         }

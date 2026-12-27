@@ -727,6 +727,7 @@ class MeshtasticPanel extends LitElement {
         return entryId
           ? html`<mesh-settings-tab
               .hass=${this.hass}
+              .entryId=${entryId}
               .wsCommand=${(type, data) => this._settingsWs(type, data)}
             ></mesh-settings-tab>`
           : html`<div class="tab-placeholder">${t(this.hass, "common.loading")}</div>`;

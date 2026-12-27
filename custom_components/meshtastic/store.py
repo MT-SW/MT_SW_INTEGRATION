@@ -49,6 +49,7 @@ from . import debug_logs
 from .ondemand import presence_from_packet
 from .sniffer import CAPACITY_CHOICES, DEFAULT_CAPACITY, SnifferLog
 from .sniffer_decode import ChannelKeys
+from .internet_history import History
 from .mqtt_sniffer import MqttSniffer
 
 if TYPE_CHECKING:
@@ -239,6 +240,11 @@ class PanelStore:
         self.log_capacity: dict[str, int] = {"sniffer": DEFAULT_CAPACITY, "debug": DEFAULT_CAPACITY}
         self._mqtt_sniffer = MqttSniffer(hass, lambda: getattr(entry.runtime_data, "client", None))
         self._mqtt_sniffer_stored: bool | None = None
+        self.history = History(
+            hass,
+            lambda: getattr(entry.runtime_data, "client", None),
+            lambda: self.sniffer.channel_keys.keys() if self.sniffer.channel_keys is not None else [],
+        )
         # czyszczenie bazy węzłów radia: stan bieżącego zadania (tylko w pamięci) i ustawienia
         # automatyki (na dysku), patrz nodedb_cleanup.py
         self.cleanup = CleanupJob()
@@ -273,6 +279,7 @@ class PanelStore:
         saved_removed = data.get("removed_tracked")
         self.removed_tracked = saved_removed if isinstance(saved_removed, dict) else {}
         self._purge_removed_tracked()
+        self.history.load(data.get("history"))
         saved_mutes = data.get("mutes")
         self._mutes = saved_mutes if isinstance(saved_mutes, dict) else {}
         saved_presence = data.get("presence")
@@ -324,6 +331,7 @@ class PanelStore:
             )
         if self.sniffer.mqtt_enabled:
             self._mqtt_sniffer.start(self._handle_mqtt_entry)
+        self._hass.async_create_task(self.history.async_apply_mqtt())
 
     async def async_stop(self) -> None:
         for unsub in self._unsubscribes:
@@ -331,6 +339,7 @@ class PanelStore:
         self._unsubscribes = []
         self._listeners = []
         await self._mqtt_sniffer.stop()
+        await self.history.async_stop()
         # wymuś zapis oczekujących zmian, zanim wpis zniknie
         self._save_pending = False
         await self._store.async_save(self._as_dict())
@@ -348,6 +357,7 @@ class PanelStore:
             "retention_days": self.retention_days,
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
+            "history": self.history.dump(),
             "presence": self._presence,
             "mqtt_sniffer_enabled": self.sniffer.mqtt_enabled,
             "log_capacity": self.log_capacity,
@@ -390,6 +400,42 @@ class PanelStore:
         if limit is None or limit >= len(self._messages):
             return list(self._messages)
         return self._messages[-limit:]
+
+    def schedule_save(self) -> None:
+        self._schedule_save()
+
+    def add_history(self, rows: list[dict[str, Any]], channel: int) -> int:
+        """Wstaw wiadomości z internetu w ich czasie; te, które już mamy, pomijamy."""
+        known = {message.get("id") for message in self._messages}
+        gateway_node = getattr(getattr(self._entry, "runtime_data", None), "gateway_node", None) or {}
+        added = []
+        for row in sorted(rows, key=lambda item: item["ts"]):
+            if row["id"] in known:
+                continue
+            known.add(row["id"])
+            added.append(
+                {
+                    "id": row["id"],
+                    "ts": row["ts"],
+                    "direction": "out" if row["from"] == gateway_node.get("num") else "in",
+                    "from": row["from"],
+                    "from_name": None,
+                    "to_node": None,
+                    "to_channel": channel,
+                    "text": row["text"],
+                    "reply_id": 0,
+                    "emoji": 0,
+                    "ack": None,
+                    "want_ack": False,
+                    "internet": True,
+                }
+            )
+        if added:
+            self._messages = sorted(self._messages + added, key=lambda item: item.get("ts", 0))[-MAX_MESSAGES:]
+            self._schedule_save()
+            for message in added:
+                self._notify("message", message)
+        return len(added)
 
     def mutes(self) -> dict[str, int]:
         """Czynne wyciszenia; przeterminowane znikają."""
@@ -778,6 +824,8 @@ class PanelStore:
         self._remember_replay(packet, local_node)
         self._remember_key(packet, local_node)
         self._remember_presence(packet, local_node)
+        if self.history.note_connected(_now_ms()):
+            self._schedule_save()
         self._spot_own_position(packet, local_node)
         if self.sniffer.enabled:
             self.sniffer.add_packet(packet, _now_ms(), local_node)
