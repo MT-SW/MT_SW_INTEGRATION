@@ -874,7 +874,8 @@
         "device_metrics": "Device Metrics",
         "environment_metrics": "Environment Metrics",
         "power_metrics": "Power Metrics",
-        "air_quality_metrics": "Air Quality Metrics"
+        "air_quality_metrics": "Air Quality Metrics",
+        "host_metrics": "Host Metrics"
       }
     },
     "option_notify_platform_node_selector": {

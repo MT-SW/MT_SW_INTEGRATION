@@ -1306,6 +1306,20 @@ async def ws_request_telemetry(hass, connection, msg) -> None:
     )
 
 
+@websocket_api.websocket_command(_node_action_schema("request_pax"))
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_request_pax(hass, connection, msg) -> None:
+    await _run_node_action(hass, connection, msg, lambda c, m: c.request_pax(m["node_id"]))
+
+
+@websocket_api.websocket_command(_node_action_schema("request_user_info"))
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_request_user_info(hass, connection, msg) -> None:
+    await _run_node_action(hass, connection, msg, lambda c, m: c.request_user_info(m["node_id"]))
+
+
 @websocket_api.websocket_command(_node_action_schema("request_neighbors"))
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -2657,6 +2671,8 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     quick_chat.async_register_commands(hass)
     sos.async_register_commands(hass)
     node_watch.async_register_commands(hass)
+    websocket_api.async_register_command(hass, ws_request_pax)
+    websocket_api.async_register_command(hass, ws_request_user_info)
     share.async_register_commands(hass)
     vanity_key.async_register_commands(hass)
     weekly_report.async_register_commands(hass)

@@ -13,7 +13,8 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Self
 
 import google
-from google.protobuf.json_format import MessageToDict
+from google.protobuf.json_format import MessageToDict, ParseError
+from google.protobuf.message import DecodeError
 from homeassistant.exceptions import IntegrationError
 
 from .aiomeshtastic import (
@@ -677,6 +678,18 @@ class MeshtasticApiClient:
             response = await self._interface.request_neighbor_info(node)
             return self._message_to_dict(response)
         except MeshtasticError as e:
+            raise MeshtasticApiClientError(str(e)) from e
+
+    async def request_pax(self, node: int) -> Mapping[str, Any]:
+        try:
+            return self._message_to_dict(await self._interface.request_pax(node))
+        except (MeshtasticError, DecodeError) as e:
+            raise MeshtasticApiClientError(str(e)) from e
+
+    async def request_user_info(self, node: int) -> None:
+        try:
+            await self._interface.request_user_info(node)
+        except (MeshtasticError, ParseError) as e:
             raise MeshtasticApiClientError(str(e)) from e
 
     async def request_position(self, node: int) -> Mapping[str, Any]:

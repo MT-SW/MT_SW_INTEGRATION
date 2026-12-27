@@ -882,7 +882,8 @@
         "device_metrics": "Metryki urządzenia",
         "environment_metrics": "Metryki środowiskowe",
         "power_metrics": "Metryki zasilania",
-        "air_quality_metrics": "Metryki jakości powietrza"
+        "air_quality_metrics": "Metryki jakości powietrza",
+        "host_metrics": "Statystyki hosta"
       }
     },
     "option_notify_platform_node_selector": {

@@ -35,12 +35,15 @@ import { signalValue, signalQuality, signalLabel, getSignalPreset } from "./sign
    dla request_telemetry. Kategoria bez ask/telemetry ma tylko historię —
    jakość sygnału, pakiety i zasoby węzeł zgłasza sam. */
 const CATEGORIES = [
+  { id: "userinfo", ask: "request_user_info", noHistory: true },
   { id: "neighbors", ask: "request_neighbors" },
   { id: "signal" },
   { id: "device", telemetry: "device_metrics" },
   { id: "environment", telemetry: "environment_metrics" },
   { id: "power", telemetry: "power_metrics" },
   { id: "air", telemetry: "air_quality_metrics", noHistory: true },
+  { id: "host", telemetry: "host_metrics", noHistory: true },
+  { id: "pax", ask: "request_pax", noHistory: true },
   { id: "packets" },
   { id: "resources" },
   { id: "position", ask: "request_position" },
@@ -61,6 +64,9 @@ const CATEGORY_ICONS = {
   environment: "mdi:thermometer",
   power: "mdi:power-plug",
   air: "mdi:weather-windy",
+  host: "mdi:server",
+  pax: "mdi:account-multiple",
+  userinfo: "mdi:account",
   packets: "mdi:package-variant",
   resources: "mdi:chip",
   position: "mdi:map-marker",
@@ -95,7 +101,7 @@ class MeshNodesTab extends LitElement {
       _toggles: { type: Object },
       firmware: { type: String },
       _manage: { state: true },
-      _air: { state: true },
+      _reply: { state: true },
       _sortKey: { type: String },
       _filtersOpen: { state: true },
       _sortAsc: { type: Boolean },
@@ -903,8 +909,8 @@ class MeshNodesTab extends LitElement {
     if (category.noHistory) {
       // Tych odczytów integracja nie przechowuje — pokazujemy samą odpowiedź węzła.
       const result = typeof done === "object" ? done : {};
-      const values = result.airQualityMetrics || result.air_quality_metrics || result;
-      this._air = { node: node.node_id, values: Object.entries(values).filter(([, v]) => typeof v === "number") };
+      const values = result.airQualityMetrics || result.hostMetrics || result;
+      this._reply = { node: node.node_id, id: category.id, values: Object.entries(values).filter(([, v]) => typeof v === "number") };
       return;
     }
     // Odpowiedź trafia do historii osobnym zdarzeniem — dajemy jej chwilę.
@@ -1418,7 +1424,7 @@ class MeshNodesTab extends LitElement {
           </div>
           ${tiles.length ? html`<div class="tiles">${tiles}</div>` : ""}
           ${active ? this._renderCategoryResult(node) : ""}
-          ${category.id === "air" ? this._renderAir(node) : ""}
+          ${category.noHistory ? this._renderReply(node, category.id) : ""}
         </div>`;
       })}
       ${this._renderPositionRow(node)}
@@ -1455,10 +1461,11 @@ class MeshNodesTab extends LitElement {
     ${info.rssi === null || info.rssi === undefined ? "" : field("mdi:access-point", "RSSI", signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`))}`;
   }
 
-  _renderAir(node) {
-    if (!this._air || this._air.node !== node.node_id) return "";
-    if (!this._air.values.length) return html`<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`;
-    return html`<div class="tiles">${this._air.values.map(
+  _renderReply(node, id) {
+    const reply = this._reply;
+    if (!reply || reply.node !== node.node_id || reply.id !== id || id === "userinfo") return "";
+    if (!reply.values.length) return html`<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`;
+    return html`<div class="tiles">${reply.values.map(
       ([name, value]) => html`<div class="tile"><small>${name}</small><b>${value}</b></div>`
     )}</div>`;
   }

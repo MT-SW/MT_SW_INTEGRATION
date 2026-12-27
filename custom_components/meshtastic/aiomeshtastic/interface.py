@@ -33,6 +33,7 @@ try:
 except ImportError:
     _has_aiomqtt = False
 import google
+from google.protobuf.json_format import ParseDict
 from google.protobuf.message import Message
 
 from .connection import (
@@ -54,6 +55,7 @@ from .protobuf import (
     mesh_pb2,
     module_config_pb2,
     mqtt_pb2,
+    paxcount_pb2,
     portnums_pb2,
     remote_hardware_pb2,
     telemetry_pb2,
@@ -138,6 +140,7 @@ class TelemetryType(enum.StrEnum):
     ENVIRONMENT_METRICS = "environment_metrics"
     POWER_METRICS = "power_metrics"
     AIR_QUALITY_METRICS = "air_quality_metrics"
+    HOST_METRICS = "host_metrics"
 
 
 class MeshInterface:
@@ -2293,6 +2296,8 @@ class MeshInterface:
             telemetry.air_quality_metrics.CopyFrom(telemetry_pb2.AirQualityMetrics())
         elif telemetry_type == TelemetryType.POWER_METRICS:
             telemetry.power_metrics.CopyFrom(telemetry_pb2.PowerMetrics())
+        elif telemetry_type == TelemetryType.HOST_METRICS:
+            telemetry.host_metrics.CopyFrom(telemetry_pb2.HostMetrics())
         else:
             msg = "Invalid telemetry type"
             raise ValueError(msg)
@@ -2305,6 +2310,31 @@ class MeshInterface:
             timeout=timeout,
         )
         return response.app_payload
+
+    async def request_pax(self, node: int, timeout: float = UNDEFINED) -> paxcount_pb2.Paxcount:  # noqa: ASYNC109
+        response = await self._send_message_await_response(
+            node=node,
+            message=paxcount_pb2.Paxcount(),
+            port_num=portnums_pb2.PortNum.PAXCOUNTER_APP,
+            want_response=True,
+            timeout=timeout,
+        )
+        payload = response.app_payload
+        return payload if isinstance(payload, paxcount_pb2.Paxcount) else paxcount_pb2.Paxcount.FromString(payload)
+
+    async def request_user_info(self, node: int, timeout: float = UNDEFINED) -> None:  # noqa: ASYNC109
+        """Wymiana informacji o użytkowniku: wysyłamy swoje i prosimy o odpowiedź."""
+        own = (self.connected_node() or {}).get("user")
+        if not own:
+            raise MeshtasticError("Own user info is not known yet")
+        user = ParseDict(own, mesh_pb2.User(), ignore_unknown_fields=True)
+        await self._send_message_await_response(
+            node=node,
+            message=user,
+            port_num=portnums_pb2.PortNum.NODEINFO_APP,
+            want_response=True,
+            timeout=timeout,
+        )
 
     async def request_position(
         self,
