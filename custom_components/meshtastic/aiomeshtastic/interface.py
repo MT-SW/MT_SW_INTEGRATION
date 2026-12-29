@@ -1189,6 +1189,9 @@ class MeshInterface:
         if packet.port_num == portnums_pb2.PortNum.TELEMETRY_APP:
             telemetry = packet.app_payload
             telemetry_info = telemetry_to_dict(telemetry)
+            # prośba o dane to pakiet bez wartości — nie może skasować znanych odczytów
+            # (pusta telemetria środowiskowa zostaje: tam znaczy, że czujników już nie ma)
+            telemetry_info = {k: v for k, v in telemetry_info.items() if v != {} or k == "environmentMetrics"}
             if node_id in self._node_database:
                 await self._node_database_update(node_id, **telemetry_info)
         elif packet.port_num == portnums_pb2.PortNum.POSITION_APP:
