@@ -39,16 +39,7 @@ import {
   codingRateOverrides,
   codingRateOverride,
 } from "./lora-options.js";
-import {
-  settingsStyles,
-  formStyles,
-  dialogStyles,
-  channelStyles,
-  deviceActionStyles,
-  saveBarStyles,
-  emptyStateStyles,
-  badgeStyles,
-} from "./styles.js";
+import { settingsStyles, formStyles, dialogStyles, channelStyles, deviceActionStyles, saveBarStyles, emptyStateStyles, badgeStyles, controlStyles, cardStyles } from "./styles.js";
 
 /* ── LoRa modem presets & region enum maps ── */
 
@@ -255,7 +246,7 @@ const NAV_ITEMS = [
     items: [
       { id: "mtsw_functions", label: "Funkcje MT_SW", icon: "mdi:tune" },
       { id: "ota", label: PL("Firmware update"), icon: "mdi:update" },
-      { id: "nodedb", label: PL("Clean node database"), icon: "mdi:broom", mtsw: { page: "storage" } },
+      { id: "nodedb", label: PL("Clean node database"), icon: "mdi:broom", mtsw: { page: "nodedb" } },
       { id: "debug_logs", label: PL("Debugging"), icon: "mdi:bug-outline" },
       { id: "sniffer", label: "Sniffer", icon: "mdi:radar" },
     ],
@@ -417,6 +408,7 @@ export class MeshSettingsTab extends LitElement {
           .phone-back { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; color: var(--primary-text-color); font: inherit; font-size: 18px; font-weight: 500; padding: 12px 16px; cursor: pointer; }
         }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -923,6 +915,7 @@ class MeshSettingsLora extends LitElement {
       css`
         :host { display: block; }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -1240,6 +1233,7 @@ class MeshSettingsChannels extends LitElement {
           border: 1px solid rgba(245, 124, 0, 0.3);
         }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -1647,6 +1641,7 @@ class MeshSettingsUser extends LitElement {
       css`
         :host { display: block; }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -1774,10 +1769,17 @@ class MeshSettingsBackup extends LitElement {
       settingsStyles,
       css`
         :host { display: block; }
+        .settings-panel-body { background: var(--card-background-color); border-radius: 22px; padding: 6px; }
+        .row { display: flex; gap: 16px; align-items: center; width: 100%; padding: 14px 12px; border: none; border-radius: 18px; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
+        .row:hover { background: var(--secondary-background-color); }
+        .row span { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+        .row small { color: var(--secondary-text-color); font-size: 13px; }
+        .row ha-icon { color: var(--secondary-text-color); flex: none; }
         .feedback { margin-top: 16px; padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; }
         .feedback.success { background: rgba(76,175,80,0.1); color: #4caf50; border: 1px solid rgba(76,175,80,0.3); }
         .feedback.error { background: rgba(244,67,54,0.1); color: #f44336; border: 1px solid rgba(244,67,54,0.3); }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -1856,9 +1858,17 @@ class MeshSettingsBackup extends LitElement {
           <p>${this._tx("Kopia ustawień radia w pliku. Kluczy bezpieczeństwa w niej nie ma.", "A copy of the radio settings in a file. Security keys are not included.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
-            <button class="btn" @click=${() => this._saveBackup()}>${this._tx("Zapisz konfigurację do pliku", "Save configuration to file")}</button>
-            <button class="btn" @click=${() => this.renderRoot.querySelector("#backup-file").click()}>${this._tx("Wczytaj konfigurację z pliku", "Load configuration from file")}</button>
+          <div class="rows">
+            <button class="row" @click=${() => this._saveBackup()}>
+              <ha-icon icon="mdi:tray-arrow-up"></ha-icon>
+              <span><b>${this._tx("Zapisz konfigurację do pliku", "Save configuration to file")}</b><small>${this._tx("Plik z ustawieniami radia na tym urządzeniu", "A file with the radio settings on this device")}</small></span>
+              <ha-icon icon="mdi:chevron-right"></ha-icon>
+            </button>
+            <button class="row" @click=${() => this.renderRoot.querySelector("#backup-file").click()}>
+              <ha-icon icon="mdi:tray-arrow-down"></ha-icon>
+              <span><b>${this._tx("Wczytaj konfigurację z pliku", "Load configuration from file")}</b><small>${this._tx("Zapisze do radia tylko to, co się różni — po potwierdzeniu", "Writes only what differs to the radio — after you confirm")}</small></span>
+              <ha-icon icon="mdi:chevron-right"></ha-icon>
+            </button>
             <input id="backup-file" type="file" accept=".json" hidden @change=${(e) => this._loadBackup(e.target)} />
           </div>
           ${this._feedback ? html`
@@ -1921,6 +1931,7 @@ class MeshSettingsActions extends LitElement {
           border: 1px solid rgba(244,67,54,0.3);
         }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -2102,7 +2113,8 @@ class MeshSettingsStorage extends LitElement {
           margin-top: 2px;
         }
         .section-title {
-          margin: 4px 0 8px;
+          color: var(--primary-color);
+          margin: 0 0 8px;
           font-size: 15px;
         }
         .feedback {
@@ -2123,6 +2135,7 @@ class MeshSettingsStorage extends LitElement {
           border: 1px solid rgba(244,67,54,0.3);
         }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -2159,6 +2172,7 @@ class MeshSettingsStorage extends LitElement {
         )}
       </select>`;
     return html`
+      <div class="settings-section">
       <h4 class="section-title">${PL("Saving our radio's data")}</h4>
       <p class="hint">${PL("How often the panel saves and charts the statistics of the radio connected to Home Assistant. Saving less often makes charts easier to read; skipped readings cannot be recovered. Data of other nodes is saved as before.")}</p>
       <div class="field-row">
@@ -2168,9 +2182,12 @@ class MeshSettingsStorage extends LitElement {
           )}
         </select>
       </div>
+      </div>
+      <div class="settings-section">
       <h4 class="section-title">${PL("Packet and node history")}</h4>
       <p class="hint">${PL("How long the panel keeps saved node data (60 days at most). A longer period takes more disk space.")}</p>
       <div class="field-row">${pick(s.retention_days ?? 30, "retention_days")}</div>
+      </div>
     `;
   }
 
@@ -2223,11 +2240,7 @@ class MeshSettingsStorage extends LitElement {
         <div class="settings-panel-body">
           ${this._renderRetention(s)}
 
-          <mesh-nodedb-cleanup
-            .wsCommand=${this.wsCommand}
-            @nodedb-cleaned=${() => this._loadStats()}
-          ></mesh-nodedb-cleanup>
-
+          <div class="settings-section">
           <h4 class="section-title">${PL("Panel data")}</h4>
           <div class="stats-grid">
             ${tiles.map(([key, label]) => html`
@@ -2248,6 +2261,7 @@ class MeshSettingsStorage extends LitElement {
                 <span class="action-desc">${a.desc}</span>
               </div>
             `)}
+          </div>
           </div>
           ${this._feedback ? html`
             <div class="feedback ${this._feedbackError ? "error" : "success"}">
@@ -2320,6 +2334,7 @@ class ConfigSectionPanel extends LitElement {
       formStyles,
       saveBarStyles,
       css` :host { display: block; } `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -3082,6 +3097,7 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
           padding: 0;
         }
       `,
+      controlStyles, cardStyles,
     ];
   }
 

@@ -21,11 +21,7 @@ import {
   PRECISE_BITS,
   precisionLabel,
 } from "./lora-options.js";
-import {
-  settingsStyles,
-  formStyles,
-  saveBarStyles,
-} from "./styles.js";
+import { settingsStyles, formStyles, saveBarStyles, controlStyles, cardStyles } from "./styles.js";
 
 /* ── Enum maps ── */
 
@@ -162,6 +158,7 @@ class ModuleConfigPanel extends LitElement {
           border-color: var(--primary-color);
         }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -663,6 +660,7 @@ class MeshSettingsCannedMessage extends ModuleConfigPanel {
         }
         textarea:focus { border-color: var(--primary-color); }
       `,
+      controlStyles, cardStyles,
     ];
   }
 
@@ -1254,6 +1252,7 @@ class MeshSettingsMeshBeacon extends ModuleConfigPanel {
         .gen-btn:hover { border-color: var(--primary-color); }
         .gen-btn[disabled] { opacity: 0.5; cursor: default; }
       `,
+      controlStyles, cardStyles,
     ];
   }
 }
@@ -1419,6 +1418,7 @@ class MeshSettingsRemoteHardware extends ModuleConfigPanel {
         .gen-btn:hover { border-color: var(--primary-color); }
         .gen-btn[disabled] { opacity: 0.5; cursor: default; }
       `,
+      controlStyles, cardStyles,
     ];
   }
 }

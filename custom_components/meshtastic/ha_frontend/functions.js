@@ -18,14 +18,16 @@ import "./nodedb-panel.js";
 
 /* page: podstrona tutaj; where: przejście (tab:, map: albo settings:).
    Działy i kolejność jak na ekranie „Funkcje MT_SW” w aplikacji. */
-const STORAGE = { page: "storage", icon: "mdi:database", pl: ["Dane, logi i diagnostyka", "Co ile i jak długo zapisywać, czyszczenie bazy, miejsce, archiwum wiadomości"], en: ["Data, logs and diagnostics", "How often and how long to keep data, database cleanup, space, message archive"] };
+const STORAGE = { page: "storage", icon: "mdi:database", pl: ["Dane, logi i diagnostyka", "Co ile i jak długo zapisywać, miejsce, archiwum wiadomości"], en: ["Data, logs and diagnostics", "How often and how long to keep data, space, message archive"] };
+
+const NODEDB = { page: "nodedb", icon: "mdi:broom", pl: ["Wyczyść bazę węzłów", "Usuwanie starych i nieznanych węzłów z radia, także automatycznie"], en: ["Clean node database", "Removing old and unknown nodes from the radio, also automatically"] };
 
 const SECTIONS = [
   { pl: "Przełączniki", en: "Switches", rows: [
     { page: "messages", icon: "mdi:message-cog", pl: ["Wiadomości i kanały", "Obrazki, uzupełnianie z sieci, kto widzi klucze"], en: ["Messages and channels", "Images, filling in from the internet, who sees the keys"] },
     { page: "report", icon: "mdi:chart-bar", pl: ["Raport tygodniowy", "Podsumowanie sieci co tydzień"], en: ["Weekly report", "A summary of the network every week"] },
   ] },
-  { pl: "Wygląd, dane i asystent", en: "Look, data and assistant", rows: [STORAGE] },
+  { pl: "Wygląd, dane i asystent", en: "Look, data and assistant", rows: [STORAGE, NODEDB] },
   { pl: "Planowanie sieci", en: "Network planning", rows: [
     { where: "map:planner", icon: "mdi:map-marker-path", pl: ["Mesh Link Planer", "Łącze radiowe między dwoma punktami, na mapie"], en: ["Mesh Link Planner", "Radio link between two points, on the map"] },
     { where: "map:horizon", icon: "mdi:image-filter-hdr", pl: ["Panorama terenu", "Sylwetka terenu dookoła z węzłami"], en: ["Terrain panorama", "Skyline around you with nodes"] },
@@ -39,8 +41,7 @@ const SECTIONS = [
   { pl: "Skróty", en: "Shortcuts", rows: [
     { where: "settings:security", icon: "mdi:palette", pl: ["Kolor węzła", "W ustawieniu „Bezpieczeństwo”"], en: ["Node color", "Under “Security”"] },
     { where: "settings:lora", icon: "mdi:signal", pl: ["LoRa", "Także korekta sygnału"], en: ["LoRa", "Also signal correction"] },
-    { ...STORAGE, icon: "mdi:broom", pl: ["Wyczyść bazę węzłów", "W „Dane, logi i diagnostyka”"], en: ["Clean node database", "Under “Data, logs and diagnostics”"] },
-    { where: "settings:sniffer", icon: "mdi:radar", pl: ["Sniffer"], en: ["Sniffer"] },
+        { where: "settings:sniffer", icon: "mdi:radar", pl: ["Sniffer"], en: ["Sniffer"] },
     { where: "settings:telemetry", icon: "mdi:chart-timeline-variant", pl: ["Częstość statystyk", "W module „Telemetria”"], en: ["Statistics interval", "In the “Telemetry” module"] },
     { where: "settings:debug_logs", icon: "mdi:bug-outline", pl: ["Debugowanie"], en: ["Debugging"] },
     { where: "tab:health", icon: "mdi:heart-pulse", pl: ["Zdrowie sieci", "Zakładka na pasku"], en: ["Network health", "A tab on the bar"] },
@@ -57,7 +58,6 @@ export const MTSW_SEARCH = [
   ...SECTIONS.filter((section) => section.pl !== "Skróty").flatMap((section) => section.rows),
   { page: "storage", icon: "mdi:timer-outline", pl: ["Zapis danych naszego radia"], en: ["Saving our radio's data"] },
   { page: "storage", icon: "mdi:history", pl: ["Jak długo trzymać historię"], en: ["How long to keep history"] },
-  { page: "storage", icon: "mdi:broom", pl: ["Wyczyść bazę węzłów"], en: ["Clean node database"] },
   { page: "storage", icon: "mdi:archive-outline", pl: ["Archiwum wiadomości"], en: ["Message archive"] },
   { page: "messages", icon: "mdi:image", pl: ["Czat i obrazki"], en: ["Chat and images"] },
   { page: "messages", icon: "mdi:cloud-download-outline", pl: ["Uzupełnij z sieci"], en: ["Fill in from the internet"] },
@@ -98,6 +98,8 @@ class MtswFunctionsTab extends LitElement {
       case "storage":
         return html`<mesh-settings-storage .wsCommand=${this.wsCommand}></mesh-settings-storage>
           <mtsw-archive-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-archive-settings>`;
+      case "nodedb":
+        return html`<div class="panel"><mesh-nodedb-cleanup .wsCommand=${this.wsCommand}></mesh-nodedb-cleanup></div>`;
       case "messages":
         return html`<mesh-settings-chat .wsCommand=${this.wsCommand}></mesh-settings-chat>
           <mtsw-history-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-history-settings>
@@ -130,6 +132,7 @@ class MtswFunctionsTab extends LitElement {
     return css`
       :host { display: block; }
       .wrap { max-width: 720px; margin: 0 auto; }
+      .panel { background: var(--card-background-color); border-radius: 22px; padding: 16px; }
       h4 { margin: 20px 16px 8px; font-weight: 600; font-size: 15px; color: var(--primary-color); }
       .list { background: var(--card-background-color); border-radius: 22px; overflow: hidden; }
       .item { display: flex; gap: 16px; align-items: center; width: 100%; padding: 14px 16px; border: none; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }

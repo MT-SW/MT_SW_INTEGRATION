@@ -8,6 +8,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
+import { controlStyles } from "./styles.js";
 
 class MeshNodeColor extends LitElement {
   static get properties() {
@@ -109,7 +110,7 @@ class MeshNodeColor extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host { display: block; }
       .title { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); }
       .hint { font-size: 12px; color: var(--secondary-text-color); margin: 4px 0; }
@@ -117,7 +118,7 @@ class MeshNodeColor extends LitElement {
       select, button { background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 10px; font: inherit; cursor: pointer; }
       input[type="color"] { width: 48px; height: 38px; border: none; background: none; padding: 0; }
       .swatch { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--divider-color); }
-    `;
+    `, controlStyles];
   }
 }
 

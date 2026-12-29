@@ -11,6 +11,7 @@ import {
   css,
 } from "./vendor/lit/lit-element.js";
 import { PL } from "./pl-settings.js";
+import { controlStyles } from "./styles.js";
 
 /* ── <mesh-form-field> ── */
 export class MeshFormField extends LitElement {
@@ -137,7 +138,7 @@ export class MeshSelect extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host {
         display: flex;
         flex-direction: column;
@@ -169,7 +170,7 @@ export class MeshSelect extends LitElement {
       label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
       select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
       .description { padding: 0 16px; }
-    `;
+    `, controlStyles];
   }
 
   render() {
@@ -219,7 +220,7 @@ export class MeshNumberInput extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host {
         display: flex;
         flex-direction: column;
@@ -251,7 +252,7 @@ export class MeshNumberInput extends LitElement {
       label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
       select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
       .description { padding: 0 16px; }
-    `;
+    `, controlStyles];
   }
 
   render() {
@@ -303,7 +304,7 @@ export class MeshTextInput extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host {
         display: flex;
         flex-direction: column;
@@ -362,7 +363,7 @@ export class MeshTextInput extends LitElement {
       label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
       select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
       .description { padding: 0 16px; }
-    `;
+    `, controlStyles];
   }
 
   render() {

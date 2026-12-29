@@ -13,6 +13,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import { controlStyles } from "./styles.js";
 
 const H = 3600;
 const LONG = [10800, 14400, 18000, 21600, 43200, 64800, 86400, 129600, 172800, 259200];
@@ -161,7 +162,7 @@ export class MeshIntervalSelect extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host {
         display: flex;
         flex-direction: column;
@@ -193,7 +194,7 @@ export class MeshIntervalSelect extends LitElement {
       label:not(.switch) { position: absolute; top: 0; left: 16px; z-index: 1; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 16px; background: var(--card-background-color); color: var(--secondary-text-color); }
       select, input { min-height: 52px; box-sizing: border-box; background: transparent; }
       .description { padding: 0 16px; }
-    `;
+    `, controlStyles];
   }
 
   /* Wartość spoza listy (np. ustawiona wcześniej w sekundach) nie może zniknąć —

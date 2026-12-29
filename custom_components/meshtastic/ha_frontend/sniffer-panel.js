@@ -33,7 +33,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { PL } from "./pl-settings.js";
-import { settingsStyles, badgeStyles } from "./styles.js";
+import { settingsStyles, badgeStyles, controlStyles } from "./styles.js";
 import "./components.js";
 import { portLabel } from "./port-names.js";
 import { MIN_FW_PLUS_VERSION } from "./firmware.js";
@@ -1666,7 +1666,7 @@ class MeshSettingsSniffer extends LitElement {
           .route { font-size: 13px; }
         }
       `,
-    ];
+      controlStyles,];
   }
 }
 

@@ -9,6 +9,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { PL } from "./pl-settings.js";
+import { controlStyles } from "./styles.js";
 
 const KEY_RE = /^[A-Za-z0-9+/]{43}=$/; // 32 bajty w base64
 
@@ -119,7 +120,7 @@ class MeshSecurityKeys extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host { display: block; }
       .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
       button, .file {
@@ -136,7 +137,7 @@ class MeshSecurityKeys extends LitElement {
         color: var(--primary-text-color); font: 12px monospace;
       }
       .message { margin-top: 8px; font-size: 14px; }
-    `;
+    `, controlStyles];
   }
 }
 if (!customElements.get("mesh-security-keys")) {

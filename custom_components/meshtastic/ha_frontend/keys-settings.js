@@ -10,6 +10,7 @@
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { PL } from "./pl-settings.js";
 import "./components.js";
+import { controlStyles } from "./styles.js";
 
 class MeshSettingsKeys extends LitElement {
   static get properties() {
@@ -62,10 +63,10 @@ class MeshSettingsKeys extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host { display: block; margin-bottom: 8px; }
       .error { margin-top: 8px; font-size: 13px; color: var(--error-color, #f44336); }
-    `;
+    `, controlStyles];
   }
 }
 

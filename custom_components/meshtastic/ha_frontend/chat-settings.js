@@ -12,7 +12,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { PL } from "./pl-settings.js";
-import { settingsStyles } from "./styles.js";
+import { settingsStyles, controlStyles } from "./styles.js";
 import "./components.js";
 
 class MeshSettingsChat extends LitElement {
@@ -89,7 +89,7 @@ class MeshSettingsChat extends LitElement {
           border: 1px solid rgba(244, 67, 54, 0.3);
         }
       `,
-    ];
+      controlStyles,];
   }
 }
 

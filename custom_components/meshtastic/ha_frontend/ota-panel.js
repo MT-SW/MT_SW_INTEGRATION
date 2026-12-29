@@ -3,12 +3,13 @@
  *
  * SPDX-License-Identifier: MIT
  *
- * Ustawienia → Funkcje MT_SW → Narzędzia: aktualizacja firmware radia z ESP32 przez Wi-Fi albo Bluetooth
+ * Ustawienia → Zaawansowane: aktualizacja firmware radia z ESP32 przez Wi-Fi albo Bluetooth
  * (jak w aplikacji) oraz czasowe odłączenie integracji od radia, np. żeby zrobić OTA inną aplikacją.
  */
 
 import "./components.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import { controlStyles } from "./styles.js";
 
 const TEXT = {
   pl: {
@@ -617,7 +618,7 @@ class MeshSettingsOta extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host { display: block; }
       .wrap { max-width: 640px; margin: 0 auto; padding: 8px 12px 24px; }
       h3 { text-align: center; }
@@ -674,7 +675,7 @@ class MeshSettingsOta extends LitElement {
       .job.err { border-color: var(--error-color, #f44336); }
       .job.ok { border-color: var(--success-color, #4caf50); }
       progress { width: 100%; margin-top: 6px; }
-    `;
+    `, controlStyles];
   }
 }
 

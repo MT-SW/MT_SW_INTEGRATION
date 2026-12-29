@@ -549,7 +549,7 @@ export const deviceActionStyles = css`
     padding: 20px 16px;
     background: var(--primary-background-color);
     border: 1px solid var(--divider-color);
-    border-radius: 8px;
+    border-radius: 18px;
     cursor: pointer;
     transition: all 0.15s;
     text-align: center;
@@ -582,4 +582,73 @@ export const deviceActionStyles = css`
     font-size: 12px;
     color: var(--secondary-text-color);
   }
+`;
+
+/* ── Jeden wygląd kontrolek ustawień: listy wyboru, pola i przyciski jak w aplikacji.
+   Dokładane na końcu stylów komponentu, żeby zastąpić domyślny wygląd przeglądarki. ── */
+export const controlStyles = css`
+  select:not([hidden]) {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    min-height: 48px;
+    max-width: 100%;
+    padding: 10px 44px 10px 16px;
+    border: 1px solid var(--divider-color);
+    border-radius: 18px;
+    background-color: transparent;
+    background-image: linear-gradient(45deg, transparent 50%, var(--secondary-text-color) 50%), linear-gradient(135deg, var(--secondary-text-color) 50%, transparent 50%);
+    background-position: right 22px center, right 16px center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  select option { background: var(--card-background-color); color: var(--primary-text-color); }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([hidden]),
+  textarea:not([hidden]) {
+    box-sizing: border-box;
+    min-height: 48px;
+    max-width: 100%;
+    padding: 10px 16px;
+    border: 1px solid var(--divider-color);
+    border-radius: 18px;
+    background-color: transparent;
+    color: var(--primary-text-color);
+    font: inherit;
+    font-size: 15px;
+  }
+
+  select:focus, input:focus, textarea:focus { outline: 2px solid var(--primary-color); outline-offset: -1px; }
+  select:disabled, input:disabled, textarea:disabled { opacity: 0.45; cursor: default; }
+
+  input[type="checkbox"]:not([role="switch"]), input[type="radio"] { width: 20px; height: 20px; accent-color: var(--primary-color); flex: none; }
+  input[type="range"] { accent-color: var(--primary-color); }
+
+  button:not(.row):not(.head):not(.card):not(.item):not(.reveal-btn):not(.icon-btn) { border-radius: 999px; min-height: 40px; font-family: inherit; }
+
+  input[type="file"]::file-selector-button {
+    min-height: 40px;
+    margin-right: 10px;
+    padding: 0 16px;
+    border: 1px solid var(--divider-color);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--primary-text-color);
+    font: inherit;
+    cursor: pointer;
+  }
+`;
+
+/* Działy ekranu ustawień jako osobne karty (jak w aplikacji). */
+export const cardStyles = css`
+  .settings-panel-body:has(> .settings-section) { background: none; padding: 0; }
+  .settings-panel-body:has(> .settings-section) > * { background: var(--card-background-color); border-radius: 22px; padding: 16px; margin: 0 0 12px; border: none; box-sizing: border-box; }
+  .settings-panel-body > mesh-toggle { display: flex; }
+  .settings-section > * + * { margin-top: 12px; }
+  .nav-search input[type="search"]:not([hidden]) { border: none; min-height: 0; padding: 0; outline: none; }
 `;

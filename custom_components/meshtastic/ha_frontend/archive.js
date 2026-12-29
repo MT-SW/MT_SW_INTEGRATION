@@ -7,6 +7,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import { controlStyles } from "./styles.js";
 
 const STRINGS = {
   pl: { title: "Archiwum wiadomości", intro: "Trzyma kopię wiadomości w folderze „{folder}” obok konfiguracji Home Assistanta, jako plik na każdą dobę. Pliki z dzisiaj i wczoraj są uzupełniane w wybranym odstępie. To zwykły, niezaszyfrowany tekst.", on: "Zapisuj wiadomości automatycznie", format: "Format plików", grouping: "Pliki", day: "Jeden plik na dobę", conversation: "Plik na rozmowę i dobę", interval: "Aktualizuj co", now: "Zapisz teraz", never: "Jeszcze nie zapisano", last: "Ostatni zapis: {when}, plików: {files}", bad: "Ostatni zapis się nie udał — szczegóły w logu", export: "Pobierz wszystkie wiadomości", failed: "Nie udało się. Szczegóły w logu." },
@@ -89,16 +90,16 @@ class MtswArchiveSettings extends LitElement {
   }
 
   static get styles() {
-    return css`
-      :host { display: block; margin-top: 8px; }
+    return [css`
+      :host { display: block; margin-top: 12px; background: var(--card-background-color); border-radius: 22px; padding: 6px 16px; }
       button { font: inherit; font-size: 14px; cursor: pointer; color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px 14px; }
       button.on { background: var(--primary-color); color: var(--text-primary-color); }
-      .head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+      .head { display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; padding: 12px 0; }
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       h4 { margin: 14px 0 8px; font-weight: 500; font-size: 14px; color: var(--secondary-text-color); }
       p { font-size: 13px; color: var(--secondary-text-color); line-height: 1.5; }
       .error { color: var(--error-color); font-size: 13px; }
-    `;
+    `, controlStyles];
   }
 }
 

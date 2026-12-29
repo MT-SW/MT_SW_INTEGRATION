@@ -11,6 +11,7 @@ import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
 import "./components.js";
 import { MIN_DEVICE_METRICS_SECS } from "./intervals.js";
+import { controlStyles } from "./styles.js";
 
 class MeshMtswConfig extends LitElement {
   static get properties() {
@@ -26,7 +27,7 @@ class MeshMtswConfig extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host { display: block; margin-top: 16px; }
       .note { color: var(--secondary-text-color); font-size: 13px; }
       .error { color: var(--error-color); font-size: 13px; }
@@ -35,7 +36,7 @@ class MeshMtswConfig extends LitElement {
         background: var(--primary-color); color: var(--text-primary-color);
       }
       button[disabled] { opacity: 0.5; cursor: default; }
-    `;
+    `, controlStyles];
   }
 
   connectedCallback() {

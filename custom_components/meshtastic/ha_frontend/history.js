@@ -8,6 +8,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import { controlStyles } from "./styles.js";
 
 const STRINGS = {
   pl: {
@@ -261,7 +262,9 @@ class MtswHistorySettings extends MtswHistoryBase {
   }
 
   static get styles() {
-    return [sharedStyles, css`:host { display: block; }`];
+    return [sharedStyles, css`:host { display: block; margin-top: 12px; background: var(--card-background-color); border-radius: 22px; padding: 6px 16px; }
+      :host > .row { border: none; background: none; margin: 0; padding: 12px 0; }`,
+      controlStyles,];
   }
 }
 
@@ -352,7 +355,7 @@ class MtswHistoryFetch extends MtswHistoryBase {
   }
 
   static get styles() {
-    return sharedStyles;
+    return [sharedStyles, controlStyles];
   }
 }
 

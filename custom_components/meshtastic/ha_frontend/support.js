@@ -9,7 +9,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
-import { settingsStyles } from "./styles.js";
+import { settingsStyles, controlStyles } from "./styles.js";
 import { IdIndex, collectChunks } from "./log-index.js";
 import "./components.js";
 
@@ -38,7 +38,7 @@ const TXT = {
     done: "Plik ze zgłoszeniem zapisał się w Pobranych. Grupa otworzyła się w nowej karcie: dołącz tam ten plik.",
     failed: "Nie udało się przygotować logów. Grupa się otwiera, opisz tam problem słowami.",
     cap_h: "Zbieranie logów",
-    cap_d: "Włącz zbieranie logów debugowania przed odtworzeniem błędu, żeby w zgłoszeniu było więcej szczegółów. Pełny podgląd i zapis logów jest w Ustawienia → Funkcje MT_SW → Narzędzia → Debugowanie.",
+    cap_d: "Włącz zbieranie logów debugowania przed odtworzeniem błędu, żeby w zgłoszeniu było więcej szczegółów. Pełny podgląd i zapis logów jest w Ustawienia → Zaawansowane → Debugowanie.",
     cap_t: "Zbieraj logi debugowania integracji",
     cap_s: "Wyłączone domyślnie. Logi są tylko w pamięci i znikają po restarcie.",
   },
@@ -59,7 +59,7 @@ const TXT = {
     done: "The report file was saved to Downloads. The group opened in a new tab: attach the file there.",
     failed: "The logs could not be prepared. The group is opening, describe the problem there in words.",
     cap_h: "Log collection",
-    cap_d: "Turn on debug log collection before reproducing a bug so the report has more detail. The full viewer and export are in Settings → Funkcje MT_SW → Tools → Debugging.",
+    cap_d: "Turn on debug log collection before reproducing a bug so the report has more detail. The full viewer and export are in Settings → Advanced → Debugging.",
     cap_t: "Collect integration debug logs",
     cap_s: "Off by default. Logs are kept in memory only and disappear after a restart.",
   },
@@ -244,7 +244,7 @@ class MeshSettingsSupport extends LitElement {
         .btn:disabled { opacity: 0.5; cursor: default; }
         .btn small { display: block; font-size: 11px; color: var(--secondary-text-color); }
       `,
-    ];
+      controlStyles,];
   }
 }
 

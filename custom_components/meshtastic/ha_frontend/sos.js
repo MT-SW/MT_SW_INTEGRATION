@@ -8,6 +8,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import { controlStyles } from "./styles.js";
 
 const STRINGS = {
   pl: {
@@ -527,7 +528,7 @@ class MtswSosSettings extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [css`
       :host { display: block; color: var(--primary-text-color); font-size: 14px; line-height: 1.5; }
       h4 { margin: 20px 16px 8px; font-weight: 600; font-size: 15px; color: var(--primary-color); }
       .card { background: var(--card-background-color); border-radius: 22px; padding: 8px 16px 14px; }
@@ -547,7 +548,7 @@ class MtswSosSettings extends LitElement {
       .row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
       .entry { border-bottom: 1px solid var(--divider-color); padding: 6px 0; overflow-wrap: anywhere; }
       a { color: var(--primary-color); }
-    `;
+    `, controlStyles];
   }
 }
 

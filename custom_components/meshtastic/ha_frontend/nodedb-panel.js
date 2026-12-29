@@ -18,7 +18,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { PL } from "./pl-settings.js";
-import { settingsStyles } from "./styles.js";
+import { settingsStyles, controlStyles } from "./styles.js";
 import "./components.js";
 
 const MANUAL_DAYS = [1, 3, 7, 14, 30, 60, 90];
@@ -402,9 +402,10 @@ class MeshNodeDbCleanup extends LitElement {
         :host { display: block; }
 
         .section {
-          margin-bottom: 20px;
-          padding-bottom: 16px;
-          border-bottom: 1px solid var(--divider-color);
+          margin-bottom: 12px;
+          padding: 14px;
+          border: 1px solid var(--divider-color);
+          border-radius: 18px;
         }
 
         h4 { margin: 0 0 6px; font-size: 15px; }
@@ -480,6 +481,7 @@ class MeshNodeDbCleanup extends LitElement {
         .btn.danger { color: var(--error-color, #db4437); border-color: var(--error-color, #db4437); }
         .btn[disabled] { opacity: 0.5; cursor: default; }
       `,
+      controlStyles,
     ];
   }
 }

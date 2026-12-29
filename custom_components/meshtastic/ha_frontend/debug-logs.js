@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  *
- * Ustawienia → Funkcje MT_SW → Narzędzia: dwa osobne logi, tak jak w aplikacji Android.
+ * Ustawienia → Zaawansowane: dwa osobne logi, tak jak w aplikacji Android.
  *
  *  - "Urządzenie"  — rekordy logu firmware (to samo, co radio wypisuje na porcie
  *    szeregowym). Linie wyglądają jak w aplikacji: "data  L/źródło: treść",
@@ -24,7 +24,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
-import { settingsStyles } from "./styles.js";
+import { settingsStyles, controlStyles } from "./styles.js";
 import "./components.js";
 import { HeightMap, computeWindow, isAtBottom } from "./virtual-list.js";
 import { IdIndex, LineCache, collectChunks } from "./log-index.js";
@@ -789,7 +789,7 @@ class MeshSettingsDebugLogs extends LitElement {
           border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; color: #f44336; font-size: 13px;
         }
       `,
-    ];
+      controlStyles,];
   }
 }
 

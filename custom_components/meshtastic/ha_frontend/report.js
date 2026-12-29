@@ -8,6 +8,8 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
+import "./components.js";
+import { controlStyles } from "./styles.js";
 
 class MtswReportSettings extends LitElement {
   static get properties() {
@@ -33,14 +35,11 @@ class MtswReportSettings extends LitElement {
     const last = this._state && this._state.last;
     return html`
       <h4>${t(this.hass, "report.title")}</h4>
-      <label>
-        <input
-          type="checkbox"
-          .checked=${Boolean(this._state && this._state.enabled)}
-          @change=${(e) => this._call({ enabled: e.target.checked })}
-        />
-        ${t(this.hass, "report.enable")}
-      </label>
+      <mesh-toggle
+        .label=${t(this.hass, "report.enable")}
+        .checked=${Boolean(this._state && this._state.enabled)}
+        @change=${(e) => this._call({ enabled: e.detail.checked })}
+      ></mesh-toggle>
       <p>${t(this.hass, "report.hint")}</p>
       ${last
         ? html`<div>
@@ -52,13 +51,13 @@ class MtswReportSettings extends LitElement {
   }
 
   static get styles() {
-    return css`
-      :host { display: block; }
-      h4 { margin: 18px 0 8px; font-weight: 500; color: var(--secondary-text-color); font-size: 14px; }
+    return [css`
+      :host { display: block; background: var(--card-background-color); border-radius: 22px; padding: 16px; }
+      h4 { margin: 0 0 12px; font-weight: 500; color: var(--secondary-text-color); font-size: 14px; }
       label { display: flex; gap: 8px; align-items: center; }
       p { font-size: 12px; color: var(--secondary-text-color); }
       .error { color: var(--error-color); }
-    `;
+    `, controlStyles];
   }
 }
 
