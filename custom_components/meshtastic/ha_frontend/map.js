@@ -1273,6 +1273,9 @@ class MeshMapTab extends LitElement {
         .mtsw-map .mtsw-node-cluster::before {
           display: none;
         }
+        .mtsw-map .leaflet-control-zoom.leaflet-bar { border: none; box-shadow: none; background: none; display: flex; flex-direction: column; gap: 10px; margin: 0 12px 18px 0; }
+        .mtsw-map .leaflet-control-zoom.leaflet-bar a { width: 46px; height: 46px; line-height: 44px; font-size: 24px; font-weight: 400; border: 1px solid var(--divider-color) !important; border-radius: 50% !important; background: var(--card-background-color); color: var(--primary-color); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+        .mtsw-map .leaflet-control-zoom.leaflet-bar a.leaflet-disabled { opacity: .4; }
         .mtsw-map .leaflet-container {
           font-family: inherit;
           background: var(--secondary-background-color);
