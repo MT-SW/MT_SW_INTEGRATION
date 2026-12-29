@@ -14,8 +14,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **Jeszcze bliżej aplikacji:** w Snifferze jeden wybór (wyłączony / radio / MQTT) z ostrzeżeniem; w czyszczeniu bazy kolejka jako plakietki; w Meshbeacon starsza wiadomość tekstowa; w konfiguracji urządzenia spis plików z pamięci radia; zakładki logów jak w aplikacji.
 - **Ustawienia jak w aplikacji:** Import i Eksport konfiguracji wprost na liście ustawień; Sniffer z ikonami zapisu, ustawień i kosza u góry; czyszczenie bazy węzłów z przełącznikami i suwakami; zakładki w Debugowaniu; w „Użytkowniku” ID węzła, model sprzętu i wiadomość statusu; w wiadomościach predefiniowanych brakujące zdarzenia enkodera i poprawione pola.
 ### Ulepszenia
-
-- Panel pamięta wybrane radio, gdy podłączonych jest kilka.- Bluetooth z PIN-em: przy dodawaniu i ponownej konfiguracji radia można wpisać jego stały PIN (Bluetooth komputera z Home Assistantem, nie przez pośrednika).
+- Panel pamięta wybrane radio, gdy podłączonych jest kilka.
+- Bluetooth z PIN-em: przy dodawaniu i ponownej konfiguracji radia można wpisać jego stały PIN (Bluetooth komputera z Home Assistantem, nie przez pośrednika).
 - „Dostęp dla innych programów”: można ustawić hasło (8–32 znaki), bez którego program nie skorzysta z radia. Domyślnie wyłączone.
 - Przytrzymanie węzła na liście (prawy przycisk myszy na komputerze) otwiera menu węzła jak w aplikacji; „Otwórz widok sieci” pokazuje panoramę terenu w stronę węzła.
 - Ustawienia ułożone jak w aplikacji: działy „Konfiguracja”, „Kopia zapasowa i przywracanie”, „Zarządzanie” i „Zaawansowane”; na każdym ekranie radia i modułów karty i pola w kolejności z aplikacji; „Funkcje MT_SW” podzielone na te same działy. SOS w Funkcjach MT_SW otwiera od razu ustawienia (kanały, węzły, wiadomość, powtarzanie, odbiór, historia, przytrzymanie). Wyszukiwarka ustawień znajduje nasze funkcje; „Mesh Link Planer” otwiera od razu planer; usunięte martwe skróty i przycisk zgłoszeń przez GitHub.
@@ -330,6 +330,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - **Closer to the app:** one Sniffer source choice (off / radio / MQTT) with a warning; cleanup queue as node chips; legacy text message in Meshbeacon; radio file list in Device settings; log tabs like the app.
 - **Settings like the app:** Import and Export configuration right on the settings list; Sniffer with save, settings and delete icons on top; node database cleanup with switches and sliders; tabs in Debugging; node ID, hardware model and status message under “User”; missing encoder events and fixed fields in canned messages.
 ### Improved
+- The panel remembers the selected radio when several are connected.
 - Bluetooth with a PIN: the radio's fixed PIN can be entered when adding or reconfiguring it (the Bluetooth of the Home Assistant computer, not through a proxy).
 - “Access for other programs”: an optional password (8–32 characters) without which a program cannot use the radio. Off by default.
 - Holding a node in the list (right click on a computer) opens the node menu as in the app; “Open mesh view” shows the terrain panorama facing the node.
