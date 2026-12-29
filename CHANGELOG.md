@@ -45,7 +45,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Nazwy i opisy pól w ustawieniach takie jak w aplikacji; poprawiona ostatnia wydana wersja oprogramowania w szczegółach węzła.
 - Ikonka „i” obok SOS z objaśnieniem sygnału, skoków i baterii.
 - Zdrowie sieci: nowe Podsumowanie jak w aplikacji; w szczegółach węzła dłuższa, przewijana lista odczytów i wybór czasu trzymania statystyk (do 60 dni, dla administratora).
-- Metryki w szczegółach węzła: wykres z legendą i przewijana lista odczytów.
+- Metryki w szczegółach węzła jak w aplikacji: wykres z legendą, przewijana lista odczytów, okno „Informacja” z przełącznikami, prośba o nowe dane, zapis CSV i zaznaczanie odczytu na wykresie.
 - Ocena sygnału i kolory ocen w Zdrowiu sieci jak w aplikacji; przyciski przybliżania mapy w stylu aplikacji.
 
 ### Poprawione błędy
@@ -286,7 +286,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Side menu on a computer; new radio card with gauges and bars; settings menu with icons; coloured badges in messages.
 - An “i” icon next to SOS explains signal, hops and battery.
 - Network health: new Summary like in the app; node details have a longer, scrollable list of readings and a choice of how long statistics are kept (up to 60 days, admins).
-- Node detail metrics: chart with a legend and a scrollable list of readings.
+- Node detail metrics like in the app: chart with a legend, scrollable list of readings, an “Info” window with switches, request for new data, CSV export and highlighting a reading on the chart.
 - Signal rating and rating colours in Network health follow the app; map zoom buttons match the app style.
 
 ### Fixed

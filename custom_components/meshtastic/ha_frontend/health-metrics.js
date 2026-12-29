@@ -13,6 +13,8 @@ import "./chart.js";
 import { t } from "./i18n.js";
 import { signalBadge } from "./signal-quality.js";
 import { applyPoints, nodePrefs, swapBattery } from "./display-prefs.js";
+import { renderMetricInfo, metricInfoStyles } from "./metric-info.js";
+import { csvSafe } from "./planner/planner-format.js";
 import { buildTelemetryCharts } from "./telemetry-charts.js";
 import { buildResourceRows, buildResourceCharts } from "./stats-history.js";
 
@@ -126,6 +128,9 @@ class MtswHealthMetrics extends LitElement {
       _favTop: { type: Boolean },
       _loading: { type: Boolean },
       _days: { state: true },
+      _info: { state: true },
+      _sel: { state: true },
+      _asked: { state: true },
     };
   }
 
@@ -160,11 +165,17 @@ class MtswHealthMetrics extends LitElement {
     this._loadSeries();
     this._loadGroups();
     this._timer = setInterval(() => this._loadSeries(), 60000);
+    // przełączniki w oknie informacji zmieniają wskazania — wczytaj historię od nowa
+    this._onPrefs = () => {
+      if (this.embed && this._detail) this._open(this._detail);
+    };
+    window.addEventListener("mtsw-display-prefs", this._onPrefs);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this._timer);
+    window.removeEventListener("mtsw-display-prefs", this._onPrefs);
   }
 
   _tr(key) {
@@ -330,6 +341,8 @@ class MtswHealthMetrics extends LitElement {
     this._detail = node;
     this._hist = null;
     this._loading = true;
+    this._sel = null;
+    this._asked = "";
     this._loadRetention();
     const metric = metricById(this._metric);
     const hist = {};
@@ -556,22 +569,87 @@ class MtswHealthMetrics extends LitElement {
     </div>`;
   }
 
-  /* Lista odczytów pod wykresami, najnowsze na górze — jak w aplikacji. */
-  _records(charts) {
+  /* Pasek jak w aplikacji: informacja, prośba o nowe dane, zapis CSV. */
+  _toolbar(charts) {
+    const pl = this._pl();
+    const type = { device: "device_metrics", environment: "environment_metrics", power: "power_metrics" }[this._metric];
+    const button = (icon, label, action) => html`<button class="chip" @click=${action}><ha-icon icon=${icon}></ha-icon> ${label}</button>`;
+    return html`<div class="tools">
+      ${button("mdi:information-outline", pl ? "Informacja" : "Info", () => (this._info = true))}
+      ${type && this.hass.user?.is_admin ? button("mdi:refresh", pl ? "Żądaj danych" : "Request", () => this._request(type)) : ""}
+      ${charts.length ? button("mdi:content-save-outline", pl ? "Zapisz CSV" : "Save CSV", () => this._saveCsv(charts)) : ""}
+      ${this._asked ? html`<small>${this._asked}</small>` : ""}
+    </div>`;
+  }
+
+  async _request(type) {
+    const node = this._detail;
+    const pl = this._pl();
+    try {
+      await this.hass.callWS({ type: "meshtastic/request_telemetry", entry_id: this.entryId, node_id: node.node_id, telemetry_type: type });
+    } catch (err) {
+      console.error("MT_SW: prośba o telemetrię", err);
+      this._asked = pl ? "Nie udało się wysłać prośby." : "Could not send the request.";
+      return;
+    }
+    this._asked = pl ? "Wysłano prośbę, czekam na odpowiedź…" : "Request sent, waiting…";
+    // odpowiedź z mesh przychodzi po chwili — wtedy wczytujemy historię jeszcze raz
+    setTimeout(() => {
+      if (this.isConnected && this._detail === node) this._open(node);
+    }, 15000);
+  }
+
+  _rowsByTime(charts) {
     const byTime = new Map();
     charts.filter((c) => !c.derivative).forEach((c) =>
       c.series.forEach((s) =>
         c.points.forEach((p) => {
           if (!isNum(p[s.key]) || !p.ts) return;
           if (!byTime.has(p.ts)) byTime.set(p.ts, []);
-          byTime.get(p.ts).push({ label: s.label, color: s.color, text: `${this._num(p[s.key], Math.abs(p[s.key]) >= 100 ? 0 : 1)} ${c.unit || ""}` });
+          byTime.get(p.ts).push({ label: s.label, color: s.color, value: p[s.key], unit: c.unit || "" });
         })
       )
     );
-    return [...byTime].sort((a, b) => b[0] - a[0]).slice(0, 500).map(
-      ([ts, values]) => html`<div class="rec">
+    return [...byTime].sort((a, b) => b[0] - a[0]);
+  }
+
+  _saveCsv(charts) {
+    const rows = this._rowsByTime(charts);
+    const title = (v) => (v.unit ? `${v.label} [${v.unit.trim()}]` : v.label);
+    const labels = [...new Set(rows.flatMap(([, values]) => values.map(title)))];
+    // liczby bez osłony przed formułami — inaczej ujemne stałyby się tekstem
+    const cell = (v) => (typeof v === "number" ? String(v) : `"${String(csvSafe(v)).replace(/"/g, '""')}"`);
+    const lines = [[this._pl() ? "Czas" : "Time", ...labels]];
+    rows.forEach(([ts, values]) => {
+      const byLabel = new Map(values.map((v) => [title(v), v.value]));
+      lines.push([new Date(ts).toISOString(), ...labels.map((l) => byLabel.get(l) ?? "")]);
+    });
+    const text = `\ufeff${lines.map((l) => l.map(cell).join(";")).join("\n")}`;
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mtsw-${this._metric}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  /* Stuknięty punkt wykresu: zaznacz i pokaż ten (lub najbliższy) odczyt na liście. */
+  async _pickPoint(ts) {
+    const times = this._rowsByTime(this._charts()).map(([at]) => at);
+    if (!times.length) return;
+    this._sel = times.reduce((best, at) => (Math.abs(at - ts) < Math.abs(best - ts) ? at : best));
+    await this.updateComplete;
+    const box = this.renderRoot.querySelector(".records");
+    const row = box?.querySelector(".rec.on");
+    if (row) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  }
+
+  /* Lista odczytów pod wykresami, najnowsze na górze — jak w aplikacji. */
+  _records(charts) {
+    return this._rowsByTime(charts).slice(0, 500).map(
+      ([ts, values]) => html`<div class="rec ${ts === this._sel ? "on" : ""}" @click=${() => (this._sel = ts === this._sel ? null : ts)}>
         <b>${new Date(ts).toLocaleString(this.hass.language)}</b>
-        <div>${values.map((v) => html`<span><i style="background:${v.color}"></i>${v.label}: ${v.text}</span>`)}</div>
+        <div>${values.map((v) => html`<span><i style="background:${v.color}"></i>${v.label}: ${this._num(v.value, Math.abs(v.value) >= 100 ? 0 : 1)} ${v.unit}</span>`)}</div>
       </div>`
     );
   }
@@ -598,6 +676,8 @@ class MtswHealthMetrics extends LitElement {
         </div>
         <span class="spk">${series ? this._spark(series.values) : ""}</span>
       </div>`}
+      ${this.embed ? this._toolbar(charts) : ""}
+      ${this._info ? renderMetricInfo(this, this._metric, node.node_id, () => (this._info = false)) : ""}
       <div class="bar scroll">${RANGES.map(
         ([label], i) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
       )}</div>
@@ -617,8 +697,8 @@ class MtswHealthMetrics extends LitElement {
 
   /* W szczegółach węzła jak w aplikacji: wykres z legendą, pod nim przewijana lista odczytów. */
   _embedChart(chart) {
-    return html`<div class="scard">
-      <mesh-line-chart .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
+    return html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail)}>
+      <mesh-line-chart .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
         .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
         .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
       <div class="legend">${chart.series.map((s) => html`<span><i style="background:${s.color}"></i>${s.label}</span>`)}</div>
@@ -697,8 +777,12 @@ class MtswHealthMetrics extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [metricInfoStyles, css`
       :host { display: block; }
+      .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+      .tools ha-icon { --mdc-icon-size: 16px; }
+      .rec { cursor: pointer; }
+      .rec.on { outline: 2px solid var(--primary-color); outline-offset: -2px; }
       .records { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0; }
       .keep { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px 0; font-size: 13px; color: var(--secondary-text-color); }
       .keep select { background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 6px 10px; font: inherit; }
@@ -779,7 +863,7 @@ class MtswHealthMetrics extends LitElement {
       .rec { background: var(--secondary-background-color); border-radius: 16px; padding: 10px 14px; margin-bottom: 8px; }
       .rec div { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 14px; }
       .rec i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-    `;
+    `];
   }
 }
 

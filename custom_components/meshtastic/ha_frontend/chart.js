@@ -81,6 +81,8 @@ class MeshLineChart extends LitElement {
       fit: { type: Boolean },
       language: { type: String },
       emptyLabel: { type: String },
+      /* czas zaznaczonego odczytu (z listy pod wykresem) */
+      selected: { type: Number },
     };
   }
 
@@ -381,6 +383,7 @@ class MeshLineChart extends LitElement {
   updated() {
     this._width = 0; // dane się zmieniły: wymuś przerysowanie
     this._redraw();
+    if (this.selected) this._showAt(this.selected);
   }
 
   _hideTip() {
@@ -408,7 +411,24 @@ class MeshLineChart extends LitElement {
       return;
     }
     const vx = ((event.clientX - rect.left) / rect.width) * g.width;
-    const ts = g.tsMin + ((vx - g.padLeft) / g.innerW) * g.tsSpan;
+    this._showAt(g.tsMin + ((vx - g.padLeft) / g.innerW) * g.tsSpan);
+  }
+
+  /* Stuknięcie w wykres wskazuje odczyt na liście pod nim. */
+  _onPick(event) {
+    this._onMove(event);
+    if (this._near) this.dispatchEvent(new CustomEvent("mtsw-point", { detail: this._near, bubbles: true, composed: true }));
+  }
+
+  _showAt(ts) {
+    const g = this._geom;
+    const box = this.renderRoot.querySelector(".box");
+    const tip = this.renderRoot.querySelector(".tip");
+    const cursor = this.renderRoot.querySelector(".cursor");
+    if (!g || !box || !tip || !cursor || ts < g.tsMin || ts > g.tsMin + g.tsSpan) {
+      return;
+    }
+    const rect = box.getBoundingClientRect();
     let best = null;
     for (const p of g.points) {
       if (best === null || Math.abs(p.ts - ts) < Math.abs(best.ts - ts)) {
@@ -418,6 +438,7 @@ class MeshLineChart extends LitElement {
     if (!best) {
       return;
     }
+    this._near = best.ts;
     const px = ((g.padLeft + ((best.ts - g.tsMin) / g.tsSpan) * g.innerW) / g.width) * rect.width;
     const rows = this.series
       .filter((s) => typeof best[s.key] === "number")
@@ -449,8 +470,9 @@ class MeshLineChart extends LitElement {
         : html`<div class="chart-empty">${this.emptyLabel}</div>`}
       <div
         class="box"
+        @click=${(e) => this._onPick(e)}
         @pointermove=${(e) => this._onMove(e)}
-        @pointerleave=${() => this._hideTip()}
+        @pointerleave=${() => (this.selected ? this._showAt(this.selected) : this._hideTip())}
       >
         <div class="canvas"></div>
         <div class="cursor"></div>
