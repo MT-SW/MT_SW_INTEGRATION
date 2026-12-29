@@ -78,6 +78,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ### Poprawione błędy
 - Ikonka „i” na górnym pasku pokazuje pomoc do otwartej zakładki, a gdzie pomocy nie ma, nie wyświetla się.
 - Przyciski przybliżania na mapie wyglądają tak samo jak na małej mapie w szczegółach węzła.
+- Szczegóły węzła: kolejność i nazwy jak w aplikacji, wiersz „Bezpieczeństwo”, oba klucze przy niezgodności, wyciszanie powiadomień, odświeżanie metadanych i wersja oprogramowania zdalnego węzła.
 - Historia węzła pokazuje wpisy jak w aplikacji (urządzenie, środowisko, zasilanie, jakość powietrza z AQI, VOC i NOx, PAX, trasy, sąsiedzi); trasy i prośby o sąsiadów mają oznaczone ręczne, automatyczne i bez odpowiedzi.
 - Szczegóły węzła i historia jak w aplikacji: kafle mają tylko środowisko, zasilanie i jakość powietrza; historia hosta pokazuje wpisy z czasem pracy, procesorem, pamięcią, dyskami, obciążeniem i ciągiem użytkownika.
 - Przełącznik „Pogoda / Zasilanie” w metrykach środowiskowych jest zawsze widoczny.
@@ -364,6 +365,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ### Fixed
 - The “i” icon in the top bar shows help for the open tab and is hidden where there is none.
 - The map zoom buttons look the same as on the small map in node details.
+- Node details: order and names match the app, a Security row, both keys on mismatch, notification mute, metadata refresh and remote node firmware version.
 - Node history shows entries like the app (device, environment, power, air quality with AQI, VOC and NOx, PAX, traceroutes, neighbours); traceroutes and neighbour requests are marked as requested, automatic or unanswered.
 - Node details and history match the app: only environment, power and air quality have cards; host history shows entries with uptime, CPU, memory, disks, load and user string.
 - The “Weather / Power” switch in environment metrics is always visible.

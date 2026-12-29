@@ -23,7 +23,7 @@ import { validPoint } from "./minimap.js";
 import { SIGNAL_HEX } from "./signal-quality.js";
 import "./node-ondemand.js";
 import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnOpen } from "./presence.js";
-import "./remote-admin.js";
+import { unwrapNodeResult } from "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
 import "./node-menu.js";
@@ -120,6 +120,8 @@ class MeshNodesTab extends LitElement {
       _traceHistory: { type: Array },
       _neighborRequests: { type: Array },
       _nodeAqi: { type: Object },
+      _remote: { type: Object },
+      _securityHelp: { type: Number },
       _neighborHistory: { type: Array },
       _positionHistory: { type: Array },
       _ondemandOpen: { type: Boolean },
@@ -780,6 +782,9 @@ class MeshNodesTab extends LitElement {
     }
     this._detail = node;
     this._loadNodeAqi(node);
+    this._securityHelp = null;
+    this._loadRemoteSession(node);
+    this._loadMutes();
     this._traceHistory = [];
     this._neighborHistory = [];
     this._screen = null;
@@ -989,18 +994,6 @@ class MeshNodesTab extends LitElement {
 
   /* "2 skoki via (ABCD)": liczba skoków z odmianą i — dla połączenia
      wieloskokowego — krótka nazwa przekaźnika, który ostatni przekazał pakiet. */
-  _hopsText(node) {
-    const { hops, relay } = viaInfo(node);
-    if (hops === null) {
-      return t(this.hass, "common.unknown");
-    }
-    if (hops === 0) {
-      return t(this.hass, "hops.direct");
-    }
-    const via = relay ? ` ${t(this.hass, "nodes.via")} (${relayLabel(this.nodes, node, relay)})` : "";
-    return `${formatHops(this.hass, hops)}${via}`;
-  }
-
   /* SNR nad RSSI w jednej kolumnie — węższa tabela; tylko dla połączenia
      bezpośredniego (przy skokach oba odczyty dotyczą przekaźnika). */
   _renderSignal(node) {
@@ -1106,6 +1099,13 @@ class MeshNodesTab extends LitElement {
     }
   }
 
+  _hopsValue(node) {
+    const { hops, relay } = viaInfo(node);
+    if (hops === null) return "";
+    const pl = (this.hass.language || "").startsWith("pl");
+    return relay ? `${hops} (${pl ? "przez" : "via"} ${relayLabel(this.nodes, node, relay)})` : `${hops}`;
+  }
+
   _renderActions(node) {
     const busy = Boolean(this._busy);
     const tr = (key) => t(this.hass, key);
@@ -1116,24 +1116,41 @@ class MeshNodesTab extends LitElement {
       <input type="checkbox" class="switch" .checked=${Boolean(on)} @change=${run} />
     </label>`;
 
+    // jak w aplikacji: bez wiadomości dla własnego radia, węzłów bez odbierania i bez klucza
+    const own = node.is_gateway;
+    const licensed = (this.nodes || []).some((n) => n.is_gateway && n.is_licensed);
+    const canMessage = !own && !node.is_unmessagable && (node.has_public_key || licensed);
+    const muted = isMuted(this._mutes, `dm:${node.node_id}`);
+
     return html`
       <div class="arow">
-        <button class="pill" ?disabled=${busy} @click=${() => this._openDm(node)}>
-          <ha-icon icon="mdi:message-text-outline"></ha-icon>${tr("nodes.action.message")}
-        </button>
-        ${node.has_public_key && admin
-          ? html`<mesh-share compact .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
+        ${canMessage
+          ? html`<button class="pill" ?disabled=${busy} @click=${() => this._openDm(node)}>
+              <ha-icon icon="mdi:message-text-outline"></ha-icon>${pl ? "Bezpośrednia wiadomość" : "Direct message"}
+            </button>`
           : ""}
-        <button class="starbtn" title=${tr(node.is_favorite ? "nodes.action.unfavorite" : "nodes.action.favorite")}
-          @click=${() => this._toggleFavorite(node)}>
-          <ha-icon icon=${node.is_favorite ? "mdi:star" : "mdi:star-outline"}></ha-icon>
-        </button>
+        ${node.has_public_key && admin
+          ? html`<mesh-share ?compact=${canMessage} .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-share>`
+          : ""}
+        ${own
+          ? ""
+          : html`<button class="starbtn" title=${pl ? "Ulubiony" : "Favorite"} @click=${() => this._toggleFavorite(node)}>
+              <ha-icon icon=${node.is_favorite ? "mdi:star" : "mdi:star-outline"}></ha-icon>
+            </button>`}
       </div>
       ${toggle("mdi:bell-outline", pl ? "Zbieraj dane (śledź)" : "Collect data (track)", node.is_tracked, () => this._toggleTracked(node))}
-      ${toggle("mdi:volume-off", tr("nodes.action.ignore"), node.is_ignored, () => this._toggleIgnored(node))}
-      <button class="trow del" ?disabled=${busy} @click=${() => this._confirmRemove(node)}>
-        <ha-icon icon="mdi:delete-outline"></ha-icon><span>${tr("nodes.action.remove")}</span>
-      </button>
+      ${own
+        ? ""
+        : html`${toggle(node.is_ignored ? "mdi:volume-mute" : "mdi:volume-high", pl ? "Zignoruj" : "Ignore", node.is_ignored, () => this._toggleIgnored(node))}
+            ${admin
+              ? toggle(muted ? "mdi:volume-off" : "mdi:volume-high", pl ? "Wycisz powiadomienia" : "Mute notifications", muted, async () => {
+                  if (await this._call("set_mute", { key: `dm:${node.node_id}`, duration: muted ? 0 : null })) await this._loadMutes();
+                  this.requestUpdate();
+                })
+              : ""}
+            <button class="trow del" ?disabled=${busy} @click=${() => this._confirmRemove(node)}>
+              <ha-icon icon="mdi:delete-outline"></ha-icon><span>${pl ? "Usuń" : "Remove"}</span>
+            </button>`}
 
       ${this._busy ? html`<div class="status">${tr("nodes.action.working")}</div>` : ""}
       ${this._notice ? html`<div class="status ok">${this._notice}</div>` : ""}
@@ -1926,6 +1943,136 @@ class MeshNodesTab extends LitElement {
     ${info.rssi === null || info.rssi === undefined ? "" : field("mdi:access-point", "RSSI", signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`))}`;
   }
 
+  /* Kolejność i teksty jak w aplikacji (NodeSecurityIndicator). */
+  _security(node) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const rows = node.key_mismatch
+      ? ["mdi:key-remove", "Niezgodność klucza publicznego", "Public key mismatch",
+          "Od tego węzła odebrano klucz publiczny niezgodny z zapisanym. Porównaj oba klucze z właścicielem.",
+          "A public key that does not match the stored one was received. Compare both keys with the owner."]
+      : node.is_gateway
+        ? ["mdi:account-check", "To urządzenie", "This device", "To jest radio, z którym połączony jest Home Assistant.", "This is the radio Home Assistant is connected to."]
+        : node.key_verified
+          ? ["mdi:account-check", "Zweryfikowany kontakt", "Verified contact",
+              "Klucz tego węzła zweryfikowano osobiście kodem QR.", "The key of this node was verified in person with a QR code."]
+          : node.signed
+            ? ["mdi:shield-check", "Podpisany węzeł", "Signed node",
+                "Radio zweryfikowało podpisane transmisje tego węzła. Tożsamości nie potwierdzono osobiście.",
+                "The radio verified signed transmissions of this node. The identity was not confirmed in person."]
+            : node.has_public_key
+              ? ["mdi:lock", "Szyfrowanie klucza publicznego", "Public key encryption",
+                  "Bezpośrednie wiadomości są szyfrowane kluczem publicznym.", "Direct messages are encrypted with the public key."]
+              : !node.long_name
+                ? ["mdi:lock-open-variant-outline", "Oczekiwanie na dane węzła", "Waiting for node info",
+                    "Ten węzeł nie przesłał jeszcze swoich danych.", "This node has not sent its info yet."]
+                : ["mdi:lock-open-variant-outline", "Brak klucza publicznego", "No public key",
+                    "Ten węzeł nie udostępnił jeszcze klucza publicznego, więc nie można wysłać do niego bezpośredniej wiadomości.",
+                    "This node has not shared a public key yet, so it cannot receive a direct message."];
+    return { icon: rows[0], title: rows[pl ? 1 : 2], help: rows[pl ? 3 : 4] };
+  }
+
+  _renderSecurity(node) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const info = this._security(node);
+    const key = (label, value) =>
+      value
+        ? html`<div class="field wide link" title=${pl ? "Kopiuj" : "Copy"} @click=${() => this._copyKey(value)}>
+            <small><ha-icon icon="mdi:lock-outline"></ha-icon>${label}</small>
+            <b>${value}</b>
+          </div>`
+        : "";
+    const mismatch = node.key_mismatch && node.public_key_on_file;
+    return html`<div class="field wide link" @click=${() => (this._securityHelp = this._securityHelp === node.node_id ? null : node.node_id)}>
+        <small><ha-icon icon=${info.icon}></ha-icon>${pl ? "Bezpieczeństwo" : "Security"}</small>
+        <b>${info.title}</b>
+        ${this._securityHelp === node.node_id ? html`<span class="via">${info.help}</span>` : ""}
+      </div>
+      ${key(mismatch ? (pl ? "Zapisany klucz publiczny" : "Public key on file") : pl ? "Klucz publiczny" : "Public key",
+        mismatch ? node.public_key_on_file : node.public_key)}
+      ${mismatch ? key(pl ? "Nowy klucz publiczny" : "New public key", node.public_key_new) : ""}
+      ${node.public_key || mismatch || node.is_gateway
+        ? ""
+        : html`<div class="field wide">
+            <small><ha-icon icon="mdi:lock-open-variant-outline"></ha-icon>${pl ? "Brak klucza publicznego" : "No public key"}</small>
+            <span class="via">${pl
+              ? "Nie można wysłać bezpośredniej wiadomości. Poproś o informacje użytkownika, aby uzyskać klucz."
+              : "A direct message cannot be sent. Request user info to get the key."}</span>
+            <button class="textbtn" ?disabled=${Boolean(this._busy)} @click=${() => this._call("request_user_info", { node_id: node.node_id })}>
+              ${pl ? "Poproś o informacje użytkownika" : "Request user info"}
+            </button>
+          </div>`}`;
+  }
+
+  async _copyKey(value) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    try {
+      await navigator.clipboard.writeText(value);
+      this._notice = pl ? "Skopiowano." : "Copied.";
+    } catch (err) {
+      console.warn("MT_SW: kopiowanie klucza", err);
+    }
+  }
+
+  /* Stan sesji zdalnej i metadane węzła z pamięci integracji — bez wysyłania do radia. */
+  async _loadRemoteSession(node) {
+    this._remote = null;
+    if (node.is_gateway || !this.hass?.user?.is_admin) return;
+    try {
+      const result = await this.hass.callWS({ type: "meshtastic/admin_session_status", entry_id: this.entryId, node_id: node.node_id });
+      this._remote = { nodeId: node.node_id, ...unwrapNodeResult(result) };
+    } catch (err) {
+      console.warn("MT_SW: stan sesji zdalnej", err);
+    }
+  }
+
+  async _refreshMetadata(node) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    this._busy = "metadata";
+    this._notice = null;
+    this._error = null;
+    try {
+      const result = await this.hass.callWS({ type: "meshtastic/admin_session", entry_id: this.entryId, node_id: node.node_id, force: true });
+      this._remote = { nodeId: node.node_id, ...unwrapNodeResult(result) };
+      this._notice = pl ? "Metadane odświeżone." : "Metadata refreshed.";
+    } catch (err) {
+      console.error("MT_SW: odświeżenie metadanych", err);
+      this._error = pl ? "Węzeł nie odpowiedział." : "The node did not answer.";
+    } finally {
+      this._busy = null;
+    }
+  }
+
+  _renderFirmware(node, field) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const version = node.is_gateway
+      ? this._gatewayFirmware()
+      : this._remote?.nodeId === node.node_id
+        ? this._remote.metadata?.firmwareVersion
+        : "";
+    if (!version) return "";
+    return html`<section class="sec">
+      <h3>${pl ? "Oprogramowanie" : "Firmware"}</h3>
+      <div class="fields">
+        ${/mtsw/i.test(version) ? field("mdi:source-fork", pl ? "Edycja firmware" : "Firmware edition", "MT_SW_FIRMWARE", true) : ""}
+        ${field("mdi:chip", pl ? "Obecnie zainstalowana wersja" : "Installed version", version, true)}
+        ${this._latestFirmware ? field("mdi:update", pl ? "Ostatnia wydana wersja MT_SW_FIRMWARE" : "Latest MT_SW_FIRMWARE release", this._latestFirmware, true) : ""}
+      </div>
+    </section>`;
+  }
+
+  _sessionChip(node, pl) {
+    const remote = this._remote;
+    if (!remote || remote.nodeId !== node.node_id || (!remote.active && !remote.metadata)) return "";
+    return html`<span class="session ${remote.active ? "on" : ""}">${remote.active
+      ? pl ? "Sesja aktywna" : "Session active"
+      : pl ? "Wymagane odświeżenie" : "Refresh required"}</span>`;
+  }
+
+  _openOwnSettings() {
+    this._closeDetail();
+    this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: "tab:settings" }, bubbles: true, composed: true }));
+  }
+
   _manageRow(id, icon, title, note, content) {
     const open = this._manage === id;
     return html`<div class="cat">
@@ -1993,18 +2140,19 @@ class MeshNodesTab extends LitElement {
                 ${field("mdi:text", t(this.hass, "nodes.status_message"), this._statusText(node), true)}
                 ${field("mdi:pound", pl ? "ID węzła" : "Node ID", node.node_hex)}
                 ${field("mdi:pound", pl ? "Numer węzła" : "Node number", node.node_id)}
-                ${field("mdi:history", t(this.hass, "nodes.col.last_heard"), this._absoluteTime(node.last_heard))}
+                ${field("mdi:history", pl ? "Aktywność" : "Last heard", node.last_heard ? formatRelative(this.hass, node.last_heard) : "")}
+                ${node.is_gateway ? "" : field("mdi:rabbit", pl ? "Skoków" : "Hops away", this._hopsValue(node))}
+                ${field("mdi:account-outline", pl ? "ID użytkownika" : "User ID", node.user_id)}
                 ${field(
                   "mdi:timer-outline",
-                  t(this.hass, "radio.uptime"),
+                  pl ? "Czas pracy" : "Uptime",
                   node.uptime_seconds ? formatUptime(this.hass, node.uptime_seconds) : ""
                 )}
                 ${this._signalFields(node, field)}
                 ${node.is_gateway ? "" : field("mdi:access-point", "Transport", node.via_mqtt ? "MQTT" : "LoRa")}
-                ${node.is_gateway ? "" : field("mdi:rabbit", t(this.hass, "nodes.col.hops"), this._hopsText(node))}
+                ${this._renderSecurity(node)}
                 ${presenceState(node) ? field("mdi:account-check", t(this.hass, "presence.title"), presenceText(this.hass, node)) : ""}
                 ${field("mdi:eye-outline", t(this.hass, "nodes.tracked"), t(this.hass, node.is_tracked ? "common.yes" : "common.no"))}
-                ${field("mdi:lock-outline", pl ? "Klucz publiczny" : "Public key", node.public_key, true)}
               </div>
             </section>
 
@@ -2019,10 +2167,16 @@ class MeshNodesTab extends LitElement {
               ? ""
               : html`<mesh-node-watch .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}></mesh-node-watch>
                   <section class="sec">
-                    <h3>${pl ? "Zarządzanie" : "Administration"}</h3>
+                    <h3>${pl ? "Zarządzanie" : "Administration"}${this._sessionChip(node, pl)}</h3>
                     ${this._manageRow("admin", "mdi:cog-outline", pl ? "Zdalne zarządzanie" : "Remote administration", "", () => html`<mesh-remote-admin
                         part="admin" .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .nodeHex=${node.node_hex} .nodes=${this.nodes}
                       ></mesh-remote-admin>`)}
+                    <div class="cat">
+                      <div class="cat-row link" @click=${() => !this._busy && this._refreshMetadata(node)}>
+                        <ha-icon icon="mdi:memory"></ha-icon>
+                        <span>${pl ? "Odśwież metadane" : "Refresh metadata"}</span>
+                      </div>
+                    </div>
                     ${this._mtsw
                       ? this._manageRow("ondemand", "mdi:chip", t(this.hass, "nodes.cat.ondemand"), "", () => html`<mesh-node-ondemand
                           .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .nodes=${this.nodes}
@@ -2041,15 +2195,19 @@ class MeshNodesTab extends LitElement {
                     ${this._renderQuickCommands(node)}
                   </section>`}
 
-            ${node.is_gateway && this._gatewayFirmware()
+            ${node.is_gateway
               ? html`<section class="sec">
-                  <h3>${pl ? "Oprogramowanie" : "Firmware"}</h3>
-                  <div class="fields">
-                    ${field("mdi:chip", pl ? "Obecnie zainstalowana wersja" : "Installed version", this._gatewayFirmware(), true)}
-                    ${this._latestFirmware ? field("mdi:update", pl ? "Ostatnia wydana wersja MT_SW_FIRMWARE" : "Latest MT_SW_FIRMWARE release", this._latestFirmware, true) : ""}
+                  <h3>${pl ? "Zarządzanie" : "Administration"}</h3>
+                  <div class="cat">
+                    <div class="cat-row link" @click=${() => this._openOwnSettings()}>
+                      <ha-icon icon="mdi:cog-outline"></ha-icon>
+                      <span>${pl ? "Zdalne zarządzanie" : "Remote administration"}</span>
+                      <ha-icon icon="mdi:chevron-right"></ha-icon>
+                    </div>
                   </div>
                 </section>`
               : ""}
+            ${this._renderFirmware(node, field)}
           </div>
         </div>
         ${this._renderNeighborWindow(true)}
@@ -2776,6 +2934,10 @@ class MeshNodesTab extends LitElement {
         .fields { display: grid; grid-template-columns: 1fr 1fr; padding: 0 14px; column-gap: 16px; }
         .field { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--divider-color); min-width: 0; overflow-wrap: anywhere; }
         .field.wide { grid-column: 1 / -1; }
+        .field.link { cursor: pointer; }
+        .field .textbtn { align-self: flex-start; border: none; background: none; padding: 4px 0; color: var(--primary-color); font: inherit; font-weight: 600; cursor: pointer; }
+        .session { float: right; font-size: 12px; font-weight: 600; text-transform: none; padding: 2px 10px; border-radius: 12px; border: 1px solid var(--divider-color); }
+        .session.on { border-color: var(--primary-color); color: var(--primary-color); }
         .field small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--secondary-text-color); }
         .field small ha-icon { --mdc-icon-size: 16px; color: var(--primary-color); }
         .field b { font-size: 15px; font-weight: 600; }

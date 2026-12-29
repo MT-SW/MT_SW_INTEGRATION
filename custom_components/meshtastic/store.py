@@ -1210,6 +1210,7 @@ class PanelStore:
             self._schedule_save()
         elif known != key and not state.get("key_mismatch"):
             state["key_mismatch"] = True
+            state["new_public_key"] = key
             self._schedule_save()
 
     def key_mismatch_nodes(self) -> set[int]:
@@ -1306,6 +1307,7 @@ class PanelStore:
             if state and ("public_key" in state or "key_mismatch" in state):
                 state.pop("public_key", None)
                 state.pop("key_mismatch", None)
+                state.pop("new_public_key", None)
                 changed = True
         if changed:
             self._schedule_save()
