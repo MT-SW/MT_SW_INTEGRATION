@@ -27,6 +27,8 @@ import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
 import "./node-menu.js";
+import { aqiChart } from "./telemetry-charts.js";
+import { aqiText, gasText, pmStatus } from "./metric-cards.js";
 import "./horizon.js";
 import { isMuted } from "./message-tools.js";
 import { buildTraceView, hasValidPosition, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
@@ -116,6 +118,8 @@ class MeshNodesTab extends LitElement {
       _notice: { type: String },
       _traceroute: { type: Object },
       _traceHistory: { type: Array },
+      _neighborRequests: { type: Array },
+      _nodeAqi: { type: Object },
       _neighborHistory: { type: Array },
       _positionHistory: { type: Array },
       _ondemandOpen: { type: Boolean },
@@ -529,7 +533,7 @@ class MeshNodesTab extends LitElement {
         item("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx"),
         item("mdi:remote", "IR", node.ir_lux, " lx"),
         item("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1),
-        ...(node.one_wire || []).map((v, i) => item("mdi:thermometer", `Temp. 1-Wire ${i + 1}`, v, "°C", 1)),
+        ...(node.one_wire || []).map((v, i) => item("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
         item("mdi:molecule-co2", "CO2", node.co2, " ppm"),
         item("mdi:blur", "PM1.0", node.pm10, " µg/m³"),
         item("mdi:blur", "PM2.5", node.pm25, " µg/m³"),
@@ -760,12 +764,22 @@ class MeshNodesTab extends LitElement {
     `;
   }
 
+  /* AQI liczone jak w aplikacji (NowCast) z historii PM2.5 węzła. */
+  async _loadNodeAqi(node) {
+    if (typeof node.pm25 !== "number") return;
+    const points = (await this._loadNodeHistory(node, "air_quality_metrics")) || [];
+    const last = aqiChart(points)?.points.at(-1);
+    // tylko aktualny odczyt: starszy niż 3 godziny nie jest już NowCast
+    this._nodeAqi = { id: node.node_id, value: last && Date.now() - last.ts < 3 * 3600e3 ? last["air.aqi"] : null };
+  }
+
   async _openDetail(node) {
     if (this._detail && this._detail.node_id !== node.node_id) {
       this._closeDetail();
       await this.updateComplete;
     }
     this._detail = node;
+    this._loadNodeAqi(node);
     this._traceHistory = [];
     this._neighborHistory = [];
     this._screen = null;
@@ -1173,7 +1187,7 @@ class MeshNodesTab extends LitElement {
         await this._loadTraceHistory(node);
         break;
       case "neighbors":
-        this._neighborHistory = await this._loadNodeHistory(node, "neighbor_count");
+        await this._loadNeighborHistory(node);
         break;
       default:
         break;
@@ -1200,7 +1214,7 @@ class MeshNodesTab extends LitElement {
       : await this._call(category.ask, payload);
     if (done && this._screen === "neighbors") {
       await new Promise((resolve) => setTimeout(resolve, 600));
-      this._neighborHistory = await this._loadNodeHistory(node, "neighbor_count");
+      await this._loadNeighborHistory(node);
     }
   }
 
@@ -1275,6 +1289,23 @@ class MeshNodesTab extends LitElement {
       count: point.count,
       list: point.neighbors ? point.neighbors.map(([id, snr]) => ({ node_id: id, snr })) : null,
     };
+  }
+
+  async _loadNeighborHistory(node) {
+    this._neighborHistory = await this._loadNodeHistory(node, "neighbor_count");
+    this._neighborRequests = (await this._loadNodeHistory(node, "neighbor_request")) || [];
+  }
+
+  /* Lista jak w aplikacji: odebrane same z siebie, ręczne prośby i prośby bez odpowiedzi. */
+  _neighborRows(history) {
+    const answered = new Set();
+    const rows = history.map((p) => {
+      const ask = (this._neighborRequests || []).find((r) => !answered.has(r.ts) && p.ts >= r.ts - 30e3 && p.ts - r.ts < 180e3);
+      if (ask) answered.add(ask.ts);
+      return { p, ts: p.ts, requested: Boolean(ask) };
+    });
+    const open = this._ranged(this._neighborRequests || []).filter((r) => !answered.has(r.ts) && Date.now() - r.ts > 180e3);
+    return [...rows, ...open.map((r) => ({ p: null, ts: r.ts, requested: true }))].sort((a, b) => b.ts - a.ts).slice(0, 200);
   }
 
   async _loadPositionHistory(node) {
@@ -1427,14 +1458,14 @@ class MeshNodesTab extends LitElement {
         { key: "count", label: t(this.hass, "nodes.history.neighbor_count"), color: "#4FC3F7" },
         { key: "snr", label: pl ? "Średni SNR (dB)" : "Mean SNR (dB)", color: "#F5C839", axis: "right" },
       ]),
-      list: history.length
-        ? history.slice().reverse().slice(0, 200).map((p) => html`<button class="log ${p.ts === this._selectedTs ? "on" : ""}"
+      list: this._neighborRows(history).length
+        ? this._neighborRows(history).map(({ p, ts, requested }) => html`<button class="log ${ts === this._selectedTs ? "on" : ""}"
             @click=${() => {
-              this._selectedTs = p.ts;
-              this._showNeighborPacket(node.node_id, p, true);
+              this._selectedTs = ts;
+              if (p) this._showNeighborPacket(node.node_id, p, true);
             }}>
-            <span class="log-icon"><ha-icon icon=${p.neighbors ? "mdi:account-group" : "mdi:account-off-outline"}></ha-icon></span>
-            <b>${this._absoluteTime(p.ts / 1000)} - ${pl ? "Otrzymane" : "Received"}</b>
+            <span class="log-icon"><ha-icon icon=${p ? "mdi:account-group" : "mdi:account-off-outline"}></ha-icon></span>
+            <b>${this._absoluteTime(ts / 1000)} - ${requested ? (pl ? "Poproszono ręcznie" : "Requested manually") : pl ? "Odebrano automatycznie" : "Received automatically"}${p ? "" : ` - ${pl ? "Brak odpowiedzi" : "No response"}`}</b>
           </button>`)
         : html`<p class="route-note">${t(this.hass, "nodes.history.empty")}</p>`,
     });
@@ -1550,7 +1581,7 @@ class MeshNodesTab extends LitElement {
      dwie linie — w przód (route) i powrotna (routeBack). Skoki to pośrednie węzły
      z RouteDiscovery, tak samo jak w opisie trasy ("bez skoków" = pusta lista). */
   _traceHopPoints() {
-    return (this._traceHistory || []).map((entry) => {
+    return (this._traceHistory || []).filter((entry) => !entry.no_response).map((entry) => {
       const route = entry.route || {};
       return {
         ts: entry.ts,
@@ -1571,23 +1602,46 @@ class MeshNodesTab extends LitElement {
         { key: "back", label: t(this.hass, "nodes.traceroute.hops_back"), color: "#66BB6A" },
       ]),
       list: history.length
-        ? history.slice().reverse().map((entry) => {
-            const route = entry.route || {};
-            const hops = (route.route || []).length;
-            const back = Array.isArray(route.routeBack) ? route.routeBack.length : null;
-            return html`<button class="log ${entry.ts === this._selectedTs ? "on" : ""}"
-              @click=${() => {
-                this._selectedTs = entry.ts;
-                this._traceroute = route;
-              }}>
-              <span class="log-icon"><ha-icon icon="mdi:routes"></ha-icon></span>
-              <span><b>${this._absoluteTime(entry.ts / 1000)}</b>
-                <small>${hops ? `${pl ? "Przez przekaźniki" : "Through relays"}: ${hops}` : t(this.hass, "nodes.traceroute.direct")}</small>
-                <small>${t(this.hass, "nodes.traceroute.hops_towards")}: ${hops}${back === null ? "" : ` · ${t(this.hass, "nodes.traceroute.hops_back")}: ${back}`}</small></span>
-            </button>`;
-          })
+        ? history.slice().reverse().map((entry) => this._renderTraceCard(entry, pl))
         : html`<p class="route-note">${t(this.hass, "nodes.history.empty")}</p>`,
     });
+  }
+
+  /* Karta trasy jak w aplikacji (TracerouteLog.kt): czas, skąd się wzięła, wynik i skoki. */
+  _renderTraceCard(entry, pl) {
+    const route = entry.route || {};
+    const towards = (route.route || []).length;
+    const back = Array.isArray(route.routeBack) ? route.routeBack.length : 0;
+    const traced = entry.kind === "traced_by";
+    const hopsText = (n) => `${n} ${!pl ? (n === 1 ? "hop" : "hops") : n === 1 ? "skok" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "skoki" : "skoków"}`;
+    let summary;
+    let icon;
+    if (entry.no_response) [summary, icon] = [pl ? "Brak odpowiedzi" : "No response", "mdi:account-off-outline"];
+    else if (!towards && (traced || !back)) [summary, icon] = [pl ? "Bezpośrednio" : "Direct", "mdi:account-group"];
+    else if (traced || towards === back) [summary, icon] = [hopsText(towards), "mdi:routes"];
+    else [summary, icon] = [pl ? `Skoki do: ${towards}. Skoki od: ${back}` : `Hops towards: ${towards}. Hops back: ${back}`, "mdi:routes"];
+    const tracer = traced ? (this.nodes || []).find((n) => n.node_id === route.origin) : null;
+    const label = traced
+      ? `${pl ? "Trasę sprawdził" : "Traced by"}: ${tracer ? this._displayName(tracer) : `!${(route.origin >>> 0).toString(16)}`}`
+      : entry.kind === "observed"
+        ? pl ? "Odebrana automatycznie" : "Received automatically"
+        : pl ? "Zlecona ręcznie" : "Requested manually";
+    if (traced) icon = "mdi:account-search";
+    if (entry.kind === "observed") icon = "mdi:eye-outline";
+    const metric = (color, text) => html`<span><i style="background:${color}"></i>${text}</span>`;
+    return html`<div class="position-card trace ${entry.ts === this._selectedTs ? "selected" : ""}" @click=${() => {
+        this._selectedTs = entry.ts;
+        if (!entry.no_response) this._traceroute = route;
+      }}>
+      <div><b>${this._absoluteTime(entry.ts / 1000)}</b><ha-icon class="end" icon=${icon}></ha-icon></div>
+      <span class="label">${label}</span>
+      <span class="muted">${summary}</span>
+      ${entry.no_response ? "" : html`<div>
+        ${metric("#2196F3", `${pl ? "Skoki w przód" : "Forward hops"}: ${towards}`)}
+        ${traced ? "" : metric("#4CAF50", `${pl ? "Skoki powrotne" : "Return hops"}: ${back}`)}
+        ${typeof entry.rtt === "number" ? metric("#FF8800", `${pl ? "Trasa w obie strony" : "Round trip"}: ${entry.rtt.toLocaleString(this.hass.language, { minimumFractionDigits: 1 })} s`) : ""}
+      </div>`}
+    </div>`;
   }
 
   /* Zakres historii jak w aplikacji (1 godz., 1 dzień, 7 dni…); "all" = wszystko, co zapisano. */
@@ -1773,7 +1827,10 @@ class MeshNodesTab extends LitElement {
         this._tile("mdi:sprout", pl ? "Wilg. gleby" : "Soil humidity", node.soil_moisture, "%", 0),
         this._tile("mdi:air-filter", "IAQ", node.iaq || null, "", 0),
         this._tile("mdi:molecule", pl ? "Rezystancja gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2),
-        ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
+        ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. 1-Wire ${i + 1}`, v, "°C", 1)),
+        ...(node.adc_voltage || []).map((v, i) => this._tile("mdi:flash", `${pl ? "Napięcie ADC" : "ADC voltage"} ${i + 1}`, v, " V", 2)),
+        this._tile("mdi:flash-alert", pl ? "Wyładowania (1h)" : "Lightning (1h)", node.lightning_count, "", 0),
+        this._tile("mdi:map-marker-distance", pl ? "Odległość do burzy" : "Storm distance", node.lightning_km, " km", 0),
       ];
     }
     if (id === "power") {
@@ -1783,11 +1840,22 @@ class MeshNodesTab extends LitElement {
       ]);
     }
     if (id === "air") {
+      // jak w aplikacji: AQI (tylko gdy jest PM2.5), indeksy VOC i NOx, CO₂ z temperaturą i wilgotnością, pyły, stan czujnika
+      const banded = (label, band) => html`<div class="tile"><ha-icon icon="mdi:air-filter"></ha-icon>
+        <span><small>${label}</small><b style="color:${band.color}">${band.text}</b></span></div>`;
+      const aqi = this._nodeAqi?.id === node.node_id ? this._nodeAqi.value : null;
       return [
+        typeof aqi === "number" && typeof node.pm25 === "number" ? banded("AQI", aqiText(aqi, pl)) : "",
+        typeof node.voc_index === "number" ? banded(pl ? "Indeks VOC" : "VOC index", gasText("voc", node.voc_index, pl)) : "",
+        typeof node.nox_index === "number" ? banded(pl ? "Indeks NOx" : "NOx index", gasText("nox", node.nox_index, pl)) : "",
         this._tile("mdi:molecule-co2", "CO₂", node.co2, " ppm", 0),
-        this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³", 0),
+        this._tile("mdi:thermometer", pl ? "Temp. CO₂" : "CO₂ temp.", node.co2_temperature, "°C", 1),
+        this._tile("mdi:water-percent", pl ? "Wilg. CO₂" : "CO₂ humidity", node.co2_humidity, "%", 0),
         this._tile("mdi:blur", "PM2.5", node.pm25, " µg/m³", 0),
+        this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³", 0),
         this._tile("mdi:blur", "PM10", node.pm100, " µg/m³", 0),
+        ...pmStatus(node.pm_status, pl).map(([text, fault]) =>
+          banded(pl ? "Stan czujnika" : "Sensor status", { text, color: fault ? "var(--error-color, #db4437)" : "inherit" })),
       ];
     }
     return [];
@@ -2508,6 +2576,9 @@ class MeshNodesTab extends LitElement {
           margin-bottom: 12px;
         }
 
+        .position-card.trace .label { color: var(--primary-color); }
+        .position-card.trace .muted { color: var(--secondary-text-color); }
+        .position-card.trace ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); }
         .position-card { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; padding: 12px; border: 2px solid transparent; border-radius: 16px; background: var(--secondary-background-color); font-size: 13px; cursor: pointer; }
         .position-card.selected { border-color: var(--primary-color); }
         .position-card b { font-size: 15px; margin-bottom: 4px; }

@@ -18,6 +18,7 @@ import { csvSafe } from "./planner/planner-format.js";
 import { aqiChart, buildTelemetryCharts, combineCharts } from "./telemetry-charts.js";
 import { buildResourceRows, buildResourceCharts } from "./stats-history.js";
 import { buildSignalCharts, signalViews, signalEntries, renderSignalList, signalCsvRows, signalListStyles } from "./signal-screen.js";
+import { renderMetricCards, metricCardStyles } from "./metric-cards.js";
 
 const H = 3600e3;
 const D = 24 * H;
@@ -907,6 +908,22 @@ class MtswHealthMetrics extends LitElement {
     });
   }
 
+  /* Wpisy historii jako karty jak w aplikacji (metric-cards.js). */
+  _cardList(all) {
+    const id = metricById(this._metric, this.embed).id;
+    if (!this.embed || !["device", "environment", "power", "air", "pax"].includes(id)) return this._records(all);
+    const points = this._ranged((this._hist || {})[id]);
+    const aqi = id === "air" ? new Map((aqiChart(points)?.points || []).map((p) => [p.ts, p["air.aqi"]])) : null;
+    return renderMetricCards(id, points, {
+      lang: this.hass.language,
+      pl: this._pl(),
+      aqi,
+      selected: this._sel,
+      select: (ts) => (this._sel = ts === this._sel ? null : ts),
+      channelName: (number) => this._channelName(number),
+    });
+  }
+
   _renderDetail() {
     const node = this._detail;
     const pl = this._pl();
@@ -977,7 +994,7 @@ class MtswHealthMetrics extends LitElement {
         ${this._views(charts).map((c) => this._embedChart(c))}
       </div>
       <div class="screen-list">
-        ${signal ? this._renderSignal(signal) : this._metric === "resources" ? this._hostRecords() : this._records(all)}
+        ${signal ? this._renderSignal(signal) : this._metric === "resources" ? this._hostRecords() : this._cardList(all)}
         ${this._ownIntervalPicker()}
         ${this._retentionPicker()}
       </div>
@@ -1095,7 +1112,7 @@ class MtswHealthMetrics extends LitElement {
   }
 
   static get styles() {
-    return [metricInfoStyles, screenStyles, signalListStyles, css`
+    return [metricInfoStyles, screenStyles, signalListStyles, metricCardStyles, css`
       :host { display: block; }
       :host([screen]) { height: 100%; min-height: 0; }
       .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }

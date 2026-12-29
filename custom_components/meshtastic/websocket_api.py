@@ -462,6 +462,14 @@ def _card_stats(
         "wind_lull": _as_float(env.get("windLull")),
         "one_wire": [_as_float(v) for v in env.get("oneWireTemperature") or []],
         "co2": _as_int(air.get("co2")),
+        "co2_temperature": _as_float(air.get("co2Temperature")),
+        "co2_humidity": _as_float(air.get("co2Humidity")),
+        "voc_index": _as_float(air.get("pmVocIdx")),
+        "nox_index": _as_float(air.get("pmNoxIdx")),
+        "pm_status": _as_int(air.get("pmStatusFlags")),
+        "adc_voltage": [_as_float(env.get(f"adcVoltageCh{i}")) for i in range(8)],
+        "lightning_count": _as_int(env.get("lightningStrikeCount1h")),
+        "lightning_km": _as_float(env.get("lightningDistanceKm")),
         "pm10": _as_int(air.get("pm10Standard")),
         "pm25": _as_int(air.get("pm25Standard")),
         "pm100": _as_int(air.get("pm100Standard")),
@@ -1416,7 +1424,14 @@ async def ws_request_user_info(hass, connection, msg) -> None:
 @websocket_api.async_response
 async def ws_request_neighbors(hass, connection, msg) -> None:
     """Poproś węzeł o listę sąsiadów."""
-    await _run_node_action(hass, connection, msg, lambda c, m: c.request_neighbor_info(m["node_id"]))
+    async def _action(c, m):
+        result = await c.request_neighbor_info(m["node_id"])
+        store = get_store(m["entry_id"])
+        if store is not None:
+            store.note_neighbor_request(m["node_id"])
+        return result
+
+    await _run_node_action(hass, connection, msg, _action)
 
 
 @websocket_api.websocket_command(_node_action_schema("traceroute"))
@@ -1426,7 +1441,20 @@ async def ws_traceroute(hass, connection, msg) -> None:
     """Prześledź trasę do węzła — i zachowaj wynik, żeby przeżył restart."""
 
     async def _action(c, m):
-        result = await c.request_traceroute(m["node_id"])
+        store = get_store(m["entry_id"])
+        if store is not None:
+            store.traceroute_pending.add(m["node_id"])
+        started = time.monotonic()
+        try:
+            result = await c.request_traceroute(m["node_id"])
+        except Exception:
+            if store is not None:
+                store.add_traceroute(m["node_id"], {}, kind="requested", no_response=True)
+            raise
+        finally:
+            if store is not None:
+                store.traceroute_pending.discard(m["node_id"])
+        seconds = round(time.monotonic() - started, 1)
         # Trasa + SNR + oba końce w jednym kształcie — i do panelu, i do historii.
         if isinstance(result, dict):
             entry = _entry_by_id(hass, m["entry_id"])
@@ -1437,9 +1465,10 @@ async def ws_traceroute(hass, connection, msg) -> None:
             result = normalize_traceroute(
                 result, origin=gateway, destination=m["node_id"], modem_preset=preset
             )
-        store = get_store(m["entry_id"])
         if store is not None and isinstance(result, dict):
-            store.add_traceroute(m["node_id"], result)
+            store.add_traceroute(m["node_id"], result, kind="requested", rtt=seconds)
+        elif store is not None and result is None:
+            store.add_traceroute(m["node_id"], {}, kind="requested", no_response=True)
         return result
 
     await _run_node_action(hass, connection, msg, _action)
@@ -1802,6 +1831,7 @@ async def ws_set_channel(
         vol.Required("kind"): vol.In(
             [
                 "neighbor_count",
+                "neighbor_request",
                 "position",
                 "device_metrics",
                 "environment_metrics",

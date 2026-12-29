@@ -22,6 +22,7 @@ import time
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
+from google.protobuf.json_format import MessageToDict
 from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -54,6 +55,7 @@ from .internet_history import History
 from .message_archive import MessageArchive
 from .mqtt_sniffer import MqttSniffer
 from .node_watch import NodeWatch
+from .traceroute_util import normalize_traceroute
 from .trail import Trail
 from .weekly_report import WeeklyReport
 from .outbox import Outbox
@@ -240,6 +242,8 @@ class PanelStore:
         # czy ostatnia wiadomość od węzła była podpisana.
         self._node_state: dict[str, dict[str, Any]] = {}
         self._traceroutes: dict[str, list[dict[str, Any]]] = {}
+        # węzły, na których trasę prosił właśnie panel — odpowiedź zapisuje websocket
+        self.traceroute_pending: set[int] = set()
         # Historia w czasie per węzeł: neighbor_count, position,
         # device_metrics, environment_metrics, power_metrics.
         self._node_history: dict[str, dict[str, list[dict[str, Any]]]] = {}
@@ -1009,6 +1013,7 @@ class PanelStore:
         self._remember_key(packet, local_node)
         self._remember_presence(packet, local_node)
         self._remember_pax(packet)
+        self._remember_traceroute(packet, local_node)
         self.watch.note_packet(packet, local_node)
         if self.trail.note_packet(packet, local_node, self.gateway_position):
             self._schedule_save()
@@ -1149,7 +1154,34 @@ class PanelStore:
         data = {"wifi": message.wifi, "ble": message.ble}
         state = self._node_state.setdefault(str(sender), {})
         state.setdefault("telemetry", {})["paxcounter"] = {"ts": _now_ms(), "data": data}
-        self._record_node_point(sender, "paxcounter", dict(data))
+        self._record_node_point(sender, "paxcounter", {**data, "uptime": message.uptime})
+
+    def _remember_traceroute(self, packet: dict[str, Any], local_node: int | None) -> None:
+        """Trasy, o które nie prosił panel: ktoś sprawdził trasę do nas albo przyszła cudza odpowiedź."""
+        decoded = packet.get("decoded")
+        if not isinstance(decoded, dict) or decoded.get("portnum") != "TRACEROUTE_APP":
+            return
+        sender = packet.get("from")
+        if local_node is None or packet.get("to") != local_node or not isinstance(sender, int) or sender == local_node:
+            return
+        traced_by = bool(decoded.get("wantResponse"))
+        if not traced_by and sender in self.traceroute_pending:
+            return
+        try:
+            message = mesh_pb2.RouteDiscovery()
+            message.ParseFromString(base64.b64decode(decoded.get("payload") or ""))
+        except Exception:  # noqa: BLE001 - uszkodzony pakiet nie może zatrzymać przetwarzania reszty
+            return
+        route = normalize_traceroute(
+            MessageToDict(message),
+            origin=sender if traced_by else local_node,
+            destination=local_node if traced_by else sender,
+        )
+        self.add_traceroute(sender, route, kind="traced_by" if traced_by else "observed")
+
+    def note_neighbor_request(self, node_id: int) -> None:
+        """Ręczna prośba o sąsiadów — historia odróżnia ją od list odebranych same z siebie."""
+        self._record_node_point(node_id, "neighbor_request", {}, thin=False)
 
     def _remember_key(self, packet: dict[str, Any], local_node: int | None) -> None:
         """NODEINFO_APP: zapamiętaj pierwszy klucz publiczny węzła i oznacz, gdy później przyjdzie inny.
@@ -1539,10 +1571,10 @@ class PanelStore:
         state["signed"] = bool(signed)
         self._schedule_save()
 
-    def add_traceroute(self, node_id: int, route: dict[str, Any]) -> None:
+    def add_traceroute(self, node_id: int, route: dict[str, Any], **extra: Any) -> None:
         """Zachowaj wynik traceroute, żeby przeżył restart integracji."""
         entries = self._traceroutes.setdefault(str(node_id), [])
-        entries.append({"ts": _now_ms(), "route": route})
+        entries.append({"ts": _now_ms(), "route": route, **extra})
         if len(entries) > MAX_TRACEROUTES_PER_NODE:
             del entries[: len(entries) - MAX_TRACEROUTES_PER_NODE]
         self._schedule_save()
