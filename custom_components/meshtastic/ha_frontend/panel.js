@@ -749,11 +749,27 @@ class MeshtasticPanel extends LitElement {
     this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }));
   }
 
+  /* Z okna przycisku SOS prosto do ustawień SOS w Funkcjach MT_SW. */
+  async _openSosSettings() {
+    mtswNav.back = true;
+    mtswNav.page = "sos";
+    this._fromMtsw = false;
+    if (this._activeTab === "settings") {
+      await this._resetTab();
+    } else {
+      this._selectTab("settings");
+    }
+  }
+
   _onGoto(e) {
     const where = (e.detail && e.detail.where) || "";
     const [kind, name] = where.split(":");
-    if (kind === "sos") {
-      this.renderRoot.querySelector("mtsw-sos")?.openPanel();
+    if (kind === "sos-test") {
+      this.renderRoot.querySelector("mtsw-sos")?.testAlarm();
+      return;
+    }
+    if (kind === "sos-settings") {
+      this._openSosSettings();
       return;
     }
     this._fromMtsw = mtswNav.back;

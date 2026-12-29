@@ -229,9 +229,10 @@ const MODULE_ITEMS = [
       { id: "mesh_beacon", label: PL("Mesh Beacon"), icon: "mdi:access-point" },
 ];
 
+/* Kolejność i działy jak na głównym ekranie ustawień w aplikacji. */
 const NAV_ITEMS = [
   {
-    group: "Radio configuration",
+    group: "Configuration",
     items: [
       { id: "user", label: PL("User"), icon: "mdi:account" },
       { id: "lora", label: PL("LoRa"), icon: "mdi:antenna" },
@@ -239,14 +240,24 @@ const NAV_ITEMS = [
       { id: "security", label: PL("Security"), icon: "mdi:shield-lock" },
       { id: "_device", label: PL("Device Config"), icon: "mdi:cellphone-cog", sub: DEVICE_ITEMS },
       { id: "_modules", label: PL("Module Config"), icon: "mdi:cog", sub: MODULE_ITEMS },
-      { id: "backup", label: PL("Configuration backup"), icon: "mdi:content-save" },
-      { id: "actions", label: PL("Administration"), icon: "mdi:cog" },
     ],
   },
   {
+    group: "Backup and restore",
+    items: [{ id: "backup", label: PL("Configuration backup"), icon: "mdi:content-save" }],
+  },
+  {
     group: "",
+    items: [{ id: "actions", label: PL("Administration"), icon: "mdi:cog" }],
+  },
+  {
+    group: "Advanced",
     items: [
       { id: "mtsw_functions", label: "Funkcje MT_SW", icon: "mdi:tune" },
+      { id: "ota", label: PL("Firmware update"), icon: "mdi:update" },
+      { id: "nodedb", label: PL("Clean node database"), icon: "mdi:broom", mtsw: { page: "storage" } },
+      { id: "debug_logs", label: PL("Debugging"), icon: "mdi:bug-outline" },
+      { id: "sniffer", label: "Sniffer", icon: "mdi:radar" },
     ],
   },
 ];
@@ -287,6 +298,10 @@ const NAV_ICONS = {
   detection_sensor: "mdi:motion-sensor",
   backup: "mdi:content-save",
   actions: "mdi:power",
+  ota: "mdi:update",
+  nodedb: "mdi:broom",
+  debug_logs: "mdi:bug-outline",
+  sniffer: "mdi:radar",
 };
 
 export const mtswNav = { back: false, page: null };
@@ -990,7 +1005,9 @@ class MeshSettingsLora extends LitElement {
           <p>${PL("Configure radio frequency, modem preset, and transmission settings.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div class="form-grid">
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Options")}</div>
+            <div class="form-grid">
             <mesh-select
               .label=${PL("Region")}
               .description=${PL("The region where you will be using your radios.")}
@@ -998,6 +1015,12 @@ class MeshSettingsLora extends LitElement {
               .options=${REGIONS}
               @change=${(e) => this._updateField("region", e.detail.value)}
             ></mesh-select>
+            <mesh-toggle
+              .label=${PL("Use Preset")}
+              .description=${PL("Use the modem preset settings instead of a manual bandwidth, spread factor and coding rate")}
+              .checked=${d.use_preset !== false}
+              @change=${(e) => this._updateField("use_preset", e.detail.checked)}
+            ></mesh-toggle>
             ${usePreset
               ? html`<mesh-select
                   .label=${PL("Presets")}
@@ -1005,51 +1028,8 @@ class MeshSettingsLora extends LitElement {
                   .value=${String(d.modem_preset || "LONG_FAST")}
                   .options=${MODEM_PRESETS}
                   @change=${(e) => this._updateField("modem_preset", e.detail.value)}
-                ></mesh-select>`
-              : ""}
-            <mesh-number-input
-              .label=${PL("Hop Limit")}
-              .description=${PL("How many times a message may be repeated before it stops being forwarded.")}
-              .value=${d.hop_limit ?? 3}
-              .min=${1}
-              .max=${7}
-              @change=${(e) => this._updateField("hop_limit", e.detail.value)}
-            ></mesh-number-input>
-            <mesh-number-input
-              .label=${PL("Transmit Power")}
-              .description=${PL("Radio transmit power. Leave at zero to use the highest level legal for the region, which is what most radios should use.")}
-              .value=${d.tx_power ?? 0}
-              .min=${0}
-              .max=${30}
-              @change=${(e) => this._updateField("tx_power", e.detail.value)}
-            ></mesh-number-input>
-            <mesh-number-input
-              .label=${PL("Frequency Slot")}
-              .description=${PL("Your node's operating frequency is calculated based on the region, modem preset, and this field. When 0, the region picks the slot, usually from the primary channel name.")}
-              .value=${d.channel_num ?? 0}
-              .min=${0}
-              @change=${(e) => this._updateField("channel_num", e.detail.value)}
-            ></mesh-number-input>
-            <mesh-number-input
-              .label=${PL("Frequency Override")}
-              .description=${PL("Overrides the operating frequency (0 = calculated from the region, preset and slot)")}
-              .value=${d.override_frequency ?? 0}
-              .min=${0}
-              .step=${0.001}
-              @change=${(e) => this._updateField("override_frequency", e.detail.value)}
-            ></mesh-number-input>
-            <mesh-number-input
-              .label=${PL("Frequency offset (kHz)")}
-              .description=${PL("Shifts the operating frequency by this many kHz, for example to correct a radio's crystal error. 0 means no offset.")}
-              .value=${Math.round((d.frequency_offset ?? 0) * 1000 * 1000) / 1000}
-              .min=${-1000}
-              .max=${1000}
-              .step=${0.001}
-              @change=${(e) => this._updateField("frequency_offset", Math.max(-1000, Math.min(1000, e.detail.value)) / 1000)}
-            ></mesh-number-input>
-            ${usePreset ? this._renderCodingRate(d) : ""}
-            ${usePreset
-              ? ""
+                ></mesh-select>
+                  ${this._renderCodingRate(d)}`
               : html`
                   <mesh-number-input
                     .label=${PL("Bandwidth")}
@@ -1075,32 +1055,16 @@ class MeshSettingsLora extends LitElement {
                     @change=${(e) => this._updateField("coding_rate", e.detail.value)}
                   ></mesh-number-input>
                 `}
-          </div>
-
-          <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Options")}
             </div>
-            <mesh-toggle .label=${PL("PA Fan Disabled")} .description=${PL("Turns off the amplifier fan (boards that have one)")}
-              .checked=${d.pa_fan_disabled === true}
-              @change=${(e) => this._updateField("pa_fan_disabled", e.detail.checked)}></mesh-toggle>
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Advanced")}</div>
+            <div class="form-grid">
             <mesh-toggle
-              .label=${PL("Transmit Enabled")}
-              .description=${PL("Allow the LoRa radio to transmit. Turn off while hot-swapping antennas or bench testing.")}
-              .checked=${d.tx_enabled !== false}
-              @change=${(e) => this._updateField("tx_enabled", e.detail.checked)}
-            ></mesh-toggle>
-            <mesh-toggle
-              .label=${PL("Use Preset")}
-              .description=${PL("Use the modem preset settings instead of a manual bandwidth, spread factor and coding rate")}
-              .checked=${d.use_preset !== false}
-              @change=${(e) => this._updateField("use_preset", e.detail.checked)}
-            ></mesh-toggle>
-            <mesh-toggle
-              .label=${PL("Override Duty Cycle")}
-              .description=${PL("Ignores the region's limit on how long the radio may transmit (duty cycle). The radio then transmits as much as it wants, which loads the channel for everyone around.\n\nWARNING!!! ENABLING THIS OPTION BREAKS THE REGULATIONS IN MOST REGIONS!!! TURN IT ON ONLY WHERE THE REGULATIONS ALLOW IT!!!")}
-              .checked=${d.override_duty_cycle === true}
-              @change=${(e) => this._updateField("override_duty_cycle", e.detail.checked)}
+              .label=${PL("Ignore MQTT")}
+              .description=${PL("Ignore packets received over LoRa that travelled via MQTT anywhere on their path.")}
+              .checked=${d.ignore_mqtt === true}
+              @change=${(e) => this._updateField("ignore_mqtt", e.detail.checked)}
             ></mesh-toggle>
             <mesh-toggle
               .label=${PL("OK to MQTT")}
@@ -1109,17 +1073,67 @@ class MeshSettingsLora extends LitElement {
               @change=${(e) => this._updateField("config_ok_to_mqtt", e.detail.checked)}
             ></mesh-toggle>
             <mesh-toggle
-              .label=${PL("Ignore MQTT")}
-              .description=${PL("Ignore packets received over LoRa that travelled via MQTT anywhere on their path.")}
-              .checked=${d.ignore_mqtt === true}
-              @change=${(e) => this._updateField("ignore_mqtt", e.detail.checked)}
+              .label=${PL("Transmit Enabled")}
+              .description=${PL("Allow the LoRa radio to transmit. Turn off while hot-swapping antennas or bench testing.")}
+              .checked=${d.tx_enabled !== false}
+              @change=${(e) => this._updateField("tx_enabled", e.detail.checked)}
             ></mesh-toggle>
+            <mesh-toggle
+              .label=${PL("Override Duty Cycle")}
+              .description=${PL("Ignores the region's limit on how long the radio may transmit (duty cycle). The radio then transmits as much as it wants, which loads the channel for everyone around.\n\nWARNING!!! ENABLING THIS OPTION BREAKS THE REGULATIONS IN MOST REGIONS!!! TURN IT ON ONLY WHERE THE REGULATIONS ALLOW IT!!!")}
+              .checked=${d.override_duty_cycle === true}
+              @change=${(e) => this._updateField("override_duty_cycle", e.detail.checked)}
+            ></mesh-toggle>
+            <mesh-number-input
+              .label=${PL("Hop Limit")}
+              .description=${PL("How many times a message may be repeated before it stops being forwarded.")}
+              .value=${d.hop_limit ?? 3}
+              .min=${1}
+              .max=${7}
+              @change=${(e) => this._updateField("hop_limit", e.detail.value)}
+            ></mesh-number-input>
+            <mesh-number-input
+              .label=${PL("Frequency Slot")}
+              .description=${PL("Your node's operating frequency is calculated based on the region, modem preset, and this field. When 0, the region picks the slot, usually from the primary channel name.")}
+              .value=${d.channel_num ?? 0}
+              .min=${0}
+              @change=${(e) => this._updateField("channel_num", e.detail.value)}
+            ></mesh-number-input>
             <mesh-toggle
               .label=${PL("RX Boosted Gain")}
               .description=${PL("Enable RX boosted gain mode on SX126x-based radios.")}
               .checked=${d.sx126x_rx_boosted_gain === true}
               @change=${(e) => this._updateField("sx126x_rx_boosted_gain", e.detail.checked)}
             ></mesh-toggle>
+            <mesh-number-input
+              .label=${PL("Frequency Override")}
+              .description=${PL("Overrides the operating frequency (0 = calculated from the region, preset and slot)")}
+              .value=${d.override_frequency ?? 0}
+              .min=${0}
+              .step=${0.001}
+              @change=${(e) => this._updateField("override_frequency", e.detail.value)}
+            ></mesh-number-input>
+            <mesh-number-input
+              .label=${PL("Frequency offset (kHz)")}
+              .description=${PL("Shifts the operating frequency by this many kHz, for example to correct a radio's crystal error. 0 means no offset.")}
+              .value=${Math.round((d.frequency_offset ?? 0) * 1000 * 1000) / 1000}
+              .min=${-1000}
+              .max=${1000}
+              .step=${0.001}
+              @change=${(e) => this._updateField("frequency_offset", Math.max(-1000, Math.min(1000, e.detail.value)) / 1000)}
+            ></mesh-number-input>
+            <mesh-number-input
+              .label=${PL("Transmit Power")}
+              .description=${PL("Radio transmit power. Leave at zero to use the highest level legal for the region, which is what most radios should use.")}
+              .value=${d.tx_power ?? 0}
+              .min=${0}
+              .max=${30}
+              @change=${(e) => this._updateField("tx_power", e.detail.value)}
+            ></mesh-number-input>
+            <mesh-toggle .label=${PL("PA Fan Disabled")} .description=${PL("Turns off the amplifier fan (boards that have one)")}
+              .checked=${d.pa_fan_disabled === true}
+              @change=${(e) => this._updateField("pa_fan_disabled", e.detail.checked)}></mesh-toggle>
+            </div>
           </div>
           <slot name="extra"></slot>
         </div>
@@ -1689,7 +1703,9 @@ class MeshSettingsUser extends LitElement {
           <p>${PL("Set the name and identity of your radio node on the mesh.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div class="form-grid">
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("User Configuration")}</div>
+            <div class="form-grid">
             <mesh-text-input
               .label=${PL("Long Name")}
               .description=${PL("Your radio's display name on the mesh (max 39 chars)")}
@@ -1698,7 +1714,6 @@ class MeshSettingsUser extends LitElement {
               placeholder="My MT_SW Radio"
               @change=${(e) => this._updateField("longName", e.detail.value)}
             ></mesh-text-input>
-
             <mesh-text-input
               .label=${PL("Short Name")}
               .description=${PL("4-character abbreviation shown on compact displays")}
@@ -1707,22 +1722,21 @@ class MeshSettingsUser extends LitElement {
               placeholder="ABCD"
               @change=${(e) => this._updateField("shortName", e.detail.value)}
             ></mesh-text-input>
+            </div>
           </div>
-
-          <mesh-mtsw-config kind="presence" .hass=${this.hass} .wsCommand=${this.wsCommand}></mesh-mtsw-config>
-
           <div class="settings-section">
-            <mesh-toggle
-              .label=${PL("Licensed amateur radio (Ham)")}
-              .description=${PL("Enabling this option disables encryption and is not compatible with the default mesh network.")}
-              .checked=${d.isLicensed === true}
-              @change=${(e) => this._updateField("isLicensed", e.detail.checked)}
-            ></mesh-toggle>
             <mesh-toggle
               .label=${PL("Unmessageable")}
               .description=${PL("Unmonitored or Infrastructure")}
               .checked=${d.isUnmessagable === true}
               @change=${(e) => this._updateField("isUnmessagable", e.detail.checked)}
+            ></mesh-toggle>
+            <mesh-mtsw-config kind="presence" .hass=${this.hass} .wsCommand=${this.wsCommand}></mesh-mtsw-config>
+            <mesh-toggle
+              .label=${PL("Licensed amateur radio (Ham)")}
+              .description=${PL("Enabling this option disables encryption and is not compatible with the default mesh network.")}
+              .checked=${d.isLicensed === true}
+              @change=${(e) => this._updateField("isLicensed", e.detail.checked)}
             ></mesh-toggle>
           </div>
         </div>
@@ -2372,7 +2386,9 @@ class MeshSettingsDevice extends ConfigSectionPanel {
           <p>${PL("Configure the device role, rebroadcast mode, and hardware options.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div class="form-grid">
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Options")}</div>
+            <div class="form-grid">
             <mesh-select
               .label=${PL("Device Role")}
               .description=${PL("Determines how the device behaves on the mesh")}
@@ -2380,7 +2396,6 @@ class MeshSettingsDevice extends ConfigSectionPanel {
               .options=${_deviceRoleOptions(d.role)}
               @change=${(e) => this._updateField("role", e.detail.value)}
             ></mesh-select>
-
             <mesh-select
               .label=${PL("Rebroadcast Mode")}
               .description=${PL("Controls which messages this node rebroadcasts")}
@@ -2388,34 +2403,34 @@ class MeshSettingsDevice extends ConfigSectionPanel {
               .options=${REBROADCAST_MODES}
               @change=${(e) => this._updateField("rebroadcast_mode", e.detail.value)}
             ></mesh-select>
-
             <mesh-interval-select kind="node_info" .minSecs=${0}
               .label=${PL("Node Info Broadcast Interval")}
               .description=${PL("How often node information is sent. Defaults to 3 hours, minimum 1 hour.")}
               .value=${d.node_info_broadcast_secs ?? 0}
               @change=${(e) => this._updateField("node_info_broadcast_secs", e.detail.value)}
             ></mesh-interval-select>
-
-            <mesh-number-input
-              .label=${PL("Button GPIO")}
-              .description=${PL("GPIO pin for the user button, can be remapped on boards with multiple buttons")}
-              .value=${d.button_gpio ?? 0}
-              .min=${0}
-              .max=${48}
-              @change=${(e) => this._updateField("button_gpio", e.detail.value)}
-            ></mesh-number-input>
-
-            <mesh-number-input
-              .label=${PL("Buzzer GPIO")}
-              .description=${PL("GPIO pin for the PWM buzzer")}
-              .value=${d.buzzer_gpio ?? 0}
-              .min=${0}
-              .max=${48}
-              @change=${(e) => this._updateField("buzzer_gpio", e.detail.value)}
-            ></mesh-number-input>
+            </div>
           </div>
-
           <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Hardware")}</div>
+            <mesh-toggle
+              .label=${PL("Double Tap as Button")}
+              .description=${PL("Treat double tap on supported accelerometers as a user button press.")}
+              .checked=${d.double_tap_as_button_press === true}
+              @change=${(e) => this._updateField("double_tap_as_button_press", e.detail.checked)}
+            ></mesh-toggle>
+            <mesh-toggle .label=${PL("Disable Triple Click")} .description=${PL("Disables the user button triple-press shortcut.")}
+              .checked=${d.disable_triple_click === true}
+              @change=${(e) => this._updateField("disable_triple_click", e.detail.checked)}></mesh-toggle>
+            <mesh-toggle
+              .label=${PL("Disable LED Heartbeat")}
+              .description=${PL("Controls the blinking LED on the device. For most devices this will control one of the up to 4 LEDs, the charger and GPS LEDs are not controllable.")}
+              .checked=${d.led_heartbeat_disabled === true}
+              @change=${(e) => this._updateField("led_heartbeat_disabled", e.detail.checked)}
+            ></mesh-toggle>
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Time Zone")}</div>
             <mesh-text-input
               .label=${PL("Time Zone")}
               .description=${PL("POSIX timezone definition string")}
@@ -2428,26 +2443,26 @@ class MeshSettingsDevice extends ConfigSectionPanel {
             }}>${PL("Use Home Assistant time zone")}</button>
             ${d.tzdef ? html`<button class="gen-btn" @click=${() => this._updateField("tzdef", "")}>${PL("Clear time zone")}</button>` : ""}
           </div>
-
           <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Options")}
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("GPIO")}</div>
+            <div class="form-grid">
+            <mesh-number-input
+              .label=${PL("Button GPIO")}
+              .description=${PL("GPIO pin for the user button, can be remapped on boards with multiple buttons")}
+              .value=${d.button_gpio ?? 0}
+              .min=${0}
+              .max=${48}
+              @change=${(e) => this._updateField("button_gpio", e.detail.value)}
+            ></mesh-number-input>
+            <mesh-number-input
+              .label=${PL("Buzzer GPIO")}
+              .description=${PL("GPIO pin for the PWM buzzer")}
+              .value=${d.buzzer_gpio ?? 0}
+              .min=${0}
+              .max=${48}
+              @change=${(e) => this._updateField("buzzer_gpio", e.detail.value)}
+            ></mesh-number-input>
             </div>
-            <mesh-toggle .label=${PL("Disable Triple Click")} .description=${PL("Disables the user button triple-press shortcut.")}
-              .checked=${d.disable_triple_click === true}
-              @change=${(e) => this._updateField("disable_triple_click", e.detail.checked)}></mesh-toggle>
-            <mesh-toggle
-              .label=${PL("Double Tap as Button")}
-              .description=${PL("Treat double tap on supported accelerometers as a user button press.")}
-              .checked=${d.double_tap_as_button_press === true}
-              @change=${(e) => this._updateField("double_tap_as_button_press", e.detail.checked)}
-            ></mesh-toggle>
-            <mesh-toggle
-              .label=${PL("Disable LED Heartbeat")}
-              .description=${PL("Controls the blinking LED on the device. For most devices this will control one of the up to 4 LEDs, the charger and GPS LEDs are not controllable.")}
-              .checked=${d.led_heartbeat_disabled === true}
-              @change=${(e) => this._updateField("led_heartbeat_disabled", e.detail.checked)}
-            ></mesh-toggle>
           </div>
         </div>
         <mesh-save-bar
@@ -2493,22 +2508,26 @@ class MeshSettingsPosition extends ConfigSectionPanel {
           <p>${PL("Configure GPS, fixed position, and position broadcast settings.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div class="form-grid">
-            <mesh-select
-              .label=${PL("GPS Mode")}
-              .description=${PL("How the device obtains its position")}
-              .value=${String(d.gps_mode || "ENABLED")}
-              .options=${GPS_MODES}
-              @change=${(e) => this._updateField("gps_mode", e.detail.value)}
-            ></mesh-select>
-
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Position Packet")}</div>
             <mesh-interval-select kind="position_broadcast" .minSecs=${21600}
               .label=${PL("Broadcast Interval")}
               .description=${PL("The longest a node will go without broadcasting a position.")}
               .value=${d.position_broadcast_secs ?? 0}
               @change=${(e) => this._updateField("position_broadcast_secs", e.detail.value)}
             ></mesh-interval-select>
-
+            <mesh-toggle
+              .label=${PL("Smart Position")}
+              .description=${PL("Only broadcast position when movement is detected")}
+              .checked=${d.position_broadcast_smart_enabled === true}
+              @change=${(e) => this._updateField("position_broadcast_smart_enabled", e.detail.checked)}
+            ></mesh-toggle>
+            <mesh-interval-select kind="smart_minimum" .minSecs=${0}
+              .label=${PL("Minimum Interval")}
+              .description=${PL("The shortest interval between position updates once the minimum distance has been met.")}
+              .value=${d.broadcast_smart_minimum_interval_secs ?? 0}
+              @change=${(e) => this._updateField("broadcast_smart_minimum_interval_secs", e.detail.value)}
+            ></mesh-interval-select>
             <mesh-number-input
               .label=${PL("Minimum Distance")}
               .description=${PL("The minimum change in distance before a smart position broadcast is considered.")}
@@ -2516,44 +2535,9 @@ class MeshSettingsPosition extends ConfigSectionPanel {
               .min=${0}
               @change=${(e) => this._updateField("broadcast_smart_minimum_distance", e.detail.value)}
             ></mesh-number-input>
-
-            <mesh-interval-select kind="smart_minimum" .minSecs=${0}
-              .label=${PL("Minimum Interval")}
-              .description=${PL("The shortest interval between position updates once the minimum distance has been met.")}
-              .value=${d.broadcast_smart_minimum_interval_secs ?? 0}
-              @change=${(e) => this._updateField("broadcast_smart_minimum_interval_secs", e.detail.value)}
-            ></mesh-interval-select>
-
-            <mesh-interval-select kind="gps_update" .minSecs=${0}
-              .label=${PL("Update Interval")}
-              .description=${PL("How often to try to get a GPS position.")}
-              .value=${d.gps_update_interval ?? 0}
-              @change=${(e) => this._updateField("gps_update_interval", e.detail.value)}
-            ></mesh-interval-select>
-
-            <mesh-number-input
-              .label=${PL("GPS Receive GPIO")}
-              .description=${PL("GPIO pin for GPS RX")}
-              .value=${d.rx_gpio ?? 0}
-              .min=${0}
-              .max=${48}
-              @change=${(e) => this._updateField("rx_gpio", e.detail.value)}
-            ></mesh-number-input>
-
-            <mesh-number-input
-              .label=${PL("GPS Transmit GPIO")}
-              .description=${PL("GPIO pin for GPS TX")}
-              .value=${d.tx_gpio ?? 0}
-              .min=${0}
-              .max=${48}
-              @change=${(e) => this._updateField("tx_gpio", e.detail.value)}
-            ></mesh-number-input>
           </div>
-
           <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Fixed Position")}
-            </div>
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Device GPS")}</div>
             <mesh-toggle
               .label=${PL("Fixed Position")}
               .description=${PL("The last known latitude, longitude and altitude are broadcast over the mesh on the position interval, rather than a live GPS fix.")}
@@ -2590,36 +2574,58 @@ class MeshSettingsPosition extends ConfigSectionPanel {
                   @click=${() => this._useHomeAssistantLocation()}
                 >${PL("Use Home Assistant location")}</button>` : ""}
             ` : ""}
-          </div>
-
-          <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Options")}
-            </div>
-            <mesh-toggle
-              .label=${PL("Smart Position")}
-              .description=${PL("Only broadcast position when movement is detected")}
-              .checked=${d.position_broadcast_smart_enabled === true}
-              @change=${(e) => this._updateField("position_broadcast_smart_enabled", e.detail.checked)}
-            ></mesh-toggle>
             <mesh-toggle
               .label=${PL("GPS Enabled")}
               .description=${PL("Enable the onboard GPS hardware")}
               .checked=${d.gps_enabled === true}
               @change=${(e) => this._updateField("gps_enabled", e.detail.checked)}
             ></mesh-toggle>
+            <mesh-select
+              .label=${PL("GPS Mode")}
+              .description=${PL("How the device obtains its position")}
+              .value=${String(d.gps_mode || "ENABLED")}
+              .options=${GPS_MODES}
+              @change=${(e) => this._updateField("gps_mode", e.detail.value)}
+            ></mesh-select>
+            <mesh-interval-select kind="gps_update" .minSecs=${0}
+              .label=${PL("Update Interval")}
+              .description=${PL("How often to try to get a GPS position.")}
+              .value=${d.gps_update_interval ?? 0}
+              @change=${(e) => this._updateField("gps_update_interval", e.detail.value)}
+            ></mesh-interval-select>
           </div>
-        </div>
           <div class="settings-section">
             <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Position flags")}</div>
-            <mesh-number-input .label=${PL("GPS Enable GPIO")}
-              .description=${PL("GPIO pin for GPS enable")} .value=${d.gps_en_gpio ?? 0} .min=${0} .max=${62}
-              @change=${(e) => this._updateField("gps_en_gpio", e.detail.value)}></mesh-number-input>
             ${[[1, PL("Altitude")], [2, PL("Altitude above sea level")], [4, PL("Geoidal separation")], [8, PL("DOP (precision)")], [16, PL("Separate HDOP and VDOP")], [32, PL("Satellites in view")], [64, PL("Sequence number")], [128, PL("Timestamp")], [256, PL("Heading")], [512, PL("Speed")]].map(([bit, label]) => html`<mesh-toggle .label=${label}
               .checked=${(Number(d.position_flags || 0) & bit) !== 0}
               @change=${(e) => this._updateField("position_flags",
                 e.detail.checked ? Number(this._draft.position_flags || 0) | bit : Number(this._draft.position_flags || 0) & ~bit)}></mesh-toggle>`)}
           </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Advanced Device GPS")}</div>
+            <div class="form-grid">
+            <mesh-number-input
+              .label=${PL("GPS Receive GPIO")}
+              .description=${PL("GPIO pin for GPS RX")}
+              .value=${d.rx_gpio ?? 0}
+              .min=${0}
+              .max=${48}
+              @change=${(e) => this._updateField("rx_gpio", e.detail.value)}
+            ></mesh-number-input>
+            <mesh-number-input
+              .label=${PL("GPS Transmit GPIO")}
+              .description=${PL("GPIO pin for GPS TX")}
+              .value=${d.tx_gpio ?? 0}
+              .min=${0}
+              .max=${48}
+              @change=${(e) => this._updateField("tx_gpio", e.detail.value)}
+            ></mesh-number-input>
+            <mesh-number-input .label=${PL("GPS Enable GPIO")}
+              .description=${PL("GPIO pin for GPS enable")} .value=${d.gps_en_gpio ?? 0} .min=${0} .max=${62}
+              @change=${(e) => this._updateField("gps_en_gpio", e.detail.value)}></mesh-number-input>
+            </div>
+          </div>
+        </div>
         <mesh-save-bar
           .dirty=${this._dirty}
           .saving=${this._saving}
@@ -2650,35 +2656,21 @@ class MeshSettingsPower extends ConfigSectionPanel {
           <p>${PL("Configure power saving, sleep behavior, and battery management.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div class="form-grid">
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Power Config")}</div>
+            <div class="form-grid">
+            <mesh-toggle
+              .label=${PL("Power Saving")}
+              .description=${PL("Will sleep everything as much as possible, for the Tracker and Sensor roles this also includes the LoRa radio. Don't use this setting if you want to use your device with the phone apps or are using a device without a user button.")}
+              .checked=${d.is_power_saving === true}
+              @change=${(e) => this._updateField("is_power_saving", e.detail.checked)}
+            ></mesh-toggle>
             <mesh-interval-select kind="all" .minSecs=${0}
               .label=${PL("Shutdown on Power Loss")}
               .description=${PL("How long after external power is removed before the device powers off. Zero to disable; values under 30 seconds are raised to 30.")}
               .value=${d.on_battery_shutdown_after_secs ?? 0}
               @change=${(e) => this._updateField("on_battery_shutdown_after_secs", e.detail.value)}
             ></mesh-interval-select>
-
-            <mesh-interval-select kind="nag_timeout" .minSecs=${0}
-              .label=${PL("Minimum Wake Time")}
-              .description=${PL("How long the radio stays awake after handling a packet received during light sleep. Zero leaves the firmware default of ten seconds.")}
-              .value=${d.min_wake_secs ?? 0}
-              @change=${(e) => this._updateField("min_wake_secs", e.detail.value)}
-            ></mesh-interval-select>
-
-            <mesh-interval-select kind="all" .minSecs=${0}
-              .label=${PL("Light Sleep Interval (secs)")}
-              .description=${PL("Light sleep interval for power saving")}
-              .value=${d.ls_secs ?? 0}
-              @change=${(e) => this._updateField("ls_secs", e.detail.value)}
-            ></mesh-interval-select>
-
-            <mesh-interval-select kind="nag_timeout" .minSecs=${0}
-              .label=${PL("Wait for Bluetooth Duration")}
-              .description=${PL("Seconds to wait for Bluetooth before sleeping")}
-              .value=${d.wait_bluetooth_secs ?? 0}
-              @change=${(e) => this._updateField("wait_bluetooth_secs", e.detail.value)}
-            ></mesh-interval-select>
-
             <mesh-number-input
               .label=${PL("ADC Override")}
               .description=${PL("Override voltage divider ratio for battery reading (0 = auto)")}
@@ -2687,27 +2679,34 @@ class MeshSettingsPower extends ConfigSectionPanel {
               .step=${0.01}
               @change=${(e) => this._updateField("adc_multiplier_override", e.detail.value)}
             ></mesh-number-input>
-          </div>
-
-          <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Options")}
-            </div>
-            <mesh-toggle
-              .label=${PL("Power Saving")}
-              .description=${PL("Will sleep everything as much as possible, for the Tracker and Sensor roles this also includes the LoRa radio. Don't use this setting if you want to use your device with the phone apps or are using a device without a user button.")}
-              .checked=${d.is_power_saving === true}
-              @change=${(e) => this._updateField("is_power_saving", e.detail.checked)}
-            ></mesh-toggle>
-          </div>
-        </div>
-          <mesh-interval-select kind="all" .minSecs=${0} .label=${PL("Super Deep Sleep Duration")}
+            <mesh-interval-select kind="nag_timeout" .minSecs=${0}
+              .label=${PL("Wait for Bluetooth Duration")}
+              .description=${PL("Seconds to wait for Bluetooth before sleeping")}
+              .value=${d.wait_bluetooth_secs ?? 0}
+              @change=${(e) => this._updateField("wait_bluetooth_secs", e.detail.value)}
+            ></mesh-interval-select>
+            <mesh-interval-select kind="all" .minSecs=${0} .label=${PL("Super Deep Sleep Duration")}
               .description=${PL("How long the radio stays in super deep sleep before waking, unless the button is pressed. Zero leaves the firmware default of one year.")}
             .value=${d.sds_secs ?? 0}
             @change=${(e) => this._updateField("sds_secs", e.detail.value)}></mesh-interval-select>
-          <mesh-number-input .label=${PL("Battery INA_2XX I2C Address")}
+            <mesh-interval-select kind="nag_timeout" .minSecs=${0}
+              .label=${PL("Minimum Wake Time")}
+              .description=${PL("How long the radio stays awake after handling a packet received during light sleep. Zero leaves the firmware default of ten seconds.")}
+              .value=${d.min_wake_secs ?? 0}
+              @change=${(e) => this._updateField("min_wake_secs", e.detail.value)}
+            ></mesh-interval-select>
+            <mesh-interval-select kind="all" .minSecs=${0}
+              .label=${PL("Light Sleep Interval (secs)")}
+              .description=${PL("Light sleep interval for power saving")}
+              .value=${d.ls_secs ?? 0}
+              @change=${(e) => this._updateField("ls_secs", e.detail.value)}
+            ></mesh-interval-select>
+            <mesh-number-input .label=${PL("Battery INA_2XX I2C Address")}
               .description=${PL("I2C address of the INA_2XX sensor used to read battery voltage.")} .value=${d.device_battery_ina_address ?? 0} .min=${0} .max=${127}
             @change=${(e) => this._updateField("device_battery_ina_address", e.detail.value)}></mesh-number-input>
+            </div>
+          </div>
+        </div>
         <mesh-save-bar
           .dirty=${this._dirty}
           .saving=${this._saving}
@@ -2739,9 +2738,7 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
         </div>
         <div class="settings-panel-body">
           <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("WiFi")}
-            </div>
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("WiFi Settings")}</div>
             <mesh-toggle
               .label=${PL("WiFi Enabled")}
               .description=${PL("Enabling WiFi will disable the Bluetooth connection to the app.")}
@@ -2768,14 +2765,29 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
               </div>
             ` : ""}
           </div>
-
           <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("UDP")}
-            </div>
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Ethernet Settings")}</div>
             <mesh-toggle .label=${PL("Ethernet Enabled")} .description=${PL("On ESP32 boards, enabling Ethernet will disable the Bluetooth connection to the app.")}
               .checked=${d.eth_enabled === true}
               @change=${(e) => this._updateField("eth_enabled", e.detail.checked)}></mesh-toggle>
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Advanced")}</div>
+            <div class="form-grid">
+            <mesh-text-input
+                .label=${PL("NTP Server")}
+                .description=${PL("NTP server address. Defaults to meshtastic.pool.ntp.org")}
+                .value=${d.ntp_server || ""}
+                placeholder="0.pool.ntp.org"
+                @change=${(e) => this._updateField("ntp_server", e.detail.value)}
+              ></mesh-text-input>
+            <mesh-text-input
+                .label=${PL("Rsyslog Server")}
+                .description=${PL("Remote syslog server (host:port)")}
+                .value=${d.rsyslog_server || ""}
+                placeholder="192.168.1.100:514"
+                @change=${(e) => this._updateField("rsyslog_server", e.detail.value)}
+              ></mesh-text-input>
             <mesh-toggle
               .label=${PL("UDP broadcasting")}
               .description=${PL("Enable broadcasting packets via UDP over the local network.")}
@@ -2785,59 +2797,30 @@ class MeshSettingsNetwork extends ConfigSectionPanel {
                 e.detail.checked ? (Number(d.enabled_protocols) | UDP_BROADCAST) : (Number(d.enabled_protocols) & ~UDP_BROADCAST)
               )}
             ></mesh-toggle>
-          </div>
-
-          <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("IP Configuration")}
-            </div>
-            <div class="form-grid">
-              <mesh-text-input
+            <mesh-text-input
                 .label=${PL("IPv4 Address")}
                 .description=${PL("Static IPv4 address (leave empty for DHCP)")}
                 .value=${d.ipv4_config?.ip ? this._intToIp(d.ipv4_config.ip) : ""}
                 placeholder="0.0.0.0"
                 @change=${(e) => this._updateField("ipv4_config", { ...d.ipv4_config, ip: this._ipToInt(e.detail.value) })}
               ></mesh-text-input>
-              <mesh-text-input
+            <mesh-text-input
                 .label=${PL("Gateway")}
                 .value=${d.ipv4_config?.gateway ? this._intToIp(d.ipv4_config.gateway) : ""}
                 placeholder="0.0.0.0"
                 @change=${(e) => this._updateField("ipv4_config", { ...d.ipv4_config, gateway: this._ipToInt(e.detail.value) })}
               ></mesh-text-input>
-              <mesh-text-input
+            <mesh-text-input
                 .label=${PL("Subnet Mask")}
                 .value=${d.ipv4_config?.subnet ? this._intToIp(d.ipv4_config.subnet) : ""}
                 placeholder="255.255.255.0"
                 @change=${(e) => this._updateField("ipv4_config", { ...d.ipv4_config, subnet: this._ipToInt(e.detail.value) })}
               ></mesh-text-input>
-              <mesh-text-input
+            <mesh-text-input
                 .label=${PL("DNS Server")}
                 .value=${d.ipv4_config?.dns ? this._intToIp(d.ipv4_config.dns) : ""}
                 placeholder="0.0.0.0"
                 @change=${(e) => this._updateField("ipv4_config", { ...d.ipv4_config, dns: this._ipToInt(e.detail.value) })}
-              ></mesh-text-input>
-            </div>
-          </div>
-
-          <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Services")}
-            </div>
-            <div class="form-grid">
-              <mesh-text-input
-                .label=${PL("NTP Server")}
-                .description=${PL("NTP server address. Defaults to meshtastic.pool.ntp.org")}
-                .value=${d.ntp_server || ""}
-                placeholder="0.pool.ntp.org"
-                @change=${(e) => this._updateField("ntp_server", e.detail.value)}
-              ></mesh-text-input>
-              <mesh-text-input
-                .label=${PL("Rsyslog Server")}
-                .description=${PL("Remote syslog server (host:port)")}
-                .value=${d.rsyslog_server || ""}
-                placeholder="192.168.1.100:514"
-                @change=${(e) => this._updateField("rsyslog_server", e.detail.value)}
               ></mesh-text-input>
             </div>
           </div>
@@ -2884,45 +2867,14 @@ class MeshSettingsDisplay extends ConfigSectionPanel {
           <p>${PL("Configure screen timeout, units, OLED type, and display options.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div class="form-grid">
-            <mesh-interval-select kind="screen_on" .minSecs=${0}
-              .label=${PL("Screen on for")}
-              .description=${PL("How long the screen remains on after the user button is pressed or messages are received.")}
-              .value=${d.screen_on_secs ?? 0}
-              @change=${(e) => this._updateField("screen_on_secs", e.detail.value)}
-            ></mesh-interval-select>
-
-            <mesh-interval-select kind="screen_carousel" .minSecs=${0}
-              .label=${PL("Carousel Interval")}
-              .description=${PL("Automatically moves to the next screen page, like a carousel, on this interval.")}
-              .value=${d.auto_screen_carousel_secs ?? 0}
-              @change=${(e) => this._updateField("auto_screen_carousel_secs", e.detail.value)}
-            ></mesh-interval-select>
-
-            <mesh-select
-              .label=${PL("Display Units")}
-              .description=${PL("Units shown on the device screen.")}
-              .value=${String(d.units || "METRIC")}
-              .options=${DISPLAY_UNITS}
-              @change=${(e) => this._updateField("units", e.detail.value)}
-            ></mesh-select>
-
-            <mesh-select
-              .label=${PL("Display Mode")}
-              .description=${PL("Override default screen layout.")}
-              .value=${String(d.displaymode || "DEFAULT")}
-              .options=${DISPLAY_MODES}
-              @change=${(e) => this._updateField("displaymode", e.detail.value)}
-            ></mesh-select>
-
-            <mesh-select
-              .label=${PL("OLED Type")}
-              .description=${PL("Override automatic OLED screen detection.")}
-              .value=${String(d.oled || "OLED_AUTO")}
-              .options=${OLED_TYPES}
-              @change=${(e) => this._updateField("oled", e.detail.value)}
-            ></mesh-select>
-
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Display Settings")}</div>
+            <mesh-toggle
+              .label=${PL("Always point north")}
+              .description=${PL("The compass heading on the screen outside of the circle will always point north.")}
+              .checked=${d.compass_north_top === true}
+              @change=${(e) => this._updateField("compass_north_top", e.detail.checked)}
+            ></mesh-toggle>
             <mesh-toggle .label=${PL("12 Hour Clock")}
               .description=${PL("Sets the screen clock format to 12-hour.")}
               .checked=${d.use_12h_clock === true}
@@ -2935,26 +2887,32 @@ class MeshSettingsDisplay extends ConfigSectionPanel {
               .description=${PL("Draw messages on the device screen as bubbles.")}
               .checked=${d.enable_message_bubbles === true}
               @change=${(e) => this._updateField("enable_message_bubbles", e.detail.checked)}></mesh-toggle>
-            <mesh-select .label=${PL("Compass Orientation")}
-              .description=${PL("Indicates how to rotate or invert the compass output for accurate display.")} .value=${d.compass_orientation || "DEGREES_0"}
-              .options=${["0", "90", "180", "270", "0_INVERTED", "90_INVERTED", "180_INVERTED", "270_INVERTED"].map((v) => ({ value: `DEGREES_${v}`, label: `${v.replace("_INVERTED", "")}°${v.includes("INV") ? ` ${PL("inverted")}` : ""}` }))}
-              @change=${(e) => this._updateField("compass_orientation", e.detail.value)}></mesh-select>
             <mesh-toggle .label=${PL("Bold Heading")}
               .description=${PL("Bold the heading text on the screen.")}
               .checked=${d.heading_bold === true}
               @change=${(e) => this._updateField("heading_bold", e.detail.checked)}></mesh-toggle>
+            <mesh-select
+              .label=${PL("Display Units")}
+              .description=${PL("Units shown on the device screen.")}
+              .value=${String(d.units || "METRIC")}
+              .options=${DISPLAY_UNITS}
+              @change=${(e) => this._updateField("units", e.detail.value)}
+            ></mesh-select>
           </div>
-
           <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Options")}
-            </div>
-            <mesh-toggle
-              .label=${PL("Flip Screen")}
-              .description=${PL("Flip screen vertically")}
-              .checked=${d.flip_screen === true}
-              @change=${(e) => this._updateField("flip_screen", e.detail.checked)}
-            ></mesh-toggle>
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Advanced")}</div>
+            <mesh-interval-select kind="screen_on" .minSecs=${0}
+              .label=${PL("Screen on for")}
+              .description=${PL("How long the screen remains on after the user button is pressed or messages are received.")}
+              .value=${d.screen_on_secs ?? 0}
+              @change=${(e) => this._updateField("screen_on_secs", e.detail.value)}
+            ></mesh-interval-select>
+            <mesh-interval-select kind="screen_carousel" .minSecs=${0}
+              .label=${PL("Carousel Interval")}
+              .description=${PL("Automatically moves to the next screen page, like a carousel, on this interval.")}
+              .value=${d.auto_screen_carousel_secs ?? 0}
+              @change=${(e) => this._updateField("auto_screen_carousel_secs", e.detail.value)}
+            ></mesh-interval-select>
             <mesh-toggle
               .label=${PL("Wake Screen on tap or motion")}
               .description=${PL("Requires that there be an accelerometer on your device.")}
@@ -2962,11 +2920,29 @@ class MeshSettingsDisplay extends ConfigSectionPanel {
               @change=${(e) => this._updateField("wake_on_tap_or_motion", e.detail.checked)}
             ></mesh-toggle>
             <mesh-toggle
-              .label=${PL("Always point north")}
-              .description=${PL("The compass heading on the screen outside of the circle will always point north.")}
-              .checked=${d.compass_north_top === true}
-              @change=${(e) => this._updateField("compass_north_top", e.detail.checked)}
+              .label=${PL("Flip Screen")}
+              .description=${PL("Flip screen vertically")}
+              .checked=${d.flip_screen === true}
+              @change=${(e) => this._updateField("flip_screen", e.detail.checked)}
             ></mesh-toggle>
+            <mesh-select
+              .label=${PL("Display Mode")}
+              .description=${PL("Override default screen layout.")}
+              .value=${String(d.displaymode || "DEFAULT")}
+              .options=${DISPLAY_MODES}
+              @change=${(e) => this._updateField("displaymode", e.detail.value)}
+            ></mesh-select>
+            <mesh-select
+              .label=${PL("OLED Type")}
+              .description=${PL("Override automatic OLED screen detection.")}
+              .value=${String(d.oled || "OLED_AUTO")}
+              .options=${OLED_TYPES}
+              @change=${(e) => this._updateField("oled", e.detail.value)}
+            ></mesh-select>
+            <mesh-select .label=${PL("Compass Orientation")}
+              .description=${PL("Indicates how to rotate or invert the compass output for accurate display.")} .value=${d.compass_orientation || "DEGREES_0"}
+              .options=${["0", "90", "180", "270", "0_INVERTED", "90_INVERTED", "180_INVERTED", "270_INVERTED"].map((v) => ({ value: `DEGREES_${v}`, label: `${v.replace("_INVERTED", "")}°${v.includes("INV") ? ` ${PL("inverted")}` : ""}` }))}
+              @change=${(e) => this._updateField("compass_orientation", e.detail.value)}></mesh-select>
           </div>
         </div>
         <mesh-save-bar
@@ -3125,9 +3101,7 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
         </div>
         <div class="settings-panel-body">
           <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("PKI Keys")}
-            </div>
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Direct Message Key")}</div>
             <div class="key-section">
               <div class="key-label">${PL("Public Key")}</div>
               <div class="key-display">${pubKey || PL("Not available")}</div>
@@ -3152,32 +3126,28 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
               .adminKeys=${adminKeys}
             ></mesh-security-keys>
           </div>
-
           ${this.entryId
             ? html`<div class="settings-section">
                 <mesh-node-color .hass=${this.hass} .entryId=${this.entryId}></mesh-node-color>
               </div>`
             : ""}
-
           <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Logs")}</div>
             <mesh-toggle
-              .label=${PL("Admin Channel Enabled")}
-              .description=${PL("Allow configuration via a dedicated admin channel")}
-              .checked=${d.admin_channel_enabled === true}
-              @change=${(e) => this._updateField("admin_channel_enabled", e.detail.checked)}
+              .label=${PL("Serial Console")}
+              .description=${PL("Serial Console over the Stream API.")}
+              .checked=${d.serial_enabled === false}
+              @change=${(e) => this._updateField("serial_enabled", !e.detail.checked)}
             ></mesh-toggle>
-          </div>
-
-          <div class="settings-section">
-            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">
-              ${PL("Options")}
-            </div>
             <mesh-toggle
               .label=${PL("Debug Logs")}
               .description=${PL("Output live debug logging over serial, view and export position-redacted device logs over Bluetooth.")}
               .checked=${d.debug_log_api_enabled === true}
               @change=${(e) => this._updateField("debug_log_api_enabled", e.detail.checked)}
             ></mesh-toggle>
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Administration")}</div>
             <mesh-toggle
               .label=${PL("Managed Device")}
               .description=${PL("Settings are changed by a mesh administrator using an admin key, not from the local app. Needs at least one admin key.")}
@@ -3185,23 +3155,18 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
               @change=${(e) => this._updateField("is_managed", e.detail.checked)}
             ></mesh-toggle>
             <mesh-toggle
-              .label=${PL("Serial Console")}
-              .description=${PL("Serial Console over the Stream API.")}
-              .checked=${d.serial_enabled === false}
-              @change=${(e) => this._updateField("serial_enabled", !e.detail.checked)}
+              .label=${PL("Admin Channel Enabled")}
+              .description=${PL("Allow configuration via a dedicated admin channel")}
+              .checked=${d.admin_channel_enabled === true}
+              @change=${(e) => this._updateField("admin_channel_enabled", e.detail.checked)}
             ></mesh-toggle>
-          </div>
-
-          <div class="settings-section">
-            <div class="form-grid">
-              <mesh-select
+            <mesh-select
                 .label=${PL("Packet Signature Policy")}
                 .description=${PL("How strictly this node verifies signed packets (firmware 2.8+)")}
                 .value=${String(d.packet_signature_policy || "PACKET_SIGNATURE_POLICY_COMPATIBLE")}
                 .options=${PACKET_SIGNATURE_POLICIES}
                 @change=${(e) => this._updateField("packet_signature_policy", e.detail.value)}
               ></mesh-select>
-            </div>
           </div>
         </div>
         <mesh-save-bar

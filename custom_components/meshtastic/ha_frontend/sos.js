@@ -11,8 +11,21 @@ import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 
 const STRINGS = {
   pl: {
+    intro: "Wysyła wiadomość alarmową z pozycją radia na wybrane kanały i jako wiadomość bezpośrednią do wybranych węzłów, i sprawdza, czy została dostarczona. Przycisk trzeba przytrzymać przez ustawiony czas, żeby nie dało się go nacisnąć przypadkiem. Przycisk SOS jest na górnym pasku.",
+    noTargets: "Nic jeszcze nie wybrano. Wybierz kanał albo osobę, żeby móc wysłać alarm.",
+    sChannels: "Kanały", channelsNote: "Możesz nie wybierać żadnego kanału: alarm pójdzie wtedy tylko do wybranych osób jako wiadomości bezpośrednie.",
+    sNodes: "Węzły (wiadomość bezpośrednia)", nodesNote: "Każdy wybrany węzeł dostaje alarm jako osobną wiadomość bezpośrednią — także taki, który jest oznaczony jako niemonitorowany albo nie przyjmuje wiadomości. Bez wyjątków.",
+    nodesNone: "Nie wybrano żadnego węzła.", nodesPick: "Dodaj lub usuń węzły", nodesSearch: "Szukaj węzła", nodesEmpty: "Brak węzłów do wyboru.", done: "Gotowe",
+    nodesMissing: "Tych wybranych węzłów nie ma już na liście węzłów: {n}. Alarm i tak do nich zostanie wysłany.", removeMissing: "Usuń je z wyboru",
+    sMessage: "Wiadomość", messageLabel: "Treść (puste = domyślna)",
+    sRepeat: "Powtarzanie", once: "Raz", every: "Co {n} min", sends: "Liczba wysłań", unlimited: "Bez limitu",
+    unlimitedNote: "Bez limitu SOS jest wysyłany co wybraną liczbę minut, dopóki wysłanie nie zostanie potwierdzone (gdy zatrzymanie po potwierdzeniu jest wyłączone, dopóki nie dotkniesz „Przerwij powtarzanie”).",
+    sReceive: "Odbiór SOS", receiveNote: "SOS wysłany z aplikacji MT_SW lub z panelu (ma ukryty znacznik, więc zwykły tekst ze słowem SOS się nie liczy) włącza w otwartym panelu alarm na cały ekran, dopóki go nie potwierdzisz.",
+    onlyChosenNote: "Gdy włączysz, tylko SOS od węzłów z listy poniżej włącza pełny alarm. SOS od innych zapisuje się w historii.", alarmNodes: "Węzły, od których włącza się pełny alarm",
+    sHistory: "Historia odebranych SOS", historyNote: "Ostatnie 50 odebranych SOS (próby alarmu się nie zapisują). Pozycja to ostatnia znana pozycja nadawcy.", historyEmpty: "Nie odebrano jeszcze żadnego SOS.", historyClear: "Wyczyść historię",
+    sHold: "Przytrzymanie przycisku", seconds: "{n} s",
     title: "SOS", warning: "SOS w panelu nie zastępuje numeru alarmowego 112. Wiadomość dojdzie tylko, gdy ktoś jest w zasięgu sieci i ma włączone radio.",
-    to: "Wyślę do", nobody: "Nie wybrano żadnego adresata. Wybierz go w ustawieniach niżej.", channel: "kanał",
+    to: "Wyślę do", nobody: "Nie wybrano żadnego adresata. Wybierz go w ustawieniach SOS.", channel: "kanał",
     hold: "Przytrzymaj {s} s, aby wysłać SOS", holding: "Trzymaj…", stop: "Przerwij powtarzanie", stopNote: "Wysłanych wiadomości nie da się cofnąć.",
     sending: "Wysyłanie SOS… próba {a}", of: " z {t}", delivered: "Potwierdzone.", answered: "Ktoś odpowiedział.", unconfirmed: "Wysłane, bez potwierdzenia.", refused: "Nie udało się wysłać. Sprawdź połączenie z radiem. Dzwoń pod 112!",
     noPosition: "Wiadomość poszła bez pozycji (radio jej nie zna).",
@@ -25,8 +38,21 @@ const STRINGS = {
     close: "Zamknij", failed: "Nie udało się. Szczegóły w logu.", replyFailed: "Alarm zamknięty, ale odpowiedź do nadawcy nie wyszła.",
   },
   en: {
+    intro: "Sends an emergency message with the radio's position to the chosen channels and as a direct message to the chosen nodes, and watches whether it was delivered. The button has to be held for the set time so it cannot be pressed by accident. The SOS button is in the top bar.",
+    noTargets: "Nothing is chosen yet. Choose a channel or a person to be able to send the alarm.",
+    sChannels: "Channels", channelsNote: "You can leave every channel unchosen: the alarm then goes only to the chosen people as direct messages.",
+    sNodes: "Nodes (direct message)", nodesNote: "Every chosen node gets the alarm as a separate direct message — also one that is marked as not monitored or does not take messages. No exceptions.",
+    nodesNone: "No node chosen.", nodesPick: "Add or remove nodes", nodesSearch: "Search for a node", nodesEmpty: "No nodes to choose from.", done: "Done",
+    nodesMissing: "These chosen nodes are no longer on the node list: {n}. The alarm is sent to them anyway.", removeMissing: "Remove them from the choice",
+    sMessage: "Message", messageLabel: "Text (empty = default)",
+    sRepeat: "Repeating", once: "Once", every: "Every {n} min", sends: "Number of sends", unlimited: "No limit",
+    unlimitedNote: "With no limit the SOS is sent every chosen number of minutes until a send is confirmed (when stopping after a confirmation is off, until you tap “Stop repeating”).",
+    sReceive: "Receiving an SOS", receiveNote: "An SOS sent by the MT_SW app or the panel (it carries a hidden mark, so an ordinary text with the word SOS does not count) raises a full-screen alarm in the open panel until you confirm it.",
+    onlyChosenNote: "When on, only an SOS from the nodes in the list below sets off the full alarm. An SOS from others is saved in the history.", alarmNodes: "Nodes whose SOS sets off the full alarm",
+    sHistory: "History of received SOS", historyNote: "The last 50 received SOS (alarm tests are not saved). The position is the last known position of the sender.", historyEmpty: "No SOS has been received yet.", historyClear: "Clear the history",
+    sHold: "Holding the button", seconds: "{n} s",
     title: "SOS", warning: "SOS in this panel does not replace the emergency number 112. A message arrives only if someone is within reach of the network with a radio switched on.",
-    to: "It will go to", nobody: "No recipient is chosen. Choose one in the settings below.", channel: "channel",
+    to: "It will go to", nobody: "No recipient is chosen. Choose one in the SOS settings.", channel: "channel",
     hold: "Hold {s} s to send SOS", holding: "Keep holding…", stop: "Stop repeating", stopNote: "Messages already sent cannot be taken back.",
     sending: "Sending SOS… attempt {a}", of: " of {t}", delivered: "Confirmed.", answered: "Someone answered.", unconfirmed: "Sent, not confirmed.", refused: "Could not send. Check the radio connection. Call 112!",
     noPosition: "The message went without a position (the radio does not know it).",
@@ -64,6 +90,16 @@ function beep() {
     oscillator.start(start);
     oscillator.stop(start + 0.25);
   });
+}
+
+function nodeName(nodes, num) {
+  const node = (nodes || []).find((n) => n.node_id === num);
+  return (node && (node.long_name || node.short_name)) || `!${num.toString(16).padStart(8, "0")}`;
+}
+
+function channelName(channels, index, word) {
+  const channel = (channels || []).find((c) => c.index === index);
+  return (channel && channel.display_name) || `${word} ${index}`;
 }
 
 class MtswSos extends LitElement {
@@ -210,42 +246,17 @@ class MtswSos extends LitElement {
   }
 
   _nodeName(num) {
-    const node = (this.nodes || []).find((n) => n.node_id === num);
-    return (node && (node.long_name || node.short_name)) || `!${num.toString(16).padStart(8, "0")}`;
+    return nodeName(this.nodes, num);
   }
 
   _channelName(index) {
-    const channel = (this.channels || []).find((c) => c.index === index);
-    return (channel && channel.display_name) || `${this._text("channel")} ${index}`;
+    return channelName(this.channels, index, this._text("channel"));
   }
 
-  _check(key, config) {
-    return html`<label class="row"><input type="checkbox" .checked=${config[key]} @change=${(e) => this._set({ [key]: e.target.checked })} />${this._text(key === "include_position" ? "position" : { stop_when_delivered: "stopDelivered", stop_on_answer: "stopAnswer", receive_alarm: "receive", sound: "sound", only_chosen: "onlyChosen", confirm_to_sender: "confirm" }[key])}</label>`;
-  }
-
-  _number(key, label, config, min, max) {
-    return html`<label class="field">${this._text(label)}
-      <input type="number" min=${min} max=${max} .value=${String(config[key])} @change=${(e) => {
-        const value = Math.min(max, Math.max(min, Math.round(Number(e.target.value) || 0)));
-        e.target.value = String(value);
-        this._set({ [key]: value });
-      }} />
-    </label>`;
-  }
-
-  _nodePicker(key, config) {
-    const chosen = config[key];
-    return html`<div class="chips">
-      ${chosen.map((num) => html`<button class="chip" @click=${() => this._set({ [key]: chosen.filter((n) => n !== num) })}>${this._nodeName(num)} ✕</button>`)}
-      <select @change=${(e) => {
-        const num = Number(e.target.value);
-        e.target.value = "";
-        if (num) this._set({ [key]: [...chosen, num] });
-      }}>
-        <option value="">${this._text("add")}</option>
-        ${(this.nodes || []).filter((n) => !chosen.includes(n.node_id)).map((n) => html`<option value=${n.node_id}>${this._nodeName(n.node_id)}</option>`)}
-      </select>
-    </div>`;
+  /* Próba alarmu z ekranu ustawień: nic nie wysyła. */
+  testAlarm() {
+    this._open = false;
+    this._test = true;
   }
 
   _renderState(state) {
@@ -286,38 +297,10 @@ class MtswSos extends LitElement {
       ${data.answers.length
         ? html`<h4>${this._text("answers")}</h4>${data.answers.map((a) => html`<div>${new Date(a.ts).toLocaleTimeString()} ${a.name} — ${this._text(`a_${a.answer}`)}</div>`)}`
         : ""}
-      <details>
-        <summary>${this._text("settings")}</summary>
-        <h4>${this._text("channels")}</h4>
-        ${usable.map((c) => html`<label class="row"><input type="checkbox" .checked=${config.channels.includes(c.index)} @change=${(e) =>
-          this._set({ channels: e.target.checked ? [...config.channels, c.index].sort() : config.channels.filter((i) => i !== c.index) })} />${this._channelName(c.index)}</label>`)}
-        <h4>${this._text("nodes")}</h4>
-        ${this._nodePicker("nodes", config)}
-        <label class="field">${this._text("message")}<input maxlength="150" .value=${config.message} @change=${(e) => this._set({ message: e.target.value })} /></label>
-        ${this._check("include_position", config)}
-        ${this._number("repeat_minutes", "repeat", config, 0, 1440)}
-        ${this._number("repeat_count", "count", config, 0, 100)}
-        ${this._check("stop_when_delivered", config)}
-        ${this._check("stop_on_answer", config)}
-        ${this._number("hold_seconds", "holdSetting", config, 2, 10)}
-        <hr />
-        ${this._check("receive_alarm", config)}
-        ${this._check("sound", config)}
-        ${this._check("only_chosen", config)}
-        ${config.only_chosen ? html`<h4>${this._text("chosen")}</h4>${this._nodePicker("alarm_nodes", config)}` : ""}
-        ${this._check("confirm_to_sender", config)}
-        <button @click=${() => {
-          this._open = false;
-          this._test = true;
-        }}>${this._text("test")}</button>
-      </details>
-      ${data.history.length
-        ? html`<details>
-            <summary>${this._text("history")} (${data.history.length})</summary>
-            ${data.history.map((h) => html`<div class="entry">${new Date(h.ts).toLocaleString()} — <b>${h.name}</b> ${h.alarm ? "" : this._text("quiet")}<br />${h.text}</div>`)}
-            <button @click=${() => this._call({ action: "clear_history" })}>${this._text("clear")}</button>
-          </details>`
-        : ""}
+      <button @click=${(e) => {
+        e.target.closest("dialog").close();
+        this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: "sos-settings" }, bubbles: true, composed: true }));
+      }}>${this._text("settings")}</button>
       <button @click=${(e) => e.target.closest("dialog").close()}>${this._text("close")}</button>
     </dialog>`;
   }
@@ -387,4 +370,187 @@ class MtswSos extends LitElement {
 
 if (!customElements.get("mtsw-sos")) {
   customElements.define("mtsw-sos", MtswSos);
+}
+
+/* Ustawienia SOS w Funkcjach MT_SW — kolejność sekcji jak na ekranie SOS w aplikacji. */
+class MtswSosSettings extends LitElement {
+  static get properties() {
+    return {
+      hass: { type: Object },
+      entryId: { type: String },
+      _data: { state: true },
+      _channels: { state: true },
+      _nodes: { state: true },
+      _picking: { state: true },
+      _query: { state: true },
+      _error: { state: true },
+    };
+  }
+
+  _text(key, n) {
+    const text = STRINGS[((this.hass && this.hass.language) || "pl").startsWith("pl") ? "pl" : "en"][key];
+    return n === undefined ? text : text.replace("{n}", n);
+  }
+
+  updated() {
+    if (this.hass && this.entryId && this._loaded !== this.entryId) {
+      this._loaded = this.entryId;
+      this._load();
+    }
+  }
+
+  async _load() {
+    this._call({ action: "get" });
+    for (const [type, key] of [["channels", "_channels"], ["nodes", "_nodes"]]) {
+      try {
+        const result = await this.hass.callWS({ type: `meshtastic/${type}`, entry_id: this.entryId });
+        this[key] = result[type] || [];
+      } catch (err) {
+        console.warn(`MT_SW: SOS, odczyt (${type}):`, err);
+        this[key] = [];
+      }
+    }
+  }
+
+  async _call(data) {
+    this._error = false;
+    try {
+      this._data = await this.hass.callWS({ type: "meshtastic/sos", entry_id: this.entryId, ...data });
+    } catch (err) {
+      console.error("MT_SW: ustawienia SOS:", err);
+      this._error = true;
+    }
+  }
+
+  _set(config) {
+    this._data = { ...this._data, config: { ...this._data.config, ...config } };
+    this._call({ action: "set", config });
+  }
+
+  _chip(label, on, run) {
+    return html`<button class="chip ${on ? "on" : ""}" aria-pressed=${on ? "true" : "false"} @click=${run}>${label}</button>`;
+  }
+
+  /* Zapisana wartość spoza listy z aplikacji zostaje widoczna i zaznaczona. */
+  _choices(list, value) {
+    return [...new Set([...list, value])].sort((a, b) => a - b);
+  }
+
+  _switch(label, key) {
+    return html`<label class="switch"><span>${label}</span><input type="checkbox" role="switch" .checked=${this._data.config[key]} @change=${(e) => this._set({ [key]: e.target.checked })} /></label>`;
+  }
+
+  _section(title, body) {
+    return html`<h4>${title}</h4><div class="card">${body}</div>`;
+  }
+
+  _nodeChooser(key) {
+    const chosen = this._data.config[key];
+    const nodes = this._nodes || [];
+    const known = new Set(nodes.map((n) => n.node_id));
+    const missing = nodes.length ? chosen.filter((n) => !known.has(n)) : [];
+    const query = (this._query || "").trim().toLowerCase();
+    return html`
+      ${chosen.length
+        ? html`<div class="chips">${chosen.map((num) => this._chip(`${nodeName(nodes, num)}  ✕`, true, () => this._set({ [key]: chosen.filter((n) => n !== num) })))}</div>`
+        : html`<p>${this._text("nodesNone")}</p>`}
+      ${missing.length
+        ? html`<p class="error">${this._text("nodesMissing", missing.map((n) => nodeName([], n)).join(", "))}</p>
+            <button class="plain" @click=${() => this._set({ [key]: chosen.filter((n) => !missing.includes(n)) })}>${this._text("removeMissing")}</button>`
+        : ""}
+      <button class="primary" @click=${() => { this._picking = this._picking === key ? null : key; this._query = ""; }}>${this._text(this._picking === key ? "done" : "nodesPick")}</button>
+      ${this._picking === key
+        ? html`<input class="field" type="search" placeholder=${this._text("nodesSearch")} .value=${this._query || ""} @input=${(e) => (this._query = e.target.value)} />
+            <div class="picker">
+              ${nodes.length ? "" : html`<p>${this._text("nodesEmpty")}</p>`}
+              ${nodes
+                .filter((n) => !query || nodeName(nodes, n.node_id).toLowerCase().includes(query))
+                .map((n) => html`<label class="row"><input type="checkbox" .checked=${chosen.includes(n.node_id)} @change=${(e) =>
+                  this._set({ [key]: e.target.checked ? [...chosen, n.node_id] : chosen.filter((x) => x !== n.node_id) })} />${nodeName(nodes, n.node_id)}</label>`)}
+            </div>`
+        : ""}
+    `;
+  }
+
+  render() {
+    if (!this._data) return this._error ? html`<p class="error">${this._text("failed")}</p>` : html``;
+    const config = this._data.config;
+    const channels = (this._channels || []).filter((c) => c.role !== "DISABLED");
+    const indexes = channels.length ? channels.map((c) => c.index) : [0];
+    return html`
+      <p>${this._text("intro")}</p>
+      <p>${this._text("warning")}</p>
+      ${!config.channels.length && !config.nodes.length ? html`<p class="error">${this._text("noTargets")}</p>` : ""}
+      ${this._error ? html`<p class="error">${this._text("failed")}</p>` : ""}
+      ${this._section(this._text("sChannels"), html`
+        <p>${this._text("channelsNote")}</p>
+        <div class="chips">${indexes.map((index) => this._chip(channelName(channels, index, this._text("channel")), config.channels.includes(index), () =>
+          this._set({ channels: config.channels.includes(index) ? config.channels.filter((i) => i !== index) : [...config.channels, index].sort() })))}</div>`)}
+      ${this._section(this._text("sNodes"), html`<p>${this._text("nodesNote")}</p>${this._nodeChooser("nodes")}`)}
+      ${this._section(this._text("sMessage"), html`
+        <label class="stack">${this._text("messageLabel")}<textarea class="field" rows="2" maxlength="150" .value=${config.message} @change=${(e) => this._set({ message: e.target.value })}></textarea></label>
+        ${this._switch(this._text("position"), "include_position")}`)}
+      ${this._section(this._text("sRepeat"), html`
+        <div class="chips">${this._choices([0, 1, 2, 5, 10, 15, 30], config.repeat_minutes).map((m) =>
+          this._chip(m === 0 ? this._text("once") : this._text("every", m), config.repeat_minutes === m, () => this._set({ repeat_minutes: m })))}</div>
+        ${config.repeat_minutes > 0
+          ? html`<p class="label">${this._text("sends")}</p>
+              <div class="chips">
+                ${this._choices([2, 3, 5, 10, 20, 50], config.repeat_count).filter((n) => n > 0).map((n) => this._chip(`${n}`, config.repeat_count === n, () => this._set({ repeat_count: n })))}
+                ${this._chip(this._text("unlimited"), config.repeat_count === 0, () => this._set({ repeat_count: 0 }))}
+              </div>
+              ${config.repeat_count === 0 ? html`<p>${this._text("unlimitedNote")}</p>` : ""}
+              ${this._switch(this._text("stopDelivered"), "stop_when_delivered")}
+              ${this._switch(this._text("stopAnswer"), "stop_on_answer")}`
+          : ""}`)}
+      ${this._section(this._text("sReceive"), html`
+        <p>${this._text("receiveNote")}</p>
+        ${this._switch(this._text("receive"), "receive_alarm")}
+        ${this._switch(this._text("sound"), "sound")}
+        ${this._switch(this._text("confirm"), "confirm_to_sender")}
+        ${this._switch(this._text("onlyChosen"), "only_chosen")}
+        <p>${this._text("onlyChosenNote")}</p>
+        <p class="label">${this._text("alarmNodes")}</p>
+        ${this._nodeChooser("alarm_nodes")}
+        <button class="primary" @click=${() => this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: "sos-test" }, bubbles: true, composed: true }))}>${this._text("test")}</button>`)}
+      ${this._section(this._text("sHistory"), html`
+        <p>${this._text("historyNote")}</p>
+        ${this._data.history.length
+          ? html`${this._data.history.map((h) => html`<div class="entry">${new Date(h.ts).toLocaleString(this.hass.language)} — <b>${h.name}</b> ${h.alarm ? "" : this._text("quiet")}<br />${h.text}
+                ${h.latitude != null ? html`<br /><a href=${`https://www.openstreetmap.org/?mlat=${h.latitude}&mlon=${h.longitude}#map=15/${h.latitude}/${h.longitude}`} target="_blank" rel="noopener noreferrer">${this._text("map")}</a>` : ""}</div>`)}
+              <button class="plain" @click=${() => this._call({ action: "clear_history" })}>${this._text("historyClear")}</button>`
+          : html`<p>${this._text("historyEmpty")}</p>`}`)}
+      ${this._section(this._text("sHold"), html`
+        <div class="chips">${this._choices([2, 3, 5], config.hold_seconds).map((n) =>
+          this._chip(this._text("seconds", n), config.hold_seconds === n, () => this._set({ hold_seconds: n })))}</div>`)}
+    `;
+  }
+
+  static get styles() {
+    return css`
+      :host { display: block; color: var(--primary-text-color); font-size: 14px; line-height: 1.5; }
+      h4 { margin: 20px 16px 8px; font-weight: 600; font-size: 15px; color: var(--primary-color); }
+      .card { background: var(--card-background-color); border-radius: 22px; padding: 8px 16px 14px; }
+      p { margin: 8px 0; color: var(--secondary-text-color); font-size: 13px; }
+      p.label { color: var(--primary-text-color); font-size: 14px; font-weight: 600; }
+      p.error, .error { color: var(--error-color); }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+      button, input, textarea { font: inherit; color: var(--primary-text-color); }
+      button { min-height: 36px; padding: 6px 14px; border-radius: 18px; border: 1px solid var(--divider-color); background: var(--card-background-color); cursor: pointer; }
+      button.on, button.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
+      button.primary, button.plain { display: block; margin: 10px 0 0; }
+      .switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+      .switch input { flex: none; width: 20px; height: 20px; accent-color: var(--primary-color); }
+      .stack { display: flex; flex-direction: column; gap: 4px; }
+      .field { box-sizing: border-box; width: 100%; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--divider-color); background: var(--card-background-color); }
+      .picker { max-height: 260px; overflow-y: auto; }
+      .row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+      .entry { border-bottom: 1px solid var(--divider-color); padding: 6px 0; overflow-wrap: anywhere; }
+      a { color: var(--primary-color); }
+    `;
+  }
+}
+
+if (!customElements.get("mtsw-sos-settings")) {
+  customElements.define("mtsw-sos-settings", MtswSosSettings);
 }

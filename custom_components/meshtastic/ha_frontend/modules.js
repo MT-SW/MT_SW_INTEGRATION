@@ -245,83 +245,69 @@ class MeshSettingsMqtt extends ModuleConfigPanel {
           <p>${PL("Configure MQTT broker connection, encryption, and map reporting.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("MQTT Config")}</div>
+            <mesh-toggle
             .label=${PL("MQTT Enabled")}
             .description=${PL("Enable MQTT gateway")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}
           ></mesh-toggle>
-
-          ${d.enabled ? html`
-            <div class="settings-section">
-              ${this._sectionTitle(PL("Broker"))}
-              <div class="form-grid">
-                <mesh-text-input .label=${PL("Address")} .description=${PL("MQTT server address")}
+            <mesh-text-input .label=${PL("Address")} .description=${PL("MQTT server address")}
                   .value=${d.address || ""} placeholder="mqtt.meshtastic.org"
                   @change=${(e) => this._updateField("address", e.detail.value)}></mesh-text-input>
-                <mesh-number-input .label=${PL("Port")} .value=${d.port ?? 1883} .min=${1} .max=${65535}
+            <mesh-number-input .label=${PL("Port")} .value=${d.port ?? 1883} .min=${1} .max=${65535}
                   @change=${(e) => this._updateField("port", e.detail.value)}></mesh-number-input>
-                <mesh-text-input .label=${PL("Username")}
+            <mesh-text-input .label=${PL("Username")}
               .description=${PL("MQTT username")} .value=${d.username || ""}
                   @change=${(e) => this._updateField("username", e.detail.value)}></mesh-text-input>
-                <mesh-text-input .label=${PL("Password")}
+            <mesh-text-input .label=${PL("Password")}
               .description=${PL("MQTT password")} type="password" .value=${d.password || ""}
                   @change=${(e) => this._updateField("password", e.detail.value)}></mesh-text-input>
-                <mesh-text-input .label=${PL("Root Topic")} .description=${PL("MQTT root topic")}
-                  .value=${d.root || ""} placeholder="msh"
-                  @change=${(e) => this._updateField("root", e.detail.value)}></mesh-text-input>
-              </div>
-            </div>
-
-            <div class="settings-section">
-              ${this._sectionTitle(PL("Options"))}
-              <mesh-toggle .label=${PL("Encryption Enabled")} .description=${PL("Send encrypted packets to MQTT. When off, the broker and anyone who can publish to it are trusted like channel members.")}
+            <mesh-toggle .label=${PL("Encryption Enabled")} .description=${PL("Send encrypted packets to MQTT. When off, the broker and anyone who can publish to it are trusted like channel members.")}
                 .checked=${d.encryption_enabled === true}
                 @change=${(e) => this._updateField("encryption_enabled", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("JSON Output Enabled")} .description=${PL("Send and receive plain JSON copies of packets over MQTT.")}
+            <mesh-toggle .label=${PL("JSON Output Enabled")} .description=${PL("Send and receive plain JSON copies of packets over MQTT.")}
                 .checked=${d.json_enabled === true}
                 @change=${(e) => this._updateField("json_enabled", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("TLS Enabled")} .description=${PL("When this app relays MQTT it always connects to mqtt.meshtastic.org over TLS. This setting applies when the radio reaches the broker over its own Wi-Fi or Ethernet.")}
+            <mesh-toggle .label=${PL("TLS Enabled")} .description=${PL("When this app relays MQTT it always connects to mqtt.meshtastic.org over TLS. This setting applies when the radio reaches the broker over its own Wi-Fi or Ethernet.")}
                 .checked=${d.tls_enabled === true}
                 @change=${(e) => this._updateField("tls_enabled", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("MQTT Client Proxy")} .description=${PL("Utilizes the network connection on your phone to connect to MQTT.")}
+            <mesh-text-input .label=${PL("Root Topic")} .description=${PL("MQTT root topic")}
+                  .value=${d.root || ""} placeholder="msh"
+                  @change=${(e) => this._updateField("root", e.detail.value)}></mesh-text-input>
+            <mesh-toggle .label=${PL("MQTT Client Proxy")} .description=${PL("Utilizes the network connection on your phone to connect to MQTT.")}
                 .checked=${d.proxy_to_client_enabled === true}
                 @change=${(e) => this._updateField("proxy_to_client_enabled", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Map Reporting")} .description=${PL("Your node will periodically send an unencrypted map report packet to the configured MQTT server, this includes id, short and long name, approximate location, hardware model, role, firmware version, LoRa region, modem preset and primary channel name.")}
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Map Reporting")}</div>
+            <mesh-toggle .label=${PL("Map Reporting")} .description=${PL("Your node will periodically send an unencrypted map report packet to the configured MQTT server, this includes id, short and long name, approximate location, hardware model, role, firmware version, LoRa region, modem preset and primary channel name.")}
                 .checked=${d.map_reporting_enabled === true}
                 @change=${(e) => this._updateField("map_reporting_enabled", e.detail.checked)}></mesh-toggle>
-            </div>
-
-            ${d.map_reporting_enabled ? html`
-              <div class="settings-section">
-                ${this._sectionTitle(PL("Map Reporting"))}
-                <div class="info-banner">
+            <div class="info-banner">
                   ${PL("Your node will periodically send an unencrypted map report packet to the configured MQTT server. It includes the node id, long and short name, approximate location, hardware model, role, firmware version, LoRa region, modem preset and primary channel name.")}
                 </div>
-                <div class="form-grid">
-                  <mesh-interval-select kind="broadcast_medium" .minSecs=${0}
-                    .label=${PL("Map Reporting Interval (secs)")}
-                    .description=${PL("How often the node reports to the map (0 = firmware default, 3600 s)")}
-                    .value=${d.map_report_settings?.publish_interval_secs ?? 0}
-                    @change=${(e) => this._updateMapReport("publish_interval_secs", e.detail.value)}
-                  ></mesh-interval-select>
-                  <mesh-select
+            <mesh-select
                     .label=${PL("Map Report Precision")}
                     .description=${PL("How precisely the location is reported to the map. Fewer bits means a larger uncertainty area.")}
                     .value=${String(d.map_report_settings?.position_precision ?? 0)}
                     .options=${mapReportPrecisions()}
                     @change=${(e) => this._updateMapReport("position_precision", Number(e.detail.value))}
                   ></mesh-select>
-                </div>
-                <mesh-toggle
+            <mesh-interval-select kind="broadcast_medium" .minSecs=${0}
+                    .label=${PL("Map Reporting Interval (secs)")}
+                    .description=${PL("How often the node reports to the map (0 = firmware default, 3600 s)")}
+                    .value=${d.map_report_settings?.publish_interval_secs ?? 0}
+                    @change=${(e) => this._updateMapReport("publish_interval_secs", e.detail.value)}
+                  ></mesh-interval-select>
+            <mesh-toggle
                   .label=${PL("Location Reporting Consent")}
                   .description=${PL("I consent to sending this node's location unencrypted over MQTT (used for the live map, device tracking and related telemetry).")}
                   .checked=${d.map_report_settings?.should_report_location === true}
                   @change=${(e) => this._updateMapReport("should_report_location", e.detail.checked)}
                 ></mesh-toggle>
-              </div>
-            ` : ""}
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -349,40 +335,35 @@ class MeshSettingsSerial extends ModuleConfigPanel {
           <p>${PL("Configure the serial interface module for external device communication.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("Serial Enabled")} .description=${PL("Enable serial module")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("Serial Enabled")} .description=${PL("Enable serial module")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-
-          ${d.enabled ? html`
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-select .label=${PL("Baud")}
+            <mesh-toggle .label=${PL("Echo")} .description=${PL("If set, any packets you send will be echoed back over the serial port.")}
+                .checked=${d.echo === true}
+                @change=${(e) => this._updateField("echo", e.detail.checked)}></mesh-toggle>
+            <mesh-number-input .label=${PL("Receive data (rxd) GPIO pin")}
+              .description=${PL("RX pin number")} .value=${d.rxd ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("rxd", e.detail.value)}></mesh-number-input>
+            <mesh-number-input .label=${PL("Transmit data (txd) GPIO pin")}
+              .description=${PL("TX pin number")} .value=${d.txd ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("txd", e.detail.value)}></mesh-number-input>
+            <mesh-select .label=${PL("Baud")}
               .description=${PL("Serial baud rate")} .value=${String(d.baud || "BAUD_DEFAULT")}
                   .options=${SERIAL_BAUD_RATES}
                   @change=${(e) => this._updateField("baud", e.detail.value)}></mesh-select>
-                <mesh-select .label=${PL("Mode")} .description=${PL("Serial module operation mode")}
+            <mesh-number-input .label=${PL("Timeout")} .description=${PL("How long to wait before treating received serial data as a complete packet. 0 uses 250 ms.")}
+                  .value=${d.timeout ?? 0} .min=${0}
+                  @change=${(e) => this._updateField("timeout", e.detail.value)}></mesh-number-input>
+            <mesh-select .label=${PL("Mode")} .description=${PL("Serial module operation mode")}
                   .value=${String(d.mode || "DEFAULT")}
                   .options=${SERIAL_MODES}
                   @change=${(e) => this._updateField("mode", e.detail.value)}></mesh-select>
-                <mesh-number-input .label=${PL("Receive data (rxd) GPIO pin")}
-              .description=${PL("RX pin number")} .value=${d.rxd ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("rxd", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Transmit data (txd) GPIO pin")}
-              .description=${PL("TX pin number")} .value=${d.txd ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("txd", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Timeout")} .description=${PL("How long to wait before treating received serial data as a complete packet. 0 uses 250 ms.")}
-                  .value=${d.timeout ?? 0} .min=${0}
-                  @change=${(e) => this._updateField("timeout", e.detail.value)}></mesh-number-input>
-              </div>
-              <mesh-toggle .label=${PL("Echo")} .description=${PL("If set, any packets you send will be echoed back over the serial port.")}
-                .checked=${d.echo === true}
-                @change=${(e) => this._updateField("echo", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Override Console Serial Port")}
+            <mesh-toggle .label=${PL("Override Console Serial Port")}
                 .description=${PL("Use the console serial port for the Serial module. Only works in output modes such as NMEA and CalTopo.")}
                 .checked=${d.override_console_serial_port === true}
                 @change=${(e) => this._updateField("override_console_serial_port", e.detail.checked)}></mesh-toggle>
-            </div>
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -410,72 +391,70 @@ class MeshSettingsExtNotification extends ModuleConfigPanel {
           <p>${PL("Configure buzzer, vibration motor, and LED notifications.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("External Notification Enabled")} .description=${PL("Enable external notifications")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("External Notification Enabled")} .description=${PL("Enable external notifications")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-
-                      <div class="settings-section">
-              ${this._sectionTitle(PL("Output"))}
-              <div class="form-grid">
-                <mesh-number-input .label=${PL("Output pin GPIO")} .description=${PL("GPIO pin driven on notification. Defaults to the board's EXT_NOTIFY_OUT pin.")}
-                  .value=${d.output ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("output", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Output pin vibra GPIO")} .description=${PL("Vibration motor output pin")}
-                  .value=${d.output_vibra ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("output_vibra", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Output pin buzzer GPIO")} .description=${PL("Buzzer output pin")}
-                  .value=${d.output_buzzer ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("output_buzzer", e.detail.value)}></mesh-number-input>
-                <mesh-interval-select kind="nag_timeout" .minSecs=${0} .label=${PL("Nag Timeout")} .description=${PL("How long the notification lasts.")}
-                  .value=${d.nag_timeout ?? 0}
-                  @change=${(e) => this._updateField("nag_timeout", e.detail.value)}></mesh-interval-select>
-                <mesh-number-input .label=${PL("GPIO Output Duration")} .description=${PL("In GPIO mode, how long to keep the output on.")}
-                  .value=${d.output_ms ?? 0} .min=${0}
-                  @change=${(e) => this._updateField("output_ms", e.detail.value)}></mesh-number-input>
-              </div>
-            </div>
-
-            <div class="settings-section">
-              ${this._sectionTitle(PL("Triggers"))}
-              <mesh-toggle .label=${PL("Alert when receiving a message")} .description=${PL("Alert on incoming message")}
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Notifications on message receipt")}</div>
+            <mesh-toggle .label=${PL("Alert when receiving a message")} .description=${PL("Alert on incoming message")}
                 .checked=${d.alert_message === true}
                 @change=${(e) => this._updateField("alert_message", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Alert GPIO buzzer when receiving a message")} .description=${PL("Buzz on incoming message")}
+            <mesh-toggle .label=${PL("Alert GPIO buzzer when receiving a message")} .description=${PL("Buzz on incoming message")}
                 .checked=${d.alert_message_buzzer === true}
                 @change=${(e) => this._updateField("alert_message_buzzer", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Vibra Motor Alert")} .description=${PL("Alert GPIO vibra motor when receiving a message")}
+            <mesh-toggle .label=${PL("Vibra Motor Alert")} .description=${PL("Alert GPIO vibra motor when receiving a message")}
                 .checked=${d.alert_message_vibra === true}
                 @change=${(e) => this._updateField("alert_message_vibra", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Alert when receiving a bell")} .description=${PL("Alert on bell character")}
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Notifications on alert bell receipt")}</div>
+            <mesh-toggle .label=${PL("Alert when receiving a bell")} .description=${PL("Alert on bell character")}
                 .checked=${d.alert_bell === true}
                 @change=${(e) => this._updateField("alert_bell", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Alert GPIO buzzer when receiving a bell")}
+            <mesh-toggle .label=${PL("Alert GPIO buzzer when receiving a bell")}
               .description=${PL("Buzz on bell character")}
                 .checked=${d.alert_bell_buzzer === true}
                 @change=${(e) => this._updateField("alert_bell_buzzer", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Alert GPIO vibra motor when receiving a bell")}
+            <mesh-toggle .label=${PL("Alert GPIO vibra motor when receiving a bell")}
               .description=${PL("Vibrate on bell character")}
                 .checked=${d.alert_bell_vibra === true}
                 @change=${(e) => this._updateField("alert_bell_vibra", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Use PWM Buzzer")} .description=${PL("Use a PWM output (like the RAK Buzzer) for tunes instead of an on/off output. This will ignore the output, output duration and active settings and use the device config buzzer GPIO option instead.")}
-                .checked=${d.use_pwm === true}
-                @change=${(e) => this._updateField("use_pwm", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Active")} .description=${PL("If enabled, the 'output' Pin will be pulled active high, disabled means active low.")}
+          </div>
+          <div class="settings-section">
+            <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Advanced")}</div>
+            <mesh-number-input .label=${PL("Output pin GPIO")} .description=${PL("GPIO pin driven on notification. Defaults to the board's EXT_NOTIFY_OUT pin.")}
+                  .value=${d.output ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("output", e.detail.value)}></mesh-number-input>
+            <mesh-toggle .label=${PL("Active")} .description=${PL("If enabled, the 'output' Pin will be pulled active high, disabled means active low.")}
                 .checked=${d.active === true}
                 @change=${(e) => this._updateField("active", e.detail.checked)}></mesh-toggle>
-            </div>
-        </div>
-          <mesh-toggle .label=${PL("Use I2S As Buzzer")} .description=${PL("Enables devices with native I2S audio output to use the RTTTL over speaker like a buzzer. T-Watch S3 and T-Deck for example have this capability.")}
-              .checked=${d.use_i2s_as_buzzer === true}
-              @change=${(e) => this._updateField("use_i2s_as_buzzer", e.detail.checked)}></mesh-toggle>
-          <div class="settings-section">
-            ${this._sectionTitle(PL("Ringtone"))}
+            <mesh-number-input .label=${PL("Output pin buzzer GPIO")} .description=${PL("Buzzer output pin")}
+                  .value=${d.output_buzzer ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("output_buzzer", e.detail.value)}></mesh-number-input>
+            <mesh-toggle .label=${PL("Use PWM Buzzer")} .description=${PL("Use a PWM output (like the RAK Buzzer) for tunes instead of an on/off output. This will ignore the output, output duration and active settings and use the device config buzzer GPIO option instead.")}
+                .checked=${d.use_pwm === true}
+                @change=${(e) => this._updateField("use_pwm", e.detail.checked)}></mesh-toggle>
+            <mesh-number-input .label=${PL("Output pin vibra GPIO")} .description=${PL("Vibration motor output pin")}
+                  .value=${d.output_vibra ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("output_vibra", e.detail.value)}></mesh-number-input>
+            <mesh-number-input .label=${PL("GPIO Output Duration")} .description=${PL("In GPIO mode, how long to keep the output on.")}
+                  .value=${d.output_ms ?? 0} .min=${0}
+                  @change=${(e) => this._updateField("output_ms", e.detail.value)}></mesh-number-input>
+            <mesh-interval-select kind="nag_timeout" .minSecs=${0} .label=${PL("Nag Timeout")} .description=${PL("How long the notification lasts.")}
+                  .value=${d.nag_timeout ?? 0}
+                  @change=${(e) => this._updateField("nag_timeout", e.detail.value)}></mesh-interval-select>
             <mesh-text-input .label=${PL("Ringtone")} .description=${PL("Melody in RTTTL format, up to 230 characters")}
               .value=${d.ringtone || ""} .maxlength=${230}
               @change=${(e) => this._updateField("ringtone", e.detail.value)}></mesh-text-input>
             <button class="gen-btn" ?disabled=${this._dirty}
               @click=${() => this.wsCommand("meshtastic_ui/play_ringtone", {})}>${PL("Play on node")}</button>
+            <mesh-toggle .label=${PL("Use I2S As Buzzer")} .description=${PL("Enables devices with native I2S audio output to use the RTTTL over speaker like a buzzer. T-Watch S3 and T-Deck for example have this capability.")}
+              .checked=${d.use_i2s_as_buzzer === true}
+              @change=${(e) => this._updateField("use_i2s_as_buzzer", e.detail.checked)}></mesh-toggle>
           </div>
+        </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
       </div>
@@ -502,33 +481,28 @@ class MeshSettingsStoreForward extends ModuleConfigPanel {
           <p>${PL("Store messages and forward them to nodes that come online later.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("Store and Forward Enabled")} .description=${PL("Enables the store and forward module.")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("Store and Forward Enabled")} .description=${PL("Enables the store and forward module.")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-
-          ${d.enabled ? html`
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-number-input .label=${PL("Number of records")} .description=${PL("Maximum number of messages to store. 0 uses three quarters of free PSRAM.")}
+            <mesh-toggle .label=${PL("Send Heartbeat")} .description=${PL("Send a heartbeat to advertise the server's presence.")}
+                .checked=${d.heartbeat === true}
+                @change=${(e) => this._updateField("heartbeat", e.detail.checked)}></mesh-toggle>
+            <mesh-number-input .label=${PL("Number of records")} .description=${PL("Maximum number of messages to store. 0 uses three quarters of free PSRAM.")}
                   .value=${d.records ?? 0} .min=${0}
                   @change=${(e) => this._updateField("records", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("History Return Max")}
+            <mesh-number-input .label=${PL("History Return Max")}
                   .description=${PL("Maximum number of stored messages returned per request. 0 uses 25.")}
                   .value=${d.history_return_max ?? 0} .min=${0}
                   @change=${(e) => this._updateField("history_return_max", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("History Return Window")}
+            <mesh-number-input .label=${PL("History Return Window")}
                   .description=${PL("How far back, in minutes, stored messages are returned. 0 uses 240.")}
                   .value=${d.history_return_window ?? 0} .min=${0}
                   @change=${(e) => this._updateField("history_return_window", e.detail.value)}></mesh-number-input>
-              </div>
-              <mesh-toggle .label=${PL("Send Heartbeat")} .description=${PL("Send a heartbeat to advertise the server's presence.")}
-                .checked=${d.heartbeat === true}
-                @change=${(e) => this._updateField("heartbeat", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Server")} .description=${PL("Enable this device as a Store and Forward server. Requires an ESP32 device with PSRAM.")}
+            <mesh-toggle .label=${PL("Server")} .description=${PL("Enable this device as a Store and Forward server. Requires an ESP32 device with PSRAM.")}
                 .checked=${d.is_server === true}
                 @change=${(e) => this._updateField("is_server", e.detail.checked)}></mesh-toggle>
-            </div>
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -556,23 +530,18 @@ class MeshSettingsRangeTest extends ModuleConfigPanel {
           <p>${PL("Send periodic test messages to measure range and link quality.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("Range Test Enabled")} .description=${PL("Enable range test module")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("Range Test Enabled")} .description=${PL("Enable range test module")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-
-          ${d.enabled ? html`
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-interval-select kind="range_test_sender" .minSecs=${0} .label=${PL("Sender Interval")}
+            <mesh-interval-select kind="range_test_sender" .minSecs=${0} .label=${PL("Sender Interval")}
                   .description=${PL("This device will send out range test messages on the selected interval. 0 disables sending.")}
                   .value=${d.sender ?? 0}
                   @change=${(e) => this._updateField("sender", e.detail.value)}></mesh-interval-select>
-              </div>
-              <mesh-toggle .label=${PL("Save")} .description=${PL("Saves a CSV with the range test message details, currently only available on ESP32 devices with a web server.")}
+            <mesh-toggle .label=${PL("Save")} .description=${PL("Saves a CSV with the range test message details, currently only available on ESP32 devices with a web server.")}
                 .checked=${d.save === true}
                 @change=${(e) => this._updateField("save", e.detail.checked)}></mesh-toggle>
-            </div>
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -605,77 +574,54 @@ class MeshSettingsTelemetry extends ModuleConfigPanel {
         </div>
         <div class="settings-panel-body">
           <div class="settings-section">
-            ${this._sectionTitle(PL("Device Metrics"))}
             <mesh-toggle .label=${PL("Broadcast Device Metrics")} .description=${PL("Enable broadcasting device metrics to the mesh network. When disabled, metrics are only sent to connected clients.")}
               .checked=${d.device_telemetry_enabled === true}
               @change=${(e) => this._updateField("device_telemetry_enabled", e.detail.checked)}></mesh-toggle>
-            <div class="form-grid">
-              <mesh-interval-select kind="broadcast_short" .minSecs=${7200} .label=${PL("Device Metrics Interval")}
+            <mesh-interval-select kind="broadcast_short" .minSecs=${7200} .label=${PL("Device Metrics Interval")}
                 .description=${PL("How often device metrics are sent over the mesh.")}
                 .value=${d.device_update_interval ?? 0}
                 @change=${(e) => this._updateField("device_update_interval", e.detail.value)}></mesh-interval-select>
-            </div>
-          </div>
-
-          <div class="settings-section">
-            ${this._sectionTitle(PL("Environment"))}
             <mesh-toggle .label=${PL("Environment Metrics Enabled")}
               .description=${PL("Collect environment measurements")}
               .checked=${d.environment_measurement_enabled === true}
               @change=${(e) => this._updateField("environment_measurement_enabled", e.detail.checked)}></mesh-toggle>
-                          <div class="form-grid" style="margin-top: 8px;">
-                <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Environment Metrics Interval")}
+            <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Environment Metrics Interval")}
               .description=${PL("How often environment metrics are sent over the mesh.")}
                   .value=${d.environment_update_interval ?? 0}
                   @change=${(e) => this._updateField("environment_update_interval", e.detail.value)}></mesh-interval-select>
-                <mesh-toggle .label=${PL("Display Fahrenheit")}
-              .description=${PL("Display environment in Fahrenheit")}
-              .checked=${d.environment_display_fahrenheit === true}
-              @change=${(e) => this._updateField("environment_display_fahrenheit", e.detail.checked)}></mesh-toggle>
-                <mesh-toggle .label=${PL("Show environment on device screen")}
+            <mesh-toggle .label=${PL("Show environment on device screen")}
               .description=${PL("Display environment measurements on device")}
               .checked=${d.environment_screen_enabled === true}
               @change=${(e) => this._updateField("environment_screen_enabled", e.detail.checked)}></mesh-toggle>
-              </div>
-          </div>
-
-          <div class="settings-section">
-            ${this._sectionTitle(PL("Air Quality"))}
+            <mesh-toggle .label=${PL("Display Fahrenheit")}
+              .description=${PL("Display environment in Fahrenheit")}
+              .checked=${d.environment_display_fahrenheit === true}
+              @change=${(e) => this._updateField("environment_display_fahrenheit", e.detail.checked)}></mesh-toggle>
             <mesh-toggle .label=${PL("Air Quality Metrics Enabled")}
               .description=${PL("Collect air quality metrics")}
               .checked=${d.air_quality_enabled === true}
               @change=${(e) => this._updateField("air_quality_enabled", e.detail.checked)}></mesh-toggle>
-                          <div class="form-grid" style="margin-top: 8px;">
-                <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Air Quality Metrics Interval")}
+            <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Air Quality Metrics Interval")}
               .description=${PL("How often air quality metrics are sent over the mesh.")}
                   .value=${d.air_quality_interval ?? 0}
                   @change=${(e) => this._updateField("air_quality_interval", e.detail.value)}></mesh-interval-select>
-                <mesh-toggle .label=${PL("Show air quality on device screen")}
+            <mesh-toggle .label=${PL("Show air quality on device screen")}
               .description=${PL("Display air quality measurements on device")}
               .checked=${d.air_quality_screen_enabled === true}
               @change=${(e) => this._updateField("air_quality_screen_enabled", e.detail.checked)}></mesh-toggle>
-              </div>
-          </div>
-
-          <div class="settings-section">
-            ${this._sectionTitle(PL("Power Metrics"))}
             <mesh-toggle .label=${PL("Power Measurement Enabled")}
               .description=${PL("Collect power metrics")}
               .checked=${d.power_measurement_enabled === true}
               @change=${(e) => this._updateField("power_measurement_enabled", e.detail.checked)}></mesh-toggle>
-                          <div class="form-grid" style="margin-top: 8px;">
-                <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Power Metrics Interval")}
+            <mesh-interval-select kind="broadcast_short" .minSecs=${21600} .label=${PL("Power Metrics Interval")}
               .description=${PL("How often power metrics are sent over the mesh.")}
                   .value=${d.power_update_interval ?? 0}
                   @change=${(e) => this._updateField("power_update_interval", e.detail.value)}></mesh-interval-select>
-                <mesh-toggle .label=${PL("Power Screen")}
+            <mesh-toggle .label=${PL("Power Screen")}
               .description=${PL("Display power metrics on device")}
               .checked=${d.power_screen_enabled === true}
               @change=${(e) => this._updateField("power_screen_enabled", e.detail.checked)}></mesh-toggle>
-              </div>
           </div>
-
-          <mesh-mtsw-config kind="local_stats" .hass=${this.hass} .wsCommand=${this.wsCommand}></mesh-mtsw-config>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -729,62 +675,47 @@ class MeshSettingsCannedMessage extends ModuleConfigPanel {
           <p>${PL("Pre-defined messages that can be sent quickly using hardware input.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("Canned message enabled")} .description=${PL("Enable Canned Message module")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("Canned message enabled")} .description=${PL("Enable Canned Message module")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-
-          ${d.enabled ? html`
-            <div class="settings-section">
-              ${this._sectionTitle(PL("Messages"))}
-              <div style="margin-bottom: 4px; font-size: 12px; color: var(--secondary-text-color);">
-                One message per line. Use | to separate messages. Available on device input.
-              </div>
-              <textarea
-                .value=${d.messages || ""}
-                @input=${(e) => this._updateField("messages", e.target.value)}
-                placeholder="Hello|On my way|Be right there"
-              ></textarea>
-            </div>
-
-            <div class="settings-section">
-              ${this._sectionTitle(PL("Input Source"))}
-              <div class="form-grid">
-                <mesh-select .label=${PL("Clockwise Rotary Event")}
+            <mesh-toggle .label=${PL("Rotary Encoder")}
+              .description=${PL("Enable rotary encoder")}
+                .checked=${d.rotary1_enabled === true}
+                @change=${(e) => this._updateField("rotary1_enabled", e.detail.checked)}></mesh-toggle>
+            <mesh-number-input .label=${PL("Pin A")} .description=${PL("GPIO pin for rotary encoder A port.")}
+                  .value=${d.inputbroker_pin_a ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("inputbroker_pin_a", e.detail.value)}></mesh-number-input>
+            <mesh-number-input .label=${PL("Pin B")} .description=${PL("GPIO pin for rotary encoder B port.")}
+                  .value=${d.inputbroker_pin_b ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("inputbroker_pin_b", e.detail.value)}></mesh-number-input>
+            <mesh-number-input .label=${PL("Press Pin")} .description=${PL("GPIO pin for the encoder press button.")}
+                  .value=${d.inputbroker_pin_press ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("inputbroker_pin_press", e.detail.value)}></mesh-number-input>
+            <mesh-select .label=${PL("Clockwise Rotary Event")}
               .description=${PL("Input event for clockwise rotation")}
                   .value=${String(d.inputbroker_event_cw || "NONE")}
                   .options=${CANNED_MSG_INPUT_EVENTS}
                   @change=${(e) => this._updateField("inputbroker_event_cw", e.detail.value)}></mesh-select>
-                <mesh-number-input .label=${PL("Pin A")} .description=${PL("GPIO pin for rotary encoder A port.")}
-                  .value=${d.inputbroker_pin_a ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("inputbroker_pin_a", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Pin B")} .description=${PL("GPIO pin for rotary encoder B port.")}
-                  .value=${d.inputbroker_pin_b ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("inputbroker_pin_b", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Press Pin")} .description=${PL("GPIO pin for the encoder press button.")}
-                  .value=${d.inputbroker_pin_press ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("inputbroker_pin_press", e.detail.value)}></mesh-number-input>
-              </div>
-              <mesh-toggle .label=${PL("Rotary Encoder")}
-              .description=${PL("Enable rotary encoder")}
-                .checked=${d.rotary1_enabled === true}
-                @change=${(e) => this._updateField("rotary1_enabled", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Up/Down/Select Input")}
+            <mesh-toggle .label=${PL("Up/Down/Select Input")}
               .description=${PL("Enable up/down/select input")}
                 .checked=${d.updown1_enabled === true}
                 @change=${(e) => this._updateField("updown1_enabled", e.detail.checked)}></mesh-toggle>
-            </div>
-
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-number-input .label=${PL("Send Bell")} .description=${PL("Send bell character with messages")}
+            <mesh-number-input .label=${PL("Send Bell")} .description=${PL("Send bell character with messages")}
                   .value=${d.send_bell ?? 0} .min=${0} .max=${7}
                   @change=${(e) => this._updateField("send_bell", e.detail.value)}></mesh-number-input>
+            <div style="margin-bottom: 4px; font-size: 12px; color: var(--secondary-text-color);">
+                One message per line. Use | to separate messages. Available on device input.
               </div>
-              <mesh-toggle .label=${PL("Allow input source")} .description=${PL("Allow message input from hardware")}
+            <textarea
+                .value=${d.messages || ""}
+                @input=${(e) => this._updateField("messages", e.target.value)}
+                placeholder="Hello|On my way|Be right there"
+              ></textarea>
+            <mesh-toggle .label=${PL("Allow input source")} .description=${PL("Allow message input from hardware")}
                 .checked=${d.allow_input_source === true}
                 @change=${(e) => this._updateField("allow_input_source", e.detail.checked)}></mesh-toggle>
-            </div>
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -812,35 +743,30 @@ class MeshSettingsAudio extends ModuleConfigPanel {
           <p>${PL("Configure audio codec settings for voice communication over mesh.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("Codec2 Enabled")} .description=${PL("Enable Codec2 audio encoding/decoding for voice communication over the mesh.")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("Codec2 Enabled")} .description=${PL("Enable Codec2 audio encoding/decoding for voice communication over the mesh.")}
             .checked=${d.codec2_enabled === true}
             @change=${(e) => this._updateField("codec2_enabled", e.detail.checked)}></mesh-toggle>
-
-          ${d.codec2_enabled ? html`
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-select .label=${PL("Bitrate")} .description=${PL("The Codec2 bitrate to use. The sample rate is always 8 kHz. Lower bitrates use less bandwidth but reduce audio quality.")}
+            <mesh-number-input .label=${PL("PTT Pin")} .description=${PL("Push-to-talk GPIO pin number. 0 uses GPIO 39.")}
+                  .value=${d.ptt_pin ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("ptt_pin", e.detail.value)}></mesh-number-input>
+            <mesh-select .label=${PL("Bitrate")} .description=${PL("The Codec2 bitrate to use. The sample rate is always 8 kHz. Lower bitrates use less bandwidth but reduce audio quality.")}
                   .value=${String(d.bitrate || "CODEC2_DEFAULT")}
                   .options=${CODEC2_RATES}
                   @change=${(e) => this._updateField("bitrate", e.detail.value)}></mesh-select>
-                <mesh-number-input .label=${PL("PTT Pin")} .description=${PL("Push-to-talk GPIO pin number. 0 uses GPIO 39.")}
-                  .value=${d.ptt_pin ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("ptt_pin", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("I2S Word Select Pin")}
+            <mesh-number-input .label=${PL("I2S Word Select Pin")}
                   .value=${d.i2s_ws ?? 0} .min=${0} .max=${48}
                   @change=${(e) => this._updateField("i2s_ws", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("I2S Data In Pin")}
+            <mesh-number-input .label=${PL("I2S Data In Pin")}
                   .value=${d.i2s_sd ?? 0} .min=${0} .max=${48}
                   @change=${(e) => this._updateField("i2s_sd", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("I2S Data Out Pin")}
+            <mesh-number-input .label=${PL("I2S Data Out Pin")}
                   .value=${d.i2s_din ?? 0} .min=${0} .max=${48}
                   @change=${(e) => this._updateField("i2s_din", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("I2S Clock Pin")}
+            <mesh-number-input .label=${PL("I2S Clock Pin")}
                   .value=${d.i2s_sck ?? 0} .min=${0} .max=${48}
                   @change=${(e) => this._updateField("i2s_sck", e.detail.value)}></mesh-number-input>
-              </div>
-            </div>
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -868,21 +794,18 @@ class MeshSettingsNeighborInfo extends ModuleConfigPanel {
           <p>${PL("Broadcast information about direct neighbors for mesh topology mapping.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("Neighbor Info Enabled")} .description=${PL("Enable neighbor info broadcasting. Periodically sends information about directly-heard neighbors to help visualize mesh topology.")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("Neighbor Info Enabled")} .description=${PL("Enable neighbor info broadcasting. Periodically sends information about directly-heard neighbors to help visualize mesh topology.")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-          <mesh-toggle .label=${PL("Transmit over LoRa")} .description=${PL("Whether to transmit neighbor info over LoRa in addition to MQTT and the connected app. Not available on channels with default key and name.")}
-              .checked=${d.transmit_over_lora === true}
-              @change=${(e) => this._updateField("transmit_over_lora", e.detail.checked)}></mesh-toggle>
-
-                      <div class="settings-section">
-              <div class="form-grid">
-                <mesh-interval-select kind="neighbor_info" .minSecs=${21600} .label=${PL("Update Interval")}
+            <mesh-interval-select kind="neighbor_info" .minSecs=${21600} .label=${PL("Update Interval")}
                   .description=${PL("How often to broadcast neighbor info. Minimum 4 hours.")}
                   .value=${d.update_interval ?? 0}
                   @change=${(e) => this._updateField("update_interval", e.detail.value)}></mesh-interval-select>
-              </div>
-            </div>
+            <mesh-toggle .label=${PL("Transmit over LoRa")} .description=${PL("Whether to transmit neighbor info over LoRa in addition to MQTT and the connected app. Not available on channels with default key and name.")}
+              .checked=${d.transmit_over_lora === true}
+              @change=${(e) => this._updateField("transmit_over_lora", e.detail.checked)}></mesh-toggle>
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -910,28 +833,23 @@ class MeshSettingsAmbientLighting extends ModuleConfigPanel {
           <p>${PL("Configure onboard LED color and brightness.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("LED State")} .description=${PL("The state of the LED (on/off)")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("LED State")} .description=${PL("The state of the LED (on/off)")}
             .checked=${d.led_state === true}
             @change=${(e) => this._updateField("led_state", e.detail.checked)}></mesh-toggle>
-
-          ${d.led_state ? html`
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-number-input .label=${PL("Red")} .description=${PL("The red level of the ambient lighting LED.")}
-                  .value=${d.red ?? 0} .min=${0} .max=${255}
-                  @change=${(e) => this._updateField("red", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Green")} .description=${PL("The green level of the ambient lighting LED.")}
-                  .value=${d.green ?? 0} .min=${0} .max=${255}
-                  @change=${(e) => this._updateField("green", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Blue")} .description=${PL("The blue level of the ambient lighting LED.")}
-                  .value=${d.blue ?? 0} .min=${0} .max=${255}
-                  @change=${(e) => this._updateField("blue", e.detail.value)}></mesh-number-input>
-                <mesh-number-input .label=${PL("Current")} .description=${PL("Drive current for the LED output.")}
+            <mesh-number-input .label=${PL("Current")} .description=${PL("Drive current for the LED output.")}
                   .value=${d.current ?? 0} .min=${0} .max=${31}
                   @change=${(e) => this._updateField("current", e.detail.value)}></mesh-number-input>
-              </div>
-            </div>
-          ` : ""}
+            <mesh-number-input .label=${PL("Red")} .description=${PL("The red level of the ambient lighting LED.")}
+                  .value=${d.red ?? 0} .min=${0} .max=${255}
+                  @change=${(e) => this._updateField("red", e.detail.value)}></mesh-number-input>
+            <mesh-number-input .label=${PL("Green")} .description=${PL("The green level of the ambient lighting LED.")}
+                  .value=${d.green ?? 0} .min=${0} .max=${255}
+                  @change=${(e) => this._updateField("green", e.detail.value)}></mesh-number-input>
+            <mesh-number-input .label=${PL("Blue")} .description=${PL("The blue level of the ambient lighting LED.")}
+                  .value=${d.blue ?? 0} .min=${0} .max=${255}
+                  @change=${(e) => this._updateField("blue", e.detail.value)}></mesh-number-input>
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -959,42 +877,37 @@ class MeshSettingsDetectionSensor extends ModuleConfigPanel {
           <p>${PL("Configure a GPIO-based detection sensor that sends alerts on the mesh.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("Detection Sensor Enabled")} .description=${PL("Enables the detection sensor module, it needs to be enabled on both the node with the sensor, and any nodes that you want to receive detection sensor text messages or view the detection sensor log and chart.")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("Detection Sensor Enabled")} .description=${PL("Enables the detection sensor module, it needs to be enabled on both the node with the sensor, and any nodes that you want to receive detection sensor text messages or view the detection sensor log and chart.")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-
-          ${d.enabled ? html`
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-number-input .label=${PL("GPIO Pin to monitor")} .description=${PL("GPIO pin watched for state changes. 0 disables the module.")}
-                  .value=${d.monitor_pin ?? 0} .min=${0} .max=${48}
-                  @change=${(e) => this._updateField("monitor_pin", e.detail.value)}></mesh-number-input>
-                <mesh-interval-select kind="detection_minimum" .minSecs=${0} .label=${PL("Minimum time between detection broadcasts")}
+            <mesh-interval-select kind="detection_minimum" .minSecs=${0} .label=${PL("Minimum time between detection broadcasts")}
                   .description=${PL("Minimum time between detection broadcasts.")}
                   .value=${d.minimum_broadcast_secs ?? 0}
                   @change=${(e) => this._updateField("minimum_broadcast_secs", e.detail.value)}></mesh-interval-select>
-                <mesh-interval-select kind="detection_state" .minSecs=${0} .label=${PL("State Broadcast Interval")}
+            <mesh-interval-select kind="detection_state" .minSecs=${0} .label=${PL("State Broadcast Interval")}
                   .description=${PL("How often to send the detection sensor state to the mesh, whether or not anything was detected. 0 sends only on detection.")}
                   .value=${d.state_broadcast_secs ?? 0}
                   @change=${(e) => this._updateField("state_broadcast_secs", e.detail.value)}></mesh-interval-select>
-                <mesh-text-input .label=${PL("Name")}
+            <mesh-toggle .label=${PL("Send Bell")} .description=${PL("Send ASCII bell with alert message. Useful for triggering external notification on bell.")}
+                .checked=${d.send_bell === true}
+                @change=${(e) => this._updateField("send_bell", e.detail.checked)}></mesh-toggle>
+            <mesh-text-input .label=${PL("Name")}
                   .description=${PL("Sensor name for mesh messages")}
                   .value=${d.name || ""}
                   @change=${(e) => this._updateField("name", String(e.detail.value || "").slice(0, 20))}></mesh-text-input>
-                <mesh-select .label=${PL("Trigger Type")}
+            <mesh-number-input .label=${PL("GPIO Pin to monitor")} .description=${PL("GPIO pin watched for state changes. 0 disables the module.")}
+                  .value=${d.monitor_pin ?? 0} .min=${0} .max=${48}
+                  @change=${(e) => this._updateField("monitor_pin", e.detail.value)}></mesh-number-input>
+            <mesh-select .label=${PL("Trigger Type")}
                   .description=${PL("Type of trigger event")}
                   .value=${String(d.detection_trigger_type || "LOGIC_LOW")}
                   .options=${DETECTION_TRIGGER_TYPES}
                   @change=${(e) => this._updateField("detection_trigger_type", e.detail.value)}></mesh-select>
-              </div>
-              <mesh-toggle .label=${PL("Send Bell")} .description=${PL("Send ASCII bell with alert message. Useful for triggering external notification on bell.")}
-                .checked=${d.send_bell === true}
-                @change=${(e) => this._updateField("send_bell", e.detail.checked)}></mesh-toggle>
-              <mesh-toggle .label=${PL("Use Internal Pull-up")} .description=${PL("Enable the internal pull-up resistor on the monitor pin.")}
+            <mesh-toggle .label=${PL("Use Internal Pull-up")} .description=${PL("Enable the internal pull-up resistor on the monitor pin.")}
                 .checked=${d.use_pullup === true}
                 @change=${(e) => this._updateField("use_pullup", e.detail.checked)}></mesh-toggle>
-            </div>
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
@@ -1022,28 +935,23 @@ class MeshSettingsPaxcounter extends ModuleConfigPanel {
           <p>${PL("Count nearby WiFi and BLE devices and broadcast counts on the mesh.")}</p>
         </div>
         <div class="settings-panel-body">
-          <mesh-toggle .label=${PL("PAX Counter Enabled")} .description=${PL("When enabled, the PAX Counter module counts nearby WiFi and Bluetooth devices. Both WiFi and Bluetooth must be disabled for PAX counter to work.")}
+          <div class="settings-section">
+            <mesh-toggle .label=${PL("PAX Counter Enabled")} .description=${PL("When enabled, the PAX Counter module counts nearby WiFi and Bluetooth devices. Both WiFi and Bluetooth must be disabled for PAX counter to work.")}
             .checked=${d.enabled === true}
             @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
-
-          ${d.enabled ? html`
-            <div class="settings-section">
-              <div class="form-grid">
-                <mesh-interval-select kind="pax_counter" .minSecs=${0} .label=${PL("Update Interval")}
+            <mesh-interval-select kind="pax_counter" .minSecs=${0} .label=${PL("Update Interval")}
                   .description=${PL("How often to send the device counts to the mesh.")}
                   .value=${d.paxcounter_update_interval ?? 0}
                   @change=${(e) => this._updateField("paxcounter_update_interval", e.detail.value)}></mesh-interval-select>
-              </div>
-              <mesh-toggle .label=${PL("WiFi Threshold")}
+            <mesh-toggle .label=${PL("WiFi Threshold")}
                 .description=${PL("RSSI threshold for counting WiFi devices.")}
                 .checked=${d.wifi_threshold !== 0}
                 @change=${(e) => this._updateField("wifi_threshold", e.detail.checked ? -80 : 0)}></mesh-toggle>
-              <mesh-toggle .label=${PL("BLE Threshold")}
+            <mesh-toggle .label=${PL("BLE Threshold")}
                 .description=${PL("RSSI threshold for counting BLE devices.")}
                 .checked=${d.ble_threshold !== 0}
                 @change=${(e) => this._updateField("ble_threshold", e.detail.checked ? -80 : 0)}></mesh-toggle>
-            </div>
-          ` : ""}
+          </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>
