@@ -22,5 +22,9 @@ COPY LICENSE NOTICE.md /usr/share/doc/mt_sw_radio_usb/
 COPY --chmod=0755 run.sh /usr/local/bin/start-meshtasticd
 ARG BUILD_VERSION
 ENV ADDON_VERSION=$BUILD_VERSION
+# The base image sets HEALTHCHECK NONE, and Supervisor then keeps the app "starting" forever
+# (any healthcheck entry counts, and it waits for a health result). Report healthy; the
+# integration checks the radio port itself.
+HEALTHCHECK --interval=10s --timeout=5s CMD exit 0
 WORKDIR /data
 CMD ["/usr/local/bin/start-meshtasticd"]
