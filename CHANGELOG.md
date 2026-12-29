@@ -50,6 +50,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Ocena sygnału i kolory ocen w Zdrowiu sieci jak w aplikacji; przyciski przybliżania mapy w stylu aplikacji.
 
 ### Poprawione błędy
+- Zdrowie sieci (także Podsumowanie) i linie sąsiadów na mapie oceniają sygnał tymi samymi progami co reszta panelu, zależnie od presetu radia.
 - Zdrowie sieci: Środowisko i Ruch nie pokazują już „brak danych”, gdy dane są; drugie kliknięcie zakładki wraca do listy.
 - Lista węzłów: równy układ SNR, RSSI i oceny; ocena nie jest zaniżana przez szum innego węzła. Na telefonie ponowne kliknięcie zakładki przewija do góry.
 - Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
@@ -298,6 +299,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Signal rating and rating colours in Network health follow the app; map zoom buttons match the app style.
 
 ### Fixed
+- Network health (including Summary) and neighbor lines on the map rate the signal with the same thresholds as the rest of the panel, following the radio preset.
 - Network health: Environment and Traffic no longer show “no data” when there is data; a second tap on the tab returns to the list.
 - Node list: evenly spaced SNR, RSSI and rating; the rating is no longer lowered by another node’s noise floor. On a phone, tapping the tab again scrolls to the top.
 - Channel entities and notifications stay on their channel when channels are reordered on the radio.

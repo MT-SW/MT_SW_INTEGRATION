@@ -22,6 +22,7 @@
 
 import { LitElement, html } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
+import { signalQuality, SIGNAL_HEX } from "./signal-quality.js";
 import "./antenna.js";
 import "./horizon.js";
 import { attachPlanner } from "./planner/planner-ui.js";
@@ -348,17 +349,12 @@ function spreadOverlapping(map, nodes) {
   return placed;
 }
 
-function snrColor(snr) {
+/* Linia sąsiada w kolorze oceny sygnału, takim jak w reszcie panelu (progi presetu bramki). */
+function snrColor(snr, dark) {
   if (snr === null || snr === undefined) {
     return "#9E9E9E";
   }
-  if (snr >= 0) {
-    return "#4CAF50";
-  }
-  if (snr >= -8) {
-    return "#F5C839";
-  }
-  return "#E57373";
+  return SIGNAL_HEX[dark ? "dark" : "light"][signalQuality(snr)];
 }
 
 class MeshMapTab extends LitElement {
@@ -712,7 +708,7 @@ class MeshMapTab extends LitElement {
               [node.latitude, node.longitude],
               [peer.latitude, peer.longitude],
             ],
-            { color: snrColor(neighbor.snr), weight: 2, opacity: 0.7 }
+            { color: snrColor(neighbor.snr, this._isDark()), weight: 2, opacity: 0.7 }
           )
             .bindTooltip(
               `${escapeHtml(node.long_name || node.node_hex)} ↔ ${escapeHtml(

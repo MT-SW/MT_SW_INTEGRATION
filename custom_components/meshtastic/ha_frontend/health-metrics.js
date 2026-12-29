@@ -11,7 +11,7 @@
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import "./chart.js";
 import { t } from "./i18n.js";
-import { signalBadge } from "./signal-quality.js";
+import { signalBadge, signalLevel } from "./signal-quality.js";
 import { applyPoints, nodePrefs, swapBattery } from "./display-prefs.js";
 import { renderMetricInfo, metricInfoStyles } from "./metric-info.js";
 import { csvSafe } from "./planner/planner-format.js";
@@ -73,7 +73,7 @@ function levelOf(metric, v) {
   const step = (good, medium, bad) => (v >= good ? "good" : v >= medium ? "ok" : v >= bad ? "bad" : "critical");
   switch (metric) {
     case "power": return step(50, 20, 5);
-    case "signal": return step(0, -7.5, -15);
+    case "signal": return signalLevel(v);
     case "ether": return v < 15 ? "good" : v < 25 ? "ok" : v < 40 ? "bad" : "critical";
     case "neighbors": return v >= 3 ? "good" : v >= 2 ? "ok" : v >= 1 ? "bad" : "critical";
     default: return "good";

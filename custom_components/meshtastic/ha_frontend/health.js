@@ -11,6 +11,7 @@
 import { renderSummary, summaryStyles } from "./summary.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { METRICS } from "./health-metrics.js";
+import { signalLevel } from "./signal-quality.js";
 import { csvSafe } from "./planner/planner-format.js";
 
 const TEXT = {
@@ -152,7 +153,7 @@ function level(score) {
 /* Ocena jednej cechy: 2 dobrze, 1 średnio, 0 źle, null brak danych. */
 function rateSnr(snr) {
   if (snr === null || snr === undefined) return null;
-  return snr >= 0 ? 2 : snr >= -7.5 ? 1 : 0;
+  return { good: 2, ok: 1 }[signalLevel(snr)] || 0;
 }
 function rateBattery(level) {
   if (typeof level !== "number") return null;

@@ -151,6 +151,11 @@ export function signalQuality(snr, rssi, preset, noiseFloor) {
   return hasRssi ? rssiQuality(rssi) : "none";
 }
 
+/* Ta sama ocena w czterech stopniach zdrowia sieci i linii sąsiadów (progi presetu bramki). */
+export function signalLevel(snr) {
+  return { good: "good", fair: "ok", bad: "bad", none: "critical" }[signalQuality(snr)];
+}
+
 /* ---- kolory ---------------------------------------------------------- */
 
 let darkCache = { at: 0, value: true };

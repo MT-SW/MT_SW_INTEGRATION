@@ -5,6 +5,7 @@
 /* Podsumowanie sieci: te same liczby i progi co ekran „Podsumowanie” w aplikacji. */
 import { html, css } from "./vendor/lit/lit-element.js";
 import { presenceState } from "./presence.js";
+import { signalLevel } from "./signal-quality.js";
 
 const DAY = 86400;
 const C = { good: "var(--primary-color)", ok: "#f4212e", bad: "#b03cff", critical: "var(--primary-text-color)", unknown: "#4ea1ff" };
@@ -30,6 +31,7 @@ export function renderSummary(hass, nodes, messages) {
   const realBattery = battery.filter((n) => n.battery_level <= 100);
   const avgBattery = avg(realBattery.map((n) => n.battery_level));
   const snrNodes = have("snr");
+  const isWeak = (n) => ["bad", "critical"].includes(signalLevel(n.snr));
   const util = have("channel_utilization").map((n) => n.channel_utilization);
   const air = have("air_util_tx").map((n) => n.air_util_tx);
   const noise = avg(have("noise_floor").map((n) => n.noise_floor));
@@ -38,7 +40,7 @@ export function renderSummary(hass, nodes, messages) {
 
   const attention = [
     ...battery.filter((n) => n.battery_level < 20).map((n) => `${name(n)}: ${L("bateria", "battery")} ${n.battery_level}%`),
-    ...snrNodes.filter((n) => n.snr < -10).map((n) => `${name(n)}: ${L("słaby sygnał", "weak signal")} ${n.snr.toFixed(1)} dB`),
+    ...snrNodes.filter(isWeak).map((n) => `${name(n)}: ${L("słaby sygnał", "weak signal")} ${n.snr.toFixed(1)} dB`),
     ...have("channel_utilization").filter((n) => n.channel_utilization >= 25).map((n) => `${name(n)}: ${L("wysokie zajęcie kanału", "high channel use")} ${n.channel_utilization.toFixed(1)}%`),
   ];
 
@@ -102,9 +104,9 @@ export function renderSummary(hass, nodes, messages) {
     ${active + away ? card(L("Aktywność", "Activity"), "mdi:account-outline", html`<div class="row2">${big(active, L("aktywnych", "active"))}${big(away, L("nieobecnych", "away"))}</div>`) : ""}
     ${card(L("Zasilanie", "Power"), "mdi:battery-outline", html`${distribution(battery.map((n) => step(n.battery_level, 50, 20, 5)))}
       <p>${L("Słaba bateria", "Low battery")}: ${battery.filter((n) => n.battery_level < 20).length}, ${L("zasilanie zewnętrzne", "external power")}: ${battery.filter((n) => n.battery_level > 100).length}</p>`)}
-    ${card(L("Sygnał", "Signal"), "mdi:signal-cellular-3", html`${distribution(snrNodes.map((n) => step(n.snr, 0, -7.5, -15)))}
+    ${card(L("Sygnał", "Signal"), "mdi:signal-cellular-3", html`${distribution(snrNodes.map((n) => signalLevel(n.snr)))}
       ${snrNodes.length ? html`<p>${L("Najlepszy sygnał", "Best signal")}</p>${bars(top(snrNodes, (n) => n.snr).map((n) => [name(n), Math.max(0, n.snr + 30), `${n.snr.toFixed(1)} dB`]))}` : ""}
-      <p>${L("Węzły ze słabym sygnałem", "Nodes with weak signal")}: ${snrNodes.filter((n) => n.snr < -10).length}</p>`)}
+      <p>${L("Węzły ze słabym sygnałem", "Nodes with weak signal")}: ${snrNodes.filter(isWeak).length}</p>`)}
     ${card(L("Eter", "Airtime"), "mdi:signal", util.length || air.length
       ? html`${[[L("Średnie zajęcie kanału", "Average channel use"), avg(util)], [L("Największe zajęcie kanału", "Highest channel use"), util.length ? Math.max(...util) : null], [L("Średni czas nadawania", "Average air time"), avg(air)]]
           .filter(([, v]) => v !== null)
