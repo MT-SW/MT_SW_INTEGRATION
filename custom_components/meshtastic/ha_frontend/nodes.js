@@ -28,8 +28,6 @@ import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
 import "./node-menu.js";
-import { compassSupported } from "./node-compass.js";
-import { nodePrefs, setNodeText } from "./display-prefs.js";
 import { isMuted } from "./message-tools.js";
 import { buildTraceView, hasValidPosition, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import { screenStyles } from "./health-metrics.js";
@@ -789,7 +787,20 @@ class MeshNodesTab extends LitElement {
         console.warn("MT_SW: nie udało się odczytać wyciszeń", err);
       }
     }
-    this.renderRoot.querySelector("mtsw-node-menu").open(this._nodeMenuItems(node, mutes, admin), x, y);
+    this.renderRoot.querySelector("mtsw-node-menu").open(this._nodeMenuItems(node, mutes, admin), this._menuPlace(node, y));
+  }
+
+  /* Jak w aplikacji: okienko przy lewej krawędzi karty, pod polem wyszukiwania i nad paskiem zakładek. */
+  _menuPlace(node, y) {
+    const card = this.renderRoot.querySelector(".node-card");
+    const search = this.renderRoot.querySelector(".search-bar");
+    const tabs = this.getRootNode().querySelector?.(".tab-bar")?.getBoundingClientRect();
+    return {
+      x: card ? card.getBoundingClientRect().left : 8,
+      y,
+      top: Math.max(8, search ? search.getBoundingClientRect().bottom + 4 : 8),
+      bottom: tabs && tabs.top > window.innerHeight / 2 ? tabs.top - 4 : window.innerHeight - 8,
+    };
   }
 
   /* Pozycje, kolejność i potwierdzenia jak w menu węzła aplikacji (NodeContextMenu.kt). */
@@ -814,28 +825,12 @@ class MeshNodesTab extends LitElement {
     const muteKey = `dm:${node.node_id}`;
     const muted = isMuted(mutes, muteKey);
     const items = [
-      { icon: "mdi:message-text-outline", label: tr("Wiadomość", "Message"), disabled: ignored, run: () => this._openDm(node) },
-      {
-        icon: "mdi:pencil-outline",
-        label: tr("Ustaw nazwę własną", "Set display name"),
-        input: {
-          title: tr("Nazwa własna", "Display name"),
-          value: nodePrefs(node.node_id).name || "",
-          hint: tr(
-            "Widoczna tylko w tej przeglądarce. Udostępnianie i eksport używają prawdziwej nazwy węzła. Puste pole przywraca prawdziwą.",
-            "Visible only in this browser. Sharing and export use the node's real name. Leave empty to restore it."
-          ),
-        },
-        run: (value) => {
-          setNodeText(node.node_id, "name", value);
-          window.dispatchEvent(new CustomEvent("mtsw-display-prefs"));
-        },
-      },
+      { icon: "mdi:message-text-outline", label: tr("Wiadomość", "Message"), disabled: ignored || Boolean(node.is_unmessagable), run: () => this._openDm(node) },
     ];
     if (admin) {
       items.push(
         {
-          icon: node.is_favorite ? "mdi:star" : "mdi:star-outline",
+          icon: "mdi:star-outline",
           label: node.is_favorite ? tr("Usuń z ulubionych", "Remove from favorites") : tr("Dodaj do ulubionych", "Add to favorites"),
           disabled: ignored,
           confirm: {
@@ -886,15 +881,6 @@ class MeshNodesTab extends LitElement {
           },
         }
       );
-    }
-    if (validPoint(node) && compassSupported()) {
-      items.push({
-        icon: "mdi:compass-outline",
-        label: tr("Otwórz kompas", "Open compass"),
-        run: () => {
-          this.renderRoot.querySelector("mtsw-compass").open(node);
-        },
-      });
     }
     if (admin) {
       items.push(
@@ -2030,7 +2016,6 @@ class MeshNodesTab extends LitElement {
 
     return html`
       <mtsw-node-menu .hass=${this.hass}></mtsw-node-menu>
-      <mtsw-compass .hass=${this.hass}></mtsw-compass>
       <div class="master">
       <div class="tab-content">
         ${this._renderCounts(nodes)}

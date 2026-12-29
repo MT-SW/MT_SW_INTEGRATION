@@ -28,8 +28,8 @@ class MtswNodeMenu extends LitElement {
     clearTimeout(this._toastTimer);
   }
 
-  open(items, x, y) {
-    this._menu = { items, x, y, opened: Date.now() };
+  open(items, place) {
+    this._menu = { items, ...place, opened: Date.now() };
     this._ask = null;
     this._now = Date.now();
     window.addEventListener("keydown", this._onKey);
@@ -48,9 +48,11 @@ class MtswNodeMenu extends LitElement {
     // menu trzyma się w całości na ekranie, przy miejscu przytrzymania
     const box = this.renderRoot.querySelector(".menu");
     if (!box) return;
+    const { x, y, top, bottom } = this._menu;
+    box.style.maxHeight = `${bottom - top}px`;
     const { width, height } = box.getBoundingClientRect();
-    box.style.left = `${Math.max(8, Math.min(this._menu.x, window.innerWidth - width - 8))}px`;
-    box.style.top = `${Math.max(8, Math.min(this._menu.y, window.innerHeight - height - 8))}px`;
+    box.style.left = `${Math.max(8, Math.min(x, window.innerWidth - width - 8))}px`;
+    box.style.top = `${Math.max(top, Math.min(y, bottom - height))}px`;
   }
 
   _say(text) {
@@ -126,8 +128,8 @@ class MtswNodeMenu extends LitElement {
     return css`
       .back { position: fixed; inset: 0; z-index: 2000; }
       .back.dim { background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
-      .menu { position: fixed; display: flex; flex-direction: column; min-width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; padding: 6px 0; border-radius: 16px; background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); user-select: none; -webkit-user-select: none; }
-      .menu button { display: flex; align-items: center; gap: 14px; flex: none; min-height: 46px; padding: 0 18px; border: none; background: none; color: inherit; font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+      .menu { position: fixed; display: flex; flex-direction: column; min-width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box; overflow-y: auto; padding: 8px 0; border: 1px solid var(--divider-color); border-radius: 26px; background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); user-select: none; -webkit-user-select: none; }
+      .menu button { display: flex; align-items: center; gap: 18px; flex: none; min-height: 50px; padding: 0 20px; border: none; background: none; color: inherit; font: inherit; font-size: 16px; text-align: start; cursor: pointer; }
       .menu button:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
       .menu button:disabled { opacity: 0.4; cursor: default; }
       .menu button.danger { color: var(--error-color, #db4437); }
