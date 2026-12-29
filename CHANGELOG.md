@@ -11,6 +11,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Bluetooth z PIN-em: przy dodawaniu i ponownej konfiguracji radia można wpisać jego stały PIN (Bluetooth komputera z Home Assistantem, nie przez pośrednika).
+- „Dostęp dla innych programów”: można ustawić hasło (8–32 znaki), bez którego program nie skorzysta z radia. Domyślnie wyłączone.
 - Przytrzymanie węzła na liście (prawy przycisk myszy na komputerze) otwiera menu węzła jak w aplikacji; „Otwórz widok sieci” pokazuje panoramę terenu w stronę węzła.
 - Ustawienia ułożone jak w aplikacji: działy „Konfiguracja”, „Kopia zapasowa i przywracanie”, „Zarządzanie” i „Zaawansowane”; na każdym ekranie radia i modułów karty i pola w kolejności z aplikacji; „Funkcje MT_SW” podzielone na te same działy. SOS w Funkcjach MT_SW otwiera od razu ustawienia (kanały, węzły, wiadomość, powtarzanie, odbiór, historia, przytrzymanie). Wyszukiwarka ustawień znajduje nasze funkcje; „Mesh Link Planer” otwiera od razu planer; usunięte martwe skróty i przycisk zgłoszeń przez GitHub.
 - SOS: brakujące opcje z aplikacji — osobne treści dla adresatów, powiadomienie o odpowiedzi, alarm po drugim SOS, ciche godziny, syrena / dzwonek / cichy, usuwanie i zapis historii, „Dotyk” i 1 s, wybór kart z przyciskiem SOS.
@@ -313,6 +315,8 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- Bluetooth with a PIN: the radio's fixed PIN can be entered when adding or reconfiguring it (the Bluetooth of the Home Assistant computer, not through a proxy).
+- “Access for other programs”: an optional password (8–32 characters) without which a program cannot use the radio. Off by default.
 - Holding a node in the list (right click on a computer) opens the node menu as in the app; “Open mesh view” shows the terrain panorama facing the node.
 - Settings laid out like the app: “Configuration”, “Backup and restore”, “Administration” and “Advanced” sections; on every radio and module screen the cards and fields follow the app's order; “Funkcje MT_SW” split into the same sections. SOS in Funkcje MT_SW opens its settings directly (channels, nodes, message, repeating, receiving, history, hold time). The settings search finds our features; “Mesh Link Planner” opens the planner; dead shortcuts and the GitHub report button are removed.
 - SOS: the missing options from the app — a text per recipient, notification of answers, alarm after a second SOS, quiet hours, siren / bell / silent, history removal and export, “Tap” and 1 s, choice of tabs with the SOS button.

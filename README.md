@@ -248,6 +248,7 @@ Klient webowy i proxy TCP są domyślnie wyłączone.
 
 - Klient webowy MT_SW (domyślnie port 4408) — zbudowany na najnowszej wersji oficjalnego klienta meshtastic/web (wrzesień 2026), w barwach MT_SW (logo, złoto #F5C839 i granat #2C2D3C), z pełnym polskim tłumaczeniem i tłumaczeniami w 22 językach. Nawigacja działa na adresach z `#`, więc odświeżenie strony nie gubi widoku, a bazę węzłów i wiadomości trzyma w przeglądarce. Łączy się z radiem przez integrację, więc nie zrywa połączenia Home Assistanta. Otwiera się z zakładki Radio w panelu; strona z instrukcją połączenia jest po polsku lub angielsku. Uwaga: protokół radia nie ma uwierzytelniania, więc każdy z dostępem do Home Assistanta może wtedy sterować bramką. Opis budowania i wszystkie nasze zmiany względem oryginału są w `meshtastic_web/MTSW_WEB_CLIENT.md` i `meshtastic_web/mtsw-web-client.patch`.
 - Lokalne proxy TCP (domyślnie port 4403), które pozwala innym klientom współdzielić jedno połączenie z radiem. Radio zwykle obsługuje jednego klienta naraz, więc inne aplikacje łącz przez to proxy, a nie wprost z adresem radia
+- Opcjonalne hasło tego dostępu (8–32 znaki, domyślnie wyłączone): program musi je podać, zanim coś przeczyta lub wyśle (aplikacja na Androida sama o nie zapyta; narzędzia bez takiej funkcji się nie połączą). Połączenie nie jest szyfrowane. Kod hasła i parowania PIN-em: Yevhen Fastiuk, oryginał (MIT).
 - **Klient webowy MT_SW:** wbudowany klient webowy przebudowany na najnowszej wersji oryginału (z 19.10.2026) z naszą oprawą (nazwa, logo, kolory, mapa OpenStreetMap) i pełnym polskim tłumaczeniem; nowe teksty (blokada radia, status dostarczenia wiadomości, Mesh Beacon, czujniki, administracja) są przetłumaczone.
 
 </details>
@@ -310,6 +311,7 @@ Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 
 - Home Assistant 2024.11.0 lub nowszy — integracja sama dobiera API rejestru urządzeń i jednostek, więc działa zarówno na starszych wersjach (np. w kontenerze Dockera na OpenMediaVault), jak i na najnowszych
 - **Połączenie z radiem:** TCP (WiFi/Ethernet), USB (port szeregowy), Bluetooth albo radio USB MeshTadpole przez dodatek [MT_SW_Radio_USB](#pl-radio-usb)
+- **Bluetooth z PIN-em:** ustaw w radiu parowanie stałym PIN-em i wpisz go przy dodawaniu lub ponownej konfiguracji. Działa na Bluetooth komputera z Home Assistantem (Linux); przy pośredniku Bluetooth PIN ustawia się w pośredniku.
 
 <a id="pl-radio-usb"></a>
 
@@ -382,6 +384,7 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 ## 🙏 Źródła funkcji
 
 - Integracja zawiera kod z meshtastic/home-assistant (© Pascal Brogle, MIT)
+- Parowanie Bluetooth stałym PIN-em i hasło „Dostępu dla innych programów” pochodzą z meshtastic/home-assistant (© 2026 Yevhen Fastiuk, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — z tego projektu pochodzi zakładka Ustawienia; pozostałe zakładki panelu są własne
 - „Uzupełnij z sieci” czyta (tylko na życzenie) publiczne strony: MeshView, lorastats.pl, MeshMap (meshtastic.liamcottle.net), PotatoMesh. Działa jak w aplikacji MT_SW; kod jest własny.
 - Dodatek MT_SW_Radio_USB powstał na podstawie [bruschill/ha-meshtasticd](https://github.com/bruschill/ha-meshtasticd) (MIT); przy instalacji pobiera program `meshtasticd` (GPL-3.0)
@@ -618,6 +621,7 @@ The web client and the TCP proxy are disabled by default.
 
 - MT_SW web client (port 4408 by default) — built on the latest official meshtastic/web client (September 2026), in MT_SW colours (logo, gold #F5C839 and navy #2C2D3C), with a full Polish translation and translations in 22 languages. Navigation uses `#` addresses, so reloading the page keeps the view, and the node and message database is kept in the browser. It talks to the radio through the integration, so Home Assistant's own connection is not dropped. It opens from the Radio tab of the panel; the connection instructions page is in Polish or English. Note: the radio protocol has no authentication, so anyone with access to Home Assistant can then control the gateway. How it is built and all our changes relative to the original are in `meshtastic_web/MTSW_WEB_CLIENT.md` and `meshtastic_web/mtsw-web-client.patch`.
 - Local TCP proxy (port 4403 by default) that lets other clients share the single connection to the radio. The radio usually serves one client at a time, so connect other apps through this proxy rather than straight to the radio's address
+- An optional password for this access (8–32 characters, off by default): a program must send it before it can read or send anything (the Android app asks for it by itself; tools without that cannot connect). The connection is not encrypted. Password and PIN pairing code: Yevhen Fastiuk, original project (MIT).
 - **MT_SW web client:** the built-in web client was rebuilt on the latest upstream version (from 2026-10-19) with our branding (name, logo, colours, OpenStreetMap map) and a full Polish translation; the new texts (radio lockdown, message delivery status, Mesh Beacon, sensors, administration) are translated.
 
 </details>
@@ -680,6 +684,7 @@ A steadier connection, tidy devices and reliable settings saving.
 
 - Home Assistant 2024.11.0 or newer — the integration picks the right device-registry and unit APIs by itself, so it runs on older versions (e.g. in a Docker container on OpenMediaVault) as well as on the newest ones
 - **Connection to the radio:** TCP (WiFi/Ethernet), USB (serial port), Bluetooth, or a MeshTadpole USB radio through the [MT_SW_Radio_USB](#en-radio-usb) app
+- **Bluetooth with a PIN:** set the radio to fixed-PIN pairing and enter the PIN when adding or reconfiguring it. Works with the Bluetooth of the Home Assistant computer (Linux); with a Bluetooth proxy the PIN is set in the proxy.
 
 <a id="en-radio-usb"></a>
 
@@ -751,6 +756,7 @@ MT_SW is free and built by the community in their spare time. If you want to hel
 ## 🙏 Sources
 
 - The integration contains code from meshtastic/home-assistant (© Pascal Brogle, MIT)
+- Bluetooth pairing with a fixed PIN and the password of “Access for other programs” come from meshtastic/home-assistant (© 2026 Yevhen Fastiuk, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — the Settings tab comes from that project; the other panel tabs are our own
 - "Fill in from the internet" reads public pages (only on request): MeshView, lorastats.pl, MeshMap (meshtastic.liamcottle.net), PotatoMesh. It works like in the MT_SW app; the code is our own.
 - The MT_SW_Radio_USB app is based on [bruschill/ha-meshtasticd](https://github.com/bruschill/ha-meshtasticd) (MIT); during installation it downloads `meshtasticd` (GPL-3.0)
