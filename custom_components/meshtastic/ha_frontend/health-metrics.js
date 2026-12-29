@@ -127,8 +127,8 @@ export const screenStyles = css`
   .screen-controls { flex: none; padding: 0 12px; }
   .screen-controls .bar, .screen-controls .range-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; margin: 4px 0 8px; }
   .screen-controls .range-chip { flex: none; white-space: nowrap; }
-  .screen-chart { flex: 0 0 45%; min-height: 0; overflow-y: auto; padding: 0 12px; }
-  .screen.expanded .screen-chart { flex: 1; }
+  .screen-chart { flex: 0 1 auto; max-height: 45%; min-height: 0; overflow-y: auto; padding: 0 12px; }
+  .screen.expanded .screen-chart { flex: 1; max-height: none; }
   .screen-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
   .screen.expanded .screen-list { display: none; }
   .screen-bottom { flex: none; display: flex; justify-content: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--divider-color); }
