@@ -35,6 +35,8 @@ class MeshNodeStats extends LitElement {
       nodeId: { type: Number },
       /* { mode: "packets" | "resources" } — nowy obiekt = nowe pobranie */
       request: { type: Object },
+      /* same bieżące wartości, bez wykresów — te rysuje widok metryk */
+      summaryOnly: { type: Boolean },
       _data: { type: Object },
     };
   }
@@ -165,7 +167,7 @@ class MeshNodeStats extends LitElement {
           : `${formatKb(item.used, lang)} / ${formatKb(item.total, lang)} (${formatNumber(item.pct, lang, 1)}%)`;
       return this._row(res.labelKey, value);
     });
-    const charts = buildResourceCharts(rows, (key) => t(this.hass, key));
+    const charts = this.summaryOnly ? [] : buildResourceCharts(rows, (key) => t(this.hass, key));
 
     return html`
       ${title} ${this._row("nodes.resources.sampled", this._absoluteTime(rows[rows.length - 1].ts))}
@@ -186,7 +188,9 @@ class MeshNodeStats extends LitElement {
               </div>
             `
           )
-        : html`<div class="route-note">${t(this.hass, "nodes.resources.need_more")}</div>`}
+        : this.summaryOnly
+          ? ""
+          : html`<div class="route-note">${t(this.hass, "nodes.resources.need_more")}</div>`}
     `;
   }
 

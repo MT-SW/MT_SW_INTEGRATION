@@ -27,7 +27,7 @@ export const METRICS = [
   { id: "signal", pl: "Sygnał", en: "Signal", charts: ["snr", "rssi", "noise"], kinds: { signal: "signal", stats: "local_stats" } },
   { id: "ether", pl: "Eter", en: "Airtime", charts: ["airtime"], kinds: { device: "device_metrics" } },
   { id: "environment", pl: "Środowisko", en: "Environment", charts: ["temperature", "humidity", "pressure"], kinds: { environment: "environment_metrics" } },
-  { id: "resources", pl: "Zasoby", en: "Resources", kinds: { stats: "local_stats", extended: "local_stats_extended" } },
+  { id: "resources", pl: "Zasoby", en: "Resources", kinds: { stats: "local_stats", extended: "local_stats_extended", host: "host_metrics" } },
   { id: "traffic", pl: "Ruch", en: "Traffic", kinds: { stats: "local_stats" } },
   { id: "neighbors", pl: "Sąsiedzi", en: "Neighbors", kinds: { neighbors: "neighbor_count" } },
 ];
@@ -93,11 +93,15 @@ const CHART_LEVEL = { battery: "power", snr: "signal", airtime: "ether" };
 const TAB_ICON = { power: "mdi:battery-outline", signal: "mdi:signal-cellular-outline", ether: "mdi:signal", environment: "mdi:thermometer", resources: "mdi:chip", traffic: "mdi:swap-vertical", neighbors: "mdi:account-group" };
 const TYPES = [["line", "Linia", "Line"], ["gauge", "Zegar", "Gauge"], ["bars", "Słupki", "Bars"], ["heat", "Mapa cieplna", "Heatmap"]];
 
-/* Widoki tylko do szczegółów węzła (bez zakładki w Zdrowiu sieci). */
+/* Widoki w szczegółach węzła. Bez listy "charts" pokazujemy wszystkie wykresy z podanych źródeł. */
 const EMBEDDED = [
   { id: "device", pl: "Metryka urządzenia", en: "Device metrics", charts: ["battery", "voltage", "airtime"], kinds: { device: "device_metrics" } },
+  { id: "environment", pl: "Środowisko", en: "Environment", kinds: { environment: "environment_metrics" } },
+  { id: "air", pl: "Jakość powietrza", en: "Air quality", kinds: { air: "air_quality_metrics" } },
+  { id: "pax", pl: "PAX", en: "PAX", kinds: { pax: "paxcounter" } },
 ];
-const metricById = (id) => METRICS.find((m) => m.id === id) || EMBEDDED.find((m) => m.id === id);
+const metricById = (id, embed) =>
+  (embed && EMBEDDED.find((m) => m.id === id)) || METRICS.find((m) => m.id === id) || EMBEDDED.find((m) => m.id === id);
 
 class MtswHealthMetrics extends LitElement {
   static get properties() {
@@ -130,6 +134,7 @@ class MtswHealthMetrics extends LitElement {
       _days: { state: true },
       _info: { state: true },
       _sel: { state: true },
+      _field: { state: true },
       _asked: { state: true },
     };
   }
@@ -137,6 +142,7 @@ class MtswHealthMetrics extends LitElement {
   constructor() {
     super();
     this._type = "line";
+    this._field = null;
     this._problems = false;
     this._more = false;
     this.nodes = [];
@@ -338,13 +344,14 @@ class MtswHealthMetrics extends LitElement {
   }
 
   async _open(node) {
+    if (this._detail !== node) this._field = this.embed?.field || null;
     this._detail = node;
     this._hist = null;
     this._loading = true;
     this._sel = null;
     this._asked = "";
     this._loadRetention();
-    const metric = metricById(this._metric);
+    const metric = metricById(this._metric, this.embed);
     const hist = {};
     await Promise.all(
       Object.entries(metric.kinds).map(async ([key, kind]) => {
@@ -368,14 +375,19 @@ class MtswHealthMetrics extends LitElement {
     return (points || []).filter((p) => p && p.ts >= from);
   }
 
-  _charts() {
+  /* minPoints 1: lista odczytów pokazuje też pojedynczy odczyt. */
+  _charts(minPoints = 2) {
     const tr = (k) => t(this.hass, k);
     const h = this._hist || {};
-    const m = metricById(this._metric);
+    const m = metricById(this._metric, this.embed);
     const r = (k) => this._ranged(h[k]);
+    const options = { pl: this._pl(), minPoints };
     switch (m.id) {
       case "resources":
-        return buildResourceCharts(buildResourceRows({ stats: r("stats"), extended: r("extended") }), tr);
+        return [
+          ...buildResourceCharts(buildResourceRows({ stats: r("stats"), extended: r("extended") }), tr),
+          ...buildTelemetryCharts({ host: r("host") }, tr, options),
+        ];
       case "traffic": {
         const points = r("stats");
         const series = TRAFFIC_SERIES.map((s) => ({ key: s.key, label: tr(s.labelKey), color: s.color })).filter(
@@ -385,12 +397,12 @@ class MtswHealthMetrics extends LitElement {
       }
       case "neighbors": {
         const points = r("neighbors");
-        return points.length >= 2 ? [{ id: "neighbors", unit: "", points, series: [{ key: "count", label: this._label(m), color: "#4FC3F7" }] }] : [];
+        return points.length >= minPoints ? [{ id: "neighbors", unit: "", points, series: [{ key: "count", label: this._label(m), color: "#4FC3F7" }] }] : [];
       }
       default: {
         const ranged = {};
         for (const key of Object.keys(m.kinds)) ranged[key] = r(key);
-        return buildTelemetryCharts(ranged, tr).filter((c) => m.charts.includes(c.id));
+        return buildTelemetryCharts(ranged, tr, options).filter((c) => !m.charts || m.charts.includes(c.id));
       }
     }
   }
@@ -566,13 +578,14 @@ class MtswHealthMetrics extends LitElement {
             <span><small>${this._tr("last")}</small>${f(last)}</span>
           </div>`
         : ""}
+      ${chart.derivative ? "" : this._listButton(chart)}
     </div>`;
   }
 
   /* Pasek jak w aplikacji: informacja, prośba o nowe dane, zapis CSV. */
   _toolbar(charts) {
     const pl = this._pl();
-    const type = { device: "device_metrics", environment: "environment_metrics", power: "power_metrics" }[this._metric];
+    const type = { device: "device_metrics", environment: "environment_metrics", power: "power_metrics", air: "air_quality_metrics", resources: "host_metrics" }[this._metric];
     const button = (icon, label, action) => html`<button class="chip" @click=${action}><ha-icon icon=${icon}></ha-icon> ${label}</button>`;
     return html`<div class="tools">
       ${button("mdi:information-outline", pl ? "Informacja" : "Info", () => (this._info = true))}
@@ -634,17 +647,63 @@ class MtswHealthMetrics extends LitElement {
   }
 
   /* Stuknięty punkt wykresu: zaznacz i pokaż ten (lub najbliższy) odczyt na liście. */
-  async _pickPoint(ts) {
-    const times = this._rowsByTime(this._charts()).map(([at]) => at);
+  async _pickPoint(ts, chart) {
+    const times = this._rowsByTime([chart]).map(([at]) => at);
     if (!times.length) return;
+    this._field = chart.id;
     this._sel = times.reduce((best, at) => (Math.abs(at - ts) < Math.abs(best - ts) ? at : best));
     await this.updateComplete;
-    const box = this.renderRoot.querySelector(".records");
+    const box = this.renderRoot.querySelector(".field-win .records");
     const row = box?.querySelector(".rec.on");
-    if (row) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (row) row.scrollIntoView({ block: "nearest" });
   }
 
-  /* Lista odczytów pod wykresami, najnowsze na górze — jak w aplikacji. */
+  _closeField() {
+    this._field = null;
+    this._sel = null;
+    if (this.embed?.field) this.dispatchEvent(new CustomEvent("mtsw-field-close", { bubbles: true, composed: true }));
+  }
+
+  /* Okno jednego pola: wykres i lista odczytów — otwiera się dopiero po kliknięciu pola. */
+  _renderField() {
+    if (!this._field) return "";
+    const pl = this._pl();
+    const chart = this._hist ? this._charts(1).find((c) => c.id === this._field) : null;
+    const title = this.embed?.title || (chart ? chart.series.map((s) => s.label).join(", ") : "");
+    return html`<div class="field-back" @click=${(e) => e.target === e.currentTarget && this._closeField()}>
+      <div class="field-win" role="dialog">
+        <div class="field-head"><b>${title} — ${this._name(this._detail)}</b>
+          <button class="chip" title=${pl ? "Zamknij" : "Close"} @click=${() => this._closeField()}><ha-icon icon="mdi:close"></ha-icon></button></div>
+        ${this._rangeBar()}
+        ${this._loading ? html`<p class="hint">…</p>` : ""}
+        ${!this._loading && !chart ? html`<p class="hint">${this._tr("nodata")}</p>` : ""}
+        ${chart
+          ? html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
+                <mesh-line-chart .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
+                  .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
+                  .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
+                <div class="legend">${chart.series.map((s) => html`<span><i style="background:${s.color}"></i>${s.label}</span>`)}</div>
+              </div>
+              <div class="records">${this._records([chart])}</div>`
+          : ""}
+      </div>
+    </div>`;
+  }
+
+  _listButton(chart) {
+    const count = this._rowsByTime([chart]).length;
+    if (!count) return "";
+    return html`<button class="listbtn" @click=${() => { this._field = chart.id; this._sel = null; }}>
+      <span>${this._pl() ? "Lista odczytów" : "Readings"} (${count})</span><ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
+  }
+
+  _rangeBar() {
+    return html`<div class="bar scroll">${RANGES.map(
+      ([label], i) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
+    )}</div>`;
+  }
+
+  /* Lista odczytów w oknie pola, najnowsze na górze — jak w aplikacji. */
   _records(charts) {
     return this._rowsByTime(charts).slice(0, 500).map(
       ([ts, values]) => html`<div class="rec ${ts === this._sel ? "on" : ""}" @click=${() => (this._sel = ts === this._sel ? null : ts)}>
@@ -658,7 +717,7 @@ class MtswHealthMetrics extends LitElement {
     const node = this._detail;
     const pl = this._pl();
     const charts = this._hist ? this._charts() : [];
-    const m = metricById(this._metric);
+    const m = metricById(this._metric, this.embed);
     const value = this._value(node);
     const level = levelOf(this._metric, value);
     const series = this._series[String(node.node_id)];
@@ -678,9 +737,7 @@ class MtswHealthMetrics extends LitElement {
       </div>`}
       ${this.embed ? this._toolbar(charts) : ""}
       ${this._info ? renderMetricInfo(this, this._metric, node.node_id, () => (this._info = false)) : ""}
-      <div class="bar scroll">${RANGES.map(
-        ([label], i) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
-      )}</div>
+      ${this._rangeBar()}
       ${this.embed ? "" : html`<div class="bar scroll">${TYPES.map(
         ([id, plName, enName]) => html`<button class="chip ${this._type === id ? "on" : ""}" @click=${() => (this._type = id)}>${pl ? plName : enName}</button>`
       )}</div>`}
@@ -690,18 +747,19 @@ class MtswHealthMetrics extends LitElement {
       ${this.embed
         ? charts.map((c) => this._embedChart(c))
         : charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
-      ${charts.length ? html`<div class="records">${this._records(charts)}</div>` : ""}
       ${this._retentionPicker()}
+      ${this._renderField()}
     `;
   }
 
   /* W szczegółach węzła jak w aplikacji: wykres z legendą, pod nim przewijana lista odczytów. */
   _embedChart(chart) {
-    return html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail)}>
+    return html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
       <mesh-line-chart .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
         .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
         .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
       <div class="legend">${chart.series.map((s) => html`<span><i style="background:${s.color}"></i>${s.label}</span>`)}</div>
+      ${this._listButton(chart)}
     </div>`;
   }
 
@@ -709,15 +767,18 @@ class MtswHealthMetrics extends LitElement {
   updated(changed) {
     if (changed.has("metric") && this.metric && this.metric !== this._metric) this._pick(this.metric);
     if (!changed.has("embed") || !this.embed) return;
-    const key = `${this.embed.node.node_id}:${this.embed.metric}`;
+    const key = `${this.embed.node.node_id}:${this.embed.metric}:${this.embed.field || ""}`;
     if (key === this._embedKey) return;
     this._embedKey = key;
     this._metric = this.embed.metric;
+    this._field = this.embed.field || null;
+    this._sel = null;
     this._open(this.embed.node);
   }
 
   render() {
     if (this.embed && !this._detail) return html``;
+    if (this.embed?.field) return this._renderField();
     if (this._detail) return html`<div class="wrap">${this._renderDetail()}</div>`;
     const all = this._rows();
     const rows = this._problems ? all.filter((r) => ["bad", "critical"].includes(levelOf(this._metric, r.value))) : all;
@@ -783,7 +844,11 @@ class MtswHealthMetrics extends LitElement {
       .tools ha-icon { --mdc-icon-size: 16px; }
       .rec { cursor: pointer; }
       .rec.on { outline: 2px solid var(--primary-color); outline-offset: -2px; }
-      .records { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0; }
+      .records { margin: 8px 0; }
+      .field-back { position: fixed; inset: 0; z-index: 1900; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+      .field-win { width: min(640px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 14px 16px; border-radius: 24px; background: var(--primary-background-color, var(--card-background-color)); color: var(--primary-text-color); }
+      .field-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+      .listbtn { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--divider-color); border-radius: 16px; background: none; color: var(--primary-text-color); font: inherit; cursor: pointer; }
       .keep { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px 0; font-size: 13px; color: var(--secondary-text-color); }
       .keep select { background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 6px 10px; font: inherit; }
       .wrap { padding: 8px 0 24px; }

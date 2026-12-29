@@ -11,6 +11,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Sąsiedzi węzła w jednym oknie: minimapa tylko z węzłem i sąsiadami, lista z SNR i historia zgłoszeń (zamiast widoku na dużej mapie).
+- Szczegóły węzła: Śledzenie trasy na górze jak w aplikacji; zasoby i statystyki hosta w jednym miejscu; kliknięcie pola (np. temperatury) otwiera okno z wykresem i listą odczytów, która nie rozwija się już sama.
 - Wykresy dla wszystkich pozostałych odczytów: wiatr, deszcz, światło, UV, promieniowanie, odległość, waga, gleba, IAQ, opór gazu, czujniki 1-Wire, kanały zasilania 4–8.
 - Panel zapisuje teraz historię list sąsiadów (kto i z jakim SNR), jakości powietrza, metryk hosta i licznika PAX.
 - Radio USB MeshTadpole: przy dodawaniu radia nowy wybór MT_SW_Radio_USB, który sam instaluje, uruchamia i łączy dodatek (tylko Home Assistant OS 64-bit).
@@ -52,6 +54,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Ocena sygnału i kolory ocen w Zdrowiu sieci jak w aplikacji; przyciski przybliżania mapy w stylu aplikacji.
 
 ### Poprawione błędy
+- Widok sąsiadów nie kadrował mapy i pokazywał całą sieć zamiast samych sąsiadów.
 - Nieudane wczytanie mapy nie zawiesza już przeglądarki (panel próbował w kółko bez przerwy).
 - Zdrowie sieci (także Podsumowanie) i linie sąsiadów na mapie oceniają sygnał tymi samymi progami co reszta panelu, zależnie od presetu radia.
 - Zdrowie sieci: Środowisko i Ruch nie pokazują już „brak danych”, gdy dane są; drugie kliknięcie zakładki wraca do listy.
@@ -288,6 +291,8 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- A node's neighbours in one window: a minimap with only the node and its neighbours, the list with SNR and the history of reports (instead of the view on the big map).
+- Node details: Traceroute at the top as in the app; resources and host metrics in one place; clicking a field (e.g. temperature) opens a window with its chart and list of readings, which no longer unrolls by itself.
 - Charts for all the remaining readings: wind, rain, light, UV, radiation, distance, weight, soil, IAQ, gas resistance, 1-Wire sensors, power channels 4–8.
 - The panel now keeps the history of neighbour lists (who and at what SNR), air quality, host metrics and the PAX counter.
 - MeshTadpole USB radio: a new MT_SW_Radio_USB choice when adding a radio installs, starts and connects the app by itself (64-bit Home Assistant OS only).
@@ -304,6 +309,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Signal rating and rating colours in Network health follow the app; map zoom buttons match the app style.
 
 ### Fixed
+- The neighbour view did not frame the map and showed the whole network instead of just the neighbours.
 - A map that fails to load no longer freezes the browser (the panel kept retrying endlessly).
 - Network health (including Summary) and neighbor lines on the map rate the signal with the same thresholds as the rest of the panel, following the radio preset.
 - Network health: Environment and Traffic no longer show “no data” when there is data; a second tap on the tab returns to the list.

@@ -11,6 +11,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { resolveTileSpec, loadLeafletScript, ensureLeafletCss, loadTileSettings } from "./map.js";
+import { escapeHtml } from "./planner/planner-format.js";
 
 function validPoint(p) {
   return (
@@ -30,6 +31,8 @@ export class MeshMiniMap extends LitElement {
       track: { type: Boolean }, // true: linia ze śladem, false: jeden znacznik
       selected: { type: Number }, // ts zaznaczonego punktu śladu
       badge: { type: String },
+      markers: { attribute: false }, // [{latitude, longitude, label, main}] — zamiast points
+      links: { attribute: false }, // [{from, to, color, label}]
       height: { type: Number },
       dark: { type: Boolean },
       _failed: { state: true },
@@ -40,6 +43,8 @@ export class MeshMiniMap extends LitElement {
     super();
     this.points = [];
     this.track = false;
+    this.markers = null;
+    this.links = null;
     this.height = 200;
     this.dark = false;
     this._map = null;
@@ -165,8 +170,41 @@ export class MeshMiniMap extends LitElement {
   }
 
   updated(changed) {
-    if (this._map && (changed.has("points") || changed.has("track") || changed.has("selected"))) {
-      this._draw(changed.has("points") || changed.has("track"));
+    if (this._map && ["points", "track", "selected", "markers", "links"].some((key) => changed.has(key))) {
+      // kadr zmieniamy tylko, gdy zmieniły się punkty — nie przy każdym odświeżeniu listy węzłów
+      const key = JSON.stringify([this.points, this.markers, this.track]);
+      this._draw(key !== this._fitKey);
+    }
+  }
+
+  /* Węzeł i jego sąsiedzi: tylko oni, z liniami w kolorze oceny sygnału. */
+  _drawNetwork(L, refit) {
+    const marks = this.markers.filter(validPoint);
+    for (const link of this.links || []) {
+      L.polyline(
+        [
+          [link.from.latitude, link.from.longitude],
+          [link.to.latitude, link.to.longitude],
+        ],
+        { color: link.color, weight: 3, opacity: 0.9 }
+      )
+        .bindTooltip(escapeHtml(link.label || ""))
+        .addTo(this._layer);
+    }
+    for (const mark of marks) {
+      L.circleMarker([mark.latitude, mark.longitude], {
+        radius: mark.main ? 8 : 6,
+        color: "#fff",
+        weight: 2,
+        fillColor: mark.main ? "#f44336" : "#4FC3F7",
+        fillOpacity: 1,
+      })
+        .bindTooltip(escapeHtml(mark.label || ""), { permanent: true, direction: "top", offset: [0, -6] })
+        .addTo(this._layer);
+    }
+    if (refit && marks.length) {
+      this._map.invalidateSize({ animate: false });
+      this._map.fitBounds(L.latLngBounds(marks.map((m) => [m.latitude, m.longitude])), { padding: [30, 30], maxZoom: 14 });
     }
   }
 
@@ -176,6 +214,11 @@ export class MeshMiniMap extends LitElement {
       return;
     }
     this._layer.clearLayers();
+    this._fitKey = JSON.stringify([this.points, this.markers, this.track]);
+    if (this.markers) {
+      this._drawNetwork(L, refit);
+      return;
+    }
     const pts = (this.points || []).filter(validPoint);
     if (!pts.length) {
       return;

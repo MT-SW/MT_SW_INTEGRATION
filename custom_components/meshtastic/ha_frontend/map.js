@@ -363,7 +363,6 @@ class MeshMapTab extends LitElement {
       hass: { type: Object },
       nodes: { type: Array },
       traceroute: { type: Object },
-      neighborsOf: { type: Number },
       openTool: { type: String },
       entryId: { type: String },
       _tool: { type: String },
@@ -655,17 +654,6 @@ class MeshMapTab extends LitElement {
     this._tileSignature = tileSignature;
   }
 
-  /* Widok sąsiadów jednego węzła: kadr na niego i sąsiadów, którzy mają pozycję. */
-  _fitNeighbors() {
-    const node = (this.nodes || []).find((n) => n.node_id === this.neighborsOf);
-    if (!node) return;
-    const ids = new Set([node.node_id, ...(node.neighbors || []).map((n) => n.node_id)]);
-    const points = (this.nodes || [])
-      .filter((n) => ids.has(n.node_id) && Number.isFinite(n.latitude) && Number.isFinite(n.longitude) && (n.latitude || n.longitude))
-      .map((n) => [n.latitude, n.longitude]);
-    if (points.length) this._map.fitBounds(points, { padding: [40, 40], maxZoom: 13 });
-  }
-
   _redraw(force = false) {
     if (!this._map || !window.L || this._zooming || !this._mapReady()) {
       return;
@@ -688,11 +676,10 @@ class MeshMapTab extends LitElement {
 
     const byId = new Map(nodes.map((node) => [node.node_id, node]));
 
-    if (this.showLinks || this.neighborsOf) {
+    if (this.showLinks) {
       // Każda para rysowana raz — NeighborInfo bywa obustronne.
       const drawn = new Set();
       for (const node of nodes) {
-        if (this.neighborsOf && node.node_id !== this.neighborsOf) continue;
         for (const neighbor of node.neighbors || []) {
           const peer = byId.get(neighbor.node_id);
           if (!peer || peer === node) {
@@ -953,10 +940,6 @@ class MeshMapTab extends LitElement {
   }
 
   async updated(changed) {
-    if (changed.has("neighborsOf") && this._map) {
-      this._redraw(true);
-      this._fitNeighbors();
-    }
     if (changed.has("openTool") && this.openTool) {
       this._tool = this.openTool;
     }
@@ -1042,10 +1025,6 @@ class MeshMapTab extends LitElement {
           <span class="mlp-slot"></span>
           <button class="mbtn ${this._tool === "horizon" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Panorama terenu" : "Terrain panorama"} @click=${() => this._toggleTool("horizon")}><ha-icon icon="mdi:image-filter-hdr"></ha-icon></button>
           <button class="mbtn ${this._tool === "antenna" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Kalkulator anten" : "Antenna calculator"} @click=${() => this._toggleTool("antenna")}><ha-icon icon="mdi:calculator-variant-outline"></ha-icon></button>
-          ${this.neighborsOf
-            ? html`<button class="mbtn" title=${(this.hass.language || "pl").startsWith("pl") ? "Zamknij widok sąsiadów" : "Close neighbour view"}
-                @click=${() => this.dispatchEvent(new CustomEvent("mtsw-neighbors-close", { bubbles: true, composed: true }))}><ha-icon icon="mdi:account-off"></ha-icon></button>`
-            : ""}
           <button class="mbtn" title=${(this.hass.language || "pl").startsWith("pl") ? "Pokaż całą sieć" : "Show whole network"} @click=${() => { this._fitted = false; this._redraw(); }}><ha-icon icon="mdi:crosshairs-gps"></ha-icon></button>
           ${this.hass.user?.is_admin ? html`<button class="mbtn ${this._tool === "trails" ? "on" : ""}" title=${(this.hass.language || "pl").startsWith("pl") ? "Wędrówki i badanie sygnału" : "Hikes and signal survey"} @click=${() => this._toggleTool("trails")}><ha-icon icon="mdi:hiking"></ha-icon></button>` : ""}
         </div>

@@ -20,6 +20,7 @@ import { viaInfo, relayLabel, relayNodes, signalInfo } from "./hops.js";
 import "./chart.js";
 import "./minimap.js";
 import { validPoint } from "./minimap.js";
+import { SIGNAL_HEX } from "./signal-quality.js";
 import { buildTelemetryCharts } from "./telemetry-charts.js";
 import "./node-stats.js";;
 import "./node-ondemand.js";
@@ -38,19 +39,21 @@ import { signalValue, signalQuality, signalLabel, signalBadge, getSignalPreset }
    jakość sygnału, pakiety i zasoby węzeł zgłasza sam. */
 const CATEGORIES = [
   { id: "userinfo", ask: "request_user_info", noHistory: true },
+  { id: "traceroute", ask: "traceroute" },
   { id: "neighbors", ask: "request_neighbors" },
   { id: "signal" },
   { id: "device", telemetry: "device_metrics" },
   { id: "environment", telemetry: "environment_metrics" },
+  { id: "air", telemetry: "air_quality_metrics" },
   { id: "power", telemetry: "power_metrics" },
-  { id: "air", telemetry: "air_quality_metrics", noHistory: true },
-  { id: "host", telemetry: "host_metrics", noHistory: true },
-  { id: "pax", ask: "request_pax", noHistory: true },
+  { id: "host", telemetry: "host_metrics" },
+  { id: "pax", ask: "request_pax" },
   { id: "packets" },
-  { id: "resources" },
   { id: "position", ask: "request_position" },
-  { id: "traceroute", ask: "traceroute" },
 ];
+
+/* Kategorie, których wykresy rysuje mtsw-health-metrics: id kategorii -> widok metryk. */
+const METRIC_VIEWS = { signal: "signal", device: "device", environment: "environment", air: "air", power: "power", host: "resources", pax: "pax" };
 
 const TELEMETRY_KINDS = {
   device: "device_metrics",
@@ -70,7 +73,6 @@ const CATEGORY_ICONS = {
   pax: "mdi:account-multiple",
   userinfo: "mdi:account",
   packets: "mdi:package-variant",
-  resources: "mdi:chip",
   position: "mdi:map-marker",
 };
 
@@ -103,7 +105,6 @@ class MeshNodesTab extends LitElement {
       _toggles: { type: Object },
       firmware: { type: String },
       _manage: { state: true },
-      _reply: { state: true },
       _latestFirmware: { state: true },
       _sortKey: { type: String },
       _filtersOpen: { state: true },
@@ -125,8 +126,9 @@ class MeshNodesTab extends LitElement {
       _historyRange: { type: String },
       _selectedTs: { type: Number },
       _mtsw: { type: Boolean },
-      _neighborsShown: { type: Boolean },
       _neighborSheet: { state: true },
+      _neighborReport: { state: true },
+      _field: { state: true },
       _onlineSheet: { state: true },
     };
   }
@@ -154,7 +156,6 @@ class MeshNodesTab extends LitElement {
     this._selectedTs = undefined;
     this._mtsw = null;
     this._mtswRequested = false;
-    this._neighborsShown = false;
   }
 
   _displayName(node) {
@@ -665,13 +666,13 @@ class MeshNodesTab extends LitElement {
         this._detail = node;
         this._traceHistory = [];
         this._neighborHistory = [];
+        this._field = null;
         this._positionHistory = [];
         this._telemetryHistory = null;
         this._statsRequest = null;
         this._ondemandOpen = false;
         this._activeCategory = null;
-        this._neighborsShown = false;
-        this._ensureCapabilities();
+            this._ensureCapabilities();
         if (!node.is_gateway) askPresenceOnOpen(this.hass, this.entryId, node.node_id);
     };
     return html`
@@ -712,7 +713,7 @@ class MeshNodesTab extends LitElement {
                 ? html`<span
                     class="nb-count"
                     title=${t(this.hass, "nodes.cat.neighbors")}
-                    @click=${(e) => { e.stopPropagation(); this._neighborSheet = node.node_id; }}
+                    @click=${(e) => { e.stopPropagation(); this._openNeighbors(node); }}
                     ><ha-icon icon="mdi:account-group"></ha-icon>${node.neighbors.length}</span
                   >`
                 : ""}
@@ -915,27 +916,23 @@ class MeshNodesTab extends LitElement {
     this._positionHistory = [];
     this._telemetryHistory = null;
     this._statsRequest = null;
-    this._neighborsShown = false;
     this._activeCategory = null;
   }
 
   async _showHistory(node, id) {
+    // sąsiedzi mają własne okno (minimapa, lista i historia), nie rozwijają się pod wierszem
+    if (id === "neighbors") {
+      await this._openNeighbors(node);
+      return;
+    }
     this._resetViews();
     this._activeCategory = id;
     switch (id) {
-      case "neighbors":
-        await this._loadNeighborHistory(node);
-        break;
-      case "signal":
-      case "device":
-      case "environment":
-      case "power":
-        // wykresy rysuje mtsw-health-metrics pod wierszem kategorii
-        break;
       case "packets":
         this._statsRequest = { mode: "packets" };
         break;
-      case "resources":
+      case "host":
+        // bieżące zasoby nad wykresami (wykresy rysuje mtsw-health-metrics)
         this._statsRequest = { mode: "resources" };
         break;
       case "position":
@@ -971,10 +968,6 @@ class MeshNodesTab extends LitElement {
       return;
     }
     if (category.noHistory) {
-      // Tych odczytów integracja nie przechowuje — pokazujemy samą odpowiedź węzła.
-      const result = typeof done === "object" ? done : {};
-      const values = result.airQualityMetrics || result.hostMetrics || result;
-      this._reply = { node: node.node_id, id: category.id, values: Object.entries(values).filter(([, v]) => typeof v === "number") };
       return;
     }
     // Odpowiedź trafia do historii osobnym zdarzeniem — dajemy jej chwilę.
@@ -986,7 +979,6 @@ class MeshNodesTab extends LitElement {
   _renderEmptyNote(node) {
     const id = this._activeCategory;
     const empty =
-      (id === "neighbors" && (this._neighborHistory || []).length < 2 && !(node.neighbors && node.neighbors.length)) ||
       (id === "position" && !(this._positionHistory || []).length) ||
       (id === "traceroute" && !(this._traceHistory || []).length && !this._traceroute);
     if (!empty) {
@@ -1013,9 +1005,10 @@ class MeshNodesTab extends LitElement {
     this._statsRequest = null;
     this._ondemandOpen = false;
     this._activeCategory = null;
-    this._neighborsShown = false;
     this._notice = null;
     this._error = null;
+    this._field = null;
+    this._neighborSheet = null;
   }
 
   async _loadTraceHistory(node) {
@@ -1043,19 +1036,24 @@ class MeshNodesTab extends LitElement {
         node_id: node.node_id,
         kind,
       });
-      return applyPoints(nodeId, (result && result.points) || []);
+      return applyPoints(node.node_id, (result && result.points) || []);
     } catch (err) {
       console.error("MT_SW: nie udało się pobrać historii", kind, err);
       return [];
     }
   }
 
-  async _loadNeighborHistory(node) {
+  async _openNeighbors(node) {
+    this._neighborHistory = [];
+    this._neighborReport = null;
+    this._neighborSheet = node.node_id;
     if (!this.entryId) {
       return;
     }
-    this._neighborHistory = await this._loadNodeHistory(node, "neighbor_count");
-    this._neighborsShown = true;
+    const points = await this._loadNodeHistory(node, "neighbor_count");
+    if (this._neighborSheet === node.node_id) {
+      this._neighborHistory = points;
+    }
   }
 
   async _loadPositionHistory(node) {
@@ -1109,12 +1107,6 @@ class MeshNodesTab extends LitElement {
     </div>`;
   }
 
-  _showNeighborsOnMap(nodeId) {
-    this._neighborSheet = null;
-    this._closeDetail();
-    this.dispatchEvent(new CustomEvent("mtsw-show-neighbors", { detail: { nodeId }, bubbles: true, composed: true }));
-  }
-
   /* Urządzenie przysyła tylko liczbę aktywnych węzłów, bez ich listy. */
   _renderOnlineSheet() {
     const node = (this.nodes || []).find((n) => n.node_id === this._onlineSheet);
@@ -1154,39 +1146,94 @@ class MeshNodesTab extends LitElement {
     );
   }
 
+  /* Sąsiedzi węzła: minimapa tylko z nimi, lista i historia zgłoszeń. */
   _renderNeighborSheet() {
     const node = (this.nodes || []).find((n) => n.node_id === this._neighborSheet);
-    if (!node || !node.neighbors?.length) return "";
+    if (!node) return "";
     const pl = (this.hass.language || "pl").startsWith("pl");
+    const history = this._ranged(this._neighborHistory || []);
+    const reports = history.filter((p) => Array.isArray(p.neighbors)).reverse();
+    const chosen = reports.find((p) => p.ts === this._neighborReport);
+    const list = chosen
+      ? chosen.neighbors.map(([id, snr]) => ({ node_id: id, snr }))
+      : node.neighbors || [];
     const byId = new Map((this.nodes || []).map((n) => [n.node_id, n]));
-    const missing = node.neighbors.filter((nb) => !hasValidPosition(byId.get(nb.node_id))).length;
-    const onMap = hasValidPosition(node) && missing < node.neighbors.length;
+    const missing = list.filter((nb) => !hasValidPosition(byId.get(nb.node_id))).length;
+    const snrText = (snr) =>
+      typeof snr === "number" ? html`(SNR: ${signalValue(this.hass, "snr", snr, `${snr.toFixed(1)} dB`)})` : "";
+    const close = () => {
+      this._neighborSheet = null;
+      this._neighborHistory = [];
+      this._neighborReport = null;
+    };
     return this._renderSheet(
-      t(this.hass, "nodes.cat.neighbors"),
+      `${t(this.hass, "nodes.cat.neighbors")} — ${this._displayName(node)}`,
       html`
-        ${node.neighbors.map(
-          (nb) => html`<div class="hop-name">
-            • ${this._fullName(nb.node_id)}
-            ${typeof nb.snr === "number"
-              ? html`(SNR: ${signalValue(this.hass, "snr", nb.snr, `${nb.snr.toFixed(1)} dB`)})`
-              : ""}
-          </div>`
-        )}
+        ${this._renderNeighborMap(node, list, byId)}
+        ${chosen
+          ? html`<div class="route-note">${pl ? "Zgłoszenie z" : "Report from"} ${this._absoluteTime(chosen.ts / 1000)}
+              <button class="action" @click=${() => (this._neighborReport = null)}>${pl ? "Pokaż obecne" : "Show current"}</button></div>`
+          : ""}
+        ${list.map((nb) => html`<div class="hop-name">• ${this._fullName(nb.node_id)} ${snrText(nb.snr)}</div>`)}
+        ${list.length ? "" : html`<div class="route-note">${pl ? "Brak listy sąsiadów." : "No neighbour list."}</div>`}
         ${missing
           ? html`<div class="sheet-warn">
               ${pl
-                ? `Na mapie nie ma ${missing} z ${node.neighbors.length} sąsiadów, bo nie znamy ich pozycji.`
-                : `${missing} of ${node.neighbors.length} neighbours are not on the map: their position is unknown.`}
+                ? `Na mapie nie ma ${missing} z ${list.length} sąsiadów, bo nie znamy ich pozycji.`
+                : `${missing} of ${list.length} neighbours are not on the map: their position is unknown.`}
             </div>`
           : ""}
-        <div class="sheet-actions">
-          <button class="sheet-button" ?disabled=${!onMap} @click=${() => this._showNeighborsOnMap(node.node_id)}>
-            ${t(this.hass, "map.traceroute.show")}
-          </button>
-        </div>
+        <div class="detail-section">${pl ? "Historia" : "History"}</div>
+        ${this._renderRangeBar(true)}
+        ${history.length > 1
+          ? html`<div class="chart-wrap">
+              <mesh-line-chart
+                .points=${history}
+                .language=${this.hass.language}
+                .height=${140}
+                .emptyLabel=${t(this.hass, "nodes.history.empty")}
+                .series=${[{ key: "count", label: t(this.hass, "nodes.history.neighbor_count"), color: "#4FC3F7" }]}
+              ></mesh-line-chart>
+            </div>`
+          : ""}
+        ${reports.length
+          ? html`<div class="position-history">
+              ${reports.slice(0, 100).map(
+                (p) => html`<div
+                  class="position-history-row ${p.ts === this._neighborReport ? "selected" : ""}"
+                  @click=${() => (this._neighborReport = p.ts === this._neighborReport ? null : p.ts)}
+                >
+                  <span>${this._absoluteTime(p.ts / 1000)}</span>
+                  <span>${pl ? "sąsiadów" : "neighbours"}: ${p.count}</span>
+                </div>`
+              )}
+            </div>`
+          : html`<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`}
       `,
-      () => (this._neighborSheet = null)
+      close
     );
+  }
+
+  _renderNeighborMap(node, list, byId) {
+    if (!hasValidPosition(node)) {
+      return html`<div class="sheet-warn">${(this.hass.language || "pl").startsWith("pl")
+        ? "Nie znamy pozycji tego węzła, więc nie ma mapy."
+        : "This node's position is unknown, so there is no map."}</div>`;
+    }
+    const dark = Boolean(this.hass.themes && this.hass.themes.darkMode);
+    const at = (n) => ({ latitude: n.latitude, longitude: n.longitude, label: n.short_name || n.long_name || n.node_hex });
+    const near = list.map((nb) => ({ nb, peer: byId.get(nb.node_id) })).filter(({ peer }) => hasValidPosition(peer));
+    return html`<mesh-mini-map
+      .height=${260}
+      .dark=${dark}
+      .markers=${[{ ...at(node), main: true }, ...near.map(({ peer }) => at(peer))]}
+      .links=${near.map(({ nb, peer }) => ({
+        from: at(node),
+        to: at(peer),
+        color: SIGNAL_HEX[dark ? "dark" : "light"][typeof nb.snr === "number" ? signalQuality(nb.snr) : "none"],
+        label: typeof nb.snr === "number" ? `${nb.snr.toFixed(1)} dB` : "",
+      }))}
+    ></mesh-mini-map>`;
   }
 
   _renderTraceroute(node) {
@@ -1311,9 +1358,8 @@ class MeshNodesTab extends LitElement {
     return points.filter((p) => p.ts >= from);
   }
 
-  _renderRangeBar() {
-    const id = this._activeCategory;
-    if (!["neighbors", "position", "signal", "device", "environment", "power"].includes(id)) {
+  _renderRangeBar(force = false) {
+    if (!force && this._activeCategory !== "position") {
       return html``;
     }
     return html`
@@ -1367,24 +1413,6 @@ class MeshNodesTab extends LitElement {
         <a href=${url} target="_blank" rel="noopener noreferrer">
           ${node.latitude.toFixed(5)}, ${node.longitude.toFixed(5)}
         </a>
-      </div>
-    `;
-  }
-
-  _renderNeighborHistory() {
-    if (!this._neighborHistory || this._neighborHistory.length < 2) {
-      return html``;
-    }
-    return html`
-      <div class="detail-section">${t(this.hass, "nodes.cat.neighbors")}</div>
-      ${this._renderRangeBar()}
-      <div class="chart-wrap">
-        <mesh-line-chart
-          .points=${this._ranged(this._neighborHistory)}
-          .language=${this.hass.language}
-          .emptyLabel=${t(this.hass, "nodes.history.empty")}
-          .series=${[{ key: "count", label: t(this.hass, "nodes.history.neighbor_count"), color: "#4FC3F7" }]}
-        ></mesh-line-chart>
       </div>
     `;
   }
@@ -1476,22 +1504,26 @@ class MeshNodesTab extends LitElement {
   }
 
   /* Kafelek odczytu w karcie Telemetria. */
-  _tile(icon, label, value, unit, digits = 0) {
+  /* chart: wykres z historią tego pola; wtedy kafelek otwiera okno z listą odczytów. */
+  _tile(icon, label, value, unit, digits = 0, chart = "") {
     if (typeof value !== "number") return "";
-    return html`<div class="tile">
-      <ha-icon icon=${icon}></ha-icon>
-      <span><small>${label}</small><b>${this._cardValue(value, unit, digits)}</b></span>
-    </div>`;
+    const body = html`<ha-icon icon=${icon}></ha-icon>
+      <span><small>${label}</small><b>${this._cardValue(value, unit, digits)}</b></span>`;
+    const category = this._tileCategory;
+    return chart
+      ? html`<button class="tile link" @click=${() => (this._field = { chart, label, category })}>${body}</button>`
+      : html`<div class="tile">${body}</div>`;
   }
 
   _categoryTiles(node, id) {
+    this._tileCategory = id;
     const pl = (this.hass.language || "").startsWith("pl");
     if (id === "device") {
       return [
-        this._tile("mdi:battery", pl ? "Bateria" : "Battery", node.battery_level, "%"),
-        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.voltage, " V", 2),
-        this._tile("mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, "%", 1),
-        this._tile("mdi:waves", "AirUtil", node.air_util_tx, "%", 1),
+        this._tile("mdi:battery", pl ? "Bateria" : "Battery", node.battery_level, "%", 0, "battery"),
+        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.voltage, " V", 2, "voltage"),
+        this._tile("mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, "%", 1, "airtime"),
+        this._tile("mdi:waves", "AirUtil", node.air_util_tx, "%", 1, "airtime"),
       ];
     }
     const num = (v) => typeof v === "number";
@@ -1503,63 +1535,63 @@ class MeshNodesTab extends LitElement {
         dew = (243.12 * g) / (17.62 - g);
       }
       return [
-        this._tile("mdi:thermometer", "Temp.", temp, "°C", 1),
-        this._tile("mdi:water-percent", pl ? "Wilg." : "Hum.", hum, "%"),
-        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2),
+        this._tile("mdi:thermometer", "Temp.", temp, "°C", 1, "temperature"),
+        this._tile("mdi:water-percent", pl ? "Wilg." : "Hum.", hum, "%", 0, "humidity"),
+        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2, "voltage"),
         this._tile("mdi:thermometer-water", pl ? "Punkt rosy" : "Dew point", dew, "°C"),
-        this._tile("mdi:gauge", pl ? "Ciśnienie" : "Pressure", node.pressure, " hPa"),
-        this._tile("mdi:current-dc", pl ? "Prąd" : "Current", node.current, " mA", 1),
-        this._tile("mdi:weather-windy", pl ? "Wiatr" : "Wind", num(node.wind_speed) ? node.wind_speed * 3.6 : null, " km/h", 1),
-        this._tile("mdi:compass", pl ? "Kierunek wiatru" : "Wind direction", node.wind_direction, "°"),
-        this._tile("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1),
-        this._tile("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1),
-        this._tile("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1),
-        this._tile("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1),
-        this._tile("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx"),
-        this._tile("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx"),
-        this._tile("mdi:remote", "IR", node.ir_lux, " lx"),
-        this._tile("mdi:sun-wireless", "UV", node.uv_lux, "", 1),
-        this._tile("mdi:radioactive", pl ? "Promieniowanie" : "Radiation", node.radiation, " µR/h", 1),
-        this._tile("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm"),
-        this._tile("mdi:weight", pl ? "Waga" : "Weight", node.weight, " kg", 1),
-        this._tile("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1),
-        this._tile("mdi:sprout", pl ? "Wilg. gleby" : "Soil humidity", node.soil_moisture, "%"),
-        this._tile("mdi:air-filter", "IAQ", node.iaq || null, ""),
-        this._tile("mdi:molecule", pl ? "Opór gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2),
-        ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
+        this._tile("mdi:gauge", pl ? "Ciśnienie" : "Pressure", node.pressure, " hPa", 0, "pressure"),
+        this._tile("mdi:current-dc", pl ? "Prąd" : "Current", node.current, " mA", 1, "current"),
+        this._tile("mdi:weather-windy", pl ? "Wiatr" : "Wind", num(node.wind_speed) ? node.wind_speed * 3.6 : null, " km/h", 1, "wind"),
+        this._tile("mdi:compass", pl ? "Kierunek wiatru" : "Wind direction", node.wind_direction, "°", 0, "wind_direction"),
+        this._tile("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1, "wind"),
+        this._tile("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1, "wind"),
+        this._tile("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1, "rain"),
+        this._tile("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1, "rain"),
+        this._tile("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx", 0, "light"),
+        this._tile("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx", 0, "light"),
+        this._tile("mdi:remote", "IR", node.ir_lux, " lx", 0, "light"),
+        this._tile("mdi:sun-wireless", "UV", node.uv_lux, "", 1, "uv"),
+        this._tile("mdi:radioactive", pl ? "Promieniowanie" : "Radiation", node.radiation, " µR/h", 1, "radiation"),
+        this._tile("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm", 0, "distance"),
+        this._tile("mdi:weight", pl ? "Waga" : "Weight", node.weight, " kg", 1, "weight"),
+        this._tile("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1, "soil_temperature"),
+        this._tile("mdi:sprout", pl ? "Wilg. gleby" : "Soil humidity", node.soil_moisture, "%", 0, "soil_moisture"),
+        this._tile("mdi:air-filter", "IAQ", node.iaq || null, "", 0, "iaq"),
+        this._tile("mdi:molecule", pl ? "Opór gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2, "gas"),
+        ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1, "one_wire")),
       ];
     }
     if (id === "power") {
       return (node.power_channels || []).flatMap((c) => [
-        this._tile("mdi:flash", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.voltage, " V", 2),
-        this._tile("mdi:current-dc", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.current, " mA", 1),
+        this._tile("mdi:flash", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.voltage, " V", 2, "voltage"),
+        this._tile("mdi:current-dc", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.current, " mA", 1, "current"),
       ]);
     }
     if (id === "air") {
       return [
-        this._tile("mdi:molecule-co2", "CO2", node.co2, " ppm"),
-        this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³"),
-        this._tile("mdi:blur", "PM2.5", node.pm25, " µg/m³"),
-        this._tile("mdi:blur", "PM10", node.pm100, " µg/m³"),
-        this._tile("mdi:blur", pl ? "PM1.0 środow." : "PM1.0 env.", node.pm10_env, " µg/m³"),
-        this._tile("mdi:blur", pl ? "PM2.5 środow." : "PM2.5 env.", node.pm25_env, " µg/m³"),
-        this._tile("mdi:blur", pl ? "PM10 środow." : "PM10 env.", node.pm100_env, " µg/m³"),
-        ...Object.entries(node.particles || {}).map(([size, v]) => this._tile("mdi:grain", `${pl ? "Cząstki" : "Particles"} ${size} µm`, v, "")),
+        this._tile("mdi:molecule-co2", "CO2", node.co2, " ppm", 0, "co2"),
+        this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³", 0, "pm"),
+        this._tile("mdi:blur", "PM2.5", node.pm25, " µg/m³", 0, "pm"),
+        this._tile("mdi:blur", "PM10", node.pm100, " µg/m³", 0, "pm"),
+        this._tile("mdi:blur", pl ? "PM1.0 środow." : "PM1.0 env.", node.pm10_env, " µg/m³", 0, "pm"),
+        this._tile("mdi:blur", pl ? "PM2.5 środow." : "PM2.5 env.", node.pm25_env, " µg/m³", 0, "pm"),
+        this._tile("mdi:blur", pl ? "PM10 środow." : "PM10 env.", node.pm100_env, " µg/m³", 0, "pm"),
+        ...Object.entries(node.particles || {}).map(([size, v]) => this._tile("mdi:grain", `${pl ? "Cząstki" : "Particles"} ${size} µm`, v, "", 0, "particles")),
       ];
     }
     if (id === "host") {
       return [
-        this._tile("mdi:cpu-64-bit", "CPU", node.cpu_usage, "%"),
-        this._tile("mdi:memory", "RAM", node.ram_percent, "%"),
-        this._tile("mdi:harddisk", "Flash", node.flash_percent, "%"),
-        this._tile("mdi:memory", pl ? "Wolna pamięć" : "Free memory", node.host_freemem_mb, " MB"),
-        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolny dysk" : "Free disk"} ${i + 1}`, v, " GB", 1)),
-        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]} min`, v, "", 2)),
+        this._tile("mdi:cpu-64-bit", "CPU", node.cpu_usage, "%", 0, "cpu"),
+        this._tile("mdi:memory", "RAM", node.ram_percent, "%", 0, "heap"),
+        this._tile("mdi:harddisk", "Flash", node.flash_percent, "%", 0, "flash"),
+        this._tile("mdi:memory", pl ? "Wolna pamięć" : "Free memory", node.host_freemem_mb, " MB", 0, "host_memory"),
+        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolny dysk" : "Free disk"} ${i + 1}`, v, " GB", 1, "host_disk")),
+        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]} min`, v, "", 2, "host_load")),
       ];
     }
     if (id === "pax") {
       return node.pax_ble || node.pax_wifi
-        ? [this._tile("mdi:bluetooth", "PAX BLE", node.pax_ble || 0, ""), this._tile("mdi:wifi", "PAX WiFi", node.pax_wifi || 0, "")]
+        ? [this._tile("mdi:bluetooth", "PAX BLE", node.pax_ble || 0, "", 0, "pax"), this._tile("mdi:wifi", "PAX WiFi", node.pax_wifi || 0, "", 0, "pax")]
         : [];
     }
     return [];
@@ -1567,14 +1599,18 @@ class MeshNodesTab extends LitElement {
 
   /* Wynik wybranej kategorii — pod jej wierszem, jak w aplikacji. */
   _renderCategoryResult(node) {
-    const embed = ["signal", "device", "environment", "power"].includes(this._activeCategory) ? this._activeCategory : "";
+    const embed = METRIC_VIEWS[this._activeCategory] || "";
     return html`
+      ${this._activeCategory === "host" && this._statsRequest
+        ? html`<mesh-node-stats .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}
+            .request=${this._statsRequest} .summaryOnly=${true}></mesh-node-stats>`
+        : ""}
       ${embed
         ? html`<mtsw-health-metrics .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes} .embed=${{ node, metric: embed }}></mtsw-health-metrics>`
         : ""}
-      ${this._renderTraceroute(node)} ${this._renderTraceHistory()} ${this._renderNeighborHistory()}
+      ${this._renderTraceroute(node)} ${this._renderTraceHistory()}
       ${this._renderPositionHistory()} ${this._renderTelemetryHistory()} ${this._renderEmptyNote(node)}
-      ${this._statsRequest
+      ${this._statsRequest && this._activeCategory === "packets"
         ? html`<mesh-node-stats
             .hass=${this.hass}
             .entryId=${this.entryId}
@@ -1582,23 +1618,6 @@ class MeshNodesTab extends LitElement {
             .request=${this._statsRequest}
           ></mesh-node-stats>`
         : ""}
-            ${this._neighborsShown && node.neighbors && node.neighbors.length
-              ? html`
-                  <div class="detail-section">${t(this.hass, "tab.neighbors")}</div>
-                  ${node.neighbors.map(
-                    (neighbor) => html`
-                      <div class="detail-row">
-                        <span class="detail-label">${this._nameOf(neighbor.node_id)}</span>
-                        <span class="detail-value"
-                          >${typeof neighbor.snr === "number"
-                            ? signalValue(this.hass, "snr", neighbor.snr, this._formatValue(neighbor.snr, " dB", 2))
-                            : this._formatValue(neighbor.snr, " dB", 2)}</span
-                        >
-                      </div>
-                    `
-                  )}
-                `
-              : ""}
     `;
   }
 
@@ -1634,8 +1653,12 @@ class MeshNodesTab extends LitElement {
               : html`<span class="round-space"></span>`}
           </div>
           ${tiles.length ? html`<div class="tiles">${tiles}</div>` : ""}
+          ${this._field?.category === category.id
+            ? html`<mtsw-health-metrics .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes}
+                .embed=${{ node, metric: METRIC_VIEWS[category.id], field: this._field.chart, title: this._field.label }}
+                @mtsw-field-close=${() => (this._field = null)}></mtsw-health-metrics>`
+            : ""}
           ${active ? this._renderCategoryResult(node) : ""}
-          ${category.noHistory ? this._renderReply(node, category.id) : ""}
         </div>`;
       })}
       ${this._renderPositionRow(node)}
@@ -1670,15 +1693,6 @@ class MeshNodesTab extends LitElement {
     const quality = signalBadge(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset()));
     return html`${info.snr === null || info.snr === undefined ? "" : field("mdi:waveform", "SNR", html`${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)} · ${quality}`)}
     ${info.rssi === null || info.rssi === undefined ? "" : field("mdi:access-point", "RSSI", signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`))}`;
-  }
-
-  _renderReply(node, id) {
-    const reply = this._reply;
-    if (!reply || reply.node !== node.node_id || reply.id !== id || id === "userinfo") return "";
-    if (!reply.values.length) return html`<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`;
-    return html`<div class="tiles">${reply.values.map(
-      ([name, value]) => html`<div class="tile"><small>${name}</small><b>${value}</b></div>`
-    )}</div>`;
   }
 
   _manageRow(id, icon, title, note, content) {
@@ -2545,6 +2559,8 @@ class MeshNodesTab extends LitElement {
         .round-space { width: 42px; flex: none; }
         .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; padding: 0 0 10px 36px; }
         .tile { display: flex; align-items: center; gap: 8px; background: var(--secondary-background-color); border-radius: 14px; padding: 8px 10px; }
+        button.tile { border: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+        button.tile:hover { outline: 1px solid var(--primary-color); }
         .tile ha-icon { color: var(--primary-color); --mdc-icon-size: 20px; }
         .tile span { display: flex; flex-direction: column; }
         .tile small { font-size: 11px; color: var(--secondary-text-color); }
