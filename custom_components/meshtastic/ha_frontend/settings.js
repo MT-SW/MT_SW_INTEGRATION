@@ -2052,6 +2052,13 @@ class MeshSettingsStorage extends LitElement {
     this._loadStats();
   }
 
+  async _saveOwnInterval(minutes) {
+    this._stats = { ...(this._stats || {}), own_save_minutes: minutes };
+    this.requestUpdate();
+    await this.wsCommand("meshtastic_ui/own_interval_set", { minutes });
+    this._loadStats();
+  }
+
   /* Jak w aplikacji: okres trzymania historii (maks. 60 dni) */
   _renderRetention(s) {
     const days = [1, 3, 7, 14, 21, 30, 45, 60];
@@ -2065,6 +2072,15 @@ class MeshSettingsStorage extends LitElement {
       <h4 class="section-title">Historia pakietów i węzłów</h4>
       <p class="hint">Jak długo panel trzyma zapisane dane z węzłów (maksymalnie 60 dni). Dłuższy okres to więcej miejsca na dysku.</p>
       <div class="field-row">${pick(s.retention_days ?? 30, "retention_days")}</div>
+      <h4 class="section-title">Zapis danych naszego radia</h4>
+      <p class="hint">Jak często panel zapisuje i pokazuje na wykresach statystyki radia podłączonego do Home Assistanta. Rzadszy zapis to czytelniejsze wykresy; pominiętych odczytów nie da się odzyskać. Dane innych węzłów zapisują się jak dotąd.</p>
+      <div class="field-row">
+        <select @change=${(e) => this._saveOwnInterval(Number(e.target.value))}>
+          ${[1, 5, 15, 30, 60].map(
+            (m) => html`<option value=${m} ?selected=${m === (s.own_save_minutes ?? 15)}>${m === 1 ? "co minutę (wszystko)" : `co ${m} min`}</option>`
+          )}
+        </select>
+      </div>
     `;
   }
 

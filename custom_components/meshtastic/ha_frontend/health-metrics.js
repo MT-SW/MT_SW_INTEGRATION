@@ -101,6 +101,16 @@ const EMBEDDED = [
   { id: "pax", pl: "PAX", en: "PAX", kinds: { pax: "paxcounter" } },
   { id: "power", pl: "Zasilanie (kanały)", en: "Power channels", charts: ["voltage", "current"], kinds: { power: "power_metrics" } },
 ];
+/* Układ wykresów w szczegółach węzła: połączone albo pojedyncze; zapamiętany w tej przeglądarce. */
+const LAYOUT_KEY = "mtsw-chart-layout";
+const savedSingle = () => {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === "single";
+  } catch (err) {
+    return false;
+  }
+};
+
 const metricById = (id, embed) =>
   (embed && EMBEDDED.find((m) => m.id === id)) || METRICS.find((m) => m.id === id) || EMBEDDED.find((m) => m.id === id);
 
@@ -133,10 +143,12 @@ class MtswHealthMetrics extends LitElement {
       _favTop: { type: Boolean },
       _loading: { type: Boolean },
       _days: { state: true },
+      _ownMinutes: { state: true },
       _info: { state: true },
       _sel: { state: true },
       _field: { state: true },
       _envPower: { state: true },
+      _single: { state: true },
       _channel: { state: true },
       _asked: { state: true },
     };
@@ -147,6 +159,7 @@ class MtswHealthMetrics extends LitElement {
     this._type = "line";
     this._field = null;
     this._envPower = false;
+    this._single = savedSingle();
     this._channel = null;
     this._problems = false;
     this._more = false;
@@ -259,6 +272,7 @@ class MtswHealthMetrics extends LitElement {
     try {
       const r = await this.hass.callWS({ type: "meshtastic/storage_stats", entry_id: this.entryId });
       this._days = r && r.retention_days;
+      this._ownMinutes = r && r.own_save_minutes;
     } catch (err) {
       this._days = null;
     }
@@ -271,6 +285,27 @@ class MtswHealthMetrics extends LitElement {
     } catch (err) {
       console.error("MT_SW: czas przechowywania statystyk", err);
     }
+  }
+
+  async _setOwnInterval(minutes) {
+    try {
+      await this.hass.callWS({ type: "meshtastic/own_interval_set", entry_id: this.entryId, minutes });
+      this._ownMinutes = minutes;
+      this._open(this._detail);
+    } catch (err) {
+      console.error("MT_SW: częstość zapisu statystyk", err);
+    }
+  }
+
+  /* Tylko przy naszym radiu: jak często zapisywać i pokazywać jego statystyki. */
+  _ownIntervalPicker() {
+    if (!this._detail?.is_gateway || !this._ownMinutes || !this.hass.user?.is_admin) return "";
+    const pl = this._pl();
+    return html`<label class="keep">${pl ? "Zapis danych naszego radia" : "Saving our radio's data"}
+      <select @change=${(e) => this._setOwnInterval(Number(e.target.value))}>
+        ${[1, 5, 15, 30, 60].map((m) => html`<option value=${m} ?selected=${m === this._ownMinutes}>
+          ${m === 1 ? (pl ? "co minutę (wszystko)" : "every minute (all)") : pl ? `co ${m} min` : `every ${m} min`}</option>`)}
+      </select></label>`;
   }
 
   _retentionPicker() {
@@ -435,7 +470,17 @@ class MtswHealthMetrics extends LitElement {
     return nodePrefs(this._detail.node_id)[`ch${number}`] || `${this._pl() ? "Kanał" : "Channel"} ${number}`;
   }
 
-  /* Wykresy w szczegółach węzła: kilka serii razem, jak w aplikacji. */
+  _setSingle(single) {
+    this._single = single;
+    this._sel = null;
+    try {
+      localStorage.setItem(LAYOUT_KEY, single ? "single" : "combined");
+    } catch (err) {
+      console.warn("MT_SW: nie udało się zapisać układu wykresów", err);
+    }
+  }
+
+  /* Wykresy w szczegółach węzła: kilka serii razem (jak w aplikacji) albo każda wielkość osobno. */
   _views(charts) {
     if (!this.embed) return charts;
     const id = metricById(this._metric, this.embed).id;
@@ -449,7 +494,15 @@ class MtswHealthMetrics extends LitElement {
             .map((s) => ({ ...s, label: c.id === "voltage" ? (this._pl() ? "Napięcie" : "Voltage") : this._pl() ? "Prąd" : "Current" })),
         }))
         .filter((c) => c.series.length);
-      return combineCharts(id, own);
+      return this._single ? own : combineCharts(id, own);
+    }
+    if (this._single) {
+      if (id !== "environment") return charts;
+      // ten sam podział: pogoda albo zasilanie czujnika
+      const isPower = (c) => c.id === "voltage" || c.id === "current";
+      const weather = charts.filter((c) => !isPower(c));
+      const power = charts.filter(isPower);
+      return power.length && (this._envPower || !weather.length) ? power : weather;
     }
     const views = combineCharts(id, charts);
     if (id !== "environment") return views;
@@ -824,10 +877,16 @@ class MtswHealthMetrics extends LitElement {
       ${this._loading ? html`<p class="hint">…</p>` : ""}
       ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
       ${m.id === "traffic" && charts.length ? html`<p class="hint">${this._tr("note_traffic")}</p>` : ""}
+      ${this.embed && charts.length > 1
+        ? html`<div class="bar">${[[false, pl ? "Połączone" : "Combined"], [true, pl ? "Pojedyncze" : "Separate"]].map(
+            ([single, label]) => html`<button class="chip ${single === this._single ? "on" : ""}" @click=${() => this._setSingle(single)}>${label}</button>`
+          )}</div>`
+        : ""}
       ${this.embed ? this._viewBar(charts) : ""}
       ${this.embed
         ? this._views(charts).map((c) => this._embedChart(c))
         : charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
+      ${this._ownIntervalPicker()}
       ${this._retentionPicker()}
       ${this._renderField()}
     `;

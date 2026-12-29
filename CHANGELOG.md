@@ -11,6 +11,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Wykresy w szczegółach węzła do wyboru: połączone albo pojedyncze, jak dotąd.
+- Nowe ustawienie „Zapis danych naszego radia” (co 1, 5, 15, 30 lub 60 minut; domyślnie 15, wcześniej stale 30) — dla zapisu i wykresów.
 - Wykresy w szczegółach węzła jak w aplikacji: kilka odczytów na jednym wykresie z dwiema osiami; dotknięcie nazwy pod wykresem włącza lub chowa odczyt, a wybór jest pamiętany.
 - Metryki środowiskowe z przełącznikiem Pogoda / Zasilanie; zasilanie z wyborem kanału i własnymi nazwami kanałów (w tej przeglądarce).
 - Jakość powietrza: AQI wyliczane z PM2.5 oraz indeksy VOC i NOx; PAX z linią „razem”.
@@ -295,6 +297,8 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- Charts in node details can be combined or separate, as before.
+- New “Saving our radio's data” setting (every 1, 5, 15, 30 or 60 minutes; 15 by default, previously fixed at 30) — for both saving and charts.
 - Charts in node details like in the app: several readings on one chart with two axes; tapping a name under the chart shows or hides a reading and the choice is remembered.
 - Environment metrics with a Weather / Power switch; power with a channel selector and your own channel names (in this browser).
 - Air quality: AQI computed from PM2.5, plus VOC and NOx indexes; PAX with a total line.

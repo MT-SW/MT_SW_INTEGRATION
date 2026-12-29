@@ -84,7 +84,11 @@ DAY_MS = 24 * 60 * 60 * 1000
 DEFAULT_RETENTION_DAYS = 30
 MAX_RETENTION_DAYS = 60
 DEFAULT_GRACE_DAYS = 30
-GATEWAY_HISTORY_MIN_GAP_MS = 30 * 60 * 1000
+# Jak często zapisujemy statystyki własnego radia (minuty); wartości jak w aplikacji.
+OWN_SAVE_CHOICES = (1, 5, 15, 30, 60)
+DEFAULT_OWN_SAVE_MINUTES = 15
+# odczyty przychodzą z lekkim rozrzutem — bez luzu co drugi wypadałby z zapisu
+OWN_SAVE_SLACK_MS = 30 * 1000
 SIGNAL_HISTORY_MIN_GAP_MS = 5 * 60 * 1000
 KEY_LENGTH = 32  # długość klucza publicznego X25519
 NODE_STATUS_PORT = 36  # PortNum.NODE_STATUS_APP: nazwa może być nieznana starszemu protobufowi
@@ -237,6 +241,7 @@ class PanelStore:
         # Jak długo panel trzyma historię pakietów/węzłów (1–60 dni) oraz jak długo pamięta węzeł usunięty
         # z radia, który był zbierany przez integrację: gdy wróci w tym czasie, zbieranie wraca samo.
         self.retention_days: int = DEFAULT_RETENTION_DAYS
+        self.own_save_minutes: int = DEFAULT_OWN_SAVE_MINUTES
         self.grace_days: int = DEFAULT_GRACE_DAYS
         self.removed_tracked: dict[str, dict[str, Any]] = {}
         # Wyciszenia z panelu: klucz rozmowy („ch:1”, „dm:123”, nadawca na kanale „ch:1|123”)
@@ -302,6 +307,8 @@ class PanelStore:
         else:
             self._schedule_save()
         self.retention_days = _clamp_days(data.get("retention_days"), DEFAULT_RETENTION_DAYS)
+        saved_own = data.get("own_save_minutes")
+        self.own_save_minutes = saved_own if saved_own in OWN_SAVE_CHOICES else DEFAULT_OWN_SAVE_MINUTES
         saved_removed = data.get("removed_tracked")
         self.removed_tracked = saved_removed if isinstance(saved_removed, dict) else {}
         self._purge_removed_tracked()
@@ -401,6 +408,7 @@ class PanelStore:
             "auto_clean": self.auto_clean,
             "watch_since": self.watch_since,
             "retention_days": self.retention_days,
+            "own_save_minutes": self.own_save_minutes,
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
             "node_watch": self.watch.dump(),
@@ -655,6 +663,7 @@ class PanelStore:
             "traceroutes": sum(len(routes) for routes in self._traceroutes.values()),
             "history_points": sum(len(series) for kinds in self._node_history.values() for series in kinds.values()),
             "retention_days": self.retention_days,
+            "own_save_minutes": self.own_save_minutes,
             "grace_days": self.grace_days,
             "removed_tracked": len(self.removed_tracked),
         }
@@ -674,6 +683,23 @@ class PanelStore:
         self._purge_removed_tracked()
         self._schedule_save()
         return {"retention_days": self.retention_days}
+
+    def set_own_interval(self, minutes: int) -> dict[str, int]:
+        """Ustaw, co ile minut zapisywać statystyki własnego radia; starych wpisów nie kasuje."""
+        self.own_save_minutes = minutes if minutes in OWN_SAVE_CHOICES else DEFAULT_OWN_SAVE_MINUTES
+        LOGGER.debug("Panel store %s: zapis danych własnego radia co %d min", self._entry_id, self.own_save_minutes)
+        self._schedule_save()
+        return {"own_save_minutes": self.own_save_minutes}
+
+    def _own_gap_ms(self) -> int:
+        return self.own_save_minutes * 60 * 1000 - OWN_SAVE_SLACK_MS
+
+    def thin_own(self, points: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Jeden (ostatni) wpis z każdego odcinka — starsze, gęstsze dane własnego radia też czytelnie."""
+        span = self.own_save_minutes * 60 * 1000
+        if self.own_save_minutes <= 1:
+            return points
+        return list({int(point.get("ts", 0)) // span: point for point in points}.values())
 
     def _purge_removed_tracked(self) -> None:
         """Zapomnij usunięte węzły, których czas oczekiwania na powrót minął."""
@@ -1368,7 +1394,7 @@ class PanelStore:
             if kind == "signal":
                 gap = SIGNAL_HISTORY_MIN_GAP_MS
             elif node_id is not None and node_id == self._gateway_num():
-                gap = GATEWAY_HISTORY_MIN_GAP_MS
+                gap = self._own_gap_ms()
             if gap and now - int(series[-1].get("ts", 0)) < gap:
                 return
         series.append({"ts": now, **point})
@@ -1494,6 +1520,8 @@ class PanelStore:
                 point[key] = value
 
         if len(point) == 1:
+            return
+        if self._timeseries and point["ts"] - int(self._timeseries[-1].get("ts", 0)) < self._own_gap_ms():
             return
 
         self._timeseries.append(point)

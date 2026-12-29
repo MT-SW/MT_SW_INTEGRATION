@@ -755,7 +755,7 @@ async def ws_timeseries(
     if store is None:
         connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
         return
-    connection.send_result(msg["id"], {"points": store.timeseries()})
+    connection.send_result(msg["id"], {"points": store.thin_own(store.timeseries())})
 
 
 @websocket_api.websocket_command(
@@ -1765,6 +1765,8 @@ async def ws_node_history(hass, connection, msg) -> None:
     points = store.node_history(msg["node_id"], msg["kind"])
     entry = _entry_by_id(hass, msg["entry_id"])
     own = ((entry.runtime_data.gateway_node or {}).get("num")) if entry is not None else None
+    if msg["node_id"] == own and msg["kind"] not in ("position", "signal"):
+        points = store.thin_own(points)
     if gain := store.watch.lna(0 if msg["node_id"] == own else msg["node_id"]):
         points = [{**p, "noiseFloor": p["noiseFloor"] - gain} if p.get("noiseFloor") else p for p in points]
     connection.send_result(msg["id"], {"points": points})
@@ -2184,6 +2186,24 @@ async def ws_sniffer_clear(
         return
     store.sniffer.clear()
     connection.send_result(msg["id"], {"cleared": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/own_interval_set",
+        vol.Required("entry_id"): str,
+        vol.Required("minutes"): vol.In([1, 5, 15, 30, 60]),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_own_interval_set(hass, connection, msg) -> None:
+    """Co ile minut panel zapisuje statystyki własnego radia."""
+    store = get_store(msg["entry_id"])
+    if store is None:
+        connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
+        return
+    connection.send_result(msg["id"], store.set_own_interval(msg["minutes"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{WS_PREFIX}/storage_stats", vol.Required("entry_id"): str})
@@ -2730,6 +2750,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_set_tracked,
         ws_remove_node,
         ws_retention_set,
+        ws_own_interval_set,
         ws_health_series,
         ws_request_position,
         ws_gateway_debug,

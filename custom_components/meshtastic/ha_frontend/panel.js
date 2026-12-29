@@ -647,6 +647,10 @@ class MeshtasticPanel extends LitElement {
           });
           return { success: true };
         }
+        case "own_interval_set": {
+          await this.hass.callWS({ type: "meshtastic/own_interval_set", entry_id: entryId, minutes: data.minutes });
+          return { success: true };
+        }
         case "clear_messages":
         case "clear_nodes":
         case "clear_all": {
