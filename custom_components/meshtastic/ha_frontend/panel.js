@@ -906,7 +906,7 @@ class MeshtasticPanel extends LitElement {
               )}
             </select>`
           : ""}
-        <mtsw-help slot="actionItems" .hass=${this.hass}></mtsw-help>
+        <mtsw-help slot="actionItems" .hass=${this.hass} .tab=${this._activeTab}></mtsw-help>
         <mtsw-sos
           slot="actionItems"
           .hass=${this.hass}

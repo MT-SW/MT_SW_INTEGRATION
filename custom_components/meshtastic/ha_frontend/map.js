@@ -1255,8 +1255,9 @@ class MeshMapTab extends LitElement {
         .mtsw-map .mtsw-node-cluster::before {
           display: none;
         }
-        .mtsw-map .leaflet-control-zoom.leaflet-bar { border: none; box-shadow: none; background: none; display: flex; flex-direction: column; gap: 10px; margin: 0 12px 18px 0; }
-        .mtsw-map .leaflet-control-zoom.leaflet-bar a { width: 46px; height: 46px; line-height: 44px; font-size: 24px; font-weight: 400; border: 1px solid var(--divider-color) !important; border-radius: 50% !important; background: var(--card-background-color); color: var(--primary-color); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+        /* ta sama zgrana para co na minimapie (minimap.js) i w aplikacji */
+        .mtsw-map .leaflet-control-zoom.leaflet-bar { border: none; border-radius: 999px; overflow: hidden; padding: 3px; margin: 0 12px 18px 0; background: color-mix(in srgb, var(--card-background-color, #fff) 82%, transparent); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+        .mtsw-map .leaflet-control-zoom.leaflet-bar a { width: 44px; height: 44px; line-height: 44px; border: none; border-radius: 50%; background: transparent; color: var(--primary-text-color); font-size: 20px; }
         .mtsw-map .leaflet-control-zoom.leaflet-bar a.leaflet-disabled { opacity: .4; }
         .mtsw-map .leaflet-container {
           font-family: inherit;

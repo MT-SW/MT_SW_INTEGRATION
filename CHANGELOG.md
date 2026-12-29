@@ -64,6 +64,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Ocena sygnału i kolory ocen w Zdrowiu sieci jak w aplikacji; przyciski przybliżania mapy w stylu aplikacji.
 
 ### Poprawione błędy
+- Ikonka „i” na górnym pasku pokazuje pomoc do otwartej zakładki, a gdzie pomocy nie ma, nie wyświetla się.
+- Przyciski przybliżania na mapie wyglądają tak samo jak na małej mapie w szczegółach węzła.
 - Kafle „Statystyki hosta” pokazują wszystko jak w aplikacji (czas pracy, procesor, pamięć, dyski, obciążenie), także wartości zero.
 - Przełącznik „Pogoda / Zasilanie” w metrykach środowiskowych jest zawsze widoczny.
 - „Jakość sygnału”: wszystkie liczniki pakietów, węzły, czas pracy i zajętość kanału na kaflach, w każdym wpisie i w pliku; wartości równe zero nie są już ukrywane.
