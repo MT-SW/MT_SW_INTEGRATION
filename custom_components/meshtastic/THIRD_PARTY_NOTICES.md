@@ -220,5 +220,5 @@ SOFTWARE.
 
 ## meshtasticd (Meshtastic firmware)
 
-Dodatek przy instalacji pobiera program `meshtasticd` (GPL-3.0-or-later, tekst: `LICENSES/GPL-3.0.txt`; kod: https://github.com/meshtastic/firmware/tree/54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb). Nie ma go w tym repozytorium. Pozostałe składniki: `mt_sw_radio_usb/NOTICE.md`.
-The app downloads `meshtasticd` (GPL-3.0-or-later) during installation; it is not stored in this repository. Other components: `mt_sw_radio_usb/NOTICE.md`.
+Dodatek przy instalacji pobiera oficjalny obraz z programem `meshtasticd` i plikami ustawień radii (GPL-3.0-or-later, tekst: `LICENSES/GPL-3.0.txt`; kod: https://github.com/meshtastic/firmware/tree/54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb). Nie ma go w tym repozytorium. Pozostałe składniki: `mt_sw_radio_usb/NOTICE.md`.
+The app downloads the official image with `meshtasticd` and its radio profiles (GPL-3.0-or-later) during installation; it is not stored in this repository. Other components: `mt_sw_radio_usb/NOTICE.md`.

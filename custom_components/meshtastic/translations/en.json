@@ -6,7 +6,7 @@
           "manual_tcp": "TCP/IP",
           "manual_bluetooth": "Bluetooth",
           "manual_serial": "Serial",
-          "radio_usb": "MT_SW_Radio_USB (MeshTadpole radio)"
+          "radio_usb": "MT_SW_Radio_USB (LoRa USB radio)"
         }
       },
       "manual_tcp": {
@@ -118,10 +118,6 @@
       "radio_usb_retry": {
         "title": "MT_SW_Radio_USB",
         "description": "Select “Submit” to try again. Details are in the app log and the Home Assistant log."
-      },
-      "radio_usb_confirm": {
-        "title": "MT_SW_Radio_USB",
-        "description": "The app can see the USB radio. Select “Submit” to add it."
       }
     },
     "error": {
@@ -132,11 +128,11 @@
       "invalid_connection_type": "Invalid connection type",
       "reconfigure_not_possible": "Reconfiguration currently not possible",
       "port_in_use": "Port already in use",
-      "radio_usb_repository": "Could not add the app repository. Check the internet connection.",
+      "radio_usb_repository": "Could not add the app repository. Check the internet connection and try again.",
       "radio_usb_install": "Could not install the app. Check the internet connection and free space.",
       "radio_usb_unavailable": "The app cannot run on this computer (a 64-bit system is required).",
-      "radio_usb_start": "Could not start the app.",
-      "radio_usb_no_radio": "Radio not found. Attach the antenna, plug the radio into USB and try again.",
+      "radio_usb_start": "Could not start the app. Open its Log tab and try again.",
+      "radio_usb_no_radio": "The radio does not respond. Check the antenna and the plug. If the radio is plugged in, open the MT_SW_Radio_USB app, choose your radio model in Configuration, save, restart the app and try again.",
       "invalid_pin": "The PIN must be six digits.",
       "pairing_failed": "The radio did not pair with this PIN. Check that its pairing mode is Fixed PIN and that the PIN is the same.",
       "password_length": "The password must be 8 to 32 characters long.",

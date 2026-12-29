@@ -2,40 +2,56 @@
 
 ## Po polsku
 
-Dodatek obsługuje radio USB MeshTadpole wpięte w komputer z Home Assistantem.
+Dodatek obsługuje radio LoRa z układem CH341 wpięte w USB komputera z Home Assistantem.
 
-**Potrzebne:** Home Assistant OS 64-bit (Raspberry Pi lub komputer x86-64) i jedno radio MeshTadpole z anteną. **Antenę przykręć przed wpięciem radia.**
+**Potrzebne:** Home Assistant OS 64-bit (ARM, np. Raspberry Pi, albo x86-64) i jedno radio z anteną. **Antenę przykręć przed wpięciem radia.**
 
-**Najprościej:** Ustawienia → Urządzenia i usługi → Dodaj integrację → MT_SW_INTEGRATION → MT_SW_Radio_USB. Integracja sama doda, zainstaluje, uruchomi i połączy dodatek. Pierwsza instalacja trwa kilka minut i wymaga internetu.
+**Najprościej:** Ustawienia → Urządzenia i usługi → Dodaj integrację → MT_SW_INTEGRATION → MT_SW_Radio_USB. Integracja sama doda, zainstaluje, uruchomi i połączy dodatek. Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
 
-Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
+**Model radia** (zakładka „Konfiguracja”, potem zapisz i uruchom ponownie):
 
-Radio działa na standardowym oprogramowaniu, więc funkcje wymagające MT_SW_FW nie są dostępne.
+- `auto` – rozpoznaje radio po nazwie zapisanej przez producenta,
+- `meshstick` – MeshStick i zgodne (SX1262),
+- `meshtoad`, `meshtadpole` – MeshToad / MeshTadpole (E22),
+- `umesh_1262`, `umesh_1268` – uMesh 30 dBm,
+- `pinedio` – Pinedio USB,
+- `piggystick` – PiggyStick (LR1121),
+- `custom` – własny plik `radio.yaml` (sekcja `Lora:` jak w plikach meshtasticd) w folderze `addon_configs/…_mt_sw_radio_usb`.
+
+Radia ze swoim oprogramowaniem (port szeregowy) dodaje się bez dodatku, wyborem „Port szeregowy”. Radio działa na standardowym oprogramowaniu, więc funkcje wymagające MT_SW_FW nie są dostępne.
 
 **Gdy nie działa:** otwórz zakładkę „Log” dodatku.
 
-- `Waiting for MeshTadpole USB` – radio nie jest widoczne: sprawdź wtyczkę.
-- `Multiple CH341 SPI devices found` – zostaw jedno takie urządzenie.
-- `Different USB radio detected` – wepnij pierwotne radio.
+- `No USB radio found` – radio nie jest widoczne: sprawdź wtyczkę.
+- `Radio not recognized` albo `LoRa chip did not start` – wybierz model w „Konfiguracji”.
+- `Cannot open the USB radio` – wepnij radio ponownie.
 
 Kopię ustawień radia robi kopia zapasowa Home Assistanta z zaznaczonym dodatkiem.
 
 ## English
 
-This app runs a MeshTadpole USB radio plugged into the Home Assistant host.
+This app runs a CH341 LoRa radio plugged into a USB port of the Home Assistant host.
 
-**You need:** 64-bit Home Assistant OS (Raspberry Pi or x86-64) and one MeshTadpole with its antenna. **Attach the antenna before plugging the radio in.**
+**You need:** 64-bit Home Assistant OS (ARM such as Raspberry Pi, or x86-64) and one radio with its antenna. **Attach the antenna before plugging the radio in.**
 
-**Easiest way:** Settings → Devices & services → Add integration → MT_SW_INTEGRATION → MT_SW_Radio_USB. The integration adds, installs, starts and connects the app. The first install takes a few minutes and needs internet access.
+**Easiest way:** Settings → Devices & services → Add integration → MT_SW_INTEGRATION → MT_SW_Radio_USB. The integration adds, installs, starts and connects the app. Then set the radio region in the panel (LoRa settings).
 
-Then set the radio region in the panel (LoRa settings).
+**Radio model** (Configuration tab, then save and restart):
 
-The radio runs standard firmware, so features that need MT_SW_FW are not available.
+- `auto` – detects the radio by the name stored by its maker,
+- `meshstick` – MeshStick and compatible (SX1262),
+- `meshtoad`, `meshtadpole` – MeshToad / MeshTadpole (E22),
+- `umesh_1262`, `umesh_1268` – uMesh 30 dBm,
+- `pinedio` – Pinedio USB,
+- `piggystick` – PiggyStick (LR1121),
+- `custom` – your own `radio.yaml` (a `Lora:` section as in the meshtasticd files) in the `addon_configs/…_mt_sw_radio_usb` folder.
+
+Radios with their own firmware (serial port) are added without this app, with "Serial port". The radio runs standard firmware, so features that need MT_SW_FW are not available.
 
 **Troubleshooting:** open the app's Log tab.
 
-- `Waiting for MeshTadpole USB` – the radio is not visible: check the plug.
-- `Multiple CH341 SPI devices found` – keep only one such device.
-- `Different USB radio detected` – reconnect the original radio.
+- `No USB radio found` – the radio is not visible: check the plug.
+- `Radio not recognized` or `LoRa chip did not start` – choose the model in Configuration.
+- `Cannot open the USB radio` – plug the radio in again.
 
 Home Assistant backups that include this app save the radio settings.

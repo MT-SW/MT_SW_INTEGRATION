@@ -15,6 +15,7 @@ from homeassistant.helpers.hassio import is_hassio
 from .const import LOGGER
 
 if TYPE_CHECKING:
+    from homeassistant.components.hassio import AddonManager
     from homeassistant.core import HomeAssistant
 
 _LOGGER = LOGGER.getChild("radio_usb")
@@ -24,6 +25,9 @@ ADDON_NAME = "MT_SW_Radio_USB"
 ADDON_SLUG = "mt_sw_radio_usb"
 PORT = 4403
 _PORT_TIMEOUT = 120
+# Supervisor pobiera repozytorium i buduje dodatek dłużej, niż czeka jego klient.
+_REPOSITORY_TIMEOUT = 600
+_REBUILD_TIMEOUT = 900
 
 
 class RadioUsbError(Exception):
@@ -36,11 +40,6 @@ class RadioUsbError(Exception):
 
 def supported(hass: HomeAssistant) -> bool:
     return is_hassio(hass)
-
-
-def is_own_addon(slug: str) -> bool:
-    """Czy slug z Supervisora (`<skrót repozytorium>_mt_sw_radio_usb`) to nasz dodatek."""
-    return slug.endswith(f"_{ADDON_SLUG}")
 
 
 def hostname_from_slug(slug: str) -> str:
@@ -58,6 +57,7 @@ def _normalize(url: str) -> str:
 async def _async_repository_slug(hass: HomeAssistant) -> str:
     """Dodaje nasze repozytorium dodatków (jeśli trzeba) i zwraca jego skrót."""
     # Import dopiero tutaj: poza Home Assistant OS nie ma Supervisora.
+    from aiohasupervisor import SupervisorTimeoutError
     from aiohasupervisor.models import StoreAddRepository
     from homeassistant.components.hassio import get_supervisor_client
 
@@ -74,10 +74,43 @@ async def _async_repository_slug(hass: HomeAssistant) -> str:
         await store.reload()
         return slug
     _LOGGER.info("Adding the add-on repository")
-    await store.add_repository(StoreAddRepository(repository=REPOSITORY_URL))
-    if slug := await find():
-        return slug
-    raise RadioUsbError("radio_usb_repository")
+    try:
+        await store.add_repository(StoreAddRepository(repository=REPOSITORY_URL))
+    except SupervisorTimeoutError:
+        # Klient czeka tylko 10 s, a Supervisor dalej pobiera repozytorium.
+        _LOGGER.info("The repository is still being downloaded, waiting")
+    try:
+        async with asyncio.timeout(_REPOSITORY_TIMEOUT):
+            while not (slug := await find()):
+                await asyncio.sleep(5)
+    except TimeoutError as err:
+        raise RadioUsbError("radio_usb_repository") from err
+    return slug
+
+
+async def _async_start(hass: HomeAssistant, manager: AddonManager) -> None:
+    """Uruchamia dodatek; gdy brakuje jego obrazu (przerwana instalacja), buduje go od nowa."""
+    from homeassistant.components.hassio import AddonError, get_supervisor_client
+
+    try:
+        await manager.async_start_addon()
+        return
+    except AddonError as err:
+        if "does not exist" not in str(err):
+            raise
+    from aiohasupervisor import SupervisorTimeoutError
+
+    _LOGGER.info("The add-on image is missing, building it again")
+    with suppress(SupervisorTimeoutError):
+        await get_supervisor_client(hass).addons.rebuild_addon(manager.addon_slug)
+    async with asyncio.timeout(_REBUILD_TIMEOUT):
+        while True:
+            await asyncio.sleep(10)
+            try:
+                await manager.async_start_addon()
+            except AddonError:
+                continue
+            return
 
 
 async def _async_port_open(host: str) -> bool:
@@ -111,12 +144,16 @@ async def async_prepare(hass: HomeAssistant) -> str:
             _LOGGER.info("Installing the add-on")
             await manager.async_install_addon()
             info = await manager.async_get_addon_info()
+        elif info.update_available:
+            _LOGGER.info("Updating the add-on")
+            await manager.async_update_addon()
+            info = await manager.async_get_addon_info()
 
         stage = "radio_usb_start"
         if info.state == AddonState.NOT_RUNNING:
             _LOGGER.info("Starting the add-on")
-            await manager.async_start_addon()
-    except (SupervisorError, AddonError) as err:
+            await _async_start(hass, manager)
+    except (SupervisorError, AddonError, TimeoutError) as err:
         _LOGGER.warning("Add-on setup failed (%s): %s", stage, err)
         raise RadioUsbError(stage) from err
 

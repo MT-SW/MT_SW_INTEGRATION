@@ -1,6 +1,9 @@
 configuration:
+  device:
+    name: Model radia
+    description: "auto – rozpoznaj samo. Gdy się nie uda, wybierz model (odpowiednik MeshSticka: meshstick). custom – własny plik radio.yaml w folderze konfiguracji dodatku."
   log_level:
     name: Poziom logów
-    description: warn - tylko ostrzeżenia, info - zwykłe komunikaty, debug - dodatkowe sprawdzenia przy starcie. Surowe dane z radia nie trafiają do logu.
+    description: warn - tylko ostrzeżenia, info - zwykłe komunikaty, debug - jak info. Surowe dane z radia nie trafiają do logu.
 network:
   4403/tcp: Zostaw puste, żeby radio było dostępne tylko wewnątrz Home Assistanta. Port nie ma hasła.

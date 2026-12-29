@@ -6,7 +6,7 @@
           "manual_tcp": "TCP/IP",
           "manual_bluetooth": "Bluetooth",
           "manual_serial": "Port szeregowy",
-          "radio_usb": "MT_SW_Radio_USB (radio MeshTadpole)"
+          "radio_usb": "MT_SW_Radio_USB (radio LoRa na USB)"
         }
       },
       "manual_tcp": {
@@ -118,10 +118,6 @@
       "radio_usb_retry": {
         "title": "MT_SW_Radio_USB",
         "description": "Naciśnij „Zatwierdź”, żeby spróbować ponownie. Szczegóły są w logu dodatku i w logu Home Assistanta."
-      },
-      "radio_usb_confirm": {
-        "title": "MT_SW_Radio_USB",
-        "description": "Dodatek widzi radio USB. Naciśnij „Zatwierdź”, żeby je dodać."
       }
     },
     "error": {
@@ -132,11 +128,11 @@
       "invalid_connection_type": "Nieprawidłowy typ połączenia",
       "reconfigure_not_possible": "Rekonfiguracja obecnie niemożliwa",
       "port_in_use": "Port jest już zajęty",
-      "radio_usb_repository": "Nie udało się dodać repozytorium dodatku. Sprawdź internet.",
+      "radio_usb_repository": "Nie udało się dodać repozytorium dodatku. Sprawdź internet i spróbuj ponownie.",
       "radio_usb_install": "Nie udało się zainstalować dodatku. Sprawdź internet i wolne miejsce.",
       "radio_usb_unavailable": "Dodatek nie działa na tym komputerze (potrzebny 64-bitowy system).",
-      "radio_usb_start": "Nie udało się uruchomić dodatku.",
-      "radio_usb_no_radio": "Nie widać radia. Przykręć antenę, wepnij radio do USB i spróbuj ponownie.",
+      "radio_usb_start": "Nie udało się uruchomić dodatku. Otwórz jego zakładkę „Log” i spróbuj ponownie.",
+      "radio_usb_no_radio": "Radio nie odpowiada. Sprawdź antenę i wtyczkę. Jeśli radio jest wpięte, w dodatku MT_SW_Radio_USB otwórz „Konfiguracja”, wybierz model radia, zapisz, uruchom dodatek ponownie i spróbuj jeszcze raz.",
       "invalid_pin": "PIN musi mieć sześć cyfr.",
       "pairing_failed": "Radio nie sparowało się z tym PIN-em. Sprawdź, czy ma parowanie stałym PIN-em i czy PIN się zgadza.",
       "password_length": "Hasło musi mieć od 8 do 32 znaków.",

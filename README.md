@@ -313,17 +313,18 @@ Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 **Wymagania**
 
 - Home Assistant 2024.11.0 lub nowszy — integracja sama dobiera API rejestru urządzeń i jednostek, więc działa zarówno na starszych wersjach (np. w kontenerze Dockera na OpenMediaVault), jak i na najnowszych
-- **Połączenie z radiem:** TCP (WiFi/Ethernet), USB (port szeregowy), Bluetooth albo radio USB MeshTadpole przez dodatek [MT_SW_Radio_USB](#pl-radio-usb)
+- **Połączenie z radiem:** TCP (WiFi/Ethernet), USB (port szeregowy), Bluetooth albo radio LoRa na USB (MeshStick, MeshToad, MeshTadpole i podobne) przez dodatek [MT_SW_Radio_USB](#pl-radio-usb)
 - **Bluetooth z PIN-em:** ustaw w radiu parowanie stałym PIN-em i wpisz go przy dodawaniu lub ponownej konfiguracji. Działa na Bluetooth komputera z Home Assistantem (Linux); przy pośredniku Bluetooth PIN ustawia się w pośredniku.
 
 <a id="pl-radio-usb"></a>
 
-**Radio USB MeshTadpole (MT_SW_Radio_USB)**
+**Radio LoRa na USB (MT_SW_Radio_USB)**
 
 Przy dodawaniu radia wybierz **MT_SW_Radio_USB**. Integracja sama doda repozytorium dodatku, zainstaluje go, uruchomi i połączy się z radiem.
 
 - Działa tylko na Home Assistant OS 64-bit (Raspberry Pi lub komputer x86-64). Na innym systemie zobaczysz krótki komunikat.
-- Antenę przykręć przed wpięciem radia. Pierwsza instalacja trwa kilka minut i wymaga internetu.
+- Obsługiwane radia z układem CH341: MeshStick, MeshToad, MeshTadpole, uMesh, Pinedio USB, PiggyStick i zgodne z nimi. Radio rozpoznawane jest samo; gdy się nie uda, wybierz model w konfiguracji dodatku (można też podać własny plik).
+- Antenę przykręć przed wpięciem radia. Pierwsza instalacja pobiera obraz dodatku i wymaga internetu.
 - Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
 - Radio działa na standardowym oprogramowaniu, więc funkcje wymagające MT_SW_FW nie są dostępne.
 - Opis i pomoc: [dokumentacja dodatku](mt_sw_radio_usb/DOCS.md).
@@ -689,17 +690,18 @@ A steadier connection, tidy devices and reliable settings saving.
 **Requirements**
 
 - Home Assistant 2024.11.0 or newer — the integration picks the right device-registry and unit APIs by itself, so it runs on older versions (e.g. in a Docker container on OpenMediaVault) as well as on the newest ones
-- **Connection to the radio:** TCP (WiFi/Ethernet), USB (serial port), Bluetooth, or a MeshTadpole USB radio through the [MT_SW_Radio_USB](#en-radio-usb) app
+- **Connection to the radio:** TCP (WiFi/Ethernet), USB (serial port), Bluetooth, or a LoRa USB radio (MeshStick, MeshToad, MeshTadpole and alike) through the [MT_SW_Radio_USB](#en-radio-usb) app
 - **Bluetooth with a PIN:** set the radio to fixed-PIN pairing and enter the PIN when adding or reconfiguring it. Works with the Bluetooth of the Home Assistant computer (Linux); with a Bluetooth proxy the PIN is set in the proxy.
 
 <a id="en-radio-usb"></a>
 
-**MeshTadpole USB radio (MT_SW_Radio_USB)**
+**LoRa USB radio (MT_SW_Radio_USB)**
 
 When adding a radio, choose **MT_SW_Radio_USB**. The integration adds the app repository, installs and starts the app and connects to the radio.
 
 - Works only on 64-bit Home Assistant OS (Raspberry Pi or x86-64). On other systems you get a short message.
-- Attach the antenna before plugging the radio in. The first install takes a few minutes and needs internet access.
+- Supported CH341 radios: MeshStick, MeshToad, MeshTadpole, uMesh, Pinedio USB, PiggyStick and compatible ones. The radio is detected automatically; if that fails, choose the model in the app configuration (your own file is also possible).
+- Attach the antenna before plugging the radio in. The first install downloads the app image and needs internet access.
 - Then set the radio region in the panel (LoRa settings).
 - The radio runs standard firmware, so features that need MT_SW_FW are not available.
 - Details and help: [app documentation](mt_sw_radio_usb/DOCS.md).
