@@ -8,8 +8,8 @@
  * Pomysł i układ z aplikacji MT_SW_APP ("Zdrowie sieci" i "Podsumowanie").
  */
 
+import { renderSummary, summaryStyles } from "./summary.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
-import { signalInfo } from "./hops.js";
 import { METRICS } from "./health-metrics.js";
 import { csvSafe } from "./planner/planner-format.js";
 
@@ -152,7 +152,7 @@ function level(score) {
 /* Ocena jednej cechy: 2 dobrze, 1 średnio, 0 źle, null brak danych. */
 function rateSnr(snr) {
   if (snr === null || snr === undefined) return null;
-  return snr >= 0 ? 2 : snr >= -10 ? 1 : 0;
+  return snr >= 0 ? 2 : snr >= -7.5 ? 1 : 0;
 }
 function rateBattery(level) {
   if (typeof level !== "number") return null;
@@ -255,6 +255,17 @@ class MeshHealthTab extends LitElement {
     return this._saveGroups(groups);
   }
 
+  async _openSummary() {
+    this._view = "summary";
+    try {
+      const r = await this.hass.callWS({ type: "meshtastic/messages", entry_id: this.entryId, limit: 2000 });
+      this._messages = (r && r.messages) || [];
+    } catch (err) {
+      console.warn("MT_SW: wiadomości do podsumowania", err);
+    }
+    this.requestUpdate();
+  }
+
   _tr(key) {
     const lang = (this.hass && this.hass.language) || "pl";
     return (TEXT[lang.startsWith("pl") ? "pl" : "en"] || TEXT.pl)[key] || key;
@@ -285,8 +296,7 @@ class MeshHealthTab extends LitElement {
 
   /* Jeden wiersz z ocenami cząstkowymi i oceną ogólną. */
   _row(node) {
-    const sig = signalInfo(node);
-    const snr = sig && typeof sig.snr === "number" ? sig.snr : null;
+    const snr = typeof node.snr === "number" ? node.snr : null;
     const age = this._age(node);
     const parts = [
       rateSnr(snr),
@@ -324,13 +334,6 @@ class MeshHealthTab extends LitElement {
     const c = { good: 0, ok: 0, bad: 0, unknown: 0 };
     rows.forEach((r) => (c[r.rating] += 1));
     return c;
-  }
-
-  _top(rows, key, dir, filter = (v) => v !== null) {
-    return rows
-      .filter((r) => filter(r[key]))
-      .sort((a, b) => (dir === "asc" ? a[key] - b[key] : b[key] - a[key]))
-      .slice(0, 3);
   }
 
   /* Zbiorcze śledzenie: encje Home Assistanta powstają tylko dla śledzonych węzłów. */
@@ -430,63 +433,6 @@ class MeshHealthTab extends LitElement {
 
   /* ── widok ── */
 
-  _ring(rows, counts) {
-    const rated = rows.length - counts.unknown;
-    const pct = rated ? Math.round(((counts.good * 2 + counts.ok) / (rated * 2)) * 100) : 0;
-    const r = 52;
-    const circ = 2 * Math.PI * r;
-    const seg = (n, color, offset) => {
-      const len = rated ? (n / rated) * circ : 0;
-      return html`<circle cx="70" cy="70" r="${r}" fill="none" stroke="${color}" stroke-width="14"
-        stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 70 70)"></circle>`;
-    };
-    const g = rated ? (counts.good / rated) * circ : 0;
-    const o = rated ? (counts.ok / rated) * circ : 0;
-    return html`
-      <svg viewBox="0 0 140 140" class="ring" role="img" aria-label="${this._tr("score")} ${pct}%">
-        <circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--divider-color)" stroke-width="14"></circle>
-        ${seg(counts.good, "var(--success-color, #43a047)", 0)}
-        ${seg(counts.ok, "var(--warning-color, #ffa000)", g)}
-        ${seg(counts.bad, "var(--error-color, #db4437)", g + o)}
-        <text x="70" y="68" text-anchor="middle" class="pct">${pct}%</text>
-        <text x="70" y="88" text-anchor="middle" class="sub">${this._tr("score")}</text>
-      </svg>
-    `;
-  }
-
-  /* Rozkład w czterech przedziałach, jako poziome słupki. */
-  _dist(titleKey, labels, counts) {
-    const max = Math.max(1, ...counts);
-    return html`
-      <div class="rank">
-        <div class="rank-title">${this._tr(titleKey)}</div>
-        ${labels.map(
-          (l, i) => html`<div class="bar-row">
-            <span class="bl">${this._tr(l)}</span>
-            <span class="bt"><i style="width:${(counts[i] / max) * 100}%"></i></span>
-            <b>${counts[i]}</b>
-          </div>`
-        )}
-      </div>
-    `;
-  }
-
-  _distributions(rows) {
-    const bucket = (values, fn) => {
-      const c = [0, 0, 0, 0];
-      values.forEach((v) => (c[fn(v)] += 1));
-      return c;
-    };
-    const snr = bucket(rows.filter((r) => r.snr !== null).map((r) => r.snr), (v) => (v < -10 ? 0 : v < 0 ? 1 : v < 5 ? 2 : 3));
-    const bat = bucket(rows.filter((r) => r.battery !== null).map((r) => r.battery), (v) => (v > 100 ? 3 : v < 20 ? 0 : v < 50 ? 1 : 2));
-    const act = bucket(rows.map((r) => r.age), (v) => (v === null ? 3 : v < 7200 ? 0 : v < DAY ? 1 : v < 7 * DAY ? 2 : 3));
-    return html`<div class="ranks">
-      ${this._dist("ch_snr", ["b_snr1", "b_snr2", "b_snr3", "b_snr4"], snr)}
-      ${this._dist("ch_battery", ["b_bat1", "b_bat2", "b_bat3", "b_bat4"], bat)}
-      ${this._dist("ch_activity", ["b_act1", "b_act2", "b_act3", "b_act4"], act)}
-    </div>`;
-  }
-
   _groupBar() {
     const names = Object.keys(this._groups).sort((a, b) => a.localeCompare(b));
     return html`
@@ -508,16 +454,6 @@ class MeshHealthTab extends LitElement {
           : ""}
       </div>
       <p class="legend">${this._tr("group_help")}</p>
-    `;
-  }
-
-  _rank(titleKey, items, fmt) {
-    if (!items.length) return "";
-    return html`
-      <div class="rank">
-        <div class="rank-title">${this._tr(titleKey)}</div>
-        ${items.map((r, i) => html`<div class="rank-row"><span>${i + 1}. ${r.name}</span><b>${fmt(r)}</b></div>`)}
-      </div>
     `;
   }
 
@@ -546,33 +482,18 @@ class MeshHealthTab extends LitElement {
       <div class="wrap">
         <h3>${this._tr("title")}</h3>
         <div class="viewbar">
-          ${METRICS.map((m) => html`<button class="vb ${this._view === m.id ? "on" : ""}" @click=${() => (this._view = m.id)}><ha-icon icon=${VIEW_ICONS[m.id] || "mdi:chart-line"}></ha-icon>${(this.hass && this.hass.language || "pl").startsWith("pl") ? m.pl : m.en}</button>`)}
-          <button class="vb ${this._view === "summary" ? "on" : ""}" @click=${() => (this._view = "summary")}>${this._tr("summary")}</button>
+          ${METRICS.map((m) => html`<button class="vb ${this._view === m.id ? "on" : ""}" @click=${() => {
+            if (this._view === m.id) this.renderRoot.querySelector("mtsw-health-metrics")?.reset();
+            this._view = m.id;
+          }}><ha-icon icon=${VIEW_ICONS[m.id] || "mdi:chart-line"}></ha-icon>${(this.hass && this.hass.language || "pl").startsWith("pl") ? m.pl : m.en}</button>`)}
+          <button class="vb ${this._view === "summary" ? "on" : ""}" @click=${() => this._openSummary()}>${this._tr("summary")}</button>
         </div>
         ${this._view !== "summary"
           ? html`<mtsw-health-metrics .metric=${this._view} .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes}></mtsw-health-metrics>`
           : html`
-        <div class="top">
-          ${this._ring(rows, counts)}
-          <div class="tiles">
-            <div class="tile"><b>${all.length}</b><span>${this._tr("total")}</span></div>
-            <div class="tile"><b>${active}</b><span>${this._tr("active")}</span></div>
-            <div class="tile"><b>${all.filter((n) => n.is_favorite).length}</b><span>${this._tr("favorites")}</span></div>
-          </div>
-        </div>
+        ${renderSummary(this.hass, this.nodes || [], this._messages || [])}
 
-        <h4>${this._tr("summary")}</h4>
-        <div class="ranks">
-          ${this._rank("best_signal", this._top(rows, "snr", "desc"), (r) => `${r.snr.toFixed(1)} dB`)}
-          ${this._rank("worst_signal", this._top(rows, "snr", "asc"), (r) => `${r.snr.toFixed(1)} dB`)}
-          ${this._rank("low_battery", this._top(rows, "battery", "asc", (v) => v !== null && v <= 100), (r) => `${r.battery}%`)}
-          ${this._rank("longest_uptime", this._top(rows, "uptime", "desc"), (r) => this._fmtUptime(r.uptime))}
-          ${this._rank("busiest", this._top(rows, "channel", "desc"), (r) => `${r.channel.toFixed(1)}%`)}
-          ${this._rank("silent", this._top(rows, "age", "desc"), (r) => this._fmtAge(r.age))}
-        </div>
-
-        <h4>${this._tr("charts")}</h4>
-        ${this._distributions(rows)}
+        <h4>${this._tr("node")}</h4>
         ${this._groupBar()}
 
         <div class="bar">
@@ -632,7 +553,7 @@ class MeshHealthTab extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [summaryStyles, css`
       :host { display: block; height: var(--mtsw-tab-height, 100%); overflow: auto; }
       .viewbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
       .vb { appearance: none; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); border-radius: 16px; padding: 4px 14px; font: inherit; cursor: pointer; }
@@ -678,7 +599,7 @@ class MeshHealthTab extends LitElement {
       .viewbar .vb.on { background: none; border-bottom-color: var(--primary-color); color: var(--primary-color); font-weight: 600; }
       .chip { border-radius: 18px; padding: 7px 14px; }
       .search { border-radius: 24px; padding: 11px 16px; }
-    `;
+    `];
   }
 }
 

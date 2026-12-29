@@ -65,26 +65,28 @@ const TEXT = {
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
+/* Progi ocen jak w aplikacji (NetworkHealthLevel.kt). Zakładki bez progów: są dane = dobrze. */
 function levelOf(metric, v) {
   if (!isNum(v)) return "";
+  const step = (good, medium, bad) => (v >= good ? "good" : v >= medium ? "ok" : v >= bad ? "bad" : "critical");
   switch (metric) {
-    case "power": return v > 100 || v >= 50 ? "good" : v >= 20 ? "ok" : "bad";
-    case "signal": return v >= 0 ? "good" : v >= -10 ? "ok" : "bad";
-    case "ether": return v < 25 ? "good" : v < 50 ? "ok" : "bad";
-    case "resources": return v < 60 ? "good" : v < 85 ? "ok" : "bad";
-    case "neighbors": return v >= 3 ? "good" : v >= 1 ? "ok" : "bad";
-    default: return "";
+    case "power": return step(50, 20, 5);
+    case "signal": return step(0, -7.5, -15);
+    case "ether": return v < 15 ? "good" : v < 25 ? "ok" : v < 40 ? "bad" : "critical";
+    case "neighbors": return v >= 3 ? "good" : v >= 2 ? "ok" : v >= 1 ? "bad" : "critical";
+    default: return "good";
   }
 }
 
-/* Stany jak w aplikacji: dobrze / średnio / źle / brak danych. */
+/* Stany i kolory jak w aplikacji. */
 const STATES = [
   { id: "good", color: "var(--primary-color)", pl: "Dobrze", en: "Good" },
   { id: "ok", color: "#f4212e", pl: "Średnio", en: "Fair" },
   { id: "bad", color: "#b03cff", pl: "Źle", en: "Bad" },
+  { id: "critical", color: "var(--primary-text-color)", pl: "Bardzo źle", en: "Very bad" },
   { id: "", color: "#4ea1ff", pl: "Brak danych", en: "No data" },
 ];
-const stateOf = (id) => STATES.find((s) => s.id === id) || STATES[3];
+const stateOf = (id) => STATES.find((s) => s.id === id) || STATES[4];
 const CHART_LEVEL = { battery: "power", snr: "signal", airtime: "ether" };
 const TAB_ICON = { power: "mdi:battery-outline", signal: "mdi:signal-cellular-outline", ether: "mdi:signal", environment: "mdi:thermometer", resources: "mdi:chip", traffic: "mdi:swap-vertical", neighbors: "mdi:account-group" };
 const TYPES = [["line", "Linia", "Line"], ["gauge", "Zegar", "Gauge"], ["bars", "Słupki", "Bars"], ["heat", "Mapa cieplna", "Heatmap"]];
@@ -123,6 +125,7 @@ class MtswHealthMetrics extends LitElement {
       _ign: { type: Boolean },
       _favTop: { type: Boolean },
       _loading: { type: Boolean },
+      _days: { state: true },
     };
   }
 
@@ -224,6 +227,40 @@ class MtswHealthMetrics extends LitElement {
     }
   }
 
+  /* Powrót z węzła do listy (ponowne kliknięcie otwartej zakładki). */
+  reset() {
+    this._detail = null;
+    this._hist = null;
+  }
+
+  async _loadRetention() {
+    try {
+      const r = await this.hass.callWS({ type: "meshtastic/storage_stats", entry_id: this.entryId });
+      this._days = r && r.retention_days;
+    } catch (err) {
+      this._days = null;
+    }
+  }
+
+  async _setRetention(days) {
+    try {
+      await this.hass.callWS({ type: "meshtastic/retention_set", entry_id: this.entryId, retention_days: days });
+      this._days = days;
+    } catch (err) {
+      console.error("MT_SW: czas przechowywania statystyk", err);
+    }
+  }
+
+  _retentionPicker() {
+    if (!this._days || !(this.hass.user && this.hass.user.is_admin)) return "";
+    const pl = this._pl();
+    const options = [...new Set([7, 14, 30, 45, 60, this._days])].sort((a, b) => a - b);
+    return html`<label class="keep">${pl ? "Trzymaj statystyki" : "Keep statistics"}
+      <select @change=${(e) => this._setRetention(Number(e.target.value))}>
+        ${options.map((d) => html`<option value=${d} ?selected=${d === this._days}>${d} ${pl ? "dni" : "days"}</option>`)}
+      </select></label>`;
+  }
+
   _pick(id) {
     this._metric = id;
     this._series = {};
@@ -293,6 +330,7 @@ class MtswHealthMetrics extends LitElement {
     this._detail = node;
     this._hist = null;
     this._loading = true;
+    this._loadRetention();
     const metric = metricById(this._metric);
     const hist = {};
     await Promise.all(
@@ -387,7 +425,7 @@ class MtswHealthMetrics extends LitElement {
   _scoreCard(rows) {
     const pl = this._pl();
     const counts = STATES.map((s) => rows.filter((r) => levelOf(this._metric, r.value) === s.id).length);
-    const rated = counts[0] + counts[1] + counts[2];
+    const rated = counts[0] + counts[1] + counts[2] + counts[3];
     let from = 0;
     const slices = STATES.map((s, i) => {
       const to = from + (rows.length ? (counts[i] / rows.length) * 100 : 0);
@@ -490,7 +528,7 @@ class MtswHealthMetrics extends LitElement {
     const f = (v) => `${this._num(v, Math.abs(v) >= 100 ? 0 : 2)} ${unit}`;
     const metric = CHART_LEVEL[chart.id];
     const shares = metric && !chart.derivative && vals.length
-      ? STATES.slice(0, 3).map((st) => (vals.filter((v) => levelOf(metric, v) === st.id).length / vals.length) * 100)
+      ? STATES.slice(0, 4).map((st) => (vals.filter((v) => levelOf(metric, v) === st.id).length / vals.length) * 100)
       : null;
     return html`<div class="scard" style="color:${s.color || "var(--primary-color)"}">
       <div class="shead"><span><i></i>${s.label}</span>${vals.length && !chart.derivative ? html`<b>${f(last)}</b>` : ""}</div>
@@ -530,7 +568,7 @@ class MtswHealthMetrics extends LitElement {
         })
       )
     );
-    return [...byTime].sort((a, b) => b[0] - a[0]).slice(0, 30).map(
+    return [...byTime].sort((a, b) => b[0] - a[0]).slice(0, 500).map(
       ([ts, values]) => html`<div class="rec">
         <b>${new Date(ts).toLocaleString(this.hass.language)}</b>
         <div>${values.map((v) => html`<span><i style="background:${v.color}"></i>${v.label}: ${v.text}</span>`)}</div>
@@ -563,15 +601,28 @@ class MtswHealthMetrics extends LitElement {
       <div class="bar scroll">${RANGES.map(
         ([label], i) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
       )}</div>
-      <div class="bar scroll">${TYPES.map(
+      ${this.embed ? "" : html`<div class="bar scroll">${TYPES.map(
         ([id, plName, enName]) => html`<button class="chip ${this._type === id ? "on" : ""}" @click=${() => (this._type = id)}>${pl ? plName : enName}</button>`
-      )}</div>
+      )}</div>`}
       ${this._loading ? html`<p class="hint">…</p>` : ""}
       ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
       ${m.id === "traffic" && charts.length ? html`<p class="hint">${this._tr("note_traffic")}</p>` : ""}
-      ${charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
-      ${this.embed ? this._records(charts) : ""}
+      ${this.embed
+        ? charts.map((c) => this._embedChart(c))
+        : charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
+      ${charts.length ? html`<div class="records">${this._records(charts)}</div>` : ""}
+      ${this._retentionPicker()}
     `;
+  }
+
+  /* W szczegółach węzła jak w aplikacji: wykres z legendą, pod nim przewijana lista odczytów. */
+  _embedChart(chart) {
+    return html`<div class="scard">
+      <mesh-line-chart .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
+        .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
+        .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
+      <div class="legend">${chart.series.map((s) => html`<span><i style="background:${s.color}"></i>${s.label}</span>`)}</div>
+    </div>`;
   }
 
   /* Zmiana zakładki w Zdrowiu sieci; osadzone w szczegółach węzła: od razu wykresy wskazanego węzła. */
@@ -589,7 +640,7 @@ class MtswHealthMetrics extends LitElement {
     if (this.embed && !this._detail) return html``;
     if (this._detail) return html`<div class="wrap">${this._renderDetail()}</div>`;
     const all = this._rows();
-    const rows = this._problems ? all.filter((r) => ["ok", "bad"].includes(levelOf(this._metric, r.value))) : all;
+    const rows = this._problems ? all.filter((r) => ["bad", "critical"].includes(levelOf(this._metric, r.value))) : all;
     const pl = this._pl();
     return html`
       <div class="wrap">
@@ -648,6 +699,9 @@ class MtswHealthMetrics extends LitElement {
   static get styles() {
     return css`
       :host { display: block; }
+      .records { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0; }
+      .keep { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px 0; font-size: 13px; color: var(--secondary-text-color); }
+      .keep select { background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 16px; padding: 6px 10px; font: inherit; }
       .wrap { padding: 8px 0 24px; }
       .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
       .chip { appearance: none; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
