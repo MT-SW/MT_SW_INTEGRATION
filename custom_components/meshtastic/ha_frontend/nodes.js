@@ -129,6 +129,7 @@ class MeshNodesTab extends LitElement {
       _expanded: { state: true },
       _neighborWindow: { state: true },
       _meshView: { state: true },
+      _mutes: { state: true },
       _onlineSheet: { state: true },
     };
   }
@@ -552,8 +553,6 @@ class MeshNodesTab extends LitElement {
           item("", "B:", node.packets_rx_bad),
           item("", "D:", node.packets_rx_dupe),
           item("", pl ? "Przek.:" : "Relay:", node.packets_tx_relay),
-          item("", pl ? "Anul.:" : "Canc.:", node.packets_tx_relay_canceled),
-          item("", pl ? "Odrz.:" : "Drop:", node.packets_tx_dropped),
         ],
         "packets"
       )}
@@ -658,6 +657,48 @@ class MeshNodesTab extends LitElement {
     ></ha-icon>`;
   }
 
+  /* Ikony w prawym rogu karty jak NodeStatusIcons w aplikacji, w tej samej kolejności: status aktywności,
+     niepełne dane, nie przyjmuje wiadomości, wyciszony, ulubiony; przy własnym węźle ikona radia. */
+  _renderCornerIcons(node) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const own = Boolean(node.is_gateway);
+    const icon = (name, title, cls = "") => html`<ha-icon class=${cls} icon=${name} title=${title}></ha-icon>`;
+    return html`<span class="corner">
+      ${own ? "" : this._renderPresence(node)}
+      ${!node.hw_model || node.hw_model === "UNSET"
+        ? icon("mdi:account-question-outline", pl ? "Niepełne dane węzła" : "Incomplete node")
+        : ""}
+      ${node.is_unmessagable ? icon("mdi:cellphone-off", pl ? "Niemonitorowany lub infrastruktura" : "Unmonitored or infrastructure") : ""}
+      ${!own && (node.is_muted || isMuted(this._mutes, `dm:${node.node_id}`))
+        ? icon("mdi:volume-off", pl ? "Wyciszony" : "Muted")
+        : ""}
+      ${!own && node.is_favorite
+        ? html`<button class="star on" title=${t(this.hass, "nodes.action.unfavorite")}
+            @click=${(e) => {
+              e.stopPropagation();
+              this._toggleFavorite(node);
+            }}><ha-icon icon="mdi:star-outline"></ha-icon></button>`
+        : ""}
+      ${own ? icon("mdi:radio-handheld", pl ? "Twoje radio" : "Your radio", "own") : ""}
+    </span>`;
+  }
+
+  updated() {
+    if (this.hass && this.entryId && this._mutesFor !== this.entryId) {
+      this._mutesFor = this.entryId;
+      this._loadMutes();
+    }
+  }
+
+  async _loadMutes() {
+    if (!this.entryId || !this.hass?.user?.is_admin) return;
+    try {
+      this._mutes = (await this.hass.callWS({ type: "meshtastic/mutes", entry_id: this.entryId })).mutes || {};
+    } catch (err) {
+      console.warn("MT_SW: nie udało się odczytać wyciszeń", err);
+    }
+  }
+
   _renderRow(node) {
     return html`
       <div
@@ -684,7 +725,6 @@ class MeshNodesTab extends LitElement {
           ${node.is_tracked ? html`<span class="dot" title=${t(this.hass, "nodes.tracked_hint")}></span>` : ""}
           ${node.signed ? html`<ha-icon class="row-icon" icon="mdi:shield-check" title=${t(this.hass, "nodes.signed_hint")}></ha-icon>` : ""}
           ${typeof node.latitude === "number" ? html`<ha-icon class="row-icon" icon="mdi:earth" title=${t(this.hass, "nodes.positioned_hint")}></ha-icon>` : ""}
-          ${this._renderPresence(node)}
           </div>
             <div class="sub-line">
               <span class="heard" title=${this._absoluteTime(node.last_heard)}
@@ -708,7 +748,7 @@ class MeshNodesTab extends LitElement {
                 : ""}
             </div>
           </div>
-          ${this._renderStar(node)}
+          ${this._renderCornerIcons(node)}
         </div>
         ${node.status_message
           ? html`<div class="node-desc"><ha-icon icon="mdi:text"></ha-icon>${node.status_message}</div>`
@@ -795,6 +835,7 @@ class MeshNodesTab extends LitElement {
     if (admin && !node.is_gateway) {
       try {
         mutes = (await this.hass.callWS({ type: "meshtastic/mutes", entry_id: this.entryId })).mutes || {};
+        this._mutes = mutes;
       } catch (err) {
         console.warn("MT_SW: nie udało się odczytać wyciszeń", err);
       }
@@ -864,6 +905,7 @@ class MeshNodesTab extends LitElement {
           },
           run: async () => {
             const ok = await this._call("set_mute", { key: muteKey, duration: muted ? 0 : null });
+            if (ok) await this._loadMutes();
             return ok ? (muted ? tr("Wyciszenie wyłączone.", "Unmuted.") : tr("Powiadomienia wyciszone.", "Notifications muted.")) : done();
           },
         }
@@ -1728,30 +1770,9 @@ class MeshNodesTab extends LitElement {
       ];
     }
     const num = (v) => typeof v === "number";
+    // jak w aplikacji: jakość sygnału nie ma kafli, tylko ekran z wykresem i wpisami
     if (id === "signal") {
-      const count = (icon, namePl, nameEn, value) => this._tile(icon, pl ? namePl : nameEn, value, "", 0);
-      const uptime = node.stats_uptime_seconds;
-      return [
-        this._tile("mdi:waveform", pl ? "Szum" : "Noise", node.noise_floor, " dBm", 0),
-        this._tile("mdi:signal-cellular-outline", "ChUtil", node.stats_channel_util ?? node.channel_utilization, "%", 1),
-        this._tile("mdi:waves", "AirUtil", node.stats_air_util ?? node.air_util_tx, "%", 1),
-        count("mdi:download", "Odebrane", "Received", node.packets_rx),
-        count("mdi:upload", "Wysłane", "Sent", node.packets_tx),
-        count("mdi:alert-circle-outline", "Błędne", "Bad", node.packets_rx_bad),
-        count("mdi:content-duplicate", "Duplikaty", "Duplicates", node.packets_rx_dupe),
-        count("mdi:repeat", "Przekazane", "Relayed", node.packets_tx_relay),
-        count("mdi:cancel", "Anulowane przekazania", "Relay canceled", node.packets_tx_relay_canceled),
-        count("mdi:delete-outline", "Odrzucone", "Dropped", node.packets_tx_dropped),
-        count("mdi:lan", "Węzły online", "Nodes online", node.nodes_online),
-        count("mdi:lan-connect", "Węzły łącznie", "Nodes total", node.nodes_total),
-        uptime > 0
-          ? html`<div class="tile"><ha-icon icon="mdi:timer-outline"></ha-icon>
-              <span><small>${pl ? "Czas pracy" : "Uptime"}</small><b>${formatUptime(this.hass, uptime)}</b></span></div>`
-          : "",
-        this._tile("mdi:wifi", "WiFi RSSI", node.wifi_rssi || null, " dBm", 0),
-        count("mdi:wifi-off", "Zerwania WiFi", "WiFi drops", node.wifi_drops),
-        this._tile("mdi:bluetooth", "Bluetooth RSSI", node.ble_rssi || null, " dBm", 0),
-      ];
+      return [];
     }
     if (id === "environment") {
       const { temperature: temp, humidity: hum } = node;
@@ -2390,6 +2411,10 @@ class MeshNodesTab extends LitElement {
           vertical-align: middle;
         }
 
+        .corner { display: flex; align-items: center; align-self: flex-start; gap: 6px; color: var(--secondary-text-color); --mdc-icon-size: 20px; }
+        .corner .row-icon { --mdc-icon-size: 20px; margin: 0; }
+        .corner .star { display: flex; }
+        .corner .own { color: #f5c839; }
         .row-icon {
           --mdc-icon-size: 14px;
           color: var(--secondary-text-color);

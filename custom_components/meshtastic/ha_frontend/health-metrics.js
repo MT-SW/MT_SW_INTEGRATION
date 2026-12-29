@@ -968,7 +968,7 @@ class MtswHealthMetrics extends LitElement {
       : "";
     return html`${renderSignalList(this.hass, entries, this._sel, (ts) => (this._sel = ts === this._sel ? null : ts))}
       <div class="signal-buttons">
-        ${save("stats", pl ? "Zapisz statystyki" : "Save statistics")}
+        ${save("stats", pl ? "Zapisz" : "Save")}
         ${save("wifi", pl ? "Zapisz WiFi" : "Save WiFi")}
       </div>`;
   }

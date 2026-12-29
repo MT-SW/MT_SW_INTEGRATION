@@ -74,7 +74,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Przyciski przybliżania na mapie wyglądają tak samo jak na małej mapie w szczegółach węzła.
 - Kafle „Statystyki hosta” pokazują wszystko jak w aplikacji (czas pracy, procesor, pamięć, dyski, obciążenie), także wartości zero.
 - Przełącznik „Pogoda / Zasilanie” w metrykach środowiskowych jest zawsze widoczny.
-- „Jakość sygnału”: wszystkie liczniki pakietów, węzły, czas pracy i zajętość kanału na kaflach, w każdym wpisie i w pliku; wartości równe zero nie są już ukrywane.
+- „Jakość sygnału” i ikony w rogu karty węzła są teraz takie jak w aplikacji.
 - Mała mapa w szczegółach węzła nie zostaje już na wierzchu otwartych ekranów i okien.
 - Siła sygnału Wi‑Fi i Bluetooth węzłów z naszym firmware jest teraz odczytywana (wcześniej zawsze pusta).
 - Napięcie i prąd w metrykach środowiskowych nazywają się jak w aplikacji.
@@ -353,7 +353,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - The map zoom buttons look the same as on the small map in node details.
 - “Host metrics” tiles show everything like the app (uptime, CPU, memory, disks, load), including zero values.
 - The “Weather / Power” switch in environment metrics is always visible.
-- “Signal quality”: all packet counters, nodes, uptime and channel utilization on the tiles, in every entry and in the file; zero values are no longer hidden.
+- “Signal quality” and the icons in the corner of a node card now match the app.
 - The small map in node details no longer stays on top of open screens and windows.
 - Wi‑Fi and Bluetooth signal of nodes with our firmware is now read (previously always empty).
 - Voltage and current in environment metrics are named as in the app.
