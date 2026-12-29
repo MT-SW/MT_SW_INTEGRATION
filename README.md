@@ -324,6 +324,7 @@ Przy dodawaniu radia wybierz **MT_SW_Radio_USB**. Integracja sama doda repozytor
 
 - Działa tylko na Home Assistant OS 64-bit (Raspberry Pi lub komputer x86-64). Na innym systemie zobaczysz krótki komunikat.
 - Obsługiwane radia z układem CH341: MeshStick, MeshToad, MeshTadpole, uMesh, Pinedio USB, PiggyStick i zgodne z nimi. Radio rozpoznawane jest samo; gdy się nie uda, wybierz model w konfiguracji dodatku (można też podać własny plik).
+- Wersję oprogramowania radia wybierasz w konfiguracji dodatku: stabilna 2.7.26 (domyślna) lub próbna 2.8.4, która może działać gorzej.
 - Antenę przykręć przed wpięciem radia. Pierwsza instalacja pobiera obraz dodatku i wymaga internetu.
 - Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
 - Radio działa na standardowym oprogramowaniu, więc funkcje wymagające MT_SW_FW nie są dostępne.
@@ -701,6 +702,7 @@ When adding a radio, choose **MT_SW_Radio_USB**. The integration adds the app re
 
 - Works only on 64-bit Home Assistant OS (Raspberry Pi or x86-64). On other systems you get a short message.
 - Supported CH341 radios: MeshStick, MeshToad, MeshTadpole, uMesh, Pinedio USB, PiggyStick and compatible ones. The radio is detected automatically; if that fails, choose the model in the app configuration (your own file is also possible).
+- Choose the radio firmware version in the app configuration: stable 2.7.26 (default) or trial 2.8.4, which may work worse.
 - Attach the antenna before plugging the radio in. The first install downloads the app image and needs internet access.
 - Then set the radio region in the panel (LoRa settings).
 - The radio runs standard firmware, so features that need MT_SW_FW are not available.

@@ -1,4 +1,7 @@
 configuration:
+  firmware:
+    name: Wersja oprogramowania radia
+    description: "stable – stabilna 2.7.26 (zalecana). alpha – próbna 2.8.4, może działać gorzej; ma osobną kopię ustawień."
   device:
     name: Model radia
     description: "auto – rozpoznaj samo. Gdy się nie uda, wybierz model (odpowiednik MeshSticka: meshstick). custom – własny plik radio.yaml w folderze konfiguracji dodatku."

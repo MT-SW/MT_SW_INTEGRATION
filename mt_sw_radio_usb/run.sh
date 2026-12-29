@@ -6,12 +6,23 @@ umask 077
 supervisor_token=${SUPERVISOR_TOKEN:-}
 unset SUPERVISOR_TOKEN HASSIO_TOKEN
 
-profiles=/etc/meshtasticd/available.d
 custom=/config/radio.yaml
 
 option() {
     sed -n "s/.*\"$1\" *: *\"\\([a-z0-9_]*\\)\".*/\\1/p" /data/options.json 2>/dev/null | head -n 1
 }
+firmware=$(option firmware)
+firmware=${firmware:-stable}
+profiles=/etc/meshtasticd/available.d
+daemon=(meshtasticd)
+node=/data/node
+good=/data/prefs.good
+if [[ "$firmware" == alpha ]]; then
+    profiles=/opt/next/available.d
+    daemon=(env LD_LIBRARY_PATH=/opt/next/lib /opt/next/meshtasticd)
+    node=/data/node-alpha
+    good=/data/prefs.good-alpha
+fi
 device=$(option device)
 device=${device:-auto}
 log_level=$(option log_level)
@@ -33,8 +44,15 @@ case "$device" in
     *) profile="" device=auto ;;
 esac
 
-mkdir -p /data/node /data/config.d
+# The trial firmware works on its own copy of the node, so going back to stable loses nothing.
+if [[ "$firmware" == alpha && ! -e "$node" && -d /data/node ]]; then
+    cp -a /data/node "$node.tmp" && mv "$node.tmp" "$node"
+fi
+mkdir -p "$node" /data/config.d
 rm -f /data/config.d/*.yaml
+# Automatic detection must read the profiles of the chosen firmware.
+config=/data/config.yaml
+sed "s|AvailableDirectory: .*|AvailableDirectory: $profiles/|" /etc/meshtasticd/config.yaml > "$config"
 
 # Writes the daemon configuration for the chosen radio.
 write_config() {
@@ -52,7 +70,7 @@ write_config() {
     fi
     # Only for radios without a serial number (no MAC can be derived from them).
     if [[ -s /data/mac ]]; then
-        printf 'General:\n  MACAddress: %s\n' "$(< /data/mac)" > /data/config.d/20-mac.yaml
+        printf 'General:\n  AvailableDirectory: %s/\n  MACAddress: %s\n' "$profiles" "$(< /data/mac)" > /data/config.d/20-mac.yaml
     fi
 }
 
@@ -147,12 +165,12 @@ valid_proto() {
 check_prefs() {
     local name file
     for name in device channels config module; do
-        file=/data/node/prefs/$name.proto
+        file=$node/prefs/$name.proto
         [[ -e "$file" ]] || continue
         valid_proto "$file" && continue
-        if valid_proto "/data/prefs.good/$name.proto"; then
-            cp -f "$file" "/data/prefs.good/$name.damaged"
-            cp -f "/data/prefs.good/$name.proto" "$file"
+        if valid_proto "$good/$name.proto"; then
+            cp -f "$file" "$good/$name.damaged"
+            cp -f "$good/$name.proto" "$file"
             echo "Saved settings ($name) were damaged. Restored the last good copy."
         else
             echo "Saved settings ($name) look damaged and there is no copy. Continuing; they may return to defaults."
@@ -162,10 +180,10 @@ check_prefs() {
 
 keep_prefs() {
     local file copy
-    mkdir -p /data/prefs.good
-    for file in /data/node/prefs/{device,channels,config,module}.proto; do
+    mkdir -p $good
+    for file in $node/prefs/{device,channels,config,module}.proto; do
         [[ -e "$file" ]] || continue
-        copy=/data/prefs.good/${file##*/}
+        copy=$good/${file##*/}
         if [[ ! -e "$copy" || "$file" -nt "$copy" ]] && valid_proto "$file"; then
             cp -f "$file" "$copy.tmp" && mv -f "$copy.tmp" "$copy"
         fi
@@ -261,7 +279,12 @@ stop_node() {
 }
 trap 'stop_node; exit 0' TERM INT
 
-info "MT_SW_Radio_USB. Selected radio: $device."
+info "MT_SW_Radio_USB. Selected radio: $device, firmware: $firmware."
+if ! version=$("${daemon[@]}" --version 2>/dev/null); then
+    echo "The selected firmware cannot start on this computer. Choose stable in the Configuration tab."
+    version=unknown
+fi
+info "Radio firmware version: $version."
 last=initial
 retry_at=0
 blocked=false
@@ -295,7 +318,7 @@ while true; do
         elif write_config; then
             check_prefs || true
             info "Starting the radio daemon on TCP port 4403."
-            stdbuf -oL -eL meshtasticd --config=/etc/meshtasticd/config.yaml --fsdir=/data/node \
+            stdbuf -oL -eL "${daemon[@]}" --config="$config" --fsdir="$node" \
                 > >(daemon_events) 2>&1 &
             pid=$!
             ready=false
