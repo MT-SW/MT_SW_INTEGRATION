@@ -31,6 +31,11 @@ if TYPE_CHECKING:
     from .data import MeshtasticConfigEntry, MeshtasticData
 
 
+def _is_powered(battery_level: int | None) -> bool | None:
+    """Zasilanie zewnętrzne to poziom baterii powyżej 100 %; bez odczytu — nieznane, nie „brak”."""
+    return None if battery_level is None else battery_level > 100  # noqa: PLR2004
+
+
 def _build_binary_sensors(
     nodes: Mapping[int, Mapping[str, Any]], runtime_data: MeshtasticData
 ) -> Iterable[MeshtasticBinarySensor]:
@@ -50,10 +55,9 @@ def _build_binary_sensors(
                 .get("deviceMetrics", {})
                 .get("batteryLevel", None)
                 is not None,
-                value_fn=lambda device: device.coordinator.data[device.node_id]
-                .get("deviceMetrics", {})
-                .get("batteryLevel", 0)
-                > 100,  # noqa: PLR2004
+                value_fn=lambda device: _is_powered(
+                    device.coordinator.data[device.node_id].get("deviceMetrics", {}).get("batteryLevel")
+                ),
             ),
             gateway=gateway,
             node_id=node_id,
