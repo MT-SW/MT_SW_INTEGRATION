@@ -774,7 +774,7 @@ async def ws_messages(
     if store is None:
         connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
         return
-    connection.send_result(msg["id"], {"messages": store.messages(msg["limit"])})
+    connection.send_result(msg["id"], {"messages": store.messages(msg["limit"]), "read_state": store.read_state()})
 
 
 @websocket_api.websocket_command(
@@ -1565,6 +1565,28 @@ async def ws_delete_conversation(
         connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
         return
     connection.send_result(msg["id"], {"deleted": store.delete_conversation(msg["key"])})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/set_read",
+        vol.Required("entry_id"): str,
+        vol.Required("key"): vol.Match(r"^(ch:[0-7]|dm:\d{1,10})$"),
+        vol.Required("ts"): vol.All(int, vol.Range(min=0)),
+    }
+)
+@websocket_api.async_response
+async def ws_set_read(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Zapamiętaj, do której chwili rozmowa jest przeczytana (tylko w panelu)."""
+    store = get_store(msg["entry_id"])
+    if store is None:
+        connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
+        return
+    connection.send_result(msg["id"], store.set_read(msg["key"], msg["ts"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{WS_PREFIX}/mutes", vol.Required("entry_id"): str})
@@ -2827,6 +2849,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_delete_conversation,
         ws_mutes,
         ws_set_mute,
+        ws_set_read,
         ws_set_channel_note,
         ws_set_owner,
         ws_set_channel,

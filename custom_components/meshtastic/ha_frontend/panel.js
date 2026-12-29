@@ -8,6 +8,7 @@
  * i pobieranie danych przez WebSocket API integracji.
  */
 
+import { unreadCounts, unreadBadge, unreadBadgeStyles } from "./unread.js";
 import { showWhatsNew } from "./whats-new.js";
 import { applyNode } from "./display-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
@@ -70,6 +71,7 @@ class MeshtasticPanel extends LitElement {
       _nodes: { type: Array },
       _outbox: { type: Object },
       _messages: { type: Array },
+      _read: { state: true },
       _timeseries: { type: Array },
       _selectedEntryId: { type: String },
       _selectedConversation: { type: String },
@@ -425,6 +427,7 @@ class MeshtasticPanel extends LitElement {
         entry_id: entryId,
       });
       this._messages = result.messages || [];
+      this._read = result.read_state || null;
     } catch (err) {
       console.warn("MT_SW: nie udało się pobrać historii wiadomości", err);
       this._messages = [];
@@ -449,7 +452,10 @@ class MeshtasticPanel extends LitElement {
     if (!entryId) return;
     try {
       const result = await this.hass.callWS({ type: "meshtastic/messages", entry_id: entryId });
-      if (entryId === this._subscribedEntryId) this._messages = result.messages || [];
+      if (entryId === this._subscribedEntryId) {
+        this._messages = result.messages || [];
+        this._read = result.read_state || null;
+      }
     } catch (err) {
       console.warn("MT_SW: nie udało się dociągnąć wiadomości", err);
     }
@@ -465,6 +471,10 @@ class MeshtasticPanel extends LitElement {
     }
     const incoming = event.message;
     if (!incoming) {
+      return;
+    }
+    if (event.kind === "read") {
+      this._read = incoming;
       return;
     }
     if (event.kind === "sos") {
@@ -833,6 +843,7 @@ class MeshtasticPanel extends LitElement {
           .hass=${this.hass}
           .entryId=${entryId}
           .messages=${this._messages}
+          .unread=${this._read}
           .nodes=${this._nodes}
           .channels=${entryId ? this._channels[entryId] || [] : []}
           .selectKey=${this._dmKey || null}
@@ -900,6 +911,7 @@ class MeshtasticPanel extends LitElement {
   }
 
   render() {
+    const unreadTotal = [...unreadCounts(this._messages, this._read).values()].reduce((sum, n) => sum + n, 0);
     if (!this.hass) {
       return html``;
     }
@@ -965,7 +977,10 @@ class MeshtasticPanel extends LitElement {
                   else this._selectTab(tab);
                 }}
               >
-                <ha-icon icon=${TAB_ICONS[tab]}></ha-icon>
+                <span class="tab-icon">
+                  <ha-icon icon=${TAB_ICONS[tab]}></ha-icon>
+                  ${tab === "messages" ? unreadBadge(unreadTotal) : ""}
+                </span>
                 <span>${t(this.hass, `tab.${tab}`)}</span>
               </button>
             `
@@ -981,7 +996,7 @@ class MeshtasticPanel extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [unreadBadgeStyles, css`
       /* Kolory i zaokrąglenia jak w aplikacji; dziedziczą je wszystkie zakładki. */
       :host {
         --primary-color: #9a6f00;
@@ -1015,7 +1030,7 @@ class MeshtasticPanel extends LitElement {
            (wycięcie i pasek gestów na iPhonie) — bez nich zakładka była o
            nie dłuższa niż widoczny obszar. Gdzie ich nie ma, wynoszą 0. */
         --mtsw-tab-height: calc(
-          100vh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
+          100dvh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
             var(--safe-area-inset-bottom, 0px) - 49px
         );
         background: var(--primary-background-color);
@@ -1055,6 +1070,16 @@ class MeshtasticPanel extends LitElement {
         margin-inline-end: 6px;
       }
 
+      .tab-icon {
+        position: relative;
+      }
+
+      .tab-icon .unread-badge {
+        position: absolute;
+        top: -8px;
+        inset-inline-end: -4px;
+      }
+
       .tab-spacer {
         display: none;
       }
@@ -1063,7 +1088,7 @@ class MeshtasticPanel extends LitElement {
       @media (max-width: 640px) {
         :host {
           --mtsw-tab-height: calc(
-            100vh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
+            100dvh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
               var(--safe-area-inset-bottom, 0px) - 58px
           );
         }
@@ -1110,7 +1135,7 @@ class MeshtasticPanel extends LitElement {
       @media (min-width: 900px) {
         :host {
           --mtsw-tab-height: calc(
-            100vh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
+            100dvh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px) -
               var(--safe-area-inset-bottom, 0px)
           );
         }
@@ -1197,7 +1222,7 @@ class MeshtasticPanel extends LitElement {
         font-family: inherit;
         font-size: 13px;
       }
-    `;
+    `];
   }
 }
 

@@ -257,6 +257,10 @@ class PanelStore:
         # Wyciszenia z panelu: klucz rozmowy („ch:1”, „dm:123”, nadawca na kanale „ch:1|123”)
         # -> koniec wyciszenia w ms, 0 = zawsze.
         self._mutes: dict[str, int] = {}
+        # Przeczytane w panelu: klucz rozmowy -> czas w ms, do którego wiadomości są przeczytane.
+        # „since” to chwila, od której w ogóle liczymy nowe (starsze uznajemy za przeczytane).
+        self._read: dict[str, int] = {}
+        self._read_since = 0
         # Status aktywności węzłów (MT_SW_FIRMWARE v3): numer -> {state, since, at} w ms.
         self._presence: dict[str, dict[str, Any]] = {}
         # Wersje MT_SW_FIRMWARE innych węzłów, tylko w pamięci: numer -> (wersja, kiedy sprawdzona).
@@ -343,6 +347,14 @@ class PanelStore:
         self.quick_chat = saved_quick if isinstance(saved_quick, list) else None
         saved_mutes = data.get("mutes")
         self._mutes = saved_mutes if isinstance(saved_mutes, dict) else {}
+        saved_read = data.get("read")
+        self._read = saved_read if isinstance(saved_read, dict) else {}
+        saved_since = data.get("read_since")
+        if isinstance(saved_since, int):
+            self._read_since = saved_since
+        else:
+            self._read_since = _now_ms()
+            self._schedule_save()
         saved_presence = data.get("presence")
         self._presence = saved_presence if isinstance(saved_presence, dict) else {}
         self._mqtt_sniffer_stored = data.get("mqtt_sniffer_enabled")
@@ -429,6 +441,8 @@ class PanelStore:
             "own_save_minutes": self.own_save_minutes,
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
+            "read": self._read,
+            "read_since": self._read_since,
             "node_watch": self.watch.dump(),
             "trail": self.trail.dump(),
             "weekly_report": self.report.dump(),
@@ -545,6 +559,19 @@ class PanelStore:
         LOGGER.debug("Panel: wyciszenie %s, czas %s ms", "nadawcy" if "|" in key else "rozmowy", duration_ms)
         self._schedule_save()
         return self.mutes()
+
+    def read_state(self) -> dict[str, Any]:
+        return {"read": dict(self._read), "since": self._read_since}
+
+    def set_read(self, key: str, ts: int) -> dict[str, Any]:
+        """Oznacz rozmowę jako przeczytaną do podanej chwili i powiedz o tym otwartym panelom."""
+        ts = min(ts, _now_ms())
+        if ts > self._read.get(key, self._read_since):
+            self._read[key] = ts
+            self._schedule_save()
+            LOGGER.debug("Panel: oznaczono rozmowę jako przeczytaną")
+            self._notify("read", self.read_state())
+        return self.read_state()
 
     def timeseries(self) -> list[dict[str, Any]]:
         return list(self._timeseries)

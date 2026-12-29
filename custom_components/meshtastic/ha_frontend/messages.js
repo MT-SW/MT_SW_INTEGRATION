@@ -22,9 +22,17 @@ import { askPresenceOnOpen } from "./presence.js";
 import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText, MUTE_OPTIONS, isMuted } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { reassemble, byteLength, splitPartCount, COMPOSER_MAX_BYTES } from "./message-split.js";
+import { conversationKey, isUnread, unreadCounts, unreadBadge, unreadBadgeStyles } from "./unread.js";
 
 /* Co ile odświeżamy widok, żeby wiadomość bez potwierdzenia sama zmieniła się w „limit czasu” (5 min). */
 const TICK_MS = 30 * 1000;
+
+/* Jak w aplikacji: wiadomości stają się przeczytane pół sekundy po tym, jak widok stanie,
+   a linia „nowe wiadomości” zostaje jeszcze chwilę. */
+const READ_DELAY_MS = 500;
+const DIVIDER_LINGER_MS = 2500;
+/* Licznik znaków widać dopiero tyle bajtów przed końcem. */
+const COUNTER_VISIBLE_WITHIN_BYTES = 20;
 
 class MeshMessagesTab extends LitElement {
   static get properties() {
@@ -35,6 +43,7 @@ class MeshMessagesTab extends LitElement {
       messages: { type: Array },
       nodes: { type: Array },
       channels: { type: Array },
+      unread: { type: Object }, // { read: {rozmowa: czas}, since } z serwera
       _selected: { type: String },
       _open: { type: Boolean }, // telefon: false = lista czatów, true = rozmowa
       _folded: { state: true },
@@ -108,6 +117,14 @@ class MeshMessagesTab extends LitElement {
     this._shownImages = new Set(); // obrazki załadowane ręcznie, gdy automatyka jest wyłączona
     this._failedImages = new Set();
     this._settingsRequested = false;
+    this.unread = null;
+    this._activeKey = null; // rozmowa narysowana w wątku
+    this._shown = null; // rozmowa, którą właśnie widać (po jej otwarciu)
+    this._divider = null; // { conversation, key } — nad którą wiadomością stoi linia nowych
+    this._dividerTimer = null;
+    this._readTimer = null;
+    this._stick = true; // wątek stoi na dole
+    this._onVisibility = () => this._scheduleRead();
   }
 
   connectedCallback() {
@@ -122,12 +139,108 @@ class MeshMessagesTab extends LitElement {
     this._outboxEntry = null;
     this._loadOutbox();
     this._tick = setInterval(() => this.requestUpdate(), TICK_MS);
+    document.addEventListener("visibilitychange", this._onVisibility);
+    this._shown = null;
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this._tick);
     this._tick = null;
+    document.removeEventListener("visibilitychange", this._onVisibility);
+    clearTimeout(this._readTimer);
+    clearTimeout(this._dividerTimer);
+    this._dividerTimer = null;
+    this._resize?.disconnect();
+    this._resize = null;
+    this._resizeOf = null;
+  }
+
+  /* Czy wiadomość (albo któraś z jej części) jest nowa. */
+  _isNew(message) {
+    return (message.split ? message.split.parts : [message]).some((part) => isUnread(part, this.unread));
+  }
+
+  /* Linia „nowe wiadomości poniżej” stoi nad pierwszą nieprzeczytaną; po przeczytaniu znika z opóźnieniem. */
+  _dividerFor(conversation) {
+    if (!conversation) return null;
+    if (this._divider && this._divider.conversation !== conversation.key) this._dropDivider();
+    const first = conversation.messages.find((m) => this._isNew(m));
+    if (first) {
+      clearTimeout(this._dividerTimer);
+      this._dividerTimer = null;
+      if (!this._divider) this._divider = { conversation: conversation.key, key: this._messageKey(first) };
+    } else if (this._divider && !this._dividerTimer) {
+      this._dividerTimer = setTimeout(() => {
+        this._dropDivider();
+        this.requestUpdate();
+      }, DIVIDER_LINGER_MS);
+    }
+    return this._divider?.key || null;
+  }
+
+  _dropDivider() {
+    clearTimeout(this._dividerTimer);
+    this._dividerTimer = null;
+    this._divider = null;
+  }
+
+  _scheduleRead() {
+    clearTimeout(this._readTimer);
+    this._readTimer = setTimeout(() => this._markRead(), READ_DELAY_MS);
+  }
+
+  /* Jak w aplikacji: przeczytane do najnowszej nieprzeczytanej, którą widać — dopiero gdy widok
+     doszedł do pierwszej nieprzeczytanej. Schowana karta przeglądarki albo lista czatów na
+     telefonie niczego nie oznaczają. */
+  async _markRead() {
+    const thread = this.renderRoot?.querySelector(".thread");
+    const key = this._activeKey;
+    if (!thread || !key || !thread.clientHeight || document.visibilityState !== "visible") return;
+    const conversation = this._conversations().find((c) => c.key === key);
+    if (!conversation) return;
+    const bottom = thread.getBoundingClientRect().bottom;
+    let ts = 0;
+    for (const message of conversation.messages) {
+      if (!this._isNew(message)) continue;
+      const row = thread.querySelector(`[data-key="${this._messageKey(message)}"]`);
+      if (!row || row.getBoundingClientRect().top >= bottom - 8) break;
+      const parts = message.split ? message.split.parts : [message];
+      ts = Math.max(ts, ...parts.map((part) => part.ts));
+    }
+    if (!ts) return;
+    try {
+      await this.hass.callWS({ type: "meshtastic/set_read", entry_id: this.entryId, key, ts });
+    } catch (err) {
+      console.warn("MT_SW: nie udało się oznaczyć jako przeczytane", err);
+    }
+  }
+
+  _onThreadScroll(event) {
+    const thread = event.currentTarget;
+    this._stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+    this._scheduleRead();
+  }
+
+  /* Klawiatura telefonu i rosnące pole zmniejszają wątek — kto czytał na dole, zostaje na dole. */
+  _watchThread(thread) {
+    if (this._resizeOf === thread || !window.ResizeObserver) return;
+    this._resize?.disconnect();
+    this._resize = new ResizeObserver(() => {
+      if (this._stick && thread.clientHeight) thread.scrollTop = thread.scrollHeight;
+    });
+    this._resize.observe(thread);
+    this._resizeOf = thread;
+  }
+
+  /* Pole rośnie razem z tekstem do trzech linii, jak w aplikacji. */
+  _growInput() {
+    const input = this.renderRoot?.querySelector(".input-box textarea");
+    if (!input || !input.clientWidth) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 80)}px`;
+    const thread = this.renderRoot.querySelector(".thread");
+    if (thread && this._stick) thread.scrollTop = thread.scrollHeight;
   }
 
   async _loadUiSettings() {
@@ -298,11 +411,7 @@ class MeshMessagesTab extends LitElement {
 
   /* Klucz rozmowy: "ch:<index>" dla kanału, "dm:<node_id>" dla rozmowy prywatnej. */
   _conversationKey(message) {
-    if (message.to_channel !== null && message.to_channel !== undefined) {
-      return `ch:${message.to_channel}`;
-    }
-    const peer = message.direction === "out" ? message.to_node : message.from;
-    return peer === null || peer === undefined ? null : `dm:${peer}`;
+    return conversationKey(message);
   }
 
   _conversations() {
@@ -753,7 +862,8 @@ class MeshMessagesTab extends LitElement {
   }
 
   _onKeyDown(event, conversation) {
-    if (event.key === "Enter" && !event.shiftKey) {
+    // klawiatura ekranowa: Enter to nowa linia, wysyła przycisk (jak w aplikacji)
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !matchMedia("(pointer: coarse)").matches) {
       event.preventDefault();
       this._send(conversation);
     }
@@ -1284,16 +1394,38 @@ class MeshMessagesTab extends LitElement {
       this._selected = this.selectKey;
       this._open = true;
     }
-    if (changed.has("messages") || changed.has("_selected") || changed.has("selectKey") || changed.has("_open")) {
-      const thread = this.renderRoot && this.renderRoot.querySelector(".thread");
-      // w trakcie przeglądania trafień nowe wiadomości nie zrzucają widoku na dół
-      const opened = changed.has("_selected") || changed.has("selectKey") || changed.has("_open");
-      const searching = this._search && this._search.index !== null && !changed.has("_selected");
-      if (thread && !searching && (opened || this._atBottom || this._forceBottom)) {
-        thread.scrollTop = thread.scrollHeight;
-        this._forceBottom = false;
-      }
+    this._growInput();
+    const thread = this.renderRoot && this.renderRoot.querySelector(".thread");
+    if (!thread) {
+      this._shown = null;
+      return;
     }
+    this._watchThread(thread);
+    // Lista czatów na telefonie chowa wątek — po wejściu liczy się to jako nowe otwarcie.
+    if (!thread.clientHeight) {
+      this._shown = null;
+      this._dropDivider();
+      return;
+    }
+    const opened = this._shown !== this._activeKey;
+    // w trakcie przeglądania trafień nowe wiadomości nie zrzucają widoku na dół
+    const searching = this._search && this._search.index !== null && !opened;
+    if (opened && thread.querySelector("[data-key]")) {
+      this._shown = this._activeKey;
+      // jak w aplikacji: rozmowa otwiera się na pierwszej nowej wiadomości, a bez nowych na końcu
+      const line = thread.querySelector(".new-divider");
+      if (line) {
+        thread.scrollTop += line.getBoundingClientRect().top - thread.getBoundingClientRect().top;
+      } else {
+        thread.scrollTop = thread.scrollHeight;
+      }
+      this._stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+      this._forceBottom = false;
+    } else if (!searching && (changed.has("messages") || this._forceBottom) && (this._atBottom || this._forceBottom)) {
+      thread.scrollTop = thread.scrollHeight;
+      this._forceBottom = false;
+    }
+    this._scheduleRead();
   }
 
   _pickConversation(conversation) {
@@ -1346,6 +1478,7 @@ class MeshMessagesTab extends LitElement {
           ${isMuted(this._mutes, conversation.key)
             ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
             : ""}
+          ${unreadBadge(this._counts?.get(conversation.key))}
           <span class="conversation-time">${this._shortTime(last?.ts)}</span>
           <span
             class="conversation-menu"
@@ -1407,6 +1540,10 @@ class MeshMessagesTab extends LitElement {
 
     const conversations = this._conversations();
     const active = this._activeConversation(conversations);
+    this._activeKey = active?.key || null;
+    const divider = this._dividerFor(active);
+    const counts = unreadCounts(this.messages, this.unread);
+    this._counts = counts;
 
     if (!conversations.length) {
       return html`<div class="tab-content">
@@ -1435,9 +1572,14 @@ class MeshMessagesTab extends LitElement {
           ${active?.kind === "channel" && this._notes[active.channelIndex]
             ? html`<div class="gap-bar"><ha-icon icon="mdi:note-text-outline"></ha-icon><span>${this._notes[active.channelIndex]}</span></div>`
             : ""}
-          <div class="thread">
+          <div class="thread" @scroll=${(e) => this._onThreadScroll(e)}>
             ${active && active.messages.length
-              ? active.messages.map((message) => this._renderMessage(active, message))
+              ? active.messages.map((message) => [
+                  this._messageKey(message) === divider
+                    ? html`<div class="new-divider"><span>${t(this.hass, "messages.new_below")}</span></div>`
+                    : "",
+                  this._renderMessage(active, message),
+                ])
               : html`<div class="empty-state">${t(this.hass, "messages.no_messages")}</div>`}
             ${this._renderWaiting(active)}
           </div>
@@ -1465,48 +1607,55 @@ class MeshMessagesTab extends LitElement {
               ></mtsw-quick-chat>`
             : ""}
           <div class="composer">
-            <button
-              class="add-photo"
-              title=${t(this.hass, "messages.photo_add")}
-              ?disabled=${this._sending || this._uploading || !active}
-              @click=${() => this._pickPhoto()}
-            >
-              <ha-icon icon="mdi:plus"></ha-icon>
-            </button>
-            <input id="photo-input" type="file" accept="image/*" hidden @change=${(e) => this._onPhotoChosen(e)} />
-            <textarea
-              rows="2"
-              .value=${this._draft}
-              placeholder=${t(this.hass, "messages.placeholder")}
-              ?disabled=${this._sending}
-              @input=${(e) => {
-                let value = e.target.value;
-                // Limit liczymy w bajtach UTF-8 (polskie litery i emoji zajmują więcej niż 1 bajt).
-                while (byteLength(value) > COMPOSER_MAX_BYTES) {
-                  value = Array.from(value).slice(0, -1).join("");
-                }
-                if (value !== e.target.value) {
-                  e.target.value = value;
-                }
-                this._draft = value;
-              }}
-              @keydown=${(e) => this._onKeyDown(e, active)}
-            ></textarea>
-            <div class="composer-side">
-              <span class="counter ${remaining < 20 ? "low" : ""}">${remaining}</span>
-              ${parts > 1 ? html`<span class="split-hint">${t(this.hass, "msgstatus.split_hint", { n: parts })}</span>` : ""}
-              ${this._outbox && (this._draft || "").trim()
-                ? html`<button class="add-photo" title=${t(this.hass, "later.title")} @click=${() => this._openLater(active)}>
-                    <ha-icon icon="mdi:clock-outline"></ha-icon>
-                  </button>`
+            ${(this._outbox && (this._draft || "").trim()) || parts > 1
+              ? html`<div class="composer-row">
+                  ${this._outbox && (this._draft || "").trim()
+                    ? html`<button class="schedule-chip" @click=${() => this._openLater(active)}>
+                        <ha-icon icon="mdi:clock-outline"></ha-icon>${t(this.hass, "messages.schedule")}
+                      </button>`
+                    : ""}
+                  <span class="split-hint">${parts > 1 ? t(this.hass, "msgstatus.split_hint", { n: parts }) : ""}</span>
+                </div>`
+              : ""}
+            <div class="input-box ${remaining <= 0 ? "full" : ""}">
+              <button
+                class="add-photo"
+                title=${t(this.hass, "messages.photo_add")}
+                ?disabled=${this._sending || this._uploading || !active}
+                @click=${() => this._pickPhoto()}
+              >
+                <ha-icon icon="mdi:plus"></ha-icon>
+              </button>
+              <input id="photo-input" type="file" accept="image/*" hidden @change=${(e) => this._onPhotoChosen(e)} />
+              <textarea
+                rows="1"
+                .value=${this._draft}
+                placeholder=${t(this.hass, "messages.placeholder")}
+                ?disabled=${this._sending}
+                @input=${(e) => {
+                  let value = e.target.value;
+                  // Limit liczymy w bajtach UTF-8 (polskie litery i emoji zajmują więcej niż 1 bajt).
+                  while (byteLength(value) > COMPOSER_MAX_BYTES) {
+                    value = Array.from(value).slice(0, -1).join("");
+                  }
+                  if (value !== e.target.value) {
+                    e.target.value = value;
+                  }
+                  this._draft = value;
+                }}
+                @keydown=${(e) => this._onKeyDown(e, active)}
+              ></textarea>
+              ${remaining <= COUNTER_VISIBLE_WITHIN_BYTES
+                ? html`<span class="counter">${COMPOSER_MAX_BYTES - remaining}/${COMPOSER_MAX_BYTES}</span>`
                 : ""}
-              <ha-button
-                unelevated
+              <button
+                class="send"
+                title=${t(this.hass, this._sending ? "messages.sending" : "messages.send")}
                 ?disabled=${this._sending || !(this._draft || "").trim()}
                 @click=${() => this._send(active)}
               >
-                ${this._sending ? t(this.hass, "messages.sending") : t(this.hass, "messages.send")}
-              </ha-button>
+                <ha-icon icon="mdi:send"></ha-icon>
+              </button>
             </div>
           </div>
           ${this._uploading ? html`<div class="uploading">${t(this.hass, "messages.photo_uploading")}</div>` : ""}
@@ -1558,6 +1707,7 @@ class MeshMessagesTab extends LitElement {
 
   static get styles() {
     return [
+      unreadBadgeStyles,
       layoutStyles,
       emptyStateStyles,
       css`
@@ -2021,30 +2171,125 @@ class MeshMessagesTab extends LitElement {
 
         .composer {
           display: flex;
-          gap: 8px;
-          padding: 12px 16px;
-          border-top: 1px solid var(--divider-color);
-          background: var(--card-background-color);
+          flex-direction: column;
+          gap: 4px;
+          padding: 4px 8px 8px;
+          background: var(--primary-background-color);
         }
 
-        textarea {
+        .composer-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 44px;
+        }
+
+        .composer-row .split-hint {
           flex: 1;
-          resize: none;
-          padding: 8px 10px;
-          border-radius: 22px;
+          text-align: center;
+        }
+
+        .schedule-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 12px;
+          border-radius: 16px;
+          border: 1px solid var(--divider-color);
+          background: none;
+          color: var(--primary-text-color);
+          font: inherit;
+          font-size: 13px;
+          cursor: pointer;
+          --mdc-icon-size: 18px;
+        }
+
+        .input-box {
+          display: flex;
+          align-items: flex-end;
+          gap: 2px;
+          padding: 4px;
+          border-radius: 20px;
           border: 1px solid var(--divider-color);
           background: var(--secondary-background-color);
-          color: var(--primary-text-color);
-          font-family: inherit;
-          font-size: 14px;
         }
 
-        .composer-side {
+        .input-box:focus-within {
+          border-color: var(--primary-color);
+        }
+
+        .input-box.full {
+          border-color: var(--error-color, #db4437);
+        }
+
+        .input-box button {
+          flex: none;
+          width: 40px;
+          height: 40px;
+          display: grid;
+          place-items: center;
+          border: none;
+          border-radius: 50%;
+          background: none;
+          color: var(--primary-text-color);
+          cursor: pointer;
+        }
+
+        .input-box button.send {
+          color: var(--primary-color);
+        }
+
+        .input-box button:disabled {
+          color: var(--secondary-text-color);
+          opacity: 0.6;
+          cursor: default;
+        }
+
+        /* 16 px, żeby iPhone nie powiększał strony po dotknięciu pola */
+        .input-box textarea {
+          flex: 1;
+          min-width: 0;
+          box-sizing: border-box;
+          height: 40px;
+          max-height: 80px;
+          resize: none;
+          border: none;
+          outline: none;
+          background: none;
+          color: var(--primary-text-color);
+          font-family: inherit;
+          font-size: 16px;
+          line-height: 20px;
+          padding: 10px 4px;
+        }
+
+        .counter {
+          align-self: center;
+          font-size: 12px;
+          color: var(--secondary-text-color);
+          font-variant-numeric: tabular-nums;
+        }
+
+        .input-box.full .counter {
+          color: var(--error-color, #db4437);
+        }
+
+        .new-divider {
           display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 4px;
+          align-items: center;
+          gap: 12px;
+          flex-shrink: 0;
+          padding: 8px 0;
+          color: var(--primary-color);
+          font-size: 12px;
+          font-weight: 500;
+        }
+
+        .new-divider::before,
+        .new-divider::after {
+          content: "";
+          flex: 1;
+          border-top: 1px solid var(--divider-color);
         }
 
         .split-note,
@@ -2052,16 +2297,6 @@ class MeshMessagesTab extends LitElement {
           font-size: 11px;
           color: var(--secondary-text-color);
           font-style: italic;
-        }
-
-        .counter {
-          font-size: 11px;
-          color: var(--secondary-text-color);
-          font-variant-numeric: tabular-nums;
-        }
-
-        .counter.low {
-          color: var(--warning-color, #ffa600);
         }
 
         .error {
