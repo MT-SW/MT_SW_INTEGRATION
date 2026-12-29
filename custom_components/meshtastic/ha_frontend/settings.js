@@ -420,7 +420,12 @@ export class MeshSettingsTab extends LitElement {
   /* Dla zdalnego węzła chowamy narzędzia, które działają tylko na bramce. */
   _navItems() {
     if (!this.remote) {
-      return NAV_ITEMS;
+      /* „Ekran” tylko dla radia z ekranem dotykowym — bez jego ustawień strona byłaby pozorna. */
+      if (this._config?.local_config?.device_ui) return NAV_ITEMS;
+      return NAV_ITEMS.map((group) => ({
+        ...group,
+        items: group.items.map((item) => item.sub ? { ...item, sub: item.sub.filter((sub) => sub.id !== "screen") } : item),
+      }));
     }
     return NAV_ITEMS.filter((group) => !group.items.some((item) => item.id === "mtsw_functions"));
   }
@@ -2448,9 +2453,6 @@ class MeshSettingsDevice extends ConfigSectionPanel {
               .checked=${d.double_tap_as_button_press === true}
               @change=${(e) => this._updateField("double_tap_as_button_press", e.detail.checked)}
             ></mesh-toggle>
-            <mesh-toggle .label=${PL("Disable Triple Click")} .description=${PL("Disables the user button triple-press shortcut.")}
-              .checked=${d.disable_triple_click === true}
-              @change=${(e) => this._updateField("disable_triple_click", e.detail.checked)}></mesh-toggle>
             <mesh-toggle
               .label=${PL("Disable LED Heartbeat")}
               .description=${PL("Controls the blinking LED on the device. For most devices this will control one of the up to 4 LEDs, the charger and GPS LEDs are not controllable.")}
@@ -2493,13 +2495,11 @@ class MeshSettingsDevice extends ConfigSectionPanel {
             ></mesh-number-input>
             </div>
           </div>
-          ${this.files
+          ${this.files?.length
             ? html`<div class="settings-section">
                 <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${this._tx("Pamięć urządzenia i UI (tylko odczyt)", "Device storage and UI (read-only)")}</div>
-                ${this.files.length
-                  ? html`<div>${this._tx("Dostępne pliki", "Available files")} (${this.files.length}):</div>
-                      ${this.files.map((file) => html`<div style="font-size: 13px; overflow-wrap: anywhere;">- ${file.name} (${file.size} ${this._tx("bajtów", "bytes")})</div>`)}`
-                  : html`<div>${this._tx("Brak plików na liście.", "No files listed.")}</div>`}
+                <div>${this._tx("Dostępne pliki", "Available files")} (${this.files.length}):</div>
+                ${this.files.map((file) => html`<div style="font-size: 13px; overflow-wrap: anywhere;">- ${file.name} (${file.size} ${this._tx("bajtów", "bytes")})</div>`)}
               </div>`
             : ""}
         </div>
@@ -2612,12 +2612,6 @@ class MeshSettingsPosition extends ConfigSectionPanel {
                   @click=${() => this._useHomeAssistantLocation()}
                 >${PL("Use Home Assistant location")}</button>` : ""}
             ` : ""}
-            <mesh-toggle
-              .label=${PL("GPS Enabled")}
-              .description=${PL("Enable the onboard GPS hardware")}
-              .checked=${d.gps_enabled === true}
-              @change=${(e) => this._updateField("gps_enabled", e.detail.checked)}
-            ></mesh-toggle>
             <mesh-select
               .label=${PL("GPS Mode")}
               .description=${PL("How the device obtains its position")}
@@ -2907,12 +2901,6 @@ class MeshSettingsDisplay extends ConfigSectionPanel {
         <div class="settings-panel-body">
           <div class="settings-section">
             <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("Display Settings")}</div>
-            <mesh-toggle
-              .label=${PL("Always point north")}
-              .description=${PL("The compass heading on the screen outside of the circle will always point north.")}
-              .checked=${d.compass_north_top === true}
-              @change=${(e) => this._updateField("compass_north_top", e.detail.checked)}
-            ></mesh-toggle>
             <mesh-toggle .label=${PL("12 Hour Clock")}
               .description=${PL("Sets the screen clock format to 12-hour.")}
               .checked=${d.use_12h_clock === true}

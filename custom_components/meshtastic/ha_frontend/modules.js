@@ -264,9 +264,6 @@ class MeshSettingsMqtt extends ModuleConfigPanel {
             <mesh-toggle .label=${PL("Encryption Enabled")} .description=${PL("Send encrypted packets to MQTT. When off, the broker and anyone who can publish to it are trusted like channel members.")}
                 .checked=${d.encryption_enabled === true}
                 @change=${(e) => this._updateField("encryption_enabled", e.detail.checked)}></mesh-toggle>
-            <mesh-toggle .label=${PL("JSON Output Enabled")} .description=${PL("Send and receive plain JSON copies of packets over MQTT.")}
-                .checked=${d.json_enabled === true}
-                @change=${(e) => this._updateField("json_enabled", e.detail.checked)}></mesh-toggle>
             <mesh-toggle .label=${PL("TLS Enabled")} .description=${PL("When this app relays MQTT it always connects to mqtt.meshtastic.org over TLS. This setting applies when the radio reaches the broker over its own Wi-Fi or Ethernet.")}
                 .checked=${d.tls_enabled === true}
                 @change=${(e) => this._updateField("tls_enabled", e.detail.checked)}></mesh-toggle>
@@ -675,9 +672,6 @@ class MeshSettingsCannedMessage extends ModuleConfigPanel {
         </div>
         <div class="settings-panel-body">
           <div class="settings-section">
-            <mesh-toggle .label=${PL("Canned message enabled")} .description=${PL("Enable Canned Message module")}
-            .checked=${d.enabled === true}
-            @change=${(e) => this._updateField("enabled", e.detail.checked)}></mesh-toggle>
             <mesh-toggle .label=${PL("Rotary Encoder")}
               .description=${PL("Enable rotary encoder")}
                 .checked=${d.rotary1_enabled === true}
@@ -719,12 +713,6 @@ class MeshSettingsCannedMessage extends ModuleConfigPanel {
                 @input=${(e) => this._updateField("messages", e.target.value)}
                 placeholder="Hello|On my way|Be right there"
               ></textarea>
-            ${d.allow_input_source
-              ? html`<mesh-text-input .label=${PL("Allow input source")} .description=${PL("Allow message input from hardware")}
-                  .value=${String(d.allow_input_source)}
-                  .maxlength=${15}
-                  @change=${(e) => this._updateField("allow_input_source", e.detail.value)}></mesh-text-input>`
-              : ""}
           </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
