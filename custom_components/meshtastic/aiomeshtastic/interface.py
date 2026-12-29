@@ -1274,9 +1274,28 @@ class MeshInterface:
             # missing until the next reconnect.
             if p.data is not None:
                 self._get_or_create_node(p.from_id)
+            reception = {} if p.from_id == self.my_node_num() else self._reception_of(p.mesh_packet)
             await self._node_database_update(
-                p.from_id, lastHeard=heard_time(p.rx_time), snr=p.rx_snr, signed=p.xeddsa_signed
+                p.from_id, lastHeard=heard_time(p.rx_time), signed=p.xeddsa_signed, **reception
             )
+
+    @staticmethod
+    def _reception_of(packet: mesh_pb2.MeshPacket) -> dict[str, Any]:
+        """
+        Jak pakiet dotarł do bramki — według reguł firmware (NodeDB::updateFrom, getHopsAway).
+
+        Historia odtwarzana przez firmware 2.8 po połączeniu udaje LoRa bez RSSI i nic nie mówi o odbiorze.
+        """
+        measured = packet.rx_rssi != 0
+        replayed = packet.transport_mechanism == mesh_pb2.MeshPacket.TransportMechanism.TRANSPORT_LORA and not measured
+        if replayed or not packet.HasField("decoded"):
+            return {}
+        reception: dict[str, Any] = {"viaMqtt": packet.via_mqtt}
+        if measured:
+            reception["snr"] = packet.rx_snr
+        if (packet.hop_start or packet.decoded.HasField("bitfield")) and packet.hop_start >= packet.hop_limit:
+            reception["hopsAway"] = packet.hop_start - packet.hop_limit
+        return reception
 
     def _get_or_create_node(self, node_num: int) -> MutableMapping[str, Any]:
         if node_num == self.BROADCAST_NUM:
