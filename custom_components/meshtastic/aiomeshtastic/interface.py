@@ -2441,10 +2441,11 @@ class MeshInterface:
             done, pending = await asyncio.wait(
                 pending, timeout=actual_timeout, return_when=asyncio.FIRST_COMPLETED
             )
-            if done == {abort_on_error_task}:
-                raise next(iter(done)).result()
-            if done == {send_packet_task}:
-                return next(iter(done)).result()
+            # odmowa radia kończy oba zadania naraz — najpierw powód odmowy
+            if abort_on_error_task in done:
+                raise abort_on_error_task.result()
+            if send_packet_task in done:
+                return send_packet_task.result()
             if not ack_received.is_set():
                 msg = f"No acknowledgement received within {actual_timeout} seconds"
                 raise MeshInterfaceRequestError(msg, reason="no_ack")
