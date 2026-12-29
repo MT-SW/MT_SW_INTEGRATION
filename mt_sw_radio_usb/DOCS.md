@@ -6,7 +6,7 @@ Dodatek obsługuje radio LoRa z układem CH341 wpięte w USB komputera z Home As
 
 **Potrzebne:** Home Assistant OS 64-bit (ARM, np. Raspberry Pi, albo x86-64) i jedno radio z anteną. **Antenę przykręć przed wpięciem radia.**
 
-**Najprościej:** Ustawienia → Urządzenia i usługi → Dodaj integrację → MT_SW_INTEGRATION → MT_SW_Radio_USB. Integracja sama doda, zainstaluje, uruchomi i połączy dodatek. Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
+**Najprościej:** Ustawienia → Urządzenia i usługi → Dodaj integrację → MT_SW_INTEGRATION → MT_SW_Radio_USB. Integracja zapyta o model radia i wersję oprogramowania, a potem sama doda, zainstaluje, uruchomi i połączy dodatek. Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
 
 **Wersja oprogramowania radia** (zakładka „Konfiguracja”, potem zapisz i uruchom ponownie): `stable` – 2.7.26 (domyślna) albo `alpha` – próbna 2.8.4, która może działać gorzej. Próbna dostaje kopię ustawień radia; zmiany zrobione w niej nie wracają do stabilnej.
 
@@ -39,7 +39,7 @@ This app runs a CH341 LoRa radio plugged into a USB port of the Home Assistant h
 
 **You need:** 64-bit Home Assistant OS (ARM such as Raspberry Pi, or x86-64) and one radio with its antenna. **Attach the antenna before plugging the radio in.**
 
-**Easiest way:** Settings → Devices & services → Add integration → MT_SW_INTEGRATION → MT_SW_Radio_USB. The integration adds, installs, starts and connects the app. Then set the radio region in the panel (LoRa settings).
+**Easiest way:** Settings → Devices & services → Add integration → MT_SW_INTEGRATION → MT_SW_Radio_USB. The integration asks for the radio model and firmware version, then adds, installs, starts and connects the app. Then set the radio region in the panel (LoRa settings).
 
 **Radio firmware version** (Configuration tab, then save and restart): `stable` – 2.7.26 (default) or `alpha` – trial 2.8.4, which may work worse. The trial one gets a copy of the radio settings; changes made there do not go back to stable.
 

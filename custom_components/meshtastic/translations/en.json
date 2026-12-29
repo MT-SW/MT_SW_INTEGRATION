@@ -113,11 +113,16 @@
         }
       },
       "radio_usb": {
-        "title": "MT_SW_Radio_USB"
-      },
-      "radio_usb_retry": {
         "title": "MT_SW_Radio_USB",
-        "description": "Select “Submit” to try again. Details are in the app log and the Home Assistant log."
+        "description": "Attach the antenna and plug the radio into USB. If unsure, leave the settings as they are.",
+        "data": {
+          "device": "Radio model",
+          "firmware": "Radio firmware version"
+        },
+        "data_description": {
+          "device": "Automatic: the radio is detected. If that fails, choose the model.",
+          "firmware": "The trial version may work worse."
+        }
       },
       "radio_usb_confirm": {
         "title": "MT_SW_Radio_USB",
@@ -136,7 +141,7 @@
       "radio_usb_install": "Could not install the app. Check the internet connection and free space.",
       "radio_usb_unavailable": "The app cannot run on this computer (a 64-bit system is required).",
       "radio_usb_start": "Could not start the app. Open its Log tab and try again.",
-      "radio_usb_no_radio": "The radio does not respond. Check the antenna and the plug. If the radio is plugged in, open the MT_SW_Radio_USB app, choose your radio model in Configuration, save, restart the app and try again.",
+      "radio_usb_no_radio": "The radio was not recognized or does not respond. Check the antenna and the plug, choose the radio model below (for a home-made or MeshStick compatible one: MeshStick) and submit to try again.",
       "invalid_pin": "The PIN must be six digits.",
       "pairing_failed": "The radio did not pair with this PIN. Check that its pairing mode is Fixed PIN and that the PIN is the same.",
       "password_length": "The password must be 8 to 32 characters long.",
@@ -932,6 +937,25 @@
         "panel_and_stats": "Panel and data collection (recommended)",
         "panel_only": "Panel only — no devices or entities in Home Assistant",
         "stats_only": "Data collection only — no sidebar panel"
+      }
+    },
+    "radio_usb_device": {
+      "options": {
+        "auto": "Automatic",
+        "meshstick": "MeshStick and compatible",
+        "meshtoad": "MeshToad",
+        "meshtadpole": "MeshTadpole",
+        "umesh_1262": "uMesh SX1262 30 dBm",
+        "umesh_1268": "uMesh SX1268 30 dBm",
+        "pinedio": "Pinedio USB",
+        "piggystick": "PiggyStick (LR1121)",
+        "custom": "Own radio.yaml file"
+      }
+    },
+    "radio_usb_firmware": {
+      "options": {
+        "stable": "Stable 2.7.26",
+        "alpha": "Trial 2.8.4 (alpha)"
       }
     }
   },

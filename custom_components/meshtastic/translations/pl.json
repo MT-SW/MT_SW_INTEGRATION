@@ -113,11 +113,16 @@
         }
       },
       "radio_usb": {
-        "title": "MT_SW_Radio_USB"
-      },
-      "radio_usb_retry": {
         "title": "MT_SW_Radio_USB",
-        "description": "Naciśnij „Zatwierdź”, żeby spróbować ponownie. Szczegóły są w logu dodatku i w logu Home Assistanta."
+        "description": "Przykręć antenę i wepnij radio do USB. Jeśli nie wiesz, co wybrać, zostaw ustawienia bez zmian.",
+        "data": {
+          "device": "Model radia",
+          "firmware": "Wersja oprogramowania radia"
+        },
+        "data_description": {
+          "device": "Automatycznie: radio rozpoznaje się samo. Jeśli się nie uda, wybierz model.",
+          "firmware": "Próbna wersja może działać gorzej."
+        }
       },
       "radio_usb_confirm": {
         "title": "MT_SW_Radio_USB",
@@ -136,7 +141,7 @@
       "radio_usb_install": "Nie udało się zainstalować dodatku. Sprawdź internet i wolne miejsce.",
       "radio_usb_unavailable": "Dodatek nie działa na tym komputerze (potrzebny 64-bitowy system).",
       "radio_usb_start": "Nie udało się uruchomić dodatku. Otwórz jego zakładkę „Log” i spróbuj ponownie.",
-      "radio_usb_no_radio": "Radio nie odpowiada. Sprawdź antenę i wtyczkę. Jeśli radio jest wpięte, w dodatku MT_SW_Radio_USB otwórz „Konfiguracja”, wybierz model radia, zapisz, uruchom dodatek ponownie i spróbuj jeszcze raz.",
+      "radio_usb_no_radio": "Radio nie zostało rozpoznane albo nie odpowiada. Sprawdź antenę i wtyczkę, wybierz poniżej model radia (dla składaka lub odpowiednika MeshSticka: MeshStick) i zatwierdź, żeby spróbować ponownie.",
       "invalid_pin": "PIN musi mieć sześć cyfr.",
       "pairing_failed": "Radio nie sparowało się z tym PIN-em. Sprawdź, czy ma parowanie stałym PIN-em i czy PIN się zgadza.",
       "password_length": "Hasło musi mieć od 8 do 32 znaków.",
@@ -940,6 +945,25 @@
         "panel_and_stats": "Panel i zbieranie danych (zalecane)",
         "panel_only": "Tylko panel — bez urządzeń i encji w Home Assistant",
         "stats_only": "Tylko zbieranie danych — bez panelu w pasku bocznym"
+      }
+    },
+    "radio_usb_device": {
+      "options": {
+        "auto": "Automatycznie",
+        "meshstick": "MeshStick i zgodne",
+        "meshtoad": "MeshToad",
+        "meshtadpole": "MeshTadpole",
+        "umesh_1262": "uMesh SX1262 30 dBm",
+        "umesh_1268": "uMesh SX1268 30 dBm",
+        "pinedio": "Pinedio USB",
+        "piggystick": "PiggyStick (LR1121)",
+        "custom": "Własny plik radio.yaml"
+      }
+    },
+    "radio_usb_firmware": {
+      "options": {
+        "stable": "Stabilna 2.7.26",
+        "alpha": "Próbna 2.8.4 (alpha)"
       }
     }
   },

@@ -24,6 +24,9 @@ REPOSITORY_URL = "https://github.com/MT-SW/MT_SW_INTEGRATION"
 ADDON_NAME = "MT_SW_Radio_USB"
 ADDON_SLUG = "mt_sw_radio_usb"
 PORT = 4403
+# Te same wartości co w schemacie mt_sw_radio_usb/config.yaml; pierwsza jest domyślna.
+DEVICES = ("auto", "meshstick", "meshtoad", "meshtadpole", "umesh_1262", "umesh_1268", "pinedio", "piggystick", "custom")
+FIRMWARES = ("stable", "alpha")
 _PORT_TIMEOUT = 120
 # Supervisor pobiera repozytorium i buduje dodatek dłużej, niż czeka jego klient.
 _REPOSITORY_TIMEOUT = 600
@@ -130,8 +133,26 @@ async def _async_port_open(host: str) -> bool:
     return True
 
 
-async def async_prepare(hass: HomeAssistant) -> str:
-    """Instaluje i uruchamia dodatek, czeka na radio. Zwraca nazwę hosta dodatku."""
+async def async_current_options(hass: HomeAssistant) -> dict[str, str]:
+    """Obecny model i wersja z zainstalowanego dodatku; puste, gdy go nie ma."""
+    from aiohasupervisor import SupervisorError
+    from homeassistant.components.hassio import AddonError, AddonManager, AddonState, get_supervisor_client
+
+    try:
+        for repository in await get_supervisor_client(hass).store.repositories_list():
+            if _normalize(repository.source) != _normalize(REPOSITORY_URL):
+                continue
+            manager = AddonManager(hass, _LOGGER, ADDON_NAME, f"{repository.slug}_{ADDON_SLUG}")
+            info = await manager.async_get_addon_info()
+            if info.state != AddonState.NOT_INSTALLED:
+                return {key: info.options[key] for key in ("device", "firmware") if key in info.options}
+    except (SupervisorError, AddonError) as err:
+        _LOGGER.debug("Cannot read the add-on options: %s", err)
+    return {}
+
+
+async def async_prepare(hass: HomeAssistant, device: str, firmware: str) -> str:
+    """Instaluje, ustawia i uruchamia dodatek, czeka na radio. Zwraca nazwę hosta dodatku."""
     from aiohasupervisor import SupervisorError
     from homeassistant.components.hassio import AddonError, AddonManager, AddonState
 
@@ -155,9 +176,17 @@ async def async_prepare(hass: HomeAssistant) -> str:
             info = await manager.async_get_addon_info()
 
         stage = "radio_usb_start"
+        options = {**info.options, "device": device, "firmware": firmware}
+        changed = options != info.options
+        if changed:
+            _LOGGER.info("Setting the radio model (%s) and firmware (%s)", device, firmware)
+            await manager.async_set_addon_options(options)
         if info.state == AddonState.NOT_RUNNING:
             _LOGGER.info("Starting the add-on")
             await _async_start(hass, manager)
+        elif changed:
+            _LOGGER.info("Restarting the add-on")
+            await manager.async_restart_addon()
     except (SupervisorError, AddonError, TimeoutError) as err:
         _LOGGER.warning("Add-on setup failed (%s): %s", stage, err)
         raise RadioUsbError(stage) from err

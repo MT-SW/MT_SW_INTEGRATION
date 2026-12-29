@@ -416,6 +416,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._radio_usb_task: asyncio.Task | None = None
         self._radio_usb_host: str | None = None
         self._radio_usb_error: str | None = None
+        self._radio_usb_options: dict[str, str] | None = None
 
     async def _handle_connection_user_input(
         self, errors: dict[str, str], user_input: dict[str, Any] | None = None, *, no_full_load: bool = False
@@ -506,8 +507,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user", menu_options=["manual_tcp", "manual_bluetooth", "manual_serial", "radio_usb"]
         )
 
-    async def async_step_radio_usb(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
-        """Radio USB obsługiwane przez dodatek: instalacja, start i oczekiwanie na radio."""
+    async def async_step_radio_usb(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Radio USB obsługiwane przez dodatek: wybór modelu i wersji, instalacja i oczekiwanie na radio."""
         if not radio_usb.supported(self.hass):
             return self.async_abort(reason="radio_usb_no_supervisor")
         # Już dodane: nie sprawdzamy portu, żeby nie rozłączyć działającego połączenia.
@@ -517,9 +518,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         ):
             return self.async_abort(reason="already_configured")
         if self._radio_usb_task is None:
+            if user_input is None:
+                return await self._async_radio_usb_form()
+            self._radio_usb_options = user_input
+            self._radio_usb_error = None
             # eager_start=False: krok postępu musi być pokazany, zanim zadanie się skończy
             self._radio_usb_task = self.hass.async_create_task(
-                radio_usb.async_prepare(self.hass), eager_start=False
+                radio_usb.async_prepare(self.hass, user_input["device"], user_input["firmware"]), eager_start=False
             )
         if not self._radio_usb_task.done():
             return self.async_show_progress(
@@ -538,15 +543,23 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._radio_usb_error = "unknown"
         else:
             return self.async_show_progress_done(next_step_id="radio_usb_connect")
-        return self.async_show_progress_done(next_step_id="radio_usb_retry")
+        return self.async_show_progress_done(next_step_id="radio_usb")
 
-    async def async_step_radio_usb_retry(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        if user_input is not None:
-            return await self.async_step_radio_usb()
+    async def _async_radio_usb_form(self) -> FlowResult:
+        """Okno wyboru; po błędzie to samo z komunikatem i poprzednim wyborem."""
+        current = self._radio_usb_options or await radio_usb.async_current_options(self.hass)
+        fields = {}
+        for key, values in (("device", radio_usb.DEVICES), ("firmware", radio_usb.FIRMWARES)):
+            default = current.get(key) if current.get(key) in values else values[0]
+            fields[vol.Required(key, default=default)] = SelectSelector(
+                SelectSelectorConfig(
+                    options=list(values), mode=SelectSelectorMode.DROPDOWN, translation_key=f"radio_usb_{key}"
+                )
+            )
         return self.async_show_form(
-            step_id="radio_usb_retry",
-            data_schema=vol.Schema({}),
-            errors={"base": self._radio_usb_error or "unknown"},
+            step_id="radio_usb",
+            data_schema=vol.Schema(fields),
+            errors={"base": self._radio_usb_error} if self._radio_usb_error else None,
         )
 
     async def async_step_radio_usb_connect(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
@@ -559,7 +572,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if res is not None:
             return res
         self._radio_usb_error = errors.get("base", "cannot_connect")
-        return await self.async_step_radio_usb_retry()
+        return await self.async_step_radio_usb()
 
     async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
         """Ogłoszenie uruchomionego dodatku MT_SW_Radio_USB (np. zainstalowanego ręcznie)."""
