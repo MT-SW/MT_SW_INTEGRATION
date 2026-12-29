@@ -72,6 +72,7 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - **Czaty jak w aplikacji:** karty kanałów i rozmów z ostatnią wiadomością; na telefonie najpierw lista, potem rozmowa z ikonami wyszukiwania, wyciszenia i menu u góry.
 - **Nieprzeczytane:** liczba w kółku przy kanale, rozmowie i na zakładce „Wiadomości” (wyciszone też). Rozmowa otwiera się na linii „Nowe wiadomości poniżej”, a wiadomości stają się przeczytane, gdy je zobaczysz. Stan jest wspólny dla wszystkich przeglądarek.
 - **Pisanie i czytanie:** przycisk „na dół”, daty w rozmowie, **pogrubienie**, *kursywa*, przekreślenie, kod i linki (pasek nad polem), oznaczanie węzłów przez „@”, „Szkic” na liście.
+- **Gesty i zaznaczanie:** przesunięcie dymka to odpowiedź, „Wybierz” zaznacza wiele wiadomości, przy czytaniu starszych nowe czekają pod pigułką „Nowe poniżej”.
 - **Reakcje:** pod wiadomością widać reakcje emoji z licznikiem; kliknięcie dymka otwiera pasek z przyciskiem menu, wyborem emoji i ostatnio używanymi.
 - **Menu wiadomości** (trzy kropki na pasku reakcji): odpowiedz z cytatem, kopiuj (także bez HTTPS i na iPhonie), ponów wysyłanie nieudanej wiadomości, przekaż do innej rozmowy, szczegóły, usuń.
 - **Uzupełnij z sieci** (chmurka w kanale): wiadomości z publicznych stron (MeshView, lorastats.pl, MeshMap, PotatoMesh) lub z bufora MQTT, oznaczone „z internetu”; **Sprawdź w sieci** pokazuje bramki, które odebrały wiadomość. Źródła dodajesz w Ustawienia → Funkcje MT_SW → Wiadomości i kanały; nic nie jest czytane bez kliknięcia.
@@ -447,6 +448,7 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - **Chats like the app:** channel and conversation cards with the last message; on a phone the list first, then the chat with search, mute and menu icons on top.
 - **Unread messages:** a count in a circle on each channel, conversation and on the “Messages” tab (muted ones too). A chat opens at the “New messages below” line, and messages become read once you see them. The state is shared by all browsers.
 - **Writing and reading:** scroll-to-bottom button, dates in the chat, bold, italic, strikethrough, code and links (bar above the field), “@” node mentions, “Draft” on the list.
+- **Gestures and selection:** swipe a bubble to reply, “Select” marks several messages, and new ones wait under the “New below” pill while you read older ones.
 - **Reactions:** emoji reactions with a counter are shown under a message; clicking a bubble opens a bar with the menu button, the emoji picker and the recently used ones.
 - **Message menu** (three dots on the reaction bar): reply with a quote, copy (also without HTTPS and on iPhone), retry a failed message, forward to another conversation, details, delete.
 - **Fill in from the internet** (cloud in a channel): messages from public pages (MeshView, lorastats.pl, MeshMap, PotatoMesh) or from an MQTT buffer, marked "from the internet"; **Check on the internet** shows the gateways that received a message. Add the sources in Settings → Funkcje MT_SW → Messages and channels; nothing is read without a click.

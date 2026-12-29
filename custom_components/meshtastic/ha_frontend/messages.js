@@ -18,7 +18,7 @@ import "./image-viewer.js";
 import "./message-info.js";
 import { historyText } from "./history.js";
 import "./quick-chat.js";
-import { formatted, plainText, toggleWrap, mentionAt, mentionCandidates } from "./chat-format.js";
+import { formatted, plainText, toggleWrap, mentionAt, mentionCandidates, encodeMentions, swipeStart } from "./chat-format.js";
 import { askPresenceOnOpen } from "./presence.js";
 import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText, MUTE_OPTIONS, isMuted } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
@@ -53,6 +53,9 @@ class MeshMessagesTab extends LitElement {
       _focused: { state: true },
       _cursor: { state: true },
       _link: { state: true }, // { start, end, url } — wstawianie linku
+      _picked: { state: true }, // zaznaczone wiadomości (klucze)
+      _confirmPicked: { state: true },
+      _hold: { state: true }, // { key, ts } — nowsze czekają, bo czytasz starsze
       _selected: { type: String },
       _open: { type: Boolean }, // telefon: false = lista czatów, true = rozmowa
       _folded: { state: true },
@@ -127,6 +130,11 @@ class MeshMessagesTab extends LitElement {
     this._failedImages = new Set();
     this._settingsRequested = false;
     this.unread = null;
+    this._picked = new Set(); // zaznaczone wiadomości
+    this._confirmPicked = false;
+    this._hold = null;
+    this._releasing = false;
+    this._mentioned = new Map(); // nazwa w polu pisania -> !numer
     this._activeKey = null; // rozmowa narysowana w wątku
     this._shown = null; // rozmowa, którą właśnie widać (po jej otwarciu)
     this._divider = null; // { conversation, key } — nad którą wiadomością stoi linia nowych
@@ -233,7 +241,62 @@ class MeshMessagesTab extends LitElement {
     const thread = event.currentTarget;
     this._stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
     this._away = !this._stick;
+    this._holdOrRelease();
     this._scheduleRead();
+  }
+
+  /* Jak w aplikacji: przy czytaniu starszych nowe czekają; po powrocie na koniec wsuwają się po kolei. */
+  _holdOrRelease() {
+    if (!this._stick) {
+      if (this._hold || this._search) return;
+      const conversation = this._conversations().find((c) => c.key === this._activeKey);
+      const last = conversation?.messages[conversation.messages.length - 1];
+      if (last) this._hold = { key: conversation.key, ts: last.ts };
+    } else if (this._hold && !this._releasing) {
+      this._release();
+    }
+  }
+
+  _held(conversation) {
+    if (!conversation || this._hold?.key !== conversation.key || this._search) return [];
+    return conversation.messages.filter((m) => m.direction === "in" && m.ts > this._hold.ts);
+  }
+
+  async _release() {
+    this._releasing = true;
+    try {
+      for (;;) {
+        const hold = this._hold;
+        const conversation = this._conversations().find((c) => c.key === hold?.key);
+        const held = this._held(conversation);
+        if (!held.length) {
+          this._hold = null;
+          return;
+        }
+        // przy długiej kolejce starsze pokazują się od razu, po kolei tylko ostatnie 30
+        const next = held[Math.max(0, held.length - 30)];
+        const step = Math.min(550, Math.max(150, 6000 / held.length));
+        this._hold = { key: hold.key, ts: next.ts };
+        await this.updateComplete;
+        const thread = this.renderRoot.querySelector(".thread");
+        if (!thread) return;
+        thread.scrollTop = thread.scrollHeight;
+        await new Promise((done) => setTimeout(done, step));
+        // palec na liście przerywa wsuwanie
+        if (thread.scrollHeight - thread.scrollTop - thread.clientHeight >= 60) return;
+      }
+    } finally {
+      this._releasing = false;
+    }
+  }
+
+  async _resume() {
+    await this.updateComplete;
+    const thread = this.renderRoot.querySelector(".thread");
+    if (thread) thread.scrollTop = thread.scrollHeight;
+    this._stick = true;
+    this._away = false;
+    if (!this._releasing) this._release();
   }
 
   _scrollDown() {
@@ -244,12 +307,23 @@ class MeshMessagesTab extends LitElement {
   /* Okrągły przycisk „na dół”, jak w aplikacji: od 10 nowych z nazwą ostatniego nadawcy i liczbą. */
   _renderScrollDown(conversation) {
     if (!this._away || !conversation?.messages.length) return "";
+    const waiting = this._held(conversation).length;
+    if (waiting >= NOTICE_FROM) {
+      return html`<button class="pending-pill" @click=${() => this._resume()}>
+        <ha-icon icon="mdi:arrow-down"></ha-icon>${t(this.hass, "messages.pending", { n: waiting })}
+      </button>`;
+    }
     const count = this._counts?.get(conversation.key) || 0;
     const newest = count >= NOTICE_FROM ? [...conversation.messages].reverse().find((m) => this._isNew(m)) : null;
     const who = newest ? newest.from_name || this._nodeName(newest.from) : "";
-    return html`<button class="scroll-down ${who ? "extended" : ""}" title=${t(this.hass, "messages.scroll_down")} @click=${() => this._scrollDown()}>
+    return html`<button class="scroll-down ${who ? "extended" : ""}" title=${t(this.hass, "messages.scroll_down")} @click=${() => { this._hold = null; this.updateComplete.then(() => this._scrollDown()); }}>
       <ha-icon icon="mdi:arrow-down"></ha-icon>${who ? html`<span>${who} +${count - 1}</span>` : ""}
     </button>`;
+  }
+
+  /* Tekst z pola w postaci, w jakiej idzie do radia. */
+  _outgoing(text = this._draft) {
+    return encodeMentions(text || "", this._mentioned);
   }
 
   _mentionName(num) {
@@ -263,7 +337,7 @@ class MeshMessagesTab extends LitElement {
 
   /* Wstawia zmieniony tekst do pola, pilnując limitu, i zostawia kursor tam, gdzie trzeba. */
   async _setDraft(value, start, end = start) {
-    if (byteLength(value) > COMPOSER_MAX_BYTES) return;
+    if (byteLength(this._outgoing(value)) > COMPOSER_MAX_BYTES) return;
     this._draft = value;
     await this.updateComplete;
     const input = this._input();
@@ -291,7 +365,10 @@ class MeshMessagesTab extends LitElement {
   }
 
   _pickMention(mention, candidate) {
-    const text = `@${candidate.id} `;
+    let name = candidate.name;
+    if (this._mentioned.has(name) && this._mentioned.get(name) !== candidate.id) name = `${name} (${candidate.short})`;
+    this._mentioned.set(name, candidate.id);
+    const text = `@${name} `;
     this._setDraft(this._draft.slice(0, mention.start) + text + this._draft.slice(this._cursor), mention.start + text.length);
   }
 
@@ -726,6 +803,7 @@ class MeshMessagesTab extends LitElement {
         ? { id: "mute", icon: "mdi:account-voice-off", label: t(this.hass, "messages.mute_sender") }
         : null,
       { id: "info", icon: "mdi:information-outline", label: t(this.hass, "messages.details") },
+      { id: "select", icon: "mdi:checkbox-marked-circle-outline", label: t(this.hass, "messages.select") },
       { id: "delete", icon: "mdi:trash-can-outline", label: t(this.hass, "messages.delete") },
     ].filter(Boolean);
     return html`<mesh-sheet
@@ -755,6 +833,50 @@ class MeshMessagesTab extends LitElement {
     } else if (action === "info") {
       this._info = { id: message.id, ts: message.ts };
     } else if (action === "delete") {
+      await this._deleteMessage(conversation, message);
+    } else if (action === "select") {
+      this._bar = null;
+      this._togglePicked(this._messageKey(message));
+    }
+  }
+
+  _togglePicked(key) {
+    const next = new Set(this._picked);
+    if (!next.delete(key)) next.add(key);
+    this._picked = next;
+  }
+
+  _pickedMessages(conversation) {
+    return (conversation?.messages || []).filter((m) => this._picked.has(this._messageKey(m)));
+  }
+
+  /* Pasek zaznaczania zamiast nagłówka, jak w aplikacji: cofnij, liczba, kopiuj, usuń, wszystkie. */
+  _renderSelectionBar(conversation) {
+    const button = (icon, key, action) => html`<button title=${t(this.hass, `messages.${key}`)} @click=${action}>
+      <ha-icon icon=${icon}></ha-icon>
+    </button>`;
+    return html`<div class="pane-header selection">
+      ${button("mdi:arrow-left", "select_clear", () => (this._picked = new Set()))}
+      <span class="pane-title">${this._picked.size}</span>
+      ${button("mdi:content-copy", "copy", async () => {
+        const text = this._pickedMessages(conversation).map((m) => m.text).join("\n");
+        const ok = await copyText(text);
+        this._toast(t(this.hass, ok ? "messages.copied" : "messages.copy_failed"));
+        this._picked = new Set();
+      })}
+      ${button("mdi:trash-can-outline", "delete", () => (this._confirmPicked = true))}
+      ${button("mdi:select-all", "select_all", () => {
+        const all = conversation.messages.map((m) => this._messageKey(m));
+        this._picked = new Set(this._picked.size === all.length ? [] : all);
+      })}
+    </div>`;
+  }
+
+  async _deletePicked(conversation) {
+    this._confirmPicked = false;
+    const messages = this._pickedMessages(conversation);
+    this._picked = new Set();
+    for (const message of messages) {
       await this._deleteMessage(conversation, message);
     }
   }
@@ -892,7 +1014,7 @@ class MeshMessagesTab extends LitElement {
 
   async _send(conversation) {
     const reply = this._replyFor(conversation);
-    if (await this._sendText(conversation, (this._draft || "").trim(), reply ? { reply_id: reply.id } : {})) {
+    if (await this._sendText(conversation, this._outgoing().trim(), reply ? { reply_id: reply.id } : {})) {
       this._clearDraft(conversation.key);
       this._replyTo = null;
     }
@@ -1075,13 +1197,25 @@ class MeshMessagesTab extends LitElement {
     }
 
     return html`
-      <div class="bubble-row ${message.direction} ${grouped ? "grouped" : ""}" data-key=${key}>
+      <div class="bubble-row ${message.direction} ${grouped ? "grouped" : ""} ${this._picked.size ? (this._picked.has(key) ? "picked" : "unpicked") : ""}" data-key=${key}>
         ${this._bar === key ? this._renderQuickBar(conversation, message) : ""}
         ${grouped ? "" : this._renderSender(conversation, message)}
+        <div class="swipe-wrap">
+        <ha-icon class="swipe-icon" icon="mdi:reply"></ha-icon>
         <div
           class="bubble"
-          style="cursor: pointer;${this._bubbleStyle(message)}"
-          @click=${() => (this._bar = this._bar === key ? null : key)}
+          style="cursor: pointer;touch-action: pan-y;${this._bubbleStyle(message)}"
+          @pointerdown=${(e) => {
+            if (message.id && !this._picked.size) swipeStart(e, () => this._menuAction("reply", conversation, message));
+          }}
+          @click=${(e) => {
+            if (this._picked.size) {
+              e.preventDefault();
+              this._togglePicked(key);
+            } else {
+              this._bar = this._bar === key ? null : key;
+            }
+          }}
         >
           ${this._renderQuote(conversation, message)}
           <div class="text">${this._renderText(message.text, this._searchFor(conversation)?.query.trim())}</div>
@@ -1119,6 +1253,7 @@ class MeshMessagesTab extends LitElement {
               ? html`<span class="delivery">${this._statusOf(message).text}</span>`
               : ""}
           </div>
+        </div>
         </div>
         ${this._renderReactions(conversation, message)}
       </div>
@@ -1207,7 +1342,7 @@ class MeshMessagesTab extends LitElement {
   }
 
   async _schedule(sendAt) {
-    const text = (this._draft || "").trim();
+    const text = this._outgoing().trim();
     const conversation = this._later.conversation;
     this._later = null;
     if (text && (await this._setOutbox({ add: { text, send_at: sendAt, ...this._targetOf(conversation) } }))) {
@@ -1542,6 +1677,12 @@ class MeshMessagesTab extends LitElement {
       return;
     }
     const opened = this._shown !== this._activeKey;
+    if (opened) {
+      this._hold = null;
+      this._picked = new Set();
+    } else if (this._forceBottom) {
+      this._hold = null;
+    }
     // w trakcie przeglądania trafień nowe wiadomości nie zrzucają widoku na dół
     const searching = this._search && this._search.index !== null && !opened;
     if (opened && thread.querySelector("[data-key]")) {
@@ -1694,6 +1835,8 @@ class MeshMessagesTab extends LitElement {
     const active = this._activeConversation(conversations);
     this._activeKey = active?.key || null;
     const divider = this._dividerFor(active);
+    const held = new Set(this._held(active));
+    const shown = active ? active.messages.filter((m) => !held.has(m)) : [];
     const counts = unreadCounts(this.messages, this.unread);
     this._counts = counts;
 
@@ -1703,8 +1846,8 @@ class MeshMessagesTab extends LitElement {
       </div>`;
     }
 
-    const remaining = COMPOSER_MAX_BYTES - byteLength(this._draft);
-    const parts = splitPartCount(this._draft || "");
+    const remaining = COMPOSER_MAX_BYTES - byteLength(this._outgoing());
+    const parts = splitPartCount(this._outgoing());
     // Miniatury obrazków z linków w pisanej wiadomości — widać, co odbiorcy zobaczą pod tekstem.
     const draftImages = this._autoImages
       ? imageUrls(this._draft || "").filter((url) => canEmbed(url, this._pageProtocol()))
@@ -1718,7 +1861,7 @@ class MeshMessagesTab extends LitElement {
         </aside>
 
         <section class="pane">
-          ${this._renderPaneHeader(active)}
+          ${this._picked.size ? this._renderSelectionBar(active) : this._renderPaneHeader(active)}
           ${this._renderSearchBar(active)}
           ${this._renderGap(active)}
           ${active?.kind === "channel" && this._notes[active.channelIndex]
@@ -1726,13 +1869,13 @@ class MeshMessagesTab extends LitElement {
             : ""}
           <div class="thread-wrap">
           <div class="thread" @scroll=${(e) => this._onThreadScroll(e)}>
-            ${active && active.messages.length
-              ? active.messages.map((message, index) => [
-                  this._renderDate(active.messages[index - 1], message),
+            ${active && shown.length
+              ? shown.map((message, index) => [
+                  this._renderDate(shown[index - 1], message),
                   this._messageKey(message) === divider
                     ? html`<div class="new-divider"><span>${t(this.hass, "messages.new_below")}</span></div>`
                     : "",
-                  this._renderMessage(active, message, this._messageKey(message) !== divider && this._sameGroup(active.messages[index - 1], message)),
+                  this._renderMessage(active, message, this._messageKey(message) !== divider && this._sameGroup(shown[index - 1], message)),
                 ])
               : html`<div class="empty-state">${t(this.hass, "messages.no_messages")}</div>`}
             ${this._renderWaiting(active)}
@@ -1793,7 +1936,7 @@ class MeshMessagesTab extends LitElement {
                 @input=${(e) => {
                   let value = e.target.value;
                   // Limit liczymy w bajtach UTF-8 (polskie litery i emoji zajmują więcej niż 1 bajt).
-                  while (byteLength(value) > COMPOSER_MAX_BYTES) {
+                  while (byteLength(this._outgoing(value)) > COMPOSER_MAX_BYTES) {
                     value = Array.from(value).slice(0, -1).join("");
                   }
                   if (value !== e.target.value) {
@@ -1825,6 +1968,15 @@ class MeshMessagesTab extends LitElement {
           ${this._error ? html`<div class="error">${this._error}</div>` : ""}
         </section>
       </div>
+      <mesh-confirm-dialog
+        .open=${this._confirmPicked}
+        .title=${this._picked.size === 1 ? t(this.hass, "messages.delete_one") : t(this.hass, "messages.delete_many", { n: this._picked.size })}
+        .message=${""}
+        .confirmLabel=${t(this.hass, "messages.delete_picked")}
+        .danger=${true}
+        @confirm=${() => this._deletePicked(active)}
+        @cancel=${() => { this._confirmPicked = false; }}
+      ></mesh-confirm-dialog>
       <mesh-confirm-dialog
         .open=${this._pendingPhoto !== null}
         .title=${t(this.hass, "messages.photo_confirm_title")}
@@ -2446,6 +2598,32 @@ class MeshMessagesTab extends LitElement {
         }
 
         .thread-wrap .thread { min-height: 0; }
+
+        .swipe-wrap { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: inherit; }
+        .swipe-wrap > .bubble { position: relative; -webkit-user-select: text; }
+        .swipe-icon { position: absolute; inset-inline-start: 8px; top: calc(50% - 10px); --mdc-icon-size: 20px; opacity: 0; color: var(--secondary-text-color); }
+        .bubble-row.out .swipe-icon { inset-inline-start: auto; inset-inline-end: 8px; }
+        .bubble-row.picked .bubble { outline: 2px solid var(--primary-color); }
+        .bubble-row.unpicked { opacity: 0.55; }
+
+        .pending-pill {
+          position: absolute;
+          left: 50%;
+          transform: translateX(-50%);
+          bottom: 8px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 16px;
+          border-radius: 20px;
+          border: 1px solid var(--primary-color);
+          background: var(--card-background-color);
+          color: var(--primary-color);
+          font: inherit;
+          font-weight: 600;
+          white-space: nowrap;
+          cursor: pointer;
+        }
 
         .scroll-down {
           position: absolute;

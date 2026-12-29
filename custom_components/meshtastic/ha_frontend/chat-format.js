@@ -75,3 +75,57 @@ export function mentionCandidates(nodes, query, limit = 5) {
   }
   return found;
 }
+
+/* W polu pisania stoi „@Nazwa”; do radia idzie @!numer, jak w aplikacji. `names`: nazwa -> !numer. */
+export function encodeMentions(text, names) {
+  let result = String(text ?? "");
+  for (const [name, id] of [...names].sort((a, b) => b[0].length - a[0].length)) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    result = result.replace(new RegExp(`@${escaped}(?![\\p{L}\\p{N}_])`, "gu"), () => `@${id}`);
+  }
+  return result;
+}
+
+/* Przesunięcie dymka w prawo palcem = odpowiedź (jak w aplikacji: próg 64 px, z zapasem do 96). */
+const SWIPE_THRESHOLD = 64;
+
+export function swipeStart(event, onReply) {
+  const bubble = event.currentTarget;
+  if (event.pointerType === "mouse" || !event.isPrimary) return;
+  const x = event.clientX;
+  const y = event.clientY;
+  let offset = 0;
+  let active = false;
+  const icon = bubble.parentElement.querySelector(".swipe-icon");
+  const move = (e) => {
+    const dx = e.clientX - x;
+    if (!active) {
+      if (Math.abs(e.clientY - y) > 10) return end();
+      if (dx < 10) return;
+      active = true;
+      bubble.setPointerCapture?.(e.pointerId);
+    }
+    const next = Math.max(0, Math.min(dx, SWIPE_THRESHOLD * 1.5));
+    if (next >= SWIPE_THRESHOLD && offset < SWIPE_THRESHOLD) navigator.vibrate?.(20);
+    offset = next;
+    bubble.style.transform = `translateX(${offset}px)`;
+    if (icon) icon.style.opacity = String(Math.min(offset / SWIPE_THRESHOLD, 1));
+  };
+  const end = (e) => {
+    bubble.removeEventListener("pointermove", move);
+    bubble.removeEventListener("pointerup", end);
+    bubble.removeEventListener("pointercancel", end);
+    bubble.style.transform = "";
+    if (icon) icon.style.opacity = "0";
+    if (active) {
+      // kliknięcie po przesunięciu nie otwiera paska reakcji
+      const stop = (c) => c.stopImmediatePropagation();
+      bubble.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => bubble.removeEventListener("click", stop, { capture: true }), 100);
+      if (e?.type === "pointerup" && offset >= SWIPE_THRESHOLD) onReply();
+    }
+  };
+  bubble.addEventListener("pointermove", move);
+  bubble.addEventListener("pointerup", end);
+  bubble.addEventListener("pointercancel", end);
+}
