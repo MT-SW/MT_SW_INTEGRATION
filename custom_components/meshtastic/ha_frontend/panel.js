@@ -96,7 +96,12 @@ class MeshtasticPanel extends LitElement {
     this._nodes = [];
     this._messages = [];
     this._timeseries = [];
-    this._selectedEntryId = null;
+    // Ostatnio wybrane radio pamięta przeglądarka (osobno na każdym urządzeniu).
+    try {
+      this._selectedEntryId = localStorage.getItem("mtsw-selected-gateway");
+    } catch {
+      this._selectedEntryId = null;
+    }
     this._selectedConversation = null;
     this._pending = {};
     this._localConfig = null;
@@ -937,6 +942,11 @@ class MeshtasticPanel extends LitElement {
               class="gateway-select"
               @change=${(e) => {
                 this._selectedEntryId = e.target.value;
+                try {
+                  localStorage.setItem("mtsw-selected-gateway", e.target.value);
+                } catch (err) {
+                  console.debug("MT_SW: nie można zapamiętać wybranego radia", err);
+                }
                 this._refresh();
               }}
             >
