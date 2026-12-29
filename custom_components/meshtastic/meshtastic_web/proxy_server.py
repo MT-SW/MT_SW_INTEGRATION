@@ -235,6 +235,10 @@ class GatewayWebProxyServer:
             return web.HTTPBadRequest()
 
         response = web.Response()
+        if to_radio.HasField("disconnect"):
+            # nie przekazujemy: radio zamknęłoby wspólną sesję i jedna karta odłączyłaby bramkę wszystkim
+            _add_protobuf_headers(response)
+            return response
         if to_radio.HasField("want_config_id"):
             self._add_session(request.remote)
         if to_radio.HasField("packet"):
