@@ -636,7 +636,7 @@ class MeshMessagesTab extends LitElement {
   async _send(conversation) {
     const reply = this._replyFor(conversation);
     if (await this._sendText(conversation, (this._draft || "").trim(), reply ? { reply_id: reply.id } : {})) {
-      this._draft = "";
+      this._clearDraft(conversation.key);
       this._replyTo = null;
     }
   }
@@ -965,7 +965,7 @@ class MeshMessagesTab extends LitElement {
     const conversation = this._later.conversation;
     this._later = null;
     if (text && (await this._setOutbox({ add: { text, send_at: sendAt, ...this._targetOf(conversation) } }))) {
-      this._draft = "";
+      this._clearDraft(conversation.key);
     }
   }
 
@@ -1231,6 +1231,30 @@ class MeshMessagesTab extends LitElement {
       this._recent = true;
     } else if (id === "delete") {
       this._deleteConversation(conversation);
+    }
+  }
+
+  willUpdate(changed) {
+    if (changed.has("entryId")) {
+      this._drafts = new Map();
+    }
+    // Niewysłany tekst zostaje przy swojej rozmowie i nie przechodzi do następnej.
+    if (changed.has("_selected")) {
+      const drafts = this._drafts || (this._drafts = new Map());
+      const previous = changed.get("_selected");
+      if (previous) {
+        drafts.set(previous, this._draft);
+        this._draft = drafts.get(this._selected) || "";
+      }
+    }
+  }
+
+  /* Po wysłaniu czyścimy pole tej rozmowy, z której poszedł tekst — także gdy otwarta jest już inna. */
+  _clearDraft(key) {
+    if (this._selected === key) {
+      this._draft = "";
+    } else if (this._drafts) {
+      this._drafts.delete(key);
     }
   }
 
