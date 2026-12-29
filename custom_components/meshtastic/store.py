@@ -317,6 +317,13 @@ class PanelStore:
         else:
             self._schedule_save()
         self.retention_days = _clamp_days(data.get("retention_days"), DEFAULT_RETENTION_DAYS)
+        # Jednorazowo: dawne domyślne 30 dni zapisywało się zawsze, więc zamieniamy je na 60.
+        # Znacznik w pliku sprawia, że 30 wybrane później zostaje.
+        if not data.get("retention_default_60"):
+            if data.get("retention_days") == 30:
+                self.retention_days = DEFAULT_RETENTION_DAYS
+                LOGGER.info("Panel store %s: czas trzymania historii zmieniony z 30 na 60 dni", self._entry_id)
+            self._schedule_save()
         saved_own = data.get("own_save_minutes")
         self.own_save_minutes = saved_own if saved_own in OWN_SAVE_CHOICES else DEFAULT_OWN_SAVE_MINUTES
         saved_removed = data.get("removed_tracked")
@@ -418,6 +425,7 @@ class PanelStore:
             "auto_clean": self.auto_clean,
             "watch_since": self.watch_since,
             "retention_days": self.retention_days,
+            "retention_default_60": True,
             "own_save_minutes": self.own_save_minutes,
             "removed_tracked": self.removed_tracked,
             "mutes": self._mutes,
