@@ -11,6 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Radio USB MeshTadpole: przy dodawaniu radia nowy wybór MT_SW_Radio_USB, który sam instaluje, uruchamia i łączy dodatek (tylko Home Assistant OS 64-bit).
 - Nowy wygląd w stylu aplikacji: barwy, karty węzłów w kolorach węzłów z większą liczbą danych, okrągłe wskaźniki radia.
 - Karty węzłów jak w aplikacji: zasilanie, pakiety i zasoby; jeden pasek wyszukiwania z filtrami pod ikoną.
 - Dymki w kolorach węzłów; ustawienia na telefonie jako lista z powrotem; kanały i klient web jako kafle; wypełnione wykresy.
@@ -284,6 +285,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- MeshTadpole USB radio: a new MT_SW_Radio_USB choice when adding a radio installs, starts and connects the app by itself (64-bit Home Assistant OS only).
 - New app-like look: colours, node cards in node colours with more data, round gauges for the radio.
 - Node cards like in the app: power, packets and resources; one search bar with filters behind an icon.
 - Bubbles in node colours; settings on a phone as a list with a back button; channels and web client as tiles; filled charts.

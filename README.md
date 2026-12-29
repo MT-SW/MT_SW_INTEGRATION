@@ -309,7 +309,19 @@ Stabilniejsze połączenie, porządek w urządzeniach i pewny zapis ustawień.
 **Wymagania**
 
 - Home Assistant 2024.11.0 lub nowszy — integracja sama dobiera API rejestru urządzeń i jednostek, więc działa zarówno na starszych wersjach (np. w kontenerze Dockera na OpenMediaVault), jak i na najnowszych
-- **Połączenie z radiem:** TCP (WiFi/Ethernet), USB (port szeregowy) lub Bluetooth
+- **Połączenie z radiem:** TCP (WiFi/Ethernet), USB (port szeregowy), Bluetooth albo radio USB MeshTadpole przez dodatek [MT_SW_Radio_USB](#pl-radio-usb)
+
+<a id="pl-radio-usb"></a>
+
+**Radio USB MeshTadpole (MT_SW_Radio_USB)**
+
+Przy dodawaniu radia wybierz **MT_SW_Radio_USB**. Integracja sama doda repozytorium dodatku, zainstaluje go, uruchomi i połączy się z radiem.
+
+- Działa tylko na Home Assistant OS 64-bit (Raspberry Pi lub komputer x86-64). Na innym systemie zobaczysz krótki komunikat.
+- Antenę przykręć przed wpięciem radia. Pierwsza instalacja trwa kilka minut i wymaga internetu.
+- Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
+- Radio działa na standardowym oprogramowaniu, więc funkcje wymagające MT_SW_FW nie są dostępne.
+- Opis i pomoc: [dokumentacja dodatku](mt_sw_radio_usb/DOCS.md).
 
 **Przez wbudowany sklep (Marketplace), krok po kroku** — Home Assistant 2026.11 lub nowszy
 
@@ -372,6 +384,7 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 - Integracja zawiera kod z meshtastic/home-assistant (© Pascal Brogle, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — z tego projektu pochodzi zakładka Ustawienia; pozostałe zakładki panelu są własne
 - „Uzupełnij z sieci” czyta (tylko na życzenie) publiczne strony: MeshView, lorastats.pl, MeshMap (meshtastic.liamcottle.net), PotatoMesh. Działa jak w aplikacji MT_SW; kod jest własny.
+- Dodatek MT_SW_Radio_USB powstał na podstawie [bruschill/ha-meshtasticd](https://github.com/bruschill/ha-meshtasticd) (MIT); przy instalacji pobiera program `meshtasticd` (GPL-3.0)
 - Kody QR tworzy biblioteka [segno](https://github.com/heuer/segno) (BSD-3-Clause), instalowana przez Home Assistanta; działa lokalnie
 
 ---
@@ -666,7 +679,19 @@ A steadier connection, tidy devices and reliable settings saving.
 **Requirements**
 
 - Home Assistant 2024.11.0 or newer — the integration picks the right device-registry and unit APIs by itself, so it runs on older versions (e.g. in a Docker container on OpenMediaVault) as well as on the newest ones
-- **Connection to the radio:** TCP (WiFi/Ethernet), USB (serial port) or Bluetooth
+- **Connection to the radio:** TCP (WiFi/Ethernet), USB (serial port), Bluetooth, or a MeshTadpole USB radio through the [MT_SW_Radio_USB](#en-radio-usb) app
+
+<a id="en-radio-usb"></a>
+
+**MeshTadpole USB radio (MT_SW_Radio_USB)**
+
+When adding a radio, choose **MT_SW_Radio_USB**. The integration adds the app repository, installs and starts the app and connects to the radio.
+
+- Works only on 64-bit Home Assistant OS (Raspberry Pi or x86-64). On other systems you get a short message.
+- Attach the antenna before plugging the radio in. The first install takes a few minutes and needs internet access.
+- Then set the radio region in the panel (LoRa settings).
+- The radio runs standard firmware, so features that need MT_SW_FW are not available.
+- Details and help: [app documentation](mt_sw_radio_usb/DOCS.md).
 
 **Through the built-in Marketplace, step by step** — Home Assistant 2026.11 or newer
 
@@ -728,4 +753,5 @@ MT_SW is free and built by the community in their spare time. If you want to hel
 - The integration contains code from meshtastic/home-assistant (© Pascal Brogle, MIT)
 - Daring-Designs/meshtastic-ui-ha (MIT) — the Settings tab comes from that project; the other panel tabs are our own
 - "Fill in from the internet" reads public pages (only on request): MeshView, lorastats.pl, MeshMap (meshtastic.liamcottle.net), PotatoMesh. It works like in the MT_SW app; the code is our own.
+- The MT_SW_Radio_USB app is based on [bruschill/ha-meshtasticd](https://github.com/bruschill/ha-meshtasticd) (MIT); during installation it downloads `meshtasticd` (GPL-3.0)
 - QR codes are made by the [segno](https://github.com/heuer/segno) library (BSD-3-Clause), installed by Home Assistant; it works locally
