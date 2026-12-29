@@ -20,6 +20,24 @@ Dodatek obsługuje radio LoRa z układem CH341 wpięte w USB komputera z Home As
 - `piggystick` – PiggyStick (LR1121),
 - `custom` – własny plik `radio.yaml` (sekcja `Lora:` jak w plikach meshtasticd) w folderze `addon_configs/…_mt_sw_radio_usb`.
 
+Przykład `radio.yaml` (MeshStick 1262); wcięcia spacjami:
+
+```yaml
+Lora:
+  Module: sx1262      # układ radiowy
+  CS: 0               # wyprowadzenia CH341 połączone z radiem (CS, IRQ, Reset, Busy)
+  IRQ: 6
+  Reset: 2
+  Busy: 4
+  RXen: 1             # włączanie odbioru
+  DIO2_AS_RF_SWITCH: true
+  DIO3_TCXO_VOLTAGE: true   # radio z TCXO
+  spidev: ch341       # adapter USB
+  USB_VID: 0x1A86
+  USB_PID: 0x5512
+  SX126X_MAX_POWER: 22      # największa moc w dBm
+```
+
 Radia ze swoim oprogramowaniem (port szeregowy) dodaje się bez dodatku, wyborem „Port szeregowy”. Radio działa na standardowym oprogramowaniu, więc funkcje wymagające MT_SW_FW nie są dostępne.
 
 **Gdy nie działa:** otwórz zakładkę „Log” dodatku.
@@ -52,6 +70,24 @@ This app runs a CH341 LoRa radio plugged into a USB port of the Home Assistant h
 - `pinedio` – Pinedio USB,
 - `piggystick` – PiggyStick (LR1121),
 - `custom` – your own `radio.yaml` (a `Lora:` section as in the meshtasticd files) in the `addon_configs/…_mt_sw_radio_usb` folder.
+
+Example `radio.yaml` (MeshStick 1262); indent with spaces:
+
+```yaml
+Lora:
+  Module: sx1262      # radio chip
+  CS: 0               # CH341 pins wired to the radio (CS, IRQ, Reset, Busy)
+  IRQ: 6
+  Reset: 2
+  Busy: 4
+  RXen: 1             # receive enable
+  DIO2_AS_RF_SWITCH: true
+  DIO3_TCXO_VOLTAGE: true   # radio with TCXO
+  spidev: ch341       # USB adapter
+  USB_VID: 0x1A86
+  USB_PID: 0x5512
+  SX126X_MAX_POWER: 22      # maximum power in dBm
+```
 
 Radios with their own firmware (serial port) are added without this app, with "Serial port". The radio runs standard firmware, so features that need MT_SW_FW are not available.
 

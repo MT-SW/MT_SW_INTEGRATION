@@ -4,7 +4,7 @@ configuration:
     description: "stable – stabilna 2.7.26 (zalecana). alpha – próbna 2.8.4, może działać gorzej; ma osobną kopię ustawień."
   device:
     name: Model radia
-    description: "auto – rozpoznaj samo. Gdy się nie uda, wybierz model (odpowiednik MeshSticka: meshstick). custom – własny plik radio.yaml w folderze konfiguracji dodatku."
+    description: "auto – rozpoznaj samo. Gdy się nie uda, wybierz model (odpowiednik MeshSticka: meshstick). custom – własny plik radio.yaml w folderze addon_configs/…_mt_sw_radio_usb (wcięcia spacjami, przykład w zakładce „Dokumentacja”)."
   log_level:
     name: Poziom logów
     description: warn - tylko ostrzeżenia, info - zwykłe komunikaty, debug - jak info. Surowe dane z radia nie trafiają do logu.

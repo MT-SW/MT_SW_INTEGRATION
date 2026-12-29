@@ -4,7 +4,7 @@ configuration:
     description: "stable - 2.7.26 (recommended). alpha - trial 2.8.4, may work worse; it keeps its own copy of the settings."
   device:
     name: Radio model
-    description: "auto - detect. If that fails, choose your model (MeshStick compatible: meshstick). custom - your own radio.yaml in the app configuration folder."
+    description: "auto - detect. If that fails, choose your model (MeshStick compatible: meshstick). custom - your own radio.yaml in addon_configs/…_mt_sw_radio_usb (indent with spaces, example in the Documentation tab)."
   log_level:
     name: Log level
     description: warn - warnings only, info - normal status, debug - same as info. Raw radio output is never logged.

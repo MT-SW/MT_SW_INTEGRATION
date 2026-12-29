@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from contextlib import suppress
 from typing import TYPE_CHECKING
 
@@ -131,6 +132,22 @@ async def _async_port_open(host: str) -> bool:
     with suppress(OSError):
         await writer.wait_closed()
     return True
+
+
+async def async_config_folder(hass: HomeAssistant) -> str:
+    """Nazwa folderu konfiguracji dodatku w `addon_configs`, także przed jego instalacją."""
+    from aiohasupervisor import SupervisorError
+    from homeassistant.components.hassio import get_supervisor_client
+
+    # Tak Supervisor liczy skrót repozytorium.
+    slug = hashlib.sha1(REPOSITORY_URL.lower().encode(), usedforsecurity=False).hexdigest()[:8]
+    try:
+        for repository in await get_supervisor_client(hass).store.repositories_list():
+            if _normalize(repository.source) == _normalize(REPOSITORY_URL):
+                slug = repository.slug
+    except SupervisorError as err:
+        _LOGGER.debug("Cannot list the add-on repositories: %s", err)
+    return f"{slug}_{ADDON_SLUG}"
 
 
 async def async_current_options(hass: HomeAssistant) -> dict[str, str]:

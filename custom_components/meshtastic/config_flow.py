@@ -417,6 +417,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._radio_usb_host: str | None = None
         self._radio_usb_error: str | None = None
         self._radio_usb_options: dict[str, str] | None = None
+        self._radio_usb_custom_shown = False
 
     async def _handle_connection_user_input(
         self, errors: dict[str, str], user_input: dict[str, Any] | None = None, *, no_full_load: bool = False
@@ -521,6 +522,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if user_input is None:
                 return await self._async_radio_usb_form()
             self._radio_usb_options = user_input
+            if user_input["device"] == "custom" and not self._radio_usb_custom_shown:
+                return await self.async_step_radio_usb_custom()
+            self._radio_usb_custom_shown = False
             self._radio_usb_error = None
             # eager_start=False: krok postępu musi być pokazany, zanim zadanie się skończy
             self._radio_usb_task = self.hass.async_create_task(
@@ -538,12 +542,25 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._radio_usb_host = task.result()
         except radio_usb.RadioUsbError as err:
             self._radio_usb_error = err.reason
+            if err.reason == "radio_usb_no_radio" and self._radio_usb_options["device"] == "custom":
+                self._radio_usb_error = "radio_usb_custom_failed"
         except Exception:  # noqa: BLE001
             _LOGGER.warning("Unexpected exception", exc_info=True)
             self._radio_usb_error = "unknown"
         else:
             return self.async_show_progress_done(next_step_id="radio_usb_connect")
         return self.async_show_progress_done(next_step_id="radio_usb")
+
+    async def async_step_radio_usb_custom(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Przykład własnego pliku radio.yaml przed uruchomieniem."""
+        if user_input is None:
+            return self.async_show_form(
+                step_id="radio_usb_custom",
+                data_schema=vol.Schema({}),
+                description_placeholders={"folder": await radio_usb.async_config_folder(self.hass)},
+            )
+        self._radio_usb_custom_shown = True
+        return await self.async_step_radio_usb(self._radio_usb_options)
 
     async def _async_radio_usb_form(self) -> FlowResult:
         """Okno wyboru; po błędzie to samo z komunikatem i poprzednim wyborem."""

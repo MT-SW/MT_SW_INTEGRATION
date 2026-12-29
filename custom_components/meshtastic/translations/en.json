@@ -127,6 +127,10 @@
       "radio_usb_confirm": {
         "title": "MT_SW_Radio_USB",
         "description": "The app can see the USB radio. Select “Submit” to add it."
+      },
+      "radio_usb_custom": {
+        "title": "Your own radio.yaml file",
+        "description": "Put the **radio.yaml** file in the `addon_configs/{folder}/` folder (e.g. with the Samba or file editor app). Indent with spaces, not tabs.\n\nExample (MeshStick 1262) – adjust the numbers to your radio:\n\n```yaml\nLora:\n  Module: sx1262      # radio chip\n  CS: 0               # CH341 pins wired to the radio (CS, IRQ, Reset, Busy)\n  IRQ: 6\n  Reset: 2\n  Busy: 4\n  RXen: 1             # receive enable\n  DIO2_AS_RF_SWITCH: true\n  DIO3_TCXO_VOLTAGE: true   # radio with TCXO\n  spidev: ch341       # USB adapter\n  USB_VID: 0x1A86\n  USB_PID: 0x5512\n  SX126X_MAX_POWER: 22      # maximum power in dBm\n```\n\nThe folder appears after the app is installed. If it is not there yet, submit, add the file after the first attempt and try again."
       }
     },
     "error": {
@@ -145,7 +149,8 @@
       "invalid_pin": "The PIN must be six digits.",
       "pairing_failed": "The radio did not pair with this PIN. Check that its pairing mode is Fixed PIN and that the PIN is the same.",
       "password_length": "The password must be 8 to 32 characters long.",
-      "password_missing": "There is no saved password. Enter one or clear the field."
+      "password_missing": "There is no saved password. Enter one or clear the field.",
+      "radio_usb_custom_failed": "The radio did not start with your file. Check that radio.yaml is in the right folder, is indented with spaces and has the right numbers (see the app log), then submit to try again."
     },
     "abort": {
       "already_configured": "This radio is already configured",
