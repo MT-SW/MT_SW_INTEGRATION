@@ -11,6 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Wykresy dla wszystkich pozostałych odczytów: wiatr, deszcz, światło, UV, promieniowanie, odległość, waga, gleba, IAQ, opór gazu, czujniki 1-Wire, kanały zasilania 4–8.
 - Panel zapisuje teraz historię list sąsiadów (kto i z jakim SNR), jakości powietrza, metryk hosta i licznika PAX.
 - Radio USB MeshTadpole: przy dodawaniu radia nowy wybór MT_SW_Radio_USB, który sam instaluje, uruchamia i łączy dodatek (tylko Home Assistant OS 64-bit).
 - Nowy wygląd w stylu aplikacji: barwy, karty węzłów w kolorach węzłów z większą liczbą danych, okrągłe wskaźniki radia.
@@ -287,6 +288,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- Charts for all the remaining readings: wind, rain, light, UV, radiation, distance, weight, soil, IAQ, gas resistance, 1-Wire sensors, power channels 4–8.
 - The panel now keeps the history of neighbour lists (who and at what SNR), air quality, host metrics and the PAX counter.
 - MeshTadpole USB radio: a new MT_SW_Radio_USB choice when adding a radio installs, starts and connects the app by itself (64-bit Home Assistant OS only).
 - New app-like look: colours, node cards in node colours with more data, round gauges for the radio.
