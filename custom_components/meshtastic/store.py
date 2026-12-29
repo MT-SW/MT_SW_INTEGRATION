@@ -79,10 +79,10 @@ MAX_TRACEROUTES_PER_NODE = 50
 # (która raportuje bardzo często) ma ograniczenie: nie częściej niż co 30 minut.
 # Jakość sygnału liczy się z każdego pakietu, więc tam odstęp to 5 minut.
 # Twardy limit chroni plik przed węzłem, który nadaje bez przerwy.
-HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000  # wartość domyślna; faktyczny okres ustawia użytkownik
+HISTORY_RETENTION_MS = 60 * 24 * 60 * 60 * 1000  # wartość domyślna; faktyczny okres ustawia użytkownik
 MAX_NODE_HISTORY_POINTS = 5000
 DAY_MS = 24 * 60 * 60 * 1000
-DEFAULT_RETENTION_DAYS = 30
+DEFAULT_RETENTION_DAYS = 60
 MAX_RETENTION_DAYS = 60
 DEFAULT_GRACE_DAYS = 30
 # Jak często zapisujemy statystyki własnego radia (minuty); wartości jak w aplikacji.

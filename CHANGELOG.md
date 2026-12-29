@@ -13,6 +13,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ### Ulepszenia
 - Ustawienia ułożone jak w aplikacji: działy „Konfiguracja”, „Kopia zapasowa i przywracanie”, „Zarządzanie” i „Zaawansowane”; na każdym ekranie radia i modułów karty i pola w kolejności z aplikacji; „Funkcje MT_SW” podzielone na te same działy. SOS w Funkcjach MT_SW otwiera od razu ustawienia (kanały, węzły, wiadomość, powtarzanie, odbiór, historia, przytrzymanie). Wyszukiwarka ustawień znajduje nasze funkcje; „Mesh Link Planer” otwiera od razu planer; usunięte martwe skróty i przycisk zgłoszeń przez GitHub.
 - Jeden wygląd ustawień: działy w kartach, takie same listy wyboru, pola i przyciski na telefonie i komputerze; kopia konfiguracji jako dwa wiersze; czyszczenie bazy węzłów na własnej stronie.
+- Panel trzyma historię domyślnie 60 dni (było 30). Zapisane już ustawienie zostaje bez zmian.
 - Szczegóły węzła: „Jakość sygnału” jak w aplikacji — wykres i jedna lista z pakietami, statystykami węzła (w miejsce dawnej kategorii „Pakiety”) i raportami Wi‑Fi; można poprosić węzeł o statystyki i zapisać je do pliku.
 - Historia pozycji jako karty jak w aplikacji, z satelitami, prędkością i kierunkiem.
 - Przyciski przybliżania małej mapy jak w aplikacji.
@@ -312,6 +313,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ### Improved
 - Settings laid out like the app: “Configuration”, “Backup and restore”, “Administration” and “Advanced” sections; on every radio and module screen the cards and fields follow the app's order; “Funkcje MT_SW” split into the same sections. SOS in Funkcje MT_SW opens its settings directly (channels, nodes, message, repeating, receiving, history, hold time). The settings search finds our features; “Mesh Link Planner” opens the planner; dead shortcuts and the GitHub report button are removed.
 - One look for the settings: sections in cards, the same dropdowns, fields and buttons on phone and computer; configuration backup as two rows; node database cleanup on its own page.
+- The panel now keeps history for 60 days by default (was 30). A setting already saved stays as it is.
 - Node details: “Signal quality” like in the app — a chart and one list with packets, node statistics (replacing the former “Packets” category) and Wi‑Fi reports; you can request statistics from the node and save them to a file.
 - Position history as cards like in the app, with satellites, speed and heading.
 - Zoom buttons of the small map like in the app.

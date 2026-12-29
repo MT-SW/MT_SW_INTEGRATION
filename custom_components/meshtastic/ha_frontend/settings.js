@@ -2148,7 +2148,7 @@ class MeshSettingsStorage extends LitElement {
 
   async _saveRetention(patch) {
     const s = this._stats || {};
-    const retention_days = Math.min(60, Math.max(1, Number(patch.retention_days ?? s.retention_days ?? 30) || 30));
+    const retention_days = Math.min(60, Math.max(1, Number(patch.retention_days ?? s.retention_days ?? 60) || 60));
     this._stats = { ...s, retention_days };
     this.requestUpdate();
     await this.wsCommand("meshtastic_ui/retention_set", { retention_days });
@@ -2186,7 +2186,7 @@ class MeshSettingsStorage extends LitElement {
       <div class="settings-section">
       <h4 class="section-title">${PL("Packet and node history")}</h4>
       <p class="hint">${PL("How long the panel keeps saved node data (60 days at most). A longer period takes more disk space.")}</p>
-      <div class="field-row">${pick(s.retention_days ?? 30, "retention_days")}</div>
+      <div class="field-row">${pick(s.retention_days ?? 60, "retention_days")}</div>
       </div>
     `;
   }
