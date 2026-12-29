@@ -23,6 +23,17 @@ def is_placeholder_user(node_num: int, user: Mapping[str, Any]) -> bool:
     return user.get("hwModel") == "UNSET" and user.get("longName") == f"Meshtastic {node_num & 0xFFFF:04x}"
 
 
+# Znaczniki i kanał wpisu węzła: protobuf pomija je, gdy są zdjęte albo równe 0.
+NODE_MARK_DEFAULTS = {
+    "viaMqtt": False,
+    "isFavorite": False,
+    "isIgnored": False,
+    "isKeyManuallyVerified": False,
+    "isMuted": False,
+    "channel": 0,
+}
+
+
 def heard_time(rx_time: float | None) -> int:
     """
     Turn a packet's rxTime into a usable "last heard" epoch time.

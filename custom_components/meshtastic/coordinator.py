@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .aiomeshtastic.packet import NODE_MARK_DEFAULTS
 from .api import (
     ATTR_EVENT_MESHTASTIC_API_CONFIG_ENTRY_ID,
     ATTR_EVENT_MESHTASTIC_API_DATA,
@@ -261,6 +262,7 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         if self.data[node_id] != node_data:
             data = deepcopy(self.data)
             data[node_id].update(node_data)
+            data[node_id].update(self._stored_marks(node_id))
             if number_taken_over_now(self.hass, self.config_entry, node_id, data[node_id]):
                 # nowy klucz pod tym numerem: nie dopisuj go do urządzenia, najpierw pytanie w „Naprawach”
                 del data[node_id]
@@ -268,6 +270,11 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
                 self.hass.async_create_task(self.async_request_refresh())
                 return
             self.async_set_updated_data(data)
+
+    def _stored_marks(self, node_id: int) -> dict[str, Any]:
+        """Znaczniki i kanał z bazy węzłów: zdarzenie nie zawiera zdjętych znaczników ani kanału 0."""
+        stored = self.config_entry.runtime_data.client.interface.nodes().get(node_id, {})
+        return {name: stored[name] for name in NODE_MARK_DEFAULTS if name in stored}
 
     @meshtastic_api_event_callback
     async def _api_telemetry(

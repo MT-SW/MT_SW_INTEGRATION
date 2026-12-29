@@ -44,7 +44,7 @@ from .connection import (
 from .const import LOGGER, UNDEFINED
 from .errors import MeshInterfaceRequestError, MeshRoutingError, MeshtasticError
 from . import gateway_position as gwpos
-from .packet import DatabaseNodeInfoPacket, FullNodeInfoPacket, Packet, heard_time
+from .packet import DatabaseNodeInfoPacket, FullNodeInfoPacket, NODE_MARK_DEFAULTS, Packet, heard_time
 from .protobuf import (
     admin_pb2,
     channel_pb2,
@@ -1225,6 +1225,8 @@ class MeshInterface:
             node_id = node_info.num
             try:
                 node_info_dict = google.protobuf.json_format.MessageToDict(node_info)
+                # pełny wpis z radia: zdjęty znacznik musi nadpisać poprzedni
+                node_info_dict = {**NODE_MARK_DEFAULTS, **node_info_dict}
                 if "user" in node_info_dict:
                     _normalize_user_dict(node_info_dict["user"], node_info.num)
                 db_node = self._get_or_create_node(node_info.num)
