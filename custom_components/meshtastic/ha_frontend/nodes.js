@@ -855,6 +855,7 @@ class MeshNodesTab extends LitElement {
         console.warn("MT_SW: nie udało się odczytać wyciszeń", err);
       }
     }
+    if (admin) await this._ensureCapabilities();
     this.renderRoot.querySelector("mtsw-node-menu").open(this._nodeMenuItems(node, mutes, admin), this._menuPlace(node, y));
   }
 
@@ -941,14 +942,15 @@ class MeshNodesTab extends LitElement {
             await this._askNode(node, { id: "traceroute" });
           },
         },
-        {
+        // bez MT_SW_FIRMWARE w bramce to zapytanie nie ma jak zadziałać
+        ...(!this._mtsw ? [] : [{
           icon: "mdi:account-outline",
           label: tr("Zapytaj o status aktywności", "Ask for activity status"),
           run: async () => {
             const ok = await this._call("ondemand", { node_id: node.node_id, query: "presence" });
             return ok ? tr("Zapytanie wysłane.", "Request sent.") : done();
           },
-        }
+        }])
       );
     }
     // jak w aplikacji: tylko dla węzła z pozycją; u nas widok sieci to panorama terenu z bramki
@@ -1883,7 +1885,7 @@ class MeshNodesTab extends LitElement {
     const tr = (key) => t(this.hass, key);
     return html`<section class="sec">
       <h3>${(this.hass.language || "").startsWith("pl") ? "Telemetria" : "Telemetry"}</h3>
-      ${CATEGORIES.filter((c) => c.id !== "position").map((category) => {
+      ${CATEGORIES.filter((c) => c.id !== "position" && !(node.is_gateway && (c.id === "userinfo" || c.id === "traceroute"))).map((category) => {
         const tiles = this._categoryTiles(node, category.id).filter(Boolean);
         return html`<div class="cat">
           <div class="cat-row">
