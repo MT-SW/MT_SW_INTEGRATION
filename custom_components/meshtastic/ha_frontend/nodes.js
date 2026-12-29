@@ -1765,6 +1765,8 @@ class MeshNodesTab extends LitElement {
               : ""}
           </div>
         </div>
+        ${this._renderNeighborWindows(node)}
+        ${this._renderTraceroute(node)}
       </div>
     `;
   }
@@ -1871,8 +1873,6 @@ class MeshNodesTab extends LitElement {
               <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
             `}
       </div>
-      ${this._current() ? this._renderNeighborWindows(this._current()) : ""}
-      ${this._current() ? this._renderTraceroute(this._current()) : ""}
       ${this._renderOnlineSheet()}
       ${this._renderAddContact()}
       ${this._current()
@@ -2551,7 +2551,9 @@ class MeshNodesTab extends LitElement {
           .master { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: var(--mtsw-tab-height, 90vh); overflow: hidden; }
           .master > :first-child { min-height: 0; overflow-y: auto; }
           .master .pick { display: grid; place-items: center; color: var(--secondary-text-color); }
-          .master > .scrim.detail { position: static; min-height: 0; box-sizing: border-box; background: none; padding: 8px 12px; }
+          /* okna szczegółów (wpis, trasa) zakrywają tylko ten panel, lista węzłów zostaje widoczna */
+          .master > .scrim.detail .sheet-scrim { position: absolute; }
+          .master > .scrim.detail { position: relative; min-height: 0; box-sizing: border-box; background: none; padding: 8px 12px; }
           .master > .scrim.detail .dialog.node-detail { width: 100%; height: 100%; max-height: 100%; }
         }
         .sec .actions .action.primary { background: none; color: var(--primary-color); }

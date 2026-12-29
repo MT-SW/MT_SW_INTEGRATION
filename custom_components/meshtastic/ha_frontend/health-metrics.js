@@ -117,7 +117,8 @@ const metricById = (id, embed) =>
 /* Ekran metryk w szczegółach węzła, układ jak w aplikacji: pasek tytułu, filtry, wykres u góry,
    pod nim przewijana lista odczytów. Te same style ma zakładka Węzły (sąsiedzi, trasy, pozycje). */
 export const screenStyles = css`
-  .screen { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--primary-text-color); }
+  @media (min-width: 1000px) { .screen .mi-back { position: absolute; } }
+  .screen { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--primary-text-color); }
   .screen-bar { display: flex; align-items: center; gap: 2px; padding: 8px 8px 4px; flex: none; }
   .screen-title { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 6px; }
   .screen-title b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
