@@ -224,7 +224,7 @@ def _gateway_payload(entry: ConfigEntry) -> Mapping[str, Any]:
         else noise - lna,
         "heap_free": _as_int(local_stats.get("heapFreeBytes") or local_stats.get("memoryFreeCheap")),
         "heap_total": _as_int(local_stats.get("heapTotalBytes") or local_stats.get("memoryTotal")),
-        "cpu_usage": _as_float(local_stats.get("cpuUsagePercent")),
+        "cpu_usage": _as_float(local_stats.get("cpuUsagePercent", 0)) if extended_stats else None,
         "flash_used": _as_int(local_stats.get("flashUsedBytes")),
         "flash_total": _as_int(local_stats.get("flashTotalBytes")),
         "psram_free": _as_int(local_stats.get("memoryPsramFree")),
@@ -414,6 +414,20 @@ def _card_stats(
     air: Mapping[str, Any] = latest("airQualityMetrics")
     pax: Mapping[str, Any] = latest("paxcounter")
     host: Mapping[str, Any] = latest("hostMetrics")
+    ext = latest("localStatsExtended")
+
+    def host_value(key: str) -> int | None:
+        # zera nie są wysyłane: gdy są statystyki hosta, brak pola to 0
+        return _as_int(host.get(key, 0)) if host else None
+
+    def used_kb(total: Any, free: Any = None, used: Any = None) -> list[float] | None:
+        total = _as_int(total)
+        if not total:
+            return None
+        if free is None and used is None:
+            return None
+        used = total - (_as_int(free) or 0) if free is not None else (_as_int(used) or 0)
+        return [round(used / 1024, 1), round(total / 1024, 1)]
     particles = {
         label: _as_int(air.get(f"particles{key}um"))
         for key, label in (("03", "0.3"), ("05", "0.5"), ("10", "1.0"), ("25", "2.5"), ("50", "5.0"), ("100", "10"))
@@ -431,10 +445,16 @@ def _card_stats(
         "pm10_env": _as_int(air.get("pm10Environmental")),
         "pm25_env": _as_int(air.get("pm25Environmental")),
         "pm100_env": _as_int(air.get("pm100Environmental")),
-        "host_freemem_mb": round(int(host["freememBytes"]) / 1048576) if host.get("freememBytes") else None,
-        "host_disk_gb": [round(int(host[k]) / 1073741824, 1) for k in ("diskfree1Bytes", "diskfree2Bytes", "diskfree3Bytes") if host.get(k)],
+        "host_freemem_mb": round(host_value("freememBytes") / 1048576) if host else None,
+        "host_uptime_seconds": host_value("uptimeSeconds"),
+        # dysk 1 zawsze, 2 i 3 tylko gdy węzeł je przysłał (jak w aplikacji)
+        "host_disk_gb": [
+            round((host_value(k) or 0) / 1073741824, 1)
+            for k in ("diskfree1Bytes", "diskfree2Bytes", "diskfree3Bytes")
+            if host and (k == "diskfree1Bytes" or k in host)
+        ],
         # firmware podaje obciążenie pomnożone przez 100
-        "host_load": [int(host[k]) / 100 for k in ("load1", "load5", "load15") if host.get(k) is not None],
+        "host_load": [host_value(k) / 100 for k in ("load1", "load5", "load15")] if host else [],
         "host_text": host.get("userString") or None,
         "gas_resistance": _as_float(env.get("gasResistance")),
         "white_lux": _as_float(env.get("whiteLux")),
@@ -482,7 +502,13 @@ def _card_stats(
         "stats_channel_util": _as_float(basic.get("channelUtilization", 0)) if basic else None,
         "stats_air_util": _as_float(basic.get("airUtilTx", 0)) if basic else None,
         "wifi_drops": _as_int(stats.get("wifiDrops")),
-        "cpu_usage": _as_float(stats.get("cpuUsagePercent")),
+        "cpu_usage": _as_float(ext.get("cpuUsagePercent", 0)) if ext else None,
+        "ram_kb": used_kb(
+            stats.get("heapTotalBytes") or stats.get("memoryTotal"),
+            stats.get("heapFreeBytes") or stats.get("memoryFreeCheap"),
+        ),
+        "flash_kb": used_kb(stats.get("flashTotalBytes"), used=stats.get("flashUsedBytes")),
+        "psram_kb": used_kb(stats.get("memoryPsramTotal"), stats.get("memoryPsramFree")),
         "ram_percent": used_percent(
             stats.get("heapTotalBytes") or stats.get("memoryTotal"),
             stats.get("heapFreeBytes") or stats.get("memoryFreeCheap"),

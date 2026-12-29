@@ -182,7 +182,7 @@ class MtswHealthMetrics extends LitElement {
     super();
     this._type = "line";
     this._field = null;
-    this._envPower = false;
+    this._envPower = null;
     this._single = savedSingle();
     this._channel = null;
     this._problems = false;
@@ -530,14 +530,19 @@ class MtswHealthMetrics extends LitElement {
       const isPower = (c) => c.id === "voltage" || c.id === "current";
       const weather = charts.filter((c) => !isPower(c));
       const power = charts.filter(isPower);
-      return power.length && (this._envPower || !weather.length) ? power : weather;
+      return this._showPower(weather, power) ? power : weather;
     }
     const views = combineCharts(id, charts);
     if (id !== "environment") return views;
     // jeden pakiet, dwa wykresy: pogoda i zasilanie (napięcie i prąd czujnika)
     const weather = views.filter((v) => v.id !== "env_power");
     const power = views.filter((v) => v.id === "env_power");
-    return power.length && (this._envPower || !weather.length) ? power : weather;
+    return this._showPower(weather, power) ? power : weather;
+  }
+
+  /* Bez wyboru: pogoda, a gdy węzeł ma tylko pomiary zasilania — zasilanie (jak w aplikacji). */
+  _showPower(weather, power) {
+    return this._envPower ?? (!weather.length && power.length > 0);
   }
 
   /* Przełączniki nad wykresem: pogoda / zasilanie albo kanał zasilania. */
@@ -546,11 +551,12 @@ class MtswHealthMetrics extends LitElement {
     const id = metricById(this._metric, this.embed).id;
     const chip = (on, label, action) => html`<button class="chip ${on ? "on" : ""}" @click=${action}>${label}</button>`;
     if (id === "environment") {
-      const power = charts.filter((c) => c.id === "voltage" || c.id === "current").length;
-      if (!power || power === charts.length) return "";
+      // przełącznik widoczny zawsze, także gdy jedna strona nie ma danych
+      const isPower = (c) => c.id === "voltage" || c.id === "current";
+      const shown = this._showPower(charts.filter((c) => !isPower(c)), charts.filter(isPower));
       return html`<div class="bar scroll">
-        ${chip(!this._envPower, pl ? "Pogoda" : "Weather", () => { this._envPower = false; this._sel = null; })}
-        ${chip(this._envPower, pl ? "Zasilanie" : "Power", () => { this._envPower = true; this._sel = null; })}
+        ${chip(!shown, pl ? "Pogoda" : "Weather", () => { this._envPower = false; this._sel = null; })}
+        ${chip(shown, pl ? "Zasilanie" : "Power", () => { this._envPower = true; this._sel = null; })}
       </div>`;
     }
     if (id !== "power") return "";
@@ -931,7 +937,7 @@ class MtswHealthMetrics extends LitElement {
       </div>
       <div class="screen-chart">
         ${this._loading ? html`<p class="hint">…</p>` : ""}
-        ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
+        ${!this._loading && !this._views(charts).length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
         ${this._views(charts).map((c) => this._embedChart(c))}
       </div>
       <div class="screen-list">
@@ -987,7 +993,7 @@ class MtswHealthMetrics extends LitElement {
     this._sel = null;
     // w szczegółach węzła domyślnie ostatnia doba, jak w aplikacji
     this._range = 1;
-    this._envPower = false;
+    this._envPower = null;
     this._channel = null;
     this._open(this.embed.node);
   }

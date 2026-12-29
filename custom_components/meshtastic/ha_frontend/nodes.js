@@ -1602,13 +1602,23 @@ class MeshNodesTab extends LitElement {
       ];
     }
     if (id === "host") {
+      const text = (icon, label, value) => value
+        ? html`<div class="tile"><ha-icon icon=${icon}></ha-icon><span><small>${label}</small><b>${value}</b></span></div>`
+        : "";
+      const memory = (icon, label, kb) => kb && kb[1] > 0
+        ? text(icon, label, `${this._cardValue(kb[0], "", 0)} / ${this._cardValue(kb[1], " kB", 0)} (${this._cardValue((kb[0] * 100) / kb[1], "%", 0)})`)
+        : "";
+      const up = node.host_uptime_seconds;
       return [
+        text("mdi:timer-outline", pl ? "Czas pracy" : "Uptime", up > 0 ? formatUptime(this.hass, up) : ""),
         this._tile("mdi:cpu-64-bit", "CPU", node.cpu_usage, "%", 0),
-        this._tile("mdi:memory", "RAM", node.ram_percent, "%", 0),
-        this._tile("mdi:harddisk", "Flash", node.flash_percent, "%", 0),
+        memory("mdi:memory", "RAM", node.ram_kb),
+        memory("mdi:harddisk", "Flash", node.flash_kb),
+        memory("mdi:chip", "PSRAM", node.psram_kb),
         this._tile("mdi:memory", pl ? "Wolna pamięć" : "Free memory", node.host_freemem_mb, " MB", 0),
-        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolny dysk" : "Free disk"} ${i + 1}`, v, " GB", 1)),
-        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]} min`, v, "", 2)),
+        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolne miejsce na dysku" : "Free disk"} ${i + 1}`, v, " GB", 1)),
+        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]}`, v, "", 2)),
+        text("mdi:text", pl ? "Ciąg użytkownika" : "User string", node.host_text),
       ];
     }
     if (id === "pax") {
