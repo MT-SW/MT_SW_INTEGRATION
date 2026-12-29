@@ -141,6 +141,7 @@ class TelemetryType(enum.StrEnum):
     POWER_METRICS = "power_metrics"
     AIR_QUALITY_METRICS = "air_quality_metrics"
     HOST_METRICS = "host_metrics"
+    LOCAL_STATS = "local_stats"
 
 
 class MeshInterface:
@@ -2368,6 +2369,8 @@ class MeshInterface:
             telemetry.power_metrics.CopyFrom(telemetry_pb2.PowerMetrics())
         elif telemetry_type == TelemetryType.HOST_METRICS:
             telemetry.host_metrics.CopyFrom(telemetry_pb2.HostMetrics())
+        elif telemetry_type == TelemetryType.LOCAL_STATS:
+            telemetry.local_stats.CopyFrom(telemetry_pb2.LocalStats())
         else:
             msg = "Invalid telemetry type"
             raise ValueError(msg)

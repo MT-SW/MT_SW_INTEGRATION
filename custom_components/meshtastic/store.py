@@ -119,6 +119,9 @@ LOCAL_STATS_HISTORY_FIELDS = (
     "heapTotalBytes",
     "heapFreeBytes",
     "noiseFloor",
+    "numOnlineNodes",
+    "numTotalNodes",
+    "uptimeSeconds",
 )
 LOCAL_STATS_EXTENDED_HISTORY_FIELDS = (
     "memoryTotal",
@@ -128,6 +131,10 @@ LOCAL_STATS_EXTENDED_HISTORY_FIELDS = (
     "flashTotalBytes",
     "memoryPsramTotal",
     "memoryPsramFree",
+    "wifiRssi",
+    "wifiDrops",
+    "wifiDropReason",
+    "bleRssi",
 )
 _STATS_HISTORY_FIELDS = {
     EventMeshtasticApiTelemetryType.LOCAL_STATS: LOCAL_STATS_HISTORY_FIELDS,
@@ -1394,6 +1401,8 @@ class PanelStore:
                 "latitude": data.get("latitude"),
                 "longitude": data.get("longitude"),
                 "altitude": data.get("altitude"),
+                # dodatki do listy pozycji; nazwy z pakietu, zapisujemy tylko to, co węzeł przysłał
+                **{key: data[key] for key in ("satsInView", "groundSpeed", "groundTrack") if data.get(key) is not None},
             },
         )
 

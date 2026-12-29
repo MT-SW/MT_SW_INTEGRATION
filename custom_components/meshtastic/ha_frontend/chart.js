@@ -406,7 +406,7 @@ class MeshLineChart extends LitElement {
           const last = xy[xy.length - 1].split(",")[0];
           parts.push(`<path d="M${piece.trim()} L${last},${bottom} L${first},${bottom} Z" fill="${esc(s.color)}" fill-opacity="0.22" stroke="none"/>`);
         }
-        parts.push(`<path class="line" d="${d.trim()}" stroke="${esc(s.color)}"/>`);
+        parts.push(`<path class="line" d="${d.trim()}" stroke="${esc(s.color)}"${s.dashed ? ' stroke-dasharray="6 4"' : ""}/>`);
         // Kropki tylko przy małej liczbie próbek, żeby nie zasłaniały linii.
         if (dots.length <= 80) {
           parts.push(...dots);

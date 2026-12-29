@@ -124,6 +124,7 @@ request_telemetry:
             - "power_metrics"
             - "host_metrics"
             - "air_quality_metrics"
+            - "local_stats"
     to:
       required: true
       selector:

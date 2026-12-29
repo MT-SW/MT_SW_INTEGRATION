@@ -20,16 +20,6 @@
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
 
 /* base: kolumna odniesienia (100%), więc bez procentu */
-export const PACKET_COLUMNS = [
-  { field: "numPacketsRx", labelKey: "nodes.packets.rx", base: true },
-  { field: "numPacketsRxBad", labelKey: "nodes.packets.rx_bad" },
-  { field: "numRxDupe", labelKey: "nodes.packets.rx_dupe" },
-  { field: "numPacketsTx", labelKey: "nodes.packets.tx" },
-  { field: "numTxRelay", labelKey: "nodes.packets.tx_relay" },
-  { field: "numTxRelayCanceled", labelKey: "nodes.packets.tx_relay_canceled" },
-  { field: "numTxDropped", labelKey: "nodes.packets.tx_dropped" },
-];
-
 const RESOURCES = [
   { id: "cpu", labelKey: "nodes.resources.cpu", color: "#F5C839" },
   { id: "heap", labelKey: "nodes.resources.heap", color: "#4FC3F7" },
@@ -46,28 +36,6 @@ export function formatNumber(value, language, digits) {
 
 export function formatKb(bytes, language) {
   return `${formatNumber(bytes / 1024, language, 1)} kB`;
-}
-
-/**
- * @param {Array} points punkty "local_stats" z magazynu (od najstarszego)
- * @returns {Array<{ts: number, cells: Array<{value: number|null, pct: number|null}>}>}
- *   wiersze od najnowszego; cells w kolejności PACKET_COLUMNS
- */
-export function buildPacketRows(points) {
-  const rows = [];
-  for (const point of points || []) {
-    if (!point || !isNumber(point.ts)) {
-      continue;
-    }
-    const received = isNumber(point.numPacketsRx) ? point.numPacketsRx : 0;
-    const cells = PACKET_COLUMNS.map((col) => {
-      const value = isNumber(point[col.field]) ? point[col.field] : null;
-      const pct = col.base || value === null || received <= 0 ? null : (value / received) * 100;
-      return { value, pct };
-    });
-    rows.push({ ts: point.ts, cells });
-  }
-  return rows.reverse();
 }
 
 /* total == 0 znaczy, że tego zasobu węzeł nie ma (np. brak PSRAM). */

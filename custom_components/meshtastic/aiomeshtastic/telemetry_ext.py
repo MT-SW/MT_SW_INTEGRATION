@@ -30,7 +30,13 @@ _LOCAL_STATS_EXTENDED_KEYS = {
     5: "flashTotalBytes",
     6: "memoryPsramFree",
     7: "memoryPsramTotal",
+    8: "wifiRssi",
+    9: "wifiDrops",
+    10: "wifiDropReason",
+    11: "bleRssi",
 }
+# int32 ze znakiem (dBm ujemne) - reszta to uint32
+_SIGNED_KEYS = {"wifiRssi", "bleRssi"}
 
 _WIRE_VARINT = 0
 _WIRE_64BIT = 1
@@ -91,7 +97,10 @@ def decode_local_stats_extended(telemetry: Message) -> dict[str, int] | None:
         for number, wire_type, value in _iter_wire_fields(payload):
             key = _LOCAL_STATS_EXTENDED_KEYS.get(number)
             if key is not None and wire_type == _WIRE_VARINT and value:
-                result[key] = value & 0xFFFFFFFF  # uint32
+                value &= 0xFFFFFFFF
+                if key in _SIGNED_KEYS and value >= 0x80000000:  # noqa: PLR2004
+                    value -= 0x100000000
+                result[key] = value
     except (ValueError, IndexError):
         return None
     return result

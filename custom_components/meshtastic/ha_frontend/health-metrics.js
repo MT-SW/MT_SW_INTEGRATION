@@ -17,6 +17,7 @@ import { renderMetricInfo, metricInfoStyles } from "./metric-info.js";
 import { csvSafe } from "./planner/planner-format.js";
 import { aqiChart, buildTelemetryCharts, combineCharts } from "./telemetry-charts.js";
 import { buildResourceRows, buildResourceCharts } from "./stats-history.js";
+import { buildSignalCharts, signalViews, signalEntries, renderSignalList, signalCsvRows, signalListStyles } from "./signal-screen.js";
 
 const H = 3600e3;
 const D = 24 * H;
@@ -99,6 +100,7 @@ const EMBEDDED = [
   { id: "environment", pl: "Środowisko", en: "Environment", kinds: { environment: "environment_metrics" } },
   { id: "air", pl: "Jakość powietrza", en: "Air quality", kinds: { air: "air_quality_metrics" } },
   { id: "pax", pl: "PAX", en: "PAX", kinds: { pax: "paxcounter" } },
+  { id: "signal", pl: "Jakość sygnału", en: "Signal quality", kinds: { signal: "signal", stats: "local_stats", extended: "local_stats_extended" } },
   { id: "power", pl: "Zasilanie (kanały)", en: "Power channels", charts: ["voltage", "current"], kinds: { power: "power_metrics" } },
 ];
 /* Układ wykresów w szczegółach węzła: połączone albo pojedyncze; zapamiętany w tej przeglądarce. */
@@ -444,6 +446,9 @@ class MtswHealthMetrics extends LitElement {
     const m = metricById(this._metric, this.embed);
     const r = (k) => this._ranged(h[k]);
     const options = { pl: this._pl(), minPoints };
+    if (this.embed && m.id === "signal") {
+      return buildSignalCharts({ signal: r("signal"), stats: r("stats"), extended: r("extended") }, this._pl(), minPoints);
+    }
     switch (m.id) {
       case "air": {
         const points = r("air");
@@ -506,6 +511,7 @@ class MtswHealthMetrics extends LitElement {
   _views(charts) {
     if (!this.embed) return charts;
     const id = metricById(this._metric, this.embed).id;
+    if (id === "signal") return signalViews(charts, this._single, this._pl());
     if (id === "power") {
       const channel = this._chosenChannel(this._channels(charts));
       const own = charts
@@ -775,11 +781,15 @@ class MtswHealthMetrics extends LitElement {
       const byLabel = new Map(values.map((v) => [title(v), v.value]));
       lines.push([new Date(ts).toISOString(), ...labels.map((l) => byLabel.get(l) ?? "")]);
     });
+    this._download(lines, this._metric, cell);
+  }
+
+  _download(lines, name, cell = (v) => (typeof v === "number" ? String(v) : `"${String(csvSafe(v)).replace(/"/g, '""')}"`)) {
     const text = `\ufeff${lines.map((l) => l.map(cell).join(";")).join("\n")}`;
     const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `mtsw-${this._metric}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `mtsw-${name}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
@@ -898,9 +908,10 @@ class MtswHealthMetrics extends LitElement {
     const pl = this._pl();
     const charts = this._hist ? this._charts() : [];
     const all = this._hist ? this._charts(1) : [];
-    const count = this._rowsByTime(all).length;
+    const signal = this._metric === "signal" ? this._signalEntries() : null;
+    const count = signal ? signal.length : this._rowsByTime(all).length;
     const metric = metricById(this._metric, this.embed);
-    const type = { device: "device_metrics", environment: "environment_metrics", power: "power_metrics", air: "air_quality_metrics", resources: "host_metrics", pax: "pax" }[this._metric];
+    const type = { device: "device_metrics", environment: "environment_metrics", power: "power_metrics", air: "air_quality_metrics", resources: "host_metrics", pax: "pax", signal: "local_stats" }[this._metric];
     const icon = (name, label, action) => html`<button class="icon-btn" title=${label} aria-label=${label} @click=${action}><ha-icon icon=${name}></ha-icon></button>`;
     return html`<div class="screen ${this._expanded ? "expanded" : ""}">
       <div class="screen-bar">
@@ -924,7 +935,7 @@ class MtswHealthMetrics extends LitElement {
         ${this._views(charts).map((c) => this._embedChart(c))}
       </div>
       <div class="screen-list">
-        ${this._records(all)}
+        ${signal ? this._renderSignal(signal) : this._records(all)}
         <slot name="extra"></slot>
         ${this._ownIntervalPicker()}
         ${this._retentionPicker()}
@@ -935,6 +946,25 @@ class MtswHealthMetrics extends LitElement {
           )}</div>`
         : ""}
     </div>`;
+  }
+
+  _signalEntries() {
+    const hist = this._hist || {};
+    return signalEntries({ signal: this._ranged(hist.signal), stats: this._ranged(hist.stats), extended: this._ranged(hist.extended) });
+  }
+
+  /* Lista wpisów ekranu "Jakość sygnału" i zapis statystyk do pliku, jak w aplikacji. */
+  _renderSignal(entries) {
+    const pl = this._pl();
+    const save = (type, label) => entries.some((e) => e.type === type)
+      ? html`<button class="chip" @click=${() => this._download(signalCsvRows(entries, type), type === "wifi" ? "wifi" : "statystyki")}>
+          <ha-icon icon="mdi:content-save-outline"></ha-icon> ${label}</button>`
+      : "";
+    return html`${renderSignalList(this.hass, entries, this._sel, (ts) => (this._sel = ts === this._sel ? null : ts))}
+      <div class="signal-buttons">
+        ${save("stats", pl ? "Zapisz statystyki" : "Save statistics")}
+        ${save("wifi", pl ? "Zapisz WiFi" : "Save WiFi")}
+      </div>`;
   }
 
   _embedChart(chart) {
@@ -1024,7 +1054,7 @@ class MtswHealthMetrics extends LitElement {
   }
 
   static get styles() {
-    return [metricInfoStyles, screenStyles, css`
+    return [metricInfoStyles, screenStyles, signalListStyles, css`
       :host { display: block; }
       :host([screen]) { height: 100%; min-height: 0; }
       .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }

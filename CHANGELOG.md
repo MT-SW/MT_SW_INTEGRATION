@@ -11,6 +11,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Szczegóły węzła: „Jakość sygnału” jak w aplikacji — wykres i jedna lista z pakietami, statystykami węzła (w miejsce dawnej kategorii „Pakiety”) i raportami Wi‑Fi; można poprosić węzeł o statystyki i zapisać je do pliku.
+- Historia pozycji jako karty jak w aplikacji, z satelitami, prędkością i kierunkiem.
+- Przyciski przybliżania małej mapy jak w aplikacji.
 - Wykresy w szczegółach węzła do wyboru: połączone albo pojedyncze, jak dotąd.
 - Nowe ustawienie „Zapis danych naszego radia” (co 1, 5, 15, 30 lub 60 minut; domyślnie 15, wcześniej stale 30) — dla zapisu i wykresów. Przerzedzane jest tylko to, co radio wysyła samo (osobno każdy rodzaj danych); odpowiedzi na „Żądaj danych” zapisują się zawsze.
 - Wykresy w szczegółach węzła jak w aplikacji: kilka odczytów na jednym wykresie z dwiema osiami; dotknięcie nazwy pod wykresem włącza lub chowa odczyt, a wybór jest pamiętany.
@@ -60,6 +63,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Ocena sygnału i kolory ocen w Zdrowiu sieci jak w aplikacji; przyciski przybliżania mapy w stylu aplikacji.
 
 ### Poprawione błędy
+- Mała mapa w szczegółach węzła nie zostaje już na wierzchu otwartych ekranów i okien.
+- Siła sygnału Wi‑Fi i Bluetooth węzłów z naszym firmware jest teraz odczytywana (wcześniej zawsze pusta).
+- Napięcie i prąd w metrykach środowiskowych nazywają się jak w aplikacji.
 - Widok sąsiadów nie kadrował mapy i pokazywał całą sieć zamiast samych sąsiadów.
 - Nieudane wczytanie mapy nie zawiesza już przeglądarki (panel próbował w kółko bez przerwy).
 - Zdrowie sieci (także Podsumowanie) i linie sąsiadów na mapie oceniają sygnał tymi samymi progami co reszta panelu, zależnie od presetu radia.
@@ -297,6 +303,9 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- Node details: “Signal quality” like in the app — a chart and one list with packets, node statistics (replacing the former “Packets” category) and Wi‑Fi reports; you can request statistics from the node and save them to a file.
+- Position history as cards like in the app, with satellites, speed and heading.
+- Zoom buttons of the small map like in the app.
 - Charts in node details can be combined or separate, as before.
 - New “Saving our radio's data” setting (every 1, 5, 15, 30 or 60 minutes; 15 by default, previously fixed at 30) — for both saving and charts. Only what the radio sends by itself is thinned (each kind of data separately); answers to “Request” are always saved.
 - Charts in node details like in the app: several readings on one chart with two axes; tapping a name under the chart shows or hides a reading and the choice is remembered.
@@ -321,6 +330,9 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Signal rating and rating colours in Network health follow the app; map zoom buttons match the app style.
 
 ### Fixed
+- The small map in node details no longer stays on top of open screens and windows.
+- Wi‑Fi and Bluetooth signal of nodes with our firmware is now read (previously always empty).
+- Voltage and current in environment metrics are named as in the app.
 - The neighbour view did not frame the map and showed the whole network instead of just the neighbours.
 - A map that fails to load no longer freezes the browser (the panel kept retrying endlessly).
 - Network health (including Summary) and neighbor lines on the map rate the signal with the same thresholds as the rest of the panel, following the radio preset.

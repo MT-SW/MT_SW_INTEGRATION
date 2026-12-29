@@ -57,6 +57,30 @@ export class MeshMiniMap extends LitElement {
         display: block;
         position: relative;
         margin: 8px 0;
+        /* warstwy Leafleta nie mogą wychodzić ponad ekrany i okna panelu */
+        isolation: isolate;
+      }
+      /* przybliżanie jak w aplikacji: prawy dolny róg, zaokrąglona przezroczysta para */
+      .box .leaflet-control-zoom {
+        border: none;
+        border-radius: 999px;
+        overflow: hidden;
+        padding: 3px;
+        background: color-mix(in srgb, var(--card-background-color, #fff) 82%, transparent);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+      .box .leaflet-control-zoom a {
+        width: var(--zoom-size);
+        height: var(--zoom-size);
+        line-height: var(--zoom-size);
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--primary-text-color);
+        font-size: 20px;
+      }
+      .box .leaflet-control-zoom a.leaflet-disabled {
+        opacity: 0.4;
       }
       .box {
         border-radius: 12px;
@@ -89,7 +113,7 @@ export class MeshMiniMap extends LitElement {
 
   render() {
     return html`
-      <div class="box"><div id="map" style="height:${this.height}px"></div></div>
+      <div class="box"><div id="map" style="height:${this.height}px; --zoom-size:${this.height > 200 ? 44 : 32}px"></div></div>
       ${this._failed
         ? html`<div class="failed">${(document.documentElement.lang || navigator.language || "pl").startsWith("pl")
             ? "Nie udało się wczytać mapy."
@@ -124,7 +148,9 @@ export class MeshMiniMap extends LitElement {
         return;
       }
       const container = this.renderRoot.querySelector("#map");
-      this._map = L.map(container, { preferCanvas: true, scrollWheelZoom: false });
+      this._map = L.map(container, { preferCanvas: true, scrollWheelZoom: false, zoomControl: false });
+      const pl = (document.documentElement.lang || navigator.language || "pl").startsWith("pl");
+      L.control.zoom({ position: "bottomright", zoomInTitle: pl ? "Przybliż" : "Zoom in", zoomOutTitle: pl ? "Oddal" : "Zoom out" }).addTo(this._map);
       const spec = resolveTileSpec(loadTileSettings(), this.dark);
       if (spec.url) {
         L.tileLayer(spec.url, {

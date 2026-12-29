@@ -40,14 +40,13 @@ const CATEGORIES = [
   { id: "userinfo", ask: "request_user_info", noHistory: true },
   { id: "traceroute", ask: "traceroute" },
   { id: "neighbors", ask: "request_neighbors" },
-  { id: "signal" },
+  { id: "signal", telemetry: "local_stats" },
   { id: "device", telemetry: "device_metrics" },
   { id: "environment", telemetry: "environment_metrics" },
   { id: "air", telemetry: "air_quality_metrics" },
   { id: "power", telemetry: "power_metrics" },
   { id: "host", telemetry: "host_metrics" },
   { id: "pax", ask: "request_pax" },
-  { id: "packets" },
   { id: "position", ask: "request_position" },
 ];
 
@@ -71,7 +70,6 @@ const CATEGORY_ICONS = {
   host: "mdi:server",
   pax: "mdi:account-multiple",
   userinfo: "mdi:account",
-  packets: "mdi:package-variant",
   position: "mdi:map-marker",
 };
 
@@ -925,9 +923,6 @@ class MeshNodesTab extends LitElement {
     this._expanded = false;
     this._historyRange = "24h";
     switch (id) {
-      case "packets":
-        this._statsRequest = { mode: "packets" };
-        break;
       case "host":
         // bieżące zasoby nad wykresami (wykresy rysuje mtsw-health-metrics)
         this._statsRequest = { mode: "resources" };
@@ -1454,17 +1449,34 @@ class MeshNodesTab extends LitElement {
           ></mesh-mini-map>`
         : "",
       list: ranged.length
-        ? html`<div class="position-history">${ranged.slice().reverse().slice(0, 100).map(
-            (p) => html`<div class="position-history-row ${p.ts === this._selectedTs ? "selected" : ""}" @click=${() => (this._selectedTs = p.ts)}>
-              <span>${this._absoluteTime(p.ts / 1000)}</span>
-              ${p.empty || p.latitude === null || p.latitude === undefined
-                ? html`<span>${t(this.hass, "nodes.history.position_empty")}</span><span>—</span>`
-                : html`<span>${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}</span>
-                    <span>${p.altitude !== null && p.altitude !== undefined ? `${p.altitude} m` : "—"}</span>`}
-            </div>`
-          )}</div>`
+        ? html`${ranged.slice().reverse().slice(0, 100).map((p) => this._renderPositionCard(p))}`
         : html`<p class="route-note">${t(this.hass, "nodes.history.empty")}</p>`,
     });
+  }
+
+  /* Wpis pozycji jak w aplikacji (PositionLogComponents.kt): czas, współrzędne, satelity, wysokość, prędkość, kierunek. */
+  _renderPositionCard(p) {
+    const pl = (this.hass.language || "pl").startsWith("pl");
+    const has = (v) => v !== null && v !== undefined;
+    const item = (color, text) => html`<span><i style="background:${color}"></i>${text}</span>`;
+    const fix = !p.empty && has(p.latitude) && has(p.longitude);
+    return html`<div class="position-card ${p.ts === this._selectedTs ? "selected" : ""}" @click=${() => (this._selectedTs = p.ts)}>
+      <b>${this._absoluteTime(p.ts / 1000)}</b>
+      <div>
+        ${fix
+          ? html`${item("#2196F3", `${pl ? "Szerokość geograficzna" : "Latitude"}: ${Number(p.latitude).toFixed(5)}`)}
+              ${item("#4CAF50", `${pl ? "Długość geograficzna" : "Longitude"}: ${Number(p.longitude).toFixed(5)}`)}`
+          : html`<span>${t(this.hass, "nodes.history.position_empty")}</span>`}
+        ${has(p.satsInView) ? html`<span class="end">${pl ? "Sat." : "Sats"}: ${p.satsInView}</span>` : ""}
+      </div>
+      ${fix
+        ? html`<div>
+            ${has(p.altitude) ? item("#9C27B0", `Alt: ${p.altitude} m`) : ""}
+            ${p.groundSpeed ? item("#FFD700", `${p.groundSpeed} km/h`) : ""}
+            ${p.groundTrack ? html`<span class="end">${pl ? "Kierunek" : "Heading"}: ${Math.round(p.groundTrack * 1e-5)}°</span>` : ""}
+          </div>`
+        : ""}
+    </div>`;
   }
 
   /* Ekran wybranej kategorii, nad szczegółami węzła. */
@@ -1487,11 +1499,7 @@ class MeshNodesTab extends LitElement {
     } else if (id === "position") {
       body = this._renderPositionScreen(node);
     } else {
-      body = this._screenFrame(node, id, null, {
-        list: this._statsRequest
-          ? html`<mesh-node-stats .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .request=${this._statsRequest}></mesh-node-stats>`
-          : "",
-      });
+      body = this._screenFrame(node, id, null, {});
     }
     return html`<div class="screen-layer">${body}</div>`;
   }
@@ -2287,25 +2295,12 @@ class MeshNodesTab extends LitElement {
           margin-bottom: 12px;
         }
 
-        .position-history {
-          margin-bottom: 12px;
-        }
-
-        .position-history-row {
-          display: flex;
-          gap: 16px;
-          padding: 6px 0;
-          border-top: 1px solid var(--divider-color);
-          font-size: 12px;
-        }
-
-        .position-history-row {
-          cursor: pointer;
-        }
-
-        .position-history-row.selected {
-          background: var(--secondary-background-color);
-        }
+        .position-card { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; padding: 12px; border: 2px solid transparent; border-radius: 16px; background: var(--secondary-background-color); font-size: 13px; cursor: pointer; }
+        .position-card.selected { border-color: var(--primary-color); }
+        .position-card b { font-size: 15px; margin-bottom: 4px; }
+        .position-card div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+        .position-card .end { margin-inline-start: auto; }
+        .position-card i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; }
 
         .range-bar {
           display: flex;
@@ -2328,10 +2323,6 @@ class MeshNodesTab extends LitElement {
           background: var(--primary-color);
           border-color: var(--primary-color);
           color: var(--text-primary-color, #fff);
-        }
-
-        .position-history-row:first-child {
-          border-top: none;
         }
 
         .action[disabled] {
