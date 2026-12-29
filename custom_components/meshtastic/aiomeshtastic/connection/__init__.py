@@ -5,6 +5,7 @@
 import asyncio  # noqa: D104
 import contextlib
 import logging
+import math
 import random
 import time
 from abc import abstractmethod
@@ -28,6 +29,8 @@ from .errors import (
 )
 from .listener import ClientApiConnectionPacketStreamListener
 
+# sekundy między dwoma tekstami (firmware: 2 s; pół sekundy zapasu na nierówny transport)
+TEXT_MESSAGE_INTERVAL = 2.5
 LOGGER = logging.getLogger(__package__)
 
 
@@ -47,6 +50,8 @@ class ClientApiConnection:
         self._current_packet_id: int | None = None
         self._queue_status: mesh_pb2.QueueStatus | None = None
         self._queue_status_update = asyncio.Event()
+        self._text_turn = asyncio.Lock()
+        self._last_text_at = -math.inf
         self._logger = LOGGER.getChild(self.__class__.__name__)
         self._reconnect_lock = asyncio.Lock()
         self._reconnect_in_progress = asyncio.Event()
@@ -339,6 +344,10 @@ class ClientApiConnection:
         to_radio = mesh_pb2.ToRadio()
         to_radio.packet.CopyFrom(mesh_packet)
 
+        if port_num == portnums_pb2.PortNum.TEXT_MESSAGE_APP:
+            # przed nasłuchem potwierdzenia — czekający nasłuch zatrzymałby odbiór pakietów
+            await self._wait_text_gap()
+
         if not want_response and (not ack or not wait_ack):
             await self.send_packet(to_radio)
             if out_callback is not None:
@@ -421,6 +430,14 @@ class ClientApiConnection:
         random_part = (random.randint(0, 0x3FFFFF) << 10) & 0xFFFFFFFF  # noqa: S311
         self._current_packet_id = next_packet_id | random_part
         return self._current_packet_id
+
+    async def _wait_text_gap(self) -> None:
+        """Firmware od 2.7 przyjmuje od klienta jeden tekst na 2 sekundy; seria ginęła po pierwszym."""
+        async with self._text_turn:
+            wait = self._last_text_at + TEXT_MESSAGE_INTERVAL - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            self._last_text_at = time.monotonic()
 
     async def send_packet(self, to_radio: mesh_pb2.ToRadio) -> bool:
         packet: bytes = to_radio.SerializeToString()
