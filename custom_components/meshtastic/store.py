@@ -31,6 +31,7 @@ from .api import (
     ATTR_EVENT_MESHTASTIC_API_DATA,
     ATTR_EVENT_MESHTASTIC_API_NODE,
     ATTR_EVENT_MESHTASTIC_API_NODE_INFO,
+    ATTR_EVENT_MESHTASTIC_API_TELEMETRY_REPLY,
     ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE,
     EVENT_MESHTASTIC_API_NEIGHBOR_INFO,
     EVENT_MESHTASTIC_API_PACKET,
@@ -88,7 +89,7 @@ DEFAULT_GRACE_DAYS = 30
 OWN_SAVE_CHOICES = (1, 5, 15, 30, 60)
 DEFAULT_OWN_SAVE_MINUTES = 15
 # odczyty przychodzą z lekkim rozrzutem — bez luzu co drugi wypadałby z zapisu
-OWN_SAVE_SLACK_MS = 30 * 1000
+OWN_SAVE_SLACK_MS = 10 * 1000
 SIGNAL_HISTORY_MIN_GAP_MS = 5 * 60 * 1000
 KEY_LENGTH = 32  # długość klucza publicznego X25519
 NODE_STATUS_PORT = 36  # PortNum.NODE_STATUS_APP: nazwa może być nieznana starszemu protobufowi
@@ -242,6 +243,8 @@ class PanelStore:
         # z radia, który był zbierany przez integrację: gdy wróci w tym czasie, zbieranie wraca samo.
         self.retention_days: int = DEFAULT_RETENTION_DAYS
         self.own_save_minutes: int = DEFAULT_OWN_SAVE_MINUTES
+        # kiedy ostatnio zapisaliśmy każdy rodzaj telemetrii, którą nasze radio wysłało samo
+        self._own_saved: dict[str, int] = {}
         self.grace_days: int = DEFAULT_GRACE_DAYS
         self.removed_tracked: dict[str, dict[str, Any]] = {}
         # Wyciszenia z panelu: klucz rozmowy („ch:1”, „dm:123”, nadawca na kanale „ch:1|123”)
@@ -699,7 +702,9 @@ class PanelStore:
         span = self.own_save_minutes * 60 * 1000
         if self.own_save_minutes <= 1:
             return points
-        return list({int(point.get("ts", 0)) // span: point for point in points}.values())
+        last = {int(point.get("ts", 0)) // span: point for point in points if not point.get("reply")}
+        # odpowiedzi na prośbę zostają wszystkie
+        return sorted([*last.values(), *(p for p in points if p.get("reply"))], key=lambda p: p.get("ts", 0))
 
     def _purge_removed_tracked(self) -> None:
         """Zapomnij usunięte węzły, których czas oczekiwania na powrót minął."""
@@ -900,13 +905,23 @@ class PanelStore:
             else:
                 telemetry[last_key] = {"ts": now, "data": dict(data)}
             self._schedule_save()
+        reply = bool(event.data.get(ATTR_EVENT_MESHTASTIC_API_TELEMETRY_REPLY))
+        # Jak w aplikacji: przerzedzamy tylko to, co nasze radio wysyła samo, osobno dla każdego rodzaju.
+        # Bieżące wartości (wyżej) bierzemy z każdego pakietu, odpowiedzi na prośbę zapisujemy zawsze.
+        kind = getattr(telemetry_type, "value", None)
+        if not reply and kind and node_id == self._gateway_num() and self.own_save_minutes > 1:
+            now = _now_ms()
+            if now - self._own_saved.get(kind, 0) < self._own_gap_ms():
+                return
+            self._own_saved[kind] = now
+        extra = {"reply": True} if reply else {}
         stats_fields = _STATS_HISTORY_FIELDS.get(telemetry_type)
         if stats_fields is not None:
             point = {field: _as_int(data.get(field)) for field in stats_fields}
             # 0 to u firmware "brak odczytu" — poziomu szumu 0 dBm nie ma, więc go pomijamy
             if "noiseFloor" in point and not point["noiseFloor"]:
                 point["noiseFloor"] = None
-            self._record_node_point(node_id, telemetry_type.value, point)
+            self._record_node_point(node_id, telemetry_type.value, {**point, **extra}, thin=False)
             return
         if telemetry_type not in (
             EventMeshtasticApiTelemetryType.DEVICE_METRICS,
@@ -916,7 +931,7 @@ class PanelStore:
             EventMeshtasticApiTelemetryType.HOST_METRICS,
         ):
             return
-        self._record_node_point(node_id, telemetry_type.value, dict(data))
+        self._record_node_point(node_id, telemetry_type.value, {**data, **extra}, thin=False)
 
     def last_point(self, node_id: int, kind: EventMeshtasticApiTelemetryType) -> dict[str, Any]:
         """Ostatni odczyt z historii węzła — zostaje po restarcie, zanim węzeł przyśle nowy."""
@@ -928,7 +943,7 @@ class PanelStore:
         merged: dict[str, Any] = {}
         for point in series[-200:]:
             if int(point.get("ts", 0)) >= since:
-                merged.update({key: value for key, value in point.items() if value is not None})
+                merged.update({key: value for key, value in point.items() if value is not None and key != "reply"})
         return merged
 
     @callback
@@ -1386,14 +1401,16 @@ class PanelStore:
         gateway_node = getattr(getattr(self._entry, "runtime_data", None), "gateway_node", None) or {}
         return gateway_node.get("num")
 
-    def _record_node_point(self, node_id: Any, kind: str, point: dict[str, Any], *, persist: bool = True) -> None:
+    def _record_node_point(
+        self, node_id: Any, kind: str, point: dict[str, Any], *, persist: bool = True, thin: bool = True
+    ) -> None:
         series = self._node_history.setdefault(str(node_id), {}).setdefault(kind, [])
         now = _now_ms()
         if series and not point.get("empty"):
             gap = 0
             if kind == "signal":
                 gap = SIGNAL_HISTORY_MIN_GAP_MS
-            elif node_id is not None and node_id == self._gateway_num():
+            elif thin and node_id is not None and node_id == self._gateway_num():
                 gap = self._own_gap_ms()
             if gap and now - int(series[-1].get("ts", 0)) < gap:
                 return

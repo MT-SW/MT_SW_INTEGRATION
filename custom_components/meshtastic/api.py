@@ -41,6 +41,7 @@ except ImportError:  # pragma: no cover
 from .aiomeshtastic.errors import MeshRoutingError, MeshtasticError
 from .aiomeshtastic.protobuf import admin_pb2, mesh_pb2, portnums_pb2
 from .aiomeshtastic.redact import safe_repr, without_secrets
+from .aiomeshtastic.telemetry_ext import message_to_dict
 from .const import (
     CONF_CONNECTION_BLUETOOTH_ADDRESS,
     EVENT_MESHTASTIC_MESSAGE_ACK,
@@ -80,6 +81,8 @@ ATTR_EVENT_MESHTASTIC_API_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_EVENT_MESHTASTIC_API_NODE = "node"
 ATTR_EVENT_MESHTASTIC_API_DATA = "data"
 ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE = "telemetry_type"
+# obecne tylko przy odpowiedzi na prośbę o dane (radio nie wysłało ich samo z siebie)
+ATTR_EVENT_MESHTASTIC_API_TELEMETRY_REPLY = "reply"
 ATTR_EVENT_MESHTASTIC_API_NODE_INFO = "node_info"
 
 
@@ -154,7 +157,7 @@ class MeshtasticApiClient:
             packet_type=portnums_pb2.PortNum.TEXT_MESSAGE_APP, callback=self._on_text_message, as_packet=True
         )
         self._interface.add_packet_app_listener(
-            packet_type=portnums_pb2.PortNum.TELEMETRY_APP, callback=self._on_telemetry, as_dict=True
+            packet_type=portnums_pb2.PortNum.TELEMETRY_APP, callback=self._on_telemetry, as_packet=True
         )
         self._interface.add_packet_app_listener(
             packet_type=portnums_pb2.PortNum.POSITION_APP, callback=self._on_position, as_dict=True
@@ -523,7 +526,15 @@ class MeshtasticApiClient:
         event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = {"name": node.long_name}
         self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TEXT_MESSAGE, event_data)
 
-    async def _on_telemetry(self, node: MeshNode, telemetry: dict[str, Any]) -> None:
+    async def _on_telemetry(self, node: MeshNode, packet: Packet) -> None:
+        telemetry = message_to_dict(packet.app_payload)
+        reply = bool(packet.data.request_id)
+
+        def fire(event_data: MutableMapping[str, Any]) -> None:
+            if reply:
+                event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_REPLY] = True
+            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+
         device_metrics = telemetry.get("deviceMetrics")
         local_stats = telemetry.get("localStats")
         local_stats_extended = telemetry.get("localStatsExtended")
@@ -537,43 +548,43 @@ class MeshtasticApiClient:
             event_data = self._build_event_data(node.id, device_metrics)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.DEVICE_METRICS
-            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+            fire(event_data)
 
         if local_stats:
             event_data = self._build_event_data(node.id, local_stats)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.LOCAL_STATS
-            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+            fire(event_data)
 
         if local_stats_extended:
             event_data = self._build_event_data(node.id, local_stats_extended)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.LOCAL_STATS_EXTENDED
-            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+            fire(event_data)
 
         if environment_metrics is not None:
             event_data = self._build_event_data(node.id, environment_metrics)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.ENVIRONMENT_METRICS
-            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+            fire(event_data)
 
         if air_quality_metrics:
             event_data = self._build_event_data(node.id, air_quality_metrics)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.AIR_QUALITY_METRICS
-            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+            fire(event_data)
 
         if power_metrics:
             event_data = self._build_event_data(node.id, power_metrics)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.POWER_METRICS
-            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+            fire(event_data)
 
         if host_metrics:
             event_data = self._build_event_data(node.id, host_metrics)
             event_data[ATTR_EVENT_MESHTASTIC_API_NODE_INFO] = node_info
             event_data[ATTR_EVENT_MESHTASTIC_API_TELEMETRY_TYPE] = EventMeshtasticApiTelemetryType.HOST_METRICS
-            self._hass.bus.async_fire(EVENT_MESHTASTIC_API_TELEMETRY, event_data)
+            fire(event_data)
 
     async def _on_position(self, node: MeshNode, position: dict[str, Any]) -> None:
         self._modify_position(position)
