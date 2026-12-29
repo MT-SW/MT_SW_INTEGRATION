@@ -124,11 +124,9 @@ class MeshNodesTab extends LitElement {
       _historyRange: { type: String },
       _selectedTs: { type: Number },
       _mtsw: { type: Boolean },
-      _neighborReport: { state: true },
       _screen: { state: true },
       _expanded: { state: true },
-      _neighborReport: { state: true },
-      _neighborMap: { state: true },
+      _neighborWindow: { state: true },
       _onlineSheet: { state: true },
     };
   }
@@ -666,8 +664,7 @@ class MeshNodesTab extends LitElement {
         this._traceHistory = [];
         this._neighborHistory = [];
         this._screen = null;
-        this._neighborReport = null;
-        this._neighborMap = null;
+        this._neighborWindow = null;
         this._positionHistory = [];
         this._statsRequest = null;
         this._ondemandOpen = false;
@@ -917,8 +914,7 @@ class MeshNodesTab extends LitElement {
     this._statsRequest = null;
     this._activeCategory = null;
     this._screen = null;
-    this._neighborReport = null;
-    this._neighborMap = null;
+    this._neighborWindow = null;
   }
 
   async _showHistory(node, id) {
@@ -991,8 +987,7 @@ class MeshNodesTab extends LitElement {
     this._notice = null;
     this._error = null;
     this._screen = null;
-    this._neighborReport = null;
-    this._neighborMap = null;
+    this._neighborWindow = null;
   }
 
   async _loadTraceHistory(node) {
@@ -1027,13 +1022,26 @@ class MeshNodesTab extends LitElement {
     }
   }
 
+  /* Ikonka sąsiadów na liście: od razu okno z ostatnio odebranym pakietem, jak w aplikacji. */
   async _openNeighbors(node) {
-    if (this._detail?.node_id !== node.node_id) {
-      this._closeDetail();
-      await this.updateComplete;
-      this._detail = node;
-    }
-    await this._showHistory(node, "neighbors");
+    const list = (node.neighbors || []).map((nb) => ({ node_id: nb.node_id, snr: nb.snr }));
+    const current = { nodeId: node.node_id, ts: null, count: list.length, list };
+    this._neighborWindow = current;
+    if (!this.entryId) return;
+    const last = (await this._loadNodeHistory(node, "neighbor_count")).at(-1);
+    // tylko gdy okno nadal jest to samo i nikt nie przeszedł już do mapy
+    if (last?.neighbors && this._neighborWindow === current) this._showNeighborPacket(node.node_id, last, false);
+  }
+
+  /* Okno jednego pakietu. Starsze wpisy mają tylko liczbę sąsiadów, bez listy. */
+  _showNeighborPacket(nodeId, point, inPanel) {
+    this._neighborWindow = {
+      nodeId,
+      inPanel,
+      ts: point.ts,
+      count: point.count,
+      list: point.neighbors ? point.neighbors.map(([id, snr]) => ({ node_id: id, snr })) : null,
+    };
   }
 
   async _loadPositionHistory(node) {
@@ -1190,7 +1198,7 @@ class MeshNodesTab extends LitElement {
         ? history.slice().reverse().slice(0, 200).map((p) => html`<button class="log ${p.ts === this._selectedTs ? "on" : ""}"
             @click=${() => {
               this._selectedTs = p.ts;
-              if (p.neighbors) this._neighborReport = p.ts;
+              this._showNeighborPacket(node.node_id, p, true);
             }}>
             <span class="log-icon"><ha-icon icon=${p.neighbors ? "mdi:account-group" : "mdi:account-off-outline"}></ha-icon></span>
             <b>${this._absoluteTime(p.ts / 1000)} - ${pl ? "Otrzymane" : "Received"}</b>
@@ -1199,36 +1207,42 @@ class MeshNodesTab extends LitElement {
     });
   }
 
-  /* Okno wybranego zgłoszenia i mapa otwierana przyciskiem, jak w aplikacji. */
-  _renderNeighborWindows(node) {
-    const report = (this._neighborHistory || []).find((p) => p.ts === this._neighborReport);
-    if (!report) return "";
+  /* Okno wybranego pakietu; mapa dopiero po kliknięciu przycisku na dole, jak w aplikacji. */
+  _renderNeighborWindow(inPanel) {
+    const view = this._neighborWindow;
+    if (!view || Boolean(view.inPanel) !== inPanel) return "";
+    const node = (this.nodes || []).find((n) => n.node_id === view.nodeId);
+    if (!node) return "";
     const pl = (this.hass.language || "pl").startsWith("pl");
-    const list = report.neighbors.map(([id, snr]) => ({ node_id: id, snr }));
-    const byId = new Map((this.nodes || []).map((n) => [n.node_id, n]));
-    if (this._neighborMap) {
+    const list = view.list || [];
+    const title = `${t(this.hass, "nodes.cat.neighbors")} — ${this._displayName(node)}`;
+    const close = () => (this._neighborWindow = null);
+    if (view.map) {
+      const byId = new Map((this.nodes || []).map((n) => [n.node_id, n]));
       const missing = list.filter((nb) => !hasValidPosition(byId.get(nb.node_id))).length;
       return this._renderSheet(
-        `${t(this.hass, "nodes.cat.neighbors")} — ${this._displayName(node)}`,
+        title,
         html`${this._renderNeighborMap(node, list, byId)}
           ${missing
             ? html`<div class="sheet-warn">${pl
                 ? `Na mapie nie ma ${missing} z ${list.length} sąsiadów, bo nie znamy ich pozycji.`
                 : `${missing} of ${list.length} neighbours are not on the map: their position is unknown.`}</div>`
             : ""}`,
-        () => (this._neighborMap = null)
+        close
       );
     }
+    const empty = view.list
+      ? pl ? "Brak listy sąsiadów." : "No neighbour list."
+      : pl ? `Ten wpis ma tylko liczbę sąsiadów (${view.count}), bez listy.` : `This entry has only the number of neighbours (${view.count}), no list.`;
     return this._renderSheet(
-      t(this.hass, "nodes.cat.neighbors"),
-      html`<div class="route-note">${this._absoluteTime(report.ts / 1000)}</div>
+      title,
+      html`${view.ts ? html`<div class="route-note">${this._absoluteTime(view.ts / 1000)}</div>` : ""}
         ${list.map((nb) => html`<div class="hop-name">• ${this._fullName(nb.node_id)}
           ${typeof nb.snr === "number" ? html`(SNR: ${signalValue(this.hass, "snr", nb.snr, `${nb.snr.toFixed(1)} dB`)})` : ""}</div>`)}
-        ${list.length ? "" : html`<div class="route-note">${pl ? "Brak listy sąsiadów." : "No neighbour list."}</div>`}
-        ${list.length && hasValidPosition(node)
-          ? html`<div class="sheet-actions"><button class="sheet-button" @click=${() => (this._neighborMap = true)}>${pl ? "Pokaż na mapie" : "Show on map"}</button></div>`
-          : ""}`,
-      () => (this._neighborReport = null)
+        ${list.length
+          ? html`<div class="sheet-actions"><button class="sheet-button" @click=${() => (this._neighborWindow = { ...view, map: true })}>${pl ? "Pokaż na mapie" : "Show on map"}</button></div>`
+          : html`<div class="route-note">${empty}</div>`}`,
+      close
     );
   }
 
@@ -1761,7 +1775,7 @@ class MeshNodesTab extends LitElement {
               : ""}
           </div>
         </div>
-        ${this._renderNeighborWindows(node)}
+        ${this._renderNeighborWindow(true)}
         ${this._renderTraceroute(node)}
       </div>
     `;
@@ -1869,6 +1883,7 @@ class MeshNodesTab extends LitElement {
               <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
             `}
       </div>
+      ${this._renderNeighborWindow(false)}
       ${this._renderOnlineSheet()}
       ${this._renderAddContact()}
       ${this._current()
