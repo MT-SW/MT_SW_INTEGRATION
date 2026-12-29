@@ -20,5 +20,7 @@ LABEL org.opencontainers.image.source="https://github.com/MT-SW/MT_SW_INTEGRATIO
 COPY meshtasticd.yaml /etc/meshtasticd/config.yaml
 COPY LICENSE NOTICE.md /usr/share/doc/mt_sw_radio_usb/
 COPY --chmod=0755 run.sh /usr/local/bin/start-meshtasticd
+ARG BUILD_VERSION
+ENV ADDON_VERSION=$BUILD_VERSION
 WORKDIR /data
 CMD ["/usr/local/bin/start-meshtasticd"]

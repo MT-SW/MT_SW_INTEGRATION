@@ -238,31 +238,120 @@ watch_node() {
     fi
 }
 
-# Never print raw daemon lines: names, packets and keys can appear in them.
+# Raw daemon lines are printed only when they start like a known hardware message:
+# names, packets, positions and keys can appear in the others.
+safe_line() {
+    local text=$1
+    case "$text" in
+        "autoconf: Looking"* | "autoconf: Could not"* | "autoconf: Unable"* | "autoconf: Using"*) return 0 ;;
+        "Also using "* | "Using "*" as config file" | "Unable to "*" as config file" | "*** Exception"*) return 0 ;;
+        "Couldn't "* | "Cannot detach "* | "Failed to "* | "Could not "* | *": failed to submit"* | *": error: LIBUSB"* | *": Failed to "*) return 0 ;;
+        "*** Blank MAC"* | "Cannot set both "* | "Initializing extra pins" | "Error setting pin "* | "Pin "*" is in use"*) return 0 ;;
+        [Ss][Xx]12* | [Ll][Rr]11* | *"init result"* | *"init success"* | *"init failed"* | "No RadioLib"* | "No radio"*) return 0 ;;
+        *LIBUSB_* | "terminate called"* | "  what():"* | "Segmentation fault"* | "Aborted"*) return 0 ;;
+    esac
+    return 1
+}
+
+# Removes long hex strings and addresses (serial numbers, node ids, MAC).
+redact() {
+    sed -E 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/***/g; s/![0-9a-fA-F]{8}/***/g; s/[0-9A-Fa-f]{8,}/***/g' <<< "$1" | cut -c 1-200
+}
+
 daemon_events() {
-    local line last=""
+    local line text level message last="" shown=0
+    local prefix='^(DEBUG|INFO |WARN |ERROR|CRIT |TRACE)[^|]*\| [^ ]+ [0-9]+ (\[[A-Za-z0-9_]+\] )?(.*)$'
     while IFS= read -r line; do
-        local message=""
-        case "$line" in
-            "autoconf: Using "*".yaml"*) message="Radio recognized automatically." ;;
+        line=${line//$'\e['[0-9]m/}
+        line=${line//$'\e['[0-9][0-9]m/}
+        level=""
+        text=$line
+        if [[ "$line" =~ $prefix ]]; then
+            level=${BASH_REMATCH[1]}
+            text=${BASH_REMATCH[3]}
+        fi
+        message=""
+        case "$text" in
             "autoconf: Unable to "* | "autoconf: Could not locate any devices"*)
                 message="Radio not recognized. Choose your model in the Configuration tab of this app." ;;
-            *"Could not initialize CH341"*) message="Cannot open the USB radio. Check the connection and reconnect it." ;;
-            *"LIBUSB_TRANSFER_STALL"*) message="USB transfer stalled. Reconnect the radio." ;;
+            "Couldn't open LoRa USB device"* | "Failed to claim interface"*)
+                message="The USB chip cannot be opened: something else holds it or access is blocked. Reconnect it, then reboot the computer." ;;
+            *"init result -2"* | *"init failed: -2"*)
+                message="Radio chip does not answer (-2). Wrong wiring or pins, or wrong chip type in the profile." ;;
+            *"init result -707"* | *"init result -706"*)
+                message="Radio chip clock error (-706/-707). The radio probably has no TCXO: use a custom profile without DIO3_TCXO_VOLTAGE." ;;
             *"Blank MAC Address not allowed"*)
-                if [[ ! -s /data/mac ]]; then
-                    printf '02%s\n' "$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n' | tr a-f A-F)" > /data/mac
-                fi
-                message="This radio has no serial number. A permanent address was created, restarting." ;;
-            *"init success, code 0"* | *"init result 0"*) message="LoRa chip started." ;;
-            *"init failed"* | *"No radio "*) message="LoRa chip did not start. Check the chosen model and the antenna." ;;
+                if [[ ! -s /data/mac ]]; then new_mac; fi
+                message="A permanent address was created for this radio, restarting." ;;
             *"Can't write prefs!"*) message="Cannot save radio settings. Check free disk space." ;;
         esac
+        if [[ $shown -lt 80 ]] && { safe_line "$text" || { [[ "$log_level" == debug && ( "$level" == ERROR || "$level" == "WARN " || "$level" == "CRIT " ) ]] &&
+            ! grep -qiE 'name|msg|text|key|channel|lat|lon|pos|from|to=|node|owner' <<< "$text"; }; }; then
+            echo "  daemon: $(redact "$text")"
+            shown=$((shown + 1))
+        fi
         if [[ -n "$message" && "$message" != "$last" ]]; then
             echo "$message"
             last=$message
         fi
     done
+}
+
+new_mac() {
+    printf '02%s\n' "$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n' | tr a-f A-F)" > /data/mac
+}
+
+# Without a serial number the daemon reads garbage instead of it, so the node address
+# would be missing or change on every start: give such a radio a permanent one.
+ensure_mac() {
+    local entries serial=""
+    read -r -a entries <<< "$found"
+    [[ ${#entries[@]} == 1 && "${entries[0]}" == /* && ! -s /data/mac ]] || return 0
+    read -r serial 2>/dev/null < "${entries[0]%:*}/serial" || true
+    if [[ -z "$serial" ]]; then
+        new_mac
+        info "This radio has no serial number: using a permanent generated address."
+    fi
+}
+
+# Everything needed to find a hardware problem from one pasted log. No serial numbers.
+report_usb() {
+    local path vendor product value driver node bus number count=0
+    echo "USB devices:"
+    for path in /sys/bus/usb/devices/*; do
+        [[ -r "$path/idVendor" ]] || continue
+        read -r vendor < "$path/idVendor" || continue
+        read -r product < "$path/idProduct" || continue
+        [[ "$vendor" != 1d6b ]] || continue
+        count=$((count + 1))
+        local serial="no" name="no"
+        value=""; read -r value 2>/dev/null < "$path/serial" || true
+        [[ -z "$value" ]] || serial="yes (${#value} characters)"
+        value=""; read -r value 2>/dev/null < "$path/product" || true
+        [[ -z "$value" ]] || name="yes (${#value} characters)"
+        driver=none
+        if [[ -e "$path/${path##*/}:1.0/driver" ]]; then driver=$(basename "$(readlink -f "$path/${path##*/}:1.0/driver")"); fi
+        bus=0; number=0
+        read -r bus 2>/dev/null < "$path/busnum" || true
+        read -r number 2>/dev/null < "$path/devnum" || true
+        printf -v node '/dev/bus/usb/%03d/%03d' "$((10#$bus))" "$((10#$number))"
+        value="missing"
+        if [[ -e "$node" ]]; then
+            value="no access"
+            if { : <> "$node"; } 2>/dev/null; then value="read and write"; fi
+        fi
+        echo "  $vendor:$product, serial number: $serial, name: $name, kernel driver: $driver, device file: $value"
+        if [[ "$vendor:$product" == 1a86:7523 || "$vendor:$product" == 1a86:5523 ]]; then
+            echo "  This CH340/CH341 is in serial port mode, not SPI (1a86:5512)."
+        fi
+    done
+    [[ $count -gt 0 ]] || echo "  none"
+}
+
+report_profile() {
+    local file=/data/config.d/10-radio.yaml
+    echo "Radio profile ($device):"
+    sed -E '/^[[:space:]]*(#|$)/d; /^Meta:/,/^Lora:/{/^Lora:/!d;}; s/(USB_Serialnum:).*/\1 ***/' "$file" | head -n 40 | sed 's/^/  /'
 }
 
 pid=""
@@ -285,9 +374,11 @@ if ! version=$("${daemon[@]}" --version 2>/dev/null); then
     version=unknown
 fi
 info "Radio firmware version: $version."
+echo "App version: ${ADDON_VERSION:-unknown}, processor: $(uname -m), system kernel: $(uname -r), log level: $log_level."
 last=initial
 retry_at=0
 blocked=false
+attempt=0
 radio_id=""
 ready=false
 # A rejected radio that is still there at the next app start is the intended new one.
@@ -305,18 +396,27 @@ while true; do
         elif [[ "$device" != custom ]]; then
             info "USB radio detected."
         fi
+        report_usb
+        attempt=0
     fi
     if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
-        wait "$pid" || true
+        code=0
+        wait "$pid" || code=$?
         pid=""
-        retry_at=$((SECONDS + 15))
-        echo "Radio daemon stopped. Retrying in 15 seconds."
+        sleep 1
+        attempt=$((attempt + 1))
+        delay=$((attempt < 5 ? attempt * 15 : 300))
+        retry_at=$((SECONDS + delay))
+        echo "Radio daemon stopped with exit code $code (attempt $attempt). Retrying in $delay seconds."
     fi
     if [[ -n "$found" && -z "$pid" && "$blocked" == false && $SECONDS -ge $retry_at ]]; then
         if ! check_radio; then
             blocked=true
         elif write_config; then
             check_prefs || true
+            ensure_mac
+            write_config
+            if [[ $attempt == 0 ]]; then report_profile; fi
             info "Starting the radio daemon on TCP port 4403."
             stdbuf -oL -eL "${daemon[@]}" --config="$config" --fsdir="$node" \
                 > >(daemon_events) 2>&1 &
