@@ -124,25 +124,30 @@ function packetBody(hass, p) {
   </div>`;
 }
 
+/* Wszystkie liczniki w każdym wpisie, także zera; "—" = wpis sprzed zbierania tej wartości. */
+const COUNTERS = [
+  ["numPacketsRx", "Odebrane", "Received"],
+  ["numPacketsTx", "Wysłane", "Sent"],
+  ["numPacketsRxBad", "Błędne", "Bad"],
+  ["numRxDupe", "Duplikaty", "Duplicates"],
+  ["numTxRelay", "Przekazane", "Relayed"],
+  ["numTxRelayCanceled", "Anulowane przekazania", "Relay canceled"],
+  ["numTxDropped", "Odrzucone", "Dropped"],
+];
+
 function statsBody(p, pl, lang) {
-  const n = (v) => v ?? 0;
-  const share = (v) => `${(((v || 0) * 100) / p.numPacketsRx).toLocaleString(lang, { maximumFractionDigits: 1 })}%`;
-  return html`<div class="line">
-      <span>${pl ? "Ruch" : "Traffic"}: TX ${n(p.numPacketsTx)} / RX ${n(p.numPacketsRx)} (D: ${n(p.numRxDupe)})</span>
-      <span class="end">${pl ? "Przekazano" : "Relayed"}: ${n(p.numTxRelay)} (${pl ? "Anulowane" : "Canceled"}: ${n(p.numTxRelayCanceled)})</span>
-    </div>
-    ${p.numPacketsRx > 0
-      ? html`<div class="line muted">${pl ? "Udział w odebranych" : "Share of received"}: ${pl ? "duplikaty" : "duplicates"} ${share(p.numRxDupe)},
-          ${pl ? "błędne" : "bad"} ${share(p.numPacketsRxBad)}, ${pl ? "przekazane" : "relayed"} ${share(p.numTxRelay)}</div>`
-      : ""}
-    ${isNum(p.numTotalNodes) || isNum(p.uptimeSeconds)
-      ? html`<div class="line">
-          ${isNum(p.numTotalNodes) ? html`<span>${pl ? "Węzły" : "Nodes"}: ${n(p.numOnlineNodes)} online / ${p.numTotalNodes} ${pl ? "łącznie" : "total"}</span>` : ""}
-          ${isNum(p.uptimeSeconds) ? html`<span class="end">${pl ? "Czas pracy" : "Uptime"}: ${duration(p.uptimeSeconds)}</span>` : ""}
-        </div>`
-      : ""}
-    ${p.numPacketsRxBad > 0 ? html`<div class="line bad">${pl ? "Błędne" : "Bad"} ${p.numPacketsRxBad}</div>` : ""}
-    ${p.numTxDropped > 0 ? html`<div class="line">${pl ? "Odrzucone" : "Dropped"} ${p.numTxDropped}</div>` : ""}`;
+  const text = (v, unit = "") => (isNum(v) ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })}${unit}` : "—");
+  const share = (field) =>
+    field !== "numPacketsRx" && isNum(p[field]) && p.numPacketsRx > 0 ? ` (${text((p[field] * 100) / p.numPacketsRx, "%")})` : "";
+  const item = (label, value) => html`<span>${label}: <b>${value}</b></span>`;
+  return html`<div class="grid">
+    ${COUNTERS.map(([field, namePl, nameEn]) => item(pl ? namePl : nameEn, `${text(p[field])}${share(field)}`))}
+    ${item(pl ? "Węzły online" : "Nodes online", text(p.numOnlineNodes))}
+    ${item(pl ? "Węzły łącznie" : "Nodes total", text(p.numTotalNodes))}
+    ${item(pl ? "Czas pracy" : "Uptime", isNum(p.uptimeSeconds) ? duration(p.uptimeSeconds) : "—")}
+    ${item(pl ? "Zajętość kanału" : "Channel utilization", text(p.channelUtilization, "%"))}
+    ${item(pl ? "Czas nadawania" : "Air time", text(p.airUtilTx, "%"))}
+  </div>`;
 }
 
 function wifiBody(p, pl) {
@@ -182,19 +187,23 @@ export function renderSignalList(hass, entries, selected, onSelect) {
   const lang = hass.language;
   const pl = (lang || "pl").startsWith("pl");
   if (!entries.length) return html`<p class="hint">${pl ? "Statystyki niedostępne" : "No statistics available"}</p>`;
-  return entries.slice(0, 500).map(
+  const note = entries.some((e) => e.type === "stats")
+    ? html`<p class="hint">${pl ? "Liczniki od ostatniego restartu węzła. W nawiasie: udział w odebranych." : "Counters since the node's last restart. In brackets: share of received."}</p>`
+    : "";
+  const cards = entries.slice(0, 500).map(
     (entry) => html`<div class="rec signal ${entry.ts === selected ? "on" : ""}" @click=${() => onSelect(entry.ts)}>
       <div class="line"><b>${new Date(entry.ts).toLocaleString(lang)}</b><span class="end">${headline(entry, pl)}</span></div>
       ${entry.type === "packet" ? packetBody(hass, entry.p) : entry.type === "stats" ? statsBody(entry.p, pl, lang) : wifiBody(entry.p, pl)}
     </div>`
   );
+  return html`${note}${cards}`;
 }
 
 /* Plik z zapisanymi wartościami jednego rodzaju wpisów (statystyki albo WiFi). */
 export function signalCsvRows(entries, type) {
   const fields = type === "stats"
     ? ["numPacketsTx", "numPacketsRx", "numPacketsRxBad", "numRxDupe", "numTxRelay", "numTxRelayCanceled", "numTxDropped",
-        "noiseFloor", "numOnlineNodes", "numTotalNodes", "uptimeSeconds"]
+        "noiseFloor", "numOnlineNodes", "numTotalNodes", "uptimeSeconds", "channelUtilization", "airUtilTx"]
     : ["wifiRssi", "wifiDrops", "wifiDropReason", "bleRssi"];
   return [["time", ...fields], ...entries.filter((e) => e.type === type).map((e) => [new Date(e.ts).toISOString(), ...fields.map((f) => e.p[f] ?? "")])];
 }
@@ -203,8 +212,8 @@ export const signalListStyles = css`
   .rec.signal { display: flex; flex-direction: column; gap: 4px; }
   .rec.signal .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; }
   .rec.signal .end { margin-inline-start: auto; }
+  .rec.signal .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px; }
   .rec.signal .muted { color: var(--secondary-text-color); }
-  .rec.signal .bad { color: var(--error-color, #db4437); }
   .rec.signal i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; }
   .signal-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .signal-buttons button { flex: 1 1 140px; }

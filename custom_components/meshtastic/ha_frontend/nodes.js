@@ -548,6 +548,8 @@ class MeshNodesTab extends LitElement {
           item("", "B:", node.packets_rx_bad),
           item("", "D:", node.packets_rx_dupe),
           item("", pl ? "Przek.:" : "Relay:", node.packets_tx_relay),
+          item("", pl ? "Anul.:" : "Canc.:", node.packets_tx_relay_canceled),
+          item("", pl ? "Odrz.:" : "Drop:", node.packets_tx_dropped),
         ],
         "packets"
       )}
@@ -1522,6 +1524,31 @@ class MeshNodesTab extends LitElement {
       ];
     }
     const num = (v) => typeof v === "number";
+    if (id === "signal") {
+      const count = (icon, namePl, nameEn, value) => this._tile(icon, pl ? namePl : nameEn, value, "", 0);
+      const uptime = node.stats_uptime_seconds;
+      return [
+        this._tile("mdi:waveform", pl ? "Szum" : "Noise", node.noise_floor, " dBm", 0),
+        this._tile("mdi:signal-cellular-outline", "ChUtil", node.stats_channel_util ?? node.channel_utilization, "%", 1),
+        this._tile("mdi:waves", "AirUtil", node.stats_air_util ?? node.air_util_tx, "%", 1),
+        count("mdi:download", "Odebrane", "Received", node.packets_rx),
+        count("mdi:upload", "Wysłane", "Sent", node.packets_tx),
+        count("mdi:alert-circle-outline", "Błędne", "Bad", node.packets_rx_bad),
+        count("mdi:content-duplicate", "Duplikaty", "Duplicates", node.packets_rx_dupe),
+        count("mdi:repeat", "Przekazane", "Relayed", node.packets_tx_relay),
+        count("mdi:cancel", "Anulowane przekazania", "Relay canceled", node.packets_tx_relay_canceled),
+        count("mdi:delete-outline", "Odrzucone", "Dropped", node.packets_tx_dropped),
+        count("mdi:lan", "Węzły online", "Nodes online", node.nodes_online),
+        count("mdi:lan-connect", "Węzły łącznie", "Nodes total", node.nodes_total),
+        uptime > 0
+          ? html`<div class="tile"><ha-icon icon="mdi:timer-outline"></ha-icon>
+              <span><small>${pl ? "Czas pracy" : "Uptime"}</small><b>${formatUptime(this.hass, uptime)}</b></span></div>`
+          : "",
+        this._tile("mdi:wifi", "WiFi RSSI", node.wifi_rssi || null, " dBm", 0),
+        count("mdi:wifi-off", "Zerwania WiFi", "WiFi drops", node.wifi_drops),
+        this._tile("mdi:bluetooth", "Bluetooth RSSI", node.ble_rssi || null, " dBm", 0),
+      ];
+    }
     if (id === "environment") {
       const { temperature: temp, humidity: hum } = node;
       let dew = null;

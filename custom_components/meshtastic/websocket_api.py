@@ -389,7 +389,12 @@ def _card_stats(
     def latest(key: str) -> Mapping[str, Any]:
         return {**((saved.get(key) or {}).get("data") or {}), **(node.get(key) or {})}
 
-    stats = {**latest("localStats"), **latest("localStatsExtended")}
+    basic = latest("localStats")
+    stats = {**basic, **latest("localStatsExtended")}
+
+    def count(key: str) -> int | None:
+        # radio nie wysyła pól równych zero: gdy są statystyki, brak pola to 0
+        return _as_int(basic.get(key, 0)) if basic else None
     env: Mapping[str, Any] = latest("environmentMetrics")
     power: Mapping[str, Any] = latest("powerMetrics")
     if store is not None:
@@ -464,12 +469,19 @@ def _card_stats(
         "current": _as_float(env.get("current")),
         # 0 to u firmware "brak odczytu"
         "noise_floor": _as_float(stats.get("noiseFloor")) or None,
-        "nodes_online": _as_int(stats.get("numOnlineNodes")),
-        "packets_tx": _as_int(stats.get("numPacketsTx")),
-        "packets_rx": _as_int(stats.get("numPacketsRx")),
-        "packets_rx_bad": _as_int(stats.get("numPacketsRxBad")),
-        "packets_rx_dupe": _as_int(stats.get("numRxDupe")),
-        "packets_tx_relay": _as_int(stats.get("numTxRelay")),
+        "nodes_online": count("numOnlineNodes"),
+        "packets_tx": count("numPacketsTx"),
+        "packets_rx": count("numPacketsRx"),
+        "packets_rx_bad": count("numPacketsRxBad"),
+        "packets_rx_dupe": count("numRxDupe"),
+        "packets_tx_relay": count("numTxRelay"),
+        "packets_tx_relay_canceled": count("numTxRelayCanceled"),
+        "packets_tx_dropped": count("numTxDropped"),
+        "nodes_total": count("numTotalNodes"),
+        "stats_uptime_seconds": count("uptimeSeconds"),
+        "stats_channel_util": _as_float(basic.get("channelUtilization", 0)) if basic else None,
+        "stats_air_util": _as_float(basic.get("airUtilTx", 0)) if basic else None,
+        "wifi_drops": _as_int(stats.get("wifiDrops")),
         "cpu_usage": _as_float(stats.get("cpuUsagePercent")),
         "ram_percent": used_percent(
             stats.get("heapTotalBytes") or stats.get("memoryTotal"),

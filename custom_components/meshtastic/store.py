@@ -925,6 +925,10 @@ class PanelStore:
         stats_fields = _STATS_HISTORY_FIELDS.get(telemetry_type)
         if stats_fields is not None:
             point = {field: _as_int(data.get(field)) for field in stats_fields}
+            if telemetry_type == EventMeshtasticApiTelemetryType.LOCAL_STATS:
+                for field in ("channelUtilization", "airUtilTx"):
+                    value = data.get(field)
+                    point[field] = round(float(value), 2) if isinstance(value, (int, float)) else 0
             # 0 to u firmware "brak odczytu" — poziomu szumu 0 dBm nie ma, więc go pomijamy
             if "noiseFloor" in point and not point["noiseFloor"]:
                 point["noiseFloor"] = None
