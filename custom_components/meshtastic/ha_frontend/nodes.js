@@ -21,7 +21,6 @@ import "./chart.js";
 import "./minimap.js";
 import { validPoint } from "./minimap.js";
 import { SIGNAL_HEX } from "./signal-quality.js";
-import "./node-stats.js";;
 import "./node-ondemand.js";
 import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnOpen } from "./presence.js";
 import "./remote-admin.js";
@@ -119,7 +118,6 @@ class MeshNodesTab extends LitElement {
       _traceHistory: { type: Array },
       _neighborHistory: { type: Array },
       _positionHistory: { type: Array },
-      _statsRequest: { type: Object },
       _ondemandOpen: { type: Boolean },
       _activeCategory: { type: String },
       _historyRange: { type: String },
@@ -149,7 +147,6 @@ class MeshNodesTab extends LitElement {
     this._traceHistory = [];
     this._neighborHistory = [];
     this._positionHistory = [];
-    this._statsRequest = null;
     this._ondemandOpen = false;
     this._activeCategory = null;
     this._historyRange = "24h";
@@ -520,19 +517,19 @@ class MeshNodesTab extends LitElement {
         item("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1),
         item("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1),
         item("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1),
-        item("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx"),
-        item("mdi:sun-wireless", "UV", node.uv_lux, "", 1),
+        item("mdi:white-balance-sunny", pl ? "Jasność" : "Lux", node.lux, " lx"),
+        item("mdi:sun-wireless", "UV Lux", node.uv_lux, " lx", 0),
         item("mdi:radioactive", pl ? "Promien." : "Radiation", node.radiation, " µR/h", 1),
-        item("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm"),
+        item("mdi:ruler", pl ? "Odległość" : "Distance", node.distance_mm, " mm"),
         item("mdi:weight", pl ? "Waga" : "Weight", node.weight, " kg", 1),
-        item("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1),
+        item("mdi:thermometer-lines", pl ? "Temp. gleby" : "Soil temp.", node.soil_temperature, "°C", 1),
         item("mdi:sprout", pl ? "Wilg. gleby" : "Soil hum.", node.soil_moisture, "%"),
         item("mdi:air-filter", "IAQ", node.iaq || null, ""),
         item("mdi:molecule", pl ? "Gaz" : "Gas", node.gas_resistance, " MΩ", 2),
         item("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx"),
         item("mdi:remote", "IR", node.ir_lux, " lx"),
         item("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1),
-        ...(node.one_wire || []).map((v, i) => item("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
+        ...(node.one_wire || []).map((v, i) => item("mdi:thermometer", `Temp. 1-Wire ${i + 1}`, v, "°C", 1)),
         item("mdi:molecule-co2", "CO2", node.co2, " ppm"),
         item("mdi:blur", "PM1.0", node.pm10, " µg/m³"),
         item("mdi:blur", "PM2.5", node.pm25, " µg/m³"),
@@ -774,7 +771,6 @@ class MeshNodesTab extends LitElement {
     this._screen = null;
     this._neighborWindow = null;
     this._positionHistory = [];
-    this._statsRequest = null;
     this._ondemandOpen = false;
     this._activeCategory = null;
     this._ensureCapabilities();
@@ -1157,7 +1153,6 @@ class MeshNodesTab extends LitElement {
     this._traceHistory = [];
     this._neighborHistory = [];
     this._positionHistory = [];
-    this._statsRequest = null;
     this._activeCategory = null;
     this._screen = null;
     this._neighborWindow = null;
@@ -1171,10 +1166,6 @@ class MeshNodesTab extends LitElement {
     this._expanded = false;
     this._historyRange = "24h";
     switch (id) {
-      case "host":
-        // bieżące zasoby nad wykresami (wykresy rysuje mtsw-health-metrics)
-        this._statsRequest = { mode: "resources" };
-        break;
       case "position":
         await this._loadPositionHistory(node);
         break;
@@ -1224,7 +1215,6 @@ class MeshNodesTab extends LitElement {
     this._traceHistory = [];
     this._neighborHistory = [];
     this._positionHistory = [];
-    this._statsRequest = null;
     this._ondemandOpen = false;
     this._activeCategory = null;
     this._notice = null;
@@ -1735,10 +1725,6 @@ class MeshNodesTab extends LitElement {
     if (METRIC_VIEWS[id]) {
       body = html`<mtsw-health-metrics screen .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes}
           .embed=${{ node, metric: METRIC_VIEWS[id] }} @mtsw-screen-close=${() => this._closeScreen()}>
-          ${id === "host" && this._statsRequest
-            ? html`<mesh-node-stats slot="extra" .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}
-                .request=${this._statsRequest} .summaryOnly=${true}></mesh-node-stats>`
-            : ""}
         </mtsw-health-metrics>`;
     } else if (id === "neighbors") {
       body = this._renderNeighborScreen(node);
@@ -1761,19 +1747,8 @@ class MeshNodesTab extends LitElement {
 
   _categoryTiles(node, id) {
     const pl = (this.hass.language || "").startsWith("pl");
-    if (id === "device") {
-      return [
-        this._tile("mdi:battery", pl ? "Bateria" : "Battery", node.battery_level, "%", 0),
-        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.voltage, " V", 2),
-        this._tile("mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, "%", 1),
-        this._tile("mdi:waves", "AirUtil", node.air_util_tx, "%", 1),
-      ];
-    }
+    // jak w aplikacji: kafle mają tylko środowisko, zasilanie i jakość powietrza
     const num = (v) => typeof v === "number";
-    // jak w aplikacji: jakość sygnału nie ma kafli, tylko ekran z wykresem i wpisami
-    if (id === "signal") {
-      return [];
-    }
     if (id === "environment") {
       const { temperature: temp, humidity: hum } = node;
       let dew = null;
@@ -1782,21 +1757,14 @@ class MeshNodesTab extends LitElement {
         dew = (243.12 * g) / (17.62 - g);
       }
       return [
-        this._tile("mdi:thermometer", "Temp.", temp, "°C", 1),
+        this._tile("mdi:thermometer", "Temp.°", temp, "°C", 1),
         this._tile("mdi:water-percent", pl ? "Wilg." : "Hum.", hum, "%", 0),
         this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2),
         this._tile("mdi:thermometer-water", pl ? "Punkt rosy" : "Dew point", dew, "°C"),
         this._tile("mdi:gauge", pl ? "Ciśnienie" : "Pressure", node.pressure, " hPa", 0),
         this._tile("mdi:current-dc", pl ? "Prąd" : "Current", node.current, " mA", 1),
         this._tile("mdi:weather-windy", pl ? "Wiatr" : "Wind", num(node.wind_speed) ? node.wind_speed * 3.6 : null, " km/h", 1),
-        this._tile("mdi:compass", pl ? "Kierunek wiatru" : "Wind direction", node.wind_direction, "°", 0),
-        this._tile("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1),
-        this._tile("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1),
-        this._tile("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1),
-        this._tile("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1),
         this._tile("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx", 0),
-        this._tile("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx", 0),
-        this._tile("mdi:remote", "IR", node.ir_lux, " lx", 0),
         this._tile("mdi:sun-wireless", "UV", node.uv_lux, "", 1),
         this._tile("mdi:radioactive", pl ? "Promieniowanie" : "Radiation", node.radiation, " µR/h", 1),
         this._tile("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm", 0),
@@ -1804,52 +1772,23 @@ class MeshNodesTab extends LitElement {
         this._tile("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1),
         this._tile("mdi:sprout", pl ? "Wilg. gleby" : "Soil humidity", node.soil_moisture, "%", 0),
         this._tile("mdi:air-filter", "IAQ", node.iaq || null, "", 0),
-        this._tile("mdi:molecule", pl ? "Opór gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2),
+        this._tile("mdi:molecule", pl ? "Rezystancja gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2),
         ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
       ];
     }
     if (id === "power") {
       return (node.power_channels || []).flatMap((c) => [
-        this._tile("mdi:flash", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.voltage, " V", 2),
-        this._tile("mdi:current-dc", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.current, " mA", 1),
+        this._tile("mdi:flash", `${pl ? "Kanał" : "Channel"} ${c.channel}`, c.voltage, " V", 2),
+        this._tile("mdi:current-dc", `${pl ? "Kanał" : "Channel"} ${c.channel}`, c.current, " mA", 1),
       ]);
     }
     if (id === "air") {
       return [
-        this._tile("mdi:molecule-co2", "CO2", node.co2, " ppm", 0),
+        this._tile("mdi:molecule-co2", "CO₂", node.co2, " ppm", 0),
         this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³", 0),
         this._tile("mdi:blur", "PM2.5", node.pm25, " µg/m³", 0),
         this._tile("mdi:blur", "PM10", node.pm100, " µg/m³", 0),
-        this._tile("mdi:blur", pl ? "PM1.0 środow." : "PM1.0 env.", node.pm10_env, " µg/m³", 0),
-        this._tile("mdi:blur", pl ? "PM2.5 środow." : "PM2.5 env.", node.pm25_env, " µg/m³", 0),
-        this._tile("mdi:blur", pl ? "PM10 środow." : "PM10 env.", node.pm100_env, " µg/m³", 0),
-        ...Object.entries(node.particles || {}).map(([size, v]) => this._tile("mdi:grain", `${pl ? "Cząstki" : "Particles"} ${size} µm`, v, "", 0)),
       ];
-    }
-    if (id === "host") {
-      const text = (icon, label, value) => value
-        ? html`<div class="tile"><ha-icon icon=${icon}></ha-icon><span><small>${label}</small><b>${value}</b></span></div>`
-        : "";
-      const memory = (icon, label, kb) => kb && kb[1] > 0
-        ? text(icon, label, `${this._cardValue(kb[0], "", 0)} / ${this._cardValue(kb[1], " kB", 0)} (${this._cardValue((kb[0] * 100) / kb[1], "%", 0)})`)
-        : "";
-      const up = node.host_uptime_seconds;
-      return [
-        text("mdi:timer-outline", pl ? "Czas pracy" : "Uptime", up > 0 ? formatUptime(this.hass, up) : ""),
-        this._tile("mdi:cpu-64-bit", "CPU", node.cpu_usage, "%", 0),
-        memory("mdi:memory", "RAM", node.ram_kb),
-        memory("mdi:harddisk", "Flash", node.flash_kb),
-        memory("mdi:chip", "PSRAM", node.psram_kb),
-        this._tile("mdi:memory", pl ? "Wolna pamięć" : "Free memory", node.host_freemem_mb, " MB", 0),
-        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolne miejsce na dysku" : "Free disk"} ${i + 1}`, v, " GB", 1)),
-        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]}`, v, "", 2)),
-        text("mdi:text", pl ? "Ciąg użytkownika" : "User string", node.host_text),
-      ];
-    }
-    if (id === "pax") {
-      return node.pax_ble || node.pax_wifi
-        ? [this._tile("mdi:bluetooth", "PAX BLE", node.pax_ble || 0, "", 0), this._tile("mdi:wifi", "PAX WiFi", node.pax_wifi || 0, "", 0)]
-        : [];
     }
     return [];
   }

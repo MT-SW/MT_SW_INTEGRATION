@@ -871,6 +871,42 @@ class MtswHealthMetrics extends LitElement {
     );
   }
 
+  /* Wpisy hosta jak w aplikacji (HostMetricsLog.kt): czas pracy, pamięć, dysk, obciążenie, zajętość i ciąg użytkownika. */
+  _hostRecords() {
+    const pl = this._pl();
+    const h = this._hist || {};
+    const byTime = new Map();
+    // pakiety z jednego cyklu telemetrii (ta sama sekunda) to jeden wpis
+    const add = (p) => {
+      const key = Math.floor(p.ts / 1000);
+      const row = byTime.get(key) || { ts: p.ts };
+      byTime.set(key, Object.assign(row, p, { ts: row.ts }));
+    };
+    this._ranged(h.host).forEach(add);
+    buildResourceRows({ stats: this._ranged(h.stats), extended: this._ranged(h.extended) }).forEach(add);
+    const size = (b) => (b >= 1073741824 ? `${this._num(b / 1073741824, 1)} GB` : `${this._num(b / 1048576, 0)} MB`);
+    const up = (v) => [[Math.floor(v / 86400), "d"], [Math.floor((v % 86400) / 3600), "h"], [Math.floor((v % 3600) / 60), "min"]]
+      .filter(([n, u]) => n || u === "min").map(([n, u]) => `${n} ${u}`).join(" ");
+    const used = (m) => `${this._num(m.used / 1024, 0)} / ${this._num(m.total / 1024, 0)} kB (${this._num(m.pct, 1)}%)`;
+    return [...byTime.values()].sort((a, b) => b.ts - a.ts).slice(0, 500).map((r) => {
+      const lines = [];
+      const line = (label, value) => lines.push(html`<span>${label}: ${value}</span>`);
+      if (isNum(r.uptimeSeconds)) line(pl ? "Czas pracy" : "Uptime", up(r.uptimeSeconds));
+      if (isNum(r.freememBytes)) line(pl ? "Wolna pamięć" : "Free memory", size(r.freememBytes));
+      [1, 2, 3].forEach((i) => isNum(r[`diskfree${i}Bytes`]) && line(`${pl ? "Wolne miejsce na dysku" : "Free disk"} ${i}`, size(r[`diskfree${i}Bytes`])));
+      [1, 5, 15].forEach((m) => isNum(r[`load${m}`]) && line(`${pl ? "Obciążenie" : "Load"} ${m} min`, this._num(r[`load${m}`] / 100, 2)));
+      if (r.heap) line("RAM", used(r.heap));
+      if (isNum(r.cpu)) line("CPU", `${this._num(r.cpu, 0)}%`);
+      if (r.flash) line("Flash", used(r.flash));
+      if (r.psram) line("PSRAM", used(r.psram));
+      if (r.userString) line(pl ? "Ciąg użytkownika" : "User string", r.userString);
+      return html`<div class="rec ${r.ts === this._sel ? "on" : ""}" @click=${() => (this._sel = r.ts === this._sel ? null : r.ts)}>
+        <b>${new Date(r.ts).toLocaleString(this.hass.language)}</b>
+        <div>${lines}</div>
+      </div>`;
+    });
+  }
+
   _renderDetail() {
     const node = this._detail;
     const pl = this._pl();
@@ -941,8 +977,7 @@ class MtswHealthMetrics extends LitElement {
         ${this._views(charts).map((c) => this._embedChart(c))}
       </div>
       <div class="screen-list">
-        ${signal ? this._renderSignal(signal) : this._records(all)}
-        <slot name="extra"></slot>
+        ${signal ? this._renderSignal(signal) : this._metric === "resources" ? this._hostRecords() : this._records(all)}
         ${this._ownIntervalPicker()}
         ${this._retentionPicker()}
       </div>
