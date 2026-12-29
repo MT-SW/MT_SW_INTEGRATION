@@ -27,6 +27,10 @@ import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnO
 import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
+import "./node-menu.js";
+import { compassSupported } from "./node-compass.js";
+import { nodePrefs, setNodeText } from "./display-prefs.js";
+import { isMuted } from "./message-tools.js";
 import { buildTraceView, hasValidPosition, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import { screenStyles } from "./health-metrics.js";
 import { applyPoints } from "./display-prefs.js";
@@ -423,10 +427,10 @@ class MeshNodesTab extends LitElement {
     );
   }
 
-  async _confirmRemove(node) {
+  async _confirmRemove(node, confirmed = false) {
     const message = t(this.hass, "nodes.action.remove_confirm", { name: this._displayName(node) });
     // eslint-disable-next-line no-alert
-    if (!window.confirm(message)) {
+    if (!confirmed && !window.confirm(message)) {
       return;
     }
     const removed = await this._call("remove_node", { node_id: node.node_id });
@@ -655,28 +659,16 @@ class MeshNodesTab extends LitElement {
   }
 
   _renderRow(node) {
-    const open = async () => {
-        if (this._detail && this._detail.node_id !== node.node_id) {
-          this._closeDetail();
-          await this.updateComplete;
-        }
-        this._detail = node;
-        this._traceHistory = [];
-        this._neighborHistory = [];
-        this._screen = null;
-        this._neighborWindow = null;
-        this._positionHistory = [];
-        this._statsRequest = null;
-        this._ondemandOpen = false;
-        this._activeCategory = null;
-            this._ensureCapabilities();
-        if (!node.is_gateway) askPresenceOnOpen(this.hass, this.entryId, node.node_id);
-    };
     return html`
       <div
         class="node-card ${node.is_ignored ? "ignored" : ""} ${this._detail && this._detail.node_id === node.node_id ? "selected" : ""}"
         style="--node:rgb(${(node.node_id >>> 16) & 255},${(node.node_id >>> 8) & 255},${node.node_id & 255})"
-        @click=${open}
+        @click=${() => this._cardClick(node)}
+        @pointerdown=${(e) => this._pressStart(e, node)}
+        @pointermove=${(e) => this._pressMove(e)}
+        @pointerup=${() => this._pressEnd()}
+        @pointercancel=${() => this._pressEnd()}
+        @contextmenu=${(e) => this._contextMenu(e, node)}
       >
         <div class="node-head">
           <span class="chip" style=${this._chipStyle(node)}>${node.short_name || "—"}</span>
@@ -729,6 +721,210 @@ class MeshNodesTab extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  async _openDetail(node) {
+    if (this._detail && this._detail.node_id !== node.node_id) {
+      this._closeDetail();
+      await this.updateComplete;
+    }
+    this._detail = node;
+    this._traceHistory = [];
+    this._neighborHistory = [];
+    this._screen = null;
+    this._neighborWindow = null;
+    this._positionHistory = [];
+    this._statsRequest = null;
+    this._ondemandOpen = false;
+    this._activeCategory = null;
+    this._ensureCapabilities();
+    if (!node.is_gateway) askPresenceOnOpen(this.hass, this.entryId, node.node_id);
+  }
+
+  /* Przytrzymanie karty (dotyk) albo prawy przycisk myszy otwiera menu węzła. Ruch palca
+     (przewijanie) przerywa odliczanie. */
+  _pressStart(e, node) {
+    this._pressEnd();
+    this._pressed = false;
+    if (e.pointerType === "mouse" || e.button) return;
+    const { clientX: x, clientY: y } = e;
+    this._press = { x, y, timer: setTimeout(() => this._openNodeMenu(node, x, y), 500) };
+  }
+
+  _pressMove(e) {
+    if (this._press && Math.hypot(e.clientX - this._press.x, e.clientY - this._press.y) > 10) this._pressEnd();
+  }
+
+  _pressEnd() {
+    if (this._press) clearTimeout(this._press.timer);
+    this._press = null;
+  }
+
+  _contextMenu(e, node) {
+    e.preventDefault();
+    this._pressEnd();
+    // Android zgłasza przytrzymanie także jako „contextmenu” — menu otwieramy raz
+    if (!this._pressed) this._openNodeMenu(node, e.clientX, e.clientY);
+  }
+
+  _cardClick(node) {
+    // kliknięcie po puszczeniu przytrzymanej karty nie otwiera szczegółów
+    if (this._pressed) {
+      this._pressed = false;
+      return;
+    }
+    this._openDetail(node);
+  }
+
+  async _openNodeMenu(node, x, y) {
+    this._pressEnd();
+    this._pressed = true;
+    const admin = Boolean(this.hass.user && this.hass.user.is_admin);
+    if (node.is_gateway && !admin) return;
+    let mutes = {};
+    if (admin && !node.is_gateway) {
+      try {
+        mutes = (await this.hass.callWS({ type: "meshtastic/mutes", entry_id: this.entryId })).mutes || {};
+      } catch (err) {
+        console.warn("MT_SW: nie udało się odczytać wyciszeń", err);
+      }
+    }
+    this.renderRoot.querySelector("mtsw-node-menu").open(this._nodeMenuItems(node, mutes, admin), x, y);
+  }
+
+  /* Pozycje, kolejność i potwierdzenia jak w menu węzła aplikacji (NodeContextMenu.kt). */
+  _nodeMenuItems(node, mutes, admin) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const tr = (a, b) => (pl ? a : b);
+    const name = this._displayName(node);
+    const done = () => this._error || "";
+    if (node.is_gateway) {
+      // własny węzeł ma w aplikacji tylko zmianę statusu
+      return [{
+        icon: "mdi:note-text-outline",
+        label: tr("Status aktualizacji", "Update status"),
+        input: { title: tr("Status aktualizacji", "Update status"), value: node.status_message || "", max: 79 },
+        run: async (value) => {
+          const ok = await this._call("set_config", { group: "module", section: "statusmessage", values: { node_status: value.trim() } });
+          return ok ? tr("Status zapisany.", "Status saved.") : done();
+        },
+      }];
+    }
+    const ignored = Boolean(node.is_ignored);
+    const muteKey = `dm:${node.node_id}`;
+    const muted = isMuted(mutes, muteKey);
+    const items = [
+      { icon: "mdi:message-text-outline", label: tr("Wiadomość", "Message"), disabled: ignored, run: () => this._openDm(node) },
+      {
+        icon: "mdi:pencil-outline",
+        label: tr("Ustaw nazwę własną", "Set display name"),
+        input: {
+          title: tr("Nazwa własna", "Display name"),
+          value: nodePrefs(node.node_id).name || "",
+          hint: tr(
+            "Widoczna tylko w tej przeglądarce. Udostępnianie i eksport używają prawdziwej nazwy węzła. Puste pole przywraca prawdziwą.",
+            "Visible only in this browser. Sharing and export use the node's real name. Leave empty to restore it."
+          ),
+        },
+        run: (value) => {
+          setNodeText(node.node_id, "name", value);
+          window.dispatchEvent(new CustomEvent("mtsw-display-prefs"));
+        },
+      },
+    ];
+    if (admin) {
+      items.push(
+        {
+          icon: node.is_favorite ? "mdi:star" : "mdi:star-outline",
+          label: node.is_favorite ? tr("Usuń z ulubionych", "Remove from favorites") : tr("Dodaj do ulubionych", "Add to favorites"),
+          disabled: ignored,
+          confirm: {
+            title: tr("Ulubione", "Favorite"),
+            text: node.is_favorite
+              ? tr(`Usunąć węzeł '${name}' z ulubionych?`, `Remove '${name}' from favorites?`)
+              : tr(`Dodać węzeł '${name}' do ulubionych?`, `Add '${name}' to favorites?`),
+          },
+          run: () => this._toggleFavorite(node).then(done),
+        },
+        {
+          icon: muted ? "mdi:volume-off" : "mdi:volume-high",
+          label: muted ? tr("Wyłącz wyciszenie", "Unmute") : tr("Wycisz powiadomienia", "Mute notifications"),
+          confirm: {
+            title: muted ? tr("Wyłącz wyciszenie", "Unmute") : tr("Wycisz powiadomienia", "Mute notifications"),
+            text: muted
+              ? tr(`Wyłączyć wyciszenie powiadomień dla '${name}'?`, `Unmute notifications for '${name}'?`)
+              : tr(`Wyciszyć powiadomienia dla '${name}'?`, `Mute notifications for '${name}'?`),
+          },
+          run: async () => {
+            const ok = await this._call("set_mute", { key: muteKey, duration: muted ? 0 : null });
+            return ok ? (muted ? tr("Wyciszenie wyłączone.", "Unmuted.") : tr("Powiadomienia wyciszone.", "Notifications muted.")) : done();
+          },
+        }
+      );
+    }
+    if (admin) {
+      items.push(
+        {
+          icon: "mdi:routes",
+          label: tr("Wyznaczanie trasy", "Trace route"),
+          disabled: ignored,
+          // radio przyjmuje jedno zapytanie o trasę na 30 s
+          until: (this._lastTrace || 0) + 30000,
+          waitLabel: (s) => tr(`Trasa za ${s} s`, `Trace route in ${s} s`),
+          run: async () => {
+            this._lastTrace = Date.now();
+            await this._openDetail(node);
+            await this._askNode(node, { id: "traceroute" });
+          },
+        },
+        {
+          icon: "mdi:account-outline",
+          label: tr("Zapytaj o status aktywności", "Ask for activity status"),
+          run: async () => {
+            const ok = await this._call("ondemand", { node_id: node.node_id, query: "presence" });
+            return ok ? tr("Zapytanie wysłane.", "Request sent.") : done();
+          },
+        }
+      );
+    }
+    if (validPoint(node) && compassSupported()) {
+      items.push({
+        icon: "mdi:compass-outline",
+        label: tr("Otwórz kompas", "Open compass"),
+        run: () => {
+          this.renderRoot.querySelector("mtsw-compass").open(node);
+        },
+      });
+    }
+    if (admin) {
+      items.push(
+        { divider: true },
+        {
+          icon: "mdi:minus-circle-outline",
+          label: ignored ? tr("Usuń z listy ignorowanych", "Remove from ignored") : tr("Zignoruj", "Ignore"),
+          danger: true,
+          confirm: {
+            title: tr("Zignoruj", "Ignore"),
+            text: ignored
+              ? tr(`Usunąć '${name}' z listy ignorowanych? Twoje urządzenie zostanie zrestartowane po tej zmianie.`, `Remove '${name}' from the ignore list? Your device will reboot after this change.`)
+              : tr(`Dodać '${name}' do listy ignorowanych?`, `Add '${name}' to the ignore list?`),
+          },
+          run: () => this._toggleIgnored(node).then(done),
+        },
+        {
+          icon: "mdi:delete-outline",
+          label: tr("Usuń", "Remove"),
+          danger: true,
+          disabled: ignored,
+          confirm: {
+            title: tr("Usuń", "Remove"),
+            text: tr("Węzeł będzie usunięty z listy dopóki nie otrzymasz ponownie danych od niego.", "This node will be removed from your list until your node receives data from it again."),
+          },
+          run: () => this._confirmRemove(node, true).then(done),
+        }
+      );
+    }
+    return items;
   }
 
   /* "2 skoki via (ABCD)": liczba skoków z odmianą i — dla połączenia
@@ -1833,6 +2029,8 @@ class MeshNodesTab extends LitElement {
     const nodes = this._visibleNodes();
 
     return html`
+      <mtsw-node-menu .hass=${this.hass}></mtsw-node-menu>
+      <mtsw-compass .hass=${this.hass}></mtsw-compass>
       <div class="master">
       <div class="tab-content">
         ${this._renderCounts(nodes)}
@@ -1948,6 +2146,9 @@ class MeshNodesTab extends LitElement {
         .sort-bar button { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
         .sort-bar button.on { border-color: var(--primary-color); color: var(--primary-text-color); }
         .node-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 900px; margin: 0 auto; }
+        @media (pointer: coarse) {
+          .node-card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+        }
         .node-card { background: var(--card-background-color); border: 1px solid var(--node, var(--divider-color)); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; min-width: 0; }
         .node-card:hover { background: var(--secondary-background-color); }
         .node-card.ignored { opacity: 0.45; }

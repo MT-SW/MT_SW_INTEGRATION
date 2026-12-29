@@ -63,8 +63,13 @@ const flip = (v) => (typeof v === "number" && v !== 0 ? -v : v);
 
 export function applyNode(node) {
   const p = nodePrefs(node.node_id);
-  if (!p.current && !p.battery) return node;
+  if (!p.current && !p.battery && !p.name) return node;
   const out = { ...node };
+  // nazwa własna z menu węzła: widoczna tylko w tej przeglądarce, prawdziwa zostaje w radio_name
+  if (p.name) {
+    out.radio_name = node.long_name;
+    out.long_name = p.name;
+  }
   if (p.current) {
     out.current = flip(node.current);
     if (node.power_channels) out.power_channels = node.power_channels.map((c) => ({ ...c, current: flip(c.current) }));
