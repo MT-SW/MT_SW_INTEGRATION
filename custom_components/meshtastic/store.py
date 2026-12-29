@@ -42,7 +42,7 @@ from .api import (
 )
 from .aiomeshtastic.packet import EARLIEST_VALID_TIME, heard_time, is_placeholder_user
 from .aiomeshtastic.gateway_position import normalize_position, position_from_packet_dict
-from .aiomeshtastic.protobuf import mesh_pb2, storeforward_pb2
+from .aiomeshtastic.protobuf import mesh_pb2, paxcount_pb2, storeforward_pb2
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN, EVENT_MESHTASTIC_MESSAGE_ACK, LOGGER, CONF_OPTION_MQTT_SNIFFER, CONF_OPTION_MQTT_SNIFFER_ENABLE, CONF_OPTION_MQTT_SNIFFER_ENABLE_DEFAULT
 from .nodedb_cleanup import DAY_SECONDS, CleanupJob, normalize_auto, select_candidates
 from . import debug_logs
@@ -843,7 +843,10 @@ class PanelStore:
         state = self._node_state.setdefault(str(node_id), {})
         state["neighbor_info"] = data
         self._schedule_save()
-        self._record_node_point(node_id, "neighbor_count", {"count": len(data.get("neighbors") or [])})
+        neighbors = data.get("neighbors") or []
+        # sam numer i SNR każdego sąsiada: tyle wystarcza do listy w historii
+        seen = [[n.get("nodeId"), n.get("snr")] for n in neighbors if n.get("nodeId") is not None]
+        self._record_node_point(node_id, "neighbor_count", {"count": len(neighbors), "neighbors": seen})
 
     @callback
     def _handle_telemetry(self, event: Event) -> None:
@@ -883,6 +886,8 @@ class PanelStore:
             EventMeshtasticApiTelemetryType.DEVICE_METRICS,
             EventMeshtasticApiTelemetryType.ENVIRONMENT_METRICS,
             EventMeshtasticApiTelemetryType.POWER_METRICS,
+            EventMeshtasticApiTelemetryType.AIR_QUALITY_METRICS,
+            EventMeshtasticApiTelemetryType.HOST_METRICS,
         ):
             return
         self._record_node_point(node_id, telemetry_type.value, dict(data))
@@ -916,6 +921,7 @@ class PanelStore:
         self._remember_replay(packet, local_node)
         self._remember_key(packet, local_node)
         self._remember_presence(packet, local_node)
+        self._remember_pax(packet)
         self.watch.note_packet(packet, local_node)
         if self.trail.note_packet(packet, local_node, self.gateway_position):
             self._schedule_save()
@@ -1036,6 +1042,27 @@ class PanelStore:
         # Ten sam tekst powtarzany co jakiś czas nie jest wart zapisu na dysk częściej niż raz na minutę.
         if previous.get("text") != text or now - previous.get("ts", 0) >= 60_000:  # noqa: PLR2004
             self._schedule_save()
+
+    def _remember_pax(self, packet: dict[str, Any]) -> None:
+        """Licznik PAX przychodzi własnym portem, nie jako telemetria — historię zbieramy z pakietów."""
+        decoded = packet.get("decoded")
+        if not isinstance(decoded, dict) or decoded.get("portnum") != "PAXCOUNTER_APP":
+            return
+        sender = packet.get("from")
+        if not isinstance(sender, int):
+            return
+        try:
+            message = paxcount_pb2.Paxcount()
+            message.ParseFromString(base64.b64decode(decoded.get("payload") or ""))
+        except Exception:  # noqa: BLE001 - uszkodzony pakiet nie może zatrzymać przetwarzania reszty
+            return
+        # puste pole to samo zapytanie o PAX, nie odczyt
+        if not (message.wifi or message.ble or message.uptime):
+            return
+        data = {"wifi": message.wifi, "ble": message.ble}
+        state = self._node_state.setdefault(str(sender), {})
+        state.setdefault("telemetry", {})["paxcounter"] = {"ts": _now_ms(), "data": data}
+        self._record_node_point(sender, "paxcounter", dict(data))
 
     def _remember_key(self, packet: dict[str, Any], local_node: int | None) -> None:
         """NODEINFO_APP: zapamiętaj pierwszy klucz publiczny węzła i oznacz, gdy później przyjdzie inny.

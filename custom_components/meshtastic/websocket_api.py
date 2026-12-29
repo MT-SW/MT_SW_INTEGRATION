@@ -1748,6 +1748,9 @@ async def ws_set_channel(
                 "local_stats",
                 "local_stats_extended",
                 "signal",
+                "air_quality_metrics",
+                "host_metrics",
+                "paxcounter",
             ]
         ),
     }
