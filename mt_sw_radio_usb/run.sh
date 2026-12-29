@@ -2,7 +2,8 @@
 # Based on bruschill/ha-meshtasticd (MIT, Copyright (c) 2026 bruschill). Changes: MT_SW.
 set -euo pipefail
 umask 077
-# The daemon does not need the Supervisor credential.
+# Only the discovery announcement uses the credential; the daemon must not inherit it.
+supervisor_token=${SUPERVISOR_TOKEN:-}
 unset SUPERVISOR_TOKEN HASSIO_TOKEN
 
 profiles=/etc/meshtasticd/available.d
@@ -55,14 +56,10 @@ write_config() {
     fi
 }
 
-# CH341 in SPI mode (1a86:5512). A custom profile may describe another adapter.
+# CH341 in SPI mode (1a86:5512). A custom profile may also describe another adapter.
 find_radio() {
     local path vendor product number
     found=""
-    if [[ "$device" == custom ]]; then
-        found=custom
-        return
-    fi
     for path in /sys/bus/usb/devices/*; do
         [[ -r "$path/idVendor" ]] || continue
         read -r vendor < "$path/idVendor" || continue
@@ -72,6 +69,154 @@ find_radio() {
         read -r number < "$path/devnum" || continue
         found+="$path:$number "
     done
+    if [[ -z "$found" && "$device" == custom ]]; then
+        found=custom
+    fi
+}
+
+# Hash of the only attached radio; empty when it cannot be told apart.
+radio_identity() {
+    local entries path serial="" name=""
+    read -r -a entries <<< "$found"
+    [[ ${#entries[@]} == 1 && "${entries[0]}" == /* ]] || return 0
+    path=${entries[0]%:*}
+    read -r serial 2>/dev/null < "$path/serial" || true
+    read -r name 2>/dev/null < "$path/product" || true
+    [[ -n "$serial$name" ]] || return 0
+    printf '%s\0%s' "$name" "$serial" | sha256sum | cut -d ' ' -f 1
+}
+
+# Another radio takes over the saved node only after one restart of the app.
+check_radio() {
+    local entries
+    read -r -a entries <<< "$found"
+    if [[ ${#entries[@]} -gt 1 ]]; then
+        echo "Several USB radios found. Keep only one plugged in."
+    fi
+    radio_id=$(radio_identity) || radio_id=""
+    if [[ -z "$radio_id" ]]; then
+        info "This radio cannot be told apart from others. Continuing without that check."
+        return 0
+    fi
+    [[ -s /data/radio.id && "$(< /data/radio.id)" != "$radio_id" ]] || return 0
+    if [[ "$pending_at_start" == "$radio_id" ]]; then
+        echo "The new USB radio is accepted. It takes over the saved node settings."
+        printf '%s\n' "$radio_id" > /data/radio.id
+        rm -f /data/radio.pending-id
+        return 0
+    fi
+    printf '%s\n' "$radio_id" > /data/radio.pending-id
+    echo "Different USB radio detected, not started. Plug in the previous one, or restart this app to use the new one."
+    return 1
+}
+
+# Protobuf wire format check of a saved file: catches empty and cut off files.
+valid_proto() {
+    [[ -s "$1" ]] || return 1
+    od -An -v -tu1 "$1" | awk '
+        { for (i = 1; i <= NF; i++) b[++n] = $i }
+        function varint(    value, factor, byte) {
+            value = 0; factor = 1
+            do {
+                if (p > n) exit 1
+                byte = b[p++]
+                value += (byte % 128) * factor
+                factor *= 128
+            } while (byte >= 128)
+            return value
+        }
+        END {
+            if (!n) exit 1
+            p = 1
+            while (p <= n) {
+                tag = varint(); type = tag % 8
+                if (tag < 8) exit 1
+                if (type == 0) varint()
+                else if (type == 1) p += 8
+                else if (type == 2) { size = varint(); p += size }
+                else if (type == 5) p += 4
+                else exit 1
+            }
+            exit p != n + 1
+        }'
+}
+
+# The daemon resets unreadable settings to defaults, so put the last good copy back first.
+# Missing files are left alone: that is a new node or an intended reset.
+check_prefs() {
+    local name file
+    for name in device channels config module; do
+        file=/data/node/prefs/$name.proto
+        [[ -e "$file" ]] || continue
+        valid_proto "$file" && continue
+        if valid_proto "/data/prefs.good/$name.proto"; then
+            cp -f "$file" "/data/prefs.good/$name.damaged"
+            cp -f "/data/prefs.good/$name.proto" "$file"
+            echo "Saved settings ($name) were damaged. Restored the last good copy."
+        else
+            echo "Saved settings ($name) look damaged and there is no copy. Continuing; they may return to defaults."
+        fi
+    done
+}
+
+keep_prefs() {
+    local file copy
+    mkdir -p /data/prefs.good
+    for file in /data/node/prefs/{device,channels,config,module}.proto; do
+        [[ -e "$file" ]] || continue
+        copy=/data/prefs.good/${file##*/}
+        if [[ ! -e "$copy" || "$file" -nt "$copy" ]] && valid_proto "$file"; then
+            cp -f "$file" "$copy.tmp" && mv -f "$copy.tmp" "$copy"
+        fi
+    done
+}
+
+# Kernel listener table: a TCP probe could drop the current client (4403 = 0x1133, LISTEN = 0x0A).
+listening() {
+    awk '$2 ~ /:1133$/ && $4 == "0A" { found = 1 } END { exit !found }' /proc/net/tcp* 2>/dev/null
+}
+
+# Offers a manually installed app to Home Assistant. Failure only means adding it by hand.
+announce() {
+    [[ -n "$supervisor_token" ]] || return 0
+    local body='{"service":"meshtastic","config":{"port":4403}}' status=""
+    if { exec 3<>/dev/tcp/supervisor/80; } 2>/dev/null; then
+        printf 'POST /discovery HTTP/1.0\r\nHost: supervisor\r\nAuthorization: Bearer %s\r\nContent-Type: application/json\r\nContent-Length: %s\r\n\r\n%s' \
+            "$supervisor_token" "${#body}" "$body" >&3 || true
+        read -r -t 5 status <&3 || true
+        exec 3>&-
+    fi
+    [[ "$status" == *" 200"* ]] || info "Could not announce the radio to Home Assistant. Add it in the integration instead."
+}
+
+# Restarts a daemon that stopped listening or stopped running.
+watch_node() {
+    local switches limit=90
+    switches=$(awk '/^State:/ && $2 ~ /^[TtZX]$/ { print "stopped"; exit }
+        /^voluntary_ctxt_switches:/ { print $2 }' "/proc/$pid/status" 2>/dev/null) || switches=""
+    if [[ "$switches" != stopped && ( -z "$switches" || "$switches" != "$last_switches" ) ]]; then
+        last_switches=$switches
+        active_at=$SECONDS
+    fi
+    if listening; then
+        listening_at=$SECONDS
+        if [[ "$ready" == false ]]; then
+            ready=true
+            info "Radio listening on TCP port 4403."
+            if [[ -n "$radio_id" && ! -s /data/radio.id ]]; then
+                printf '%s\n' "$radio_id" > /data/radio.id
+            fi
+            announce
+        fi
+        keep_prefs || true
+    fi
+    # The first start gets more time (slow computers, new node).
+    if [[ "$ready" == false ]]; then limit=180; fi
+    if (( SECONDS - listening_at >= limit || SECONDS - active_at >= limit )); then
+        echo "Radio daemon is not responding. Restarting it."
+        stop_node
+        retry_at=$((SECONDS + 10))
+    fi
 }
 
 # Never print raw daemon lines: names, packets and keys can appear in them.
@@ -118,12 +263,19 @@ trap 'stop_node; exit 0' TERM INT
 info "MT_SW_Radio_USB. Selected radio: $device."
 last=initial
 retry_at=0
+blocked=false
+radio_id=""
+ready=false
+# A rejected radio that is still there at the next app start is the intended new one.
+pending_at_start=""
+read -r pending_at_start 2>/dev/null < /data/radio.pending-id || true
 while true; do
     find_radio
     if [[ "$found" != "$last" ]]; then
         stop_node
         last=$found
         retry_at=0
+        blocked=false
         if [[ -z "$found" ]]; then
             info "No USB radio found. Plug it in (antenna attached first). Waiting."
         elif [[ "$device" != custom ]]; then
@@ -136,16 +288,24 @@ while true; do
         retry_at=$((SECONDS + 15))
         echo "Radio daemon stopped. Retrying in 15 seconds."
     fi
-    if [[ -n "$found" && -z "$pid" && $SECONDS -ge $retry_at ]]; then
-        if write_config; then
+    if [[ -n "$found" && -z "$pid" && "$blocked" == false && $SECONDS -ge $retry_at ]]; then
+        if ! check_radio; then
+            blocked=true
+        elif write_config; then
+            check_prefs || true
             info "Starting the radio daemon on TCP port 4403."
             stdbuf -oL -eL meshtasticd --config=/etc/meshtasticd/config.yaml --fsdir=/data/node \
                 > >(daemon_events) 2>&1 &
             pid=$!
+            ready=false
+            listening_at=$SECONDS
+            active_at=$SECONDS
+            last_switches=""
         else
             retry_at=$((SECONDS + 60))
         fi
     fi
+    if [[ -n "$pid" ]]; then watch_node; fi
     sleep 3 &
     wait $! || true
 done

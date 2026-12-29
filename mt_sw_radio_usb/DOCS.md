@@ -25,6 +25,9 @@ Radia ze swoim oprogramowaniem (port szeregowy) dodaje się bez dodatku, wyborem
 - `No USB radio found` – radio nie jest widoczne: sprawdź wtyczkę.
 - `Radio not recognized` albo `LoRa chip did not start` – wybierz model w „Konfiguracji”.
 - `Cannot open the USB radio` – wepnij radio ponownie.
+- `Different USB radio detected` – wepnij poprzednie radio albo uruchom dodatek ponownie, żeby używać nowego.
+
+Dodatek sam restartuje zawieszone radio i trzyma kopię ostatnich dobrych ustawień – uszkodzone przywraca.
 
 Kopię ustawień radia robi kopia zapasowa Home Assistanta z zaznaczonym dodatkiem.
 
@@ -53,5 +56,8 @@ Radios with their own firmware (serial port) are added without this app, with "S
 - `No USB radio found` – the radio is not visible: check the plug.
 - `Radio not recognized` or `LoRa chip did not start` – choose the model in Configuration.
 - `Cannot open the USB radio` – plug the radio in again.
+- `Different USB radio detected` – plug in the previous radio, or restart the app to use the new one.
+
+The app restarts a hung radio by itself and keeps a copy of the last good settings, restoring damaged ones.
 
 Home Assistant backups that include this app save the radio settings.

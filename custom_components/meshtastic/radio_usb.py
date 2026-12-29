@@ -42,6 +42,11 @@ def supported(hass: HomeAssistant) -> bool:
     return is_hassio(hass)
 
 
+def is_own_addon(slug: str) -> bool:
+    """Czy slug z Supervisora (`<skrót repozytorium>_mt_sw_radio_usb`) to nasz dodatek."""
+    return slug.endswith(f"_{ADDON_SLUG}")
+
+
 def hostname_from_slug(slug: str) -> str:
     return slug.replace("_", "-")
 

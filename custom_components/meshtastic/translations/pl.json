@@ -118,6 +118,10 @@
       "radio_usb_retry": {
         "title": "MT_SW_Radio_USB",
         "description": "Naciśnij „Zatwierdź”, żeby spróbować ponownie. Szczegóły są w logu dodatku i w logu Home Assistanta."
+      },
+      "radio_usb_confirm": {
+        "title": "MT_SW_Radio_USB",
+        "description": "Dodatek widzi radio USB. Naciśnij „Zatwierdź”, żeby je dodać."
       }
     },
     "error": {

@@ -118,6 +118,10 @@
       "radio_usb_retry": {
         "title": "MT_SW_Radio_USB",
         "description": "Select “Submit” to try again. Details are in the app log and the Home Assistant log."
+      },
+      "radio_usb_confirm": {
+        "title": "MT_SW_Radio_USB",
+        "description": "The app can see the USB radio. Select “Submit” to add it."
       }
     },
     "error": {

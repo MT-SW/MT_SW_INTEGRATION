@@ -86,6 +86,7 @@ if TYPE_CHECKING:
     from homeassistant.components import zeroconf
     from homeassistant.components.usb import UsbServiceInfo
     from homeassistant.components.zeroconf import ZeroconfServiceInfo
+    from homeassistant.helpers.service_info.hassio import HassioServiceInfo
     from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
     from homeassistant.core import HomeAssistant
     from homeassistant.data_entry_flow import FlowResult
@@ -559,6 +560,30 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return res
         self._radio_usb_error = errors.get("base", "cannot_connect")
         return await self.async_step_radio_usb_retry()
+
+    async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
+        """Ogłoszenie uruchomionego dodatku MT_SW_Radio_USB (np. zainstalowanego ręcznie)."""
+        if not radio_usb.is_own_addon(discovery_info.slug):
+            return self.async_abort(reason="not_meshtastic_device")
+        host = radio_usb.hostname_from_slug(discovery_info.slug)
+        # Bez łączenia się z radiem: ma jedno miejsce dla klienta.
+        if any(
+            entry.data.get(CONF_CONNECTION_TCP_HOST) == host
+            for entry in self.hass.config_entries.async_entries(DOMAIN, include_disabled=True, include_ignore=True)
+        ):
+            return self.async_abort(reason="already_configured")
+        if self._async_in_progress(include_uninitialized=True):
+            return self.async_abort(reason="already_in_progress")
+        await self.async_set_unique_id(discovery_info.slug)
+        self._abort_if_unique_id_configured()
+        self._radio_usb_host = host
+        self.context["title_placeholders"] = {"name": radio_usb.ADDON_NAME}
+        return await self.async_step_radio_usb_confirm()
+
+    async def async_step_radio_usb_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return await self.async_step_radio_usb_connect()
+        return self.async_show_form(step_id="radio_usb_confirm", data_schema=vol.Schema({}))
 
     async def async_step_manual_tcp(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         self.data[CONF_CONNECTION_TYPE] = ConnectionType.TCP.value
