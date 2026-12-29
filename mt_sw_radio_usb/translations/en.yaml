@@ -1,0 +1,6 @@
+configuration:
+  log_level:
+    name: Log level
+    description: warn - warnings only, info - normal status, debug - extra startup checks. Raw radio output is never logged.
+network:
+  4403/tcp: Leave blank to keep the radio reachable only inside Home Assistant. The port has no password.

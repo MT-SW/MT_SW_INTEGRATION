@@ -1,0 +1,6 @@
+configuration:
+  log_level:
+    name: Poziom logów
+    description: warn - tylko ostrzeżenia, info - zwykłe komunikaty, debug - dodatkowe sprawdzenia przy starcie. Surowe dane z radia nie trafiają do logu.
+network:
+  4403/tcp: Zostaw puste, żeby radio było dostępne tylko wewnątrz Home Assistanta. Port nie ma hasła.

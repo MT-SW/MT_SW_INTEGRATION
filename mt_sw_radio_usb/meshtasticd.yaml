@@ -1,0 +1,11 @@
+# Let the USB product string select the packaged hardware profile.
+Lora:
+  Module: auto
+Logging:
+  LogLevel: info
+  AsciiLogs: true
+General:
+  AvailableDirectory: /etc/meshtasticd/available.d/
+  MaxNodes: 200
+  MaxMessageQueue: 100
+  APIPort: 4403

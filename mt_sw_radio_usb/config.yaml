@@ -1,0 +1,19 @@
+name: MT_SW_Radio_USB
+slug: mt_sw_radio_usb
+url: https://github.com/MT-SW/MT_SW_INTEGRATION
+version: "1.0.0"
+description: Radio USB MeshTadpole dla MT_SW_INTEGRATION / MeshTadpole USB radio for MT_SW_INTEGRATION
+arch:
+  - aarch64
+  - amd64
+startup: services
+backup: cold
+usb: true
+options:
+  log_level: info
+schema:
+  log_level: list(warn|info|debug)
+discovery:
+  - meshtastic
+ports:
+  4403/tcp: null

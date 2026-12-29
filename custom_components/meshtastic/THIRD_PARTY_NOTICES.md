@@ -189,3 +189,36 @@ BSD-3-Clause, © Lars Heuer — https://github.com/heuer/segno
 
 - Esri World Hillshade (cieniowanie terenu / terrain hillshade) — © Esri, ArcGIS Online terms of use.
 - NOAA/NWS radar (conus_bref_qcd, tylko USA / USA only) — dane publiczne / public domain, https://opengeo.ncep.noaa.gov.
+
+## MT_SW_Radio_USB (bruschill/ha-meshtasticd)
+
+Dodatek w katalogu `mt_sw_radio_usb/` powstał na podstawie [ha-meshtasticd](https://github.com/bruschill/ha-meshtasticd). / The app in `mt_sw_radio_usb/` is based on ha-meshtasticd.
+
+```text
+MIT License
+
+Copyright (c) 2026 bruschill
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## meshtasticd (Meshtastic firmware)
+
+Dodatek przy instalacji pobiera program `meshtasticd` (GPL-3.0-or-later, tekst: `LICENSES/GPL-3.0.txt`; kod: https://github.com/meshtastic/firmware/tree/54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb). Nie ma go w tym repozytorium. Pozostałe składniki: `mt_sw_radio_usb/NOTICE.md`.
+The app downloads `meshtasticd` (GPL-3.0-or-later) during installation; it is not stored in this repository. Other components: `mt_sw_radio_usb/NOTICE.md`.
