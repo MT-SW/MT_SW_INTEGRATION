@@ -52,6 +52,13 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Zdrowie sieci: Środowisko i Ruch nie pokazują już „brak danych”, gdy dane są; drugie kliknięcie zakładki wraca do listy.
 - Lista węzłów: równy układ SNR, RSSI i oceny; ocena nie jest zaniżana przez szum innego węzła. Na telefonie ponowne kliknięcie zakładki przewija do góry.
 - Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
+- Seria wiadomości z automatyzacji nie ginie: teksty idą do radia w odstępie 2,5 sekundy.
+- Liczba przeskoków, sygnał i znacznik MQTT odświeżają się z odbieranych pakietów; zdjęty w radiu znacznik „ulubiony” lub „ignorowany” znika też w Home Assistancie.
+- Prośba o dane lub pozycja bez ustalenia nie kasuje znanych odczytów; rola Client, liczniki równe zero i zasilanie bez odczytu baterii pokazują się poprawnie.
+- Przy kilku bramkach akcje wybierają właściwą po encji kanału lub urządzeniu.
+- Wiadomości: niewysłany tekst zostaje przy swojej rozmowie, a nowe wiadomości nie zrzucają widoku na dół przy czytaniu starszych.
+- Radio USB bez nazwy producenta, koniec dodawania węzłów, powód odmowy zapisu, klient web na porcie pośrednim i Bluetooth: poprawki z oryginału.
+- Akcje wysyłania mają opcjonalne pole „Limit skoków”.
 
 ## 2.8.22
 
@@ -293,6 +300,13 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Network health: Environment and Traffic no longer show “no data” when there is data; a second tap on the tab returns to the list.
 - Node list: evenly spaced SNR, RSSI and rating; the rating is no longer lowered by another node’s noise floor. On a phone, tapping the tab again scrolls to the top.
 - Channel entities and notifications stay on their channel when channels are reordered on the radio.
+- A burst of messages from automations is no longer lost: texts go to the radio 2.5 seconds apart.
+- Hops, signal and the MQTT mark follow received packets; a favorite or ignored mark cleared on the radio is cleared in Home Assistant too.
+- A data request or a position without a fix no longer erases known readings; the Client role, zero counters and power without a battery reading are shown correctly.
+- With several gateways, actions pick the right one by the channel entity or device.
+- Messages: unsent text stays with its conversation, and new messages no longer jump to the end while you read older ones.
+- USB radio without a manufacturer name, finishing node setup, the reason for a refused write, the web client proxy and Bluetooth: fixes from upstream.
+- The send actions have an optional hop limit field.
 - Radio update like the app: stable, alpha or local file, connected or other device, model and version, release notes, settings backup on the server with restore, erase after update (not over the network).
 - Key backup and restore, new private key, admin keys, time zone from Home Assistant.
 - Channels: editing in a window, “Add channel”, drag to reorder, delete.

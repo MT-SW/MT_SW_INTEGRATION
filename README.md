@@ -215,6 +215,7 @@ Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wycisz
 - Sensory Heap Total / Heap Free (port z upstream dev)
 - **state_class:** measurement dla liczników pakietów z localStats
 - reply_id w akcjach send_text / send_direct_message / broadcast_channel_message
+- opcjonalny limit skoków (hop_limit, 0–7) w tych samych akcjach — dla jednej wiadomości, bez zmiany ustawień radia; 0 tylko bez potwierdzenia
 - **Obsługa Neighbor Info:** przycisk pobrania sąsiadów, lista sąsiadów z SNR w atrybutach i w panelu oraz linie topologii na mapie
 - Błędy akcji na węźle (np. „brak odpowiedzi” przy żądaniu pozycji) mają czytelne polskie komunikaty i nie zaśmiecają logu Home Assistanta
 
@@ -571,6 +572,7 @@ Entities and services: telemetry and statistics sensors, binary sensors (e.g. mu
 - Heap Total / Heap Free sensors (ported from upstream dev)
 - **state_class:** measurement for the localStats packet counters
 - reply_id support in the send_text / send_direct_message / broadcast_channel_message actions
+- optional hop limit (hop_limit, 0–7) in the same actions, for one message, without changing the radio settings; 0 only without an acknowledgement
 - **Neighbor Info support:** a request-neighbors button, a neighbor list with SNR in attributes and in the panel, and topology lines on the map
 - Node action errors (e.g. "no response" to a position request) have readable Polish messages and no longer clutter the Home Assistant log
 
