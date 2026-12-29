@@ -82,6 +82,7 @@ class BluetoothConnection(ClientApiConnection):
         self._ble_from_num: BleakGATTCharacteristic | None
         self._ble_log: BleakGATTCharacteristic | None
         self._write_lock = asyncio.Lock()
+        self._gatt_lock = asyncio.Lock()
         self._last_packet_number = None
         self._force_read_event = asyncio.Event()
         # Logi firmware idą osobną charakterystyką (jak w aplikacji Android) — subskrybujemy
@@ -162,6 +163,11 @@ class BluetoothConnection(ClientApiConnection):
 
     async def _gatt(self, operation):  # noqa: ANN001, ANN202
         """Wykonaj operację GATT; gdy radio żąda uwierzytelnienia, sparuj raz i powtórz."""
+        # niektóre sterowniki i pośredniki przyjmują tylko jedną operację naraz
+        async with self._gatt_lock:
+            return await self._gatt_unlocked(operation)
+
+    async def _gatt_unlocked(self, operation):  # noqa: ANN001, ANN202
         try:
             return await operation()
         except bleak.BleakError as err:
