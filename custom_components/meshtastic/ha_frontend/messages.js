@@ -2348,13 +2348,11 @@ class MeshMessagesTab extends LitElement {
           position: relative;
           max-width: min(560px, 80%);
           padding: 8px 12px;
-          border-radius: 18px 18px 18px 4px;
           background: var(--card-background-color);
           border: 1px solid var(--divider-color);
         }
 
         .bubble-row.out .bubble {
-          border-radius: 18px 18px 4px 18px;
           background: var(--primary-color);
           color: var(--text-primary-color, #fff);
           border-color: transparent;

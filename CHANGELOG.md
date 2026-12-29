@@ -80,6 +80,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ### Poprawione błędy
 - Po wysłaniu wiadomości tekst nie zostaje już w polu pisania.
+- Dymek własnej wiadomości ma wszystkie rogi zaokrąglone jednakowo.
 - Ikonka „i” na górnym pasku pokazuje pomoc do otwartej zakładki, a gdzie pomocy nie ma, nie wyświetla się.
 - Przyciski przybliżania na mapie wyglądają tak samo jak na małej mapie w szczegółach węzła.
 - Dla własnego radia zniknęły informacje o użytkowniku i śledzenie trasy (nie działały); pytanie o status aktywności w menu węzła tylko przy MT_SW_FIRMWARE.
@@ -372,6 +373,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ### Fixed
 - The text no longer stays in the input field after sending a message.
+- Your own message bubble has all corners rounded the same.
 - The “i” icon in the top bar shows help for the open tab and is hidden where there is none.
 - The map zoom buttons look the same as on the small map in node details.
 - User info and traceroute are gone for your own radio (they did nothing); asking for activity status in the node menu appears only with MT_SW_FIRMWARE.
