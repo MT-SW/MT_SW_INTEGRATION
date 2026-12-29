@@ -74,7 +74,7 @@ find_radio() {
     fi
 }
 
-# Hash of the only attached radio; empty when it cannot be told apart.
+# Hash of the only attached radio; empty when it cannot be told apart (no serial number).
 radio_identity() {
     local entries path serial="" name=""
     read -r -a entries <<< "$found"
@@ -82,7 +82,8 @@ radio_identity() {
     path=${entries[0]%:*}
     read -r serial 2>/dev/null < "$path/serial" || true
     read -r name 2>/dev/null < "$path/product" || true
-    [[ -n "$serial$name" ]] || return 0
+    # The model name alone is shared by all sticks and may be unreadable: never block on it.
+    [[ -n "$serial" ]] || return 0
     printf '%s\0%s' "$name" "$serial" | sha256sum | cut -d ' ' -f 1
 }
 
