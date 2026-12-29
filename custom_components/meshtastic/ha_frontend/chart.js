@@ -635,6 +635,16 @@ class MeshLineChart extends LitElement {
         font-variant-numeric: tabular-nums;
       }
 
+      :host([legend-below]) {
+        display: flex;
+        flex-direction: column;
+      }
+
+      :host([legend-below]) .legend {
+        order: 1;
+        margin: 8px 0;
+      }
+
       .legend {
         display: flex;
         flex-wrap: wrap;

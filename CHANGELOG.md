@@ -17,8 +17,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Metryki środowiskowe z przełącznikiem Pogoda / Zasilanie; zasilanie z wyborem kanału i własnymi nazwami kanałów (w tej przeglądarce).
 - Jakość powietrza: AQI wyliczane z PM2.5 oraz indeksy VOC i NOx; PAX z linią „razem”.
 - Zakresy czasu w szczegółach węzła jak w aplikacji: domyślnie 24 h i tylko te, do których sięgają dane.
-- Sąsiedzi węzła w jednym oknie: minimapa tylko z węzłem i sąsiadami, lista z SNR i historia zgłoszeń (zamiast widoku na dużej mapie).
-- Szczegóły węzła: Śledzenie trasy na górze jak w aplikacji; zasoby i statystyki hosta w jednym miejscu; kliknięcie pola (np. temperatury) otwiera okno z wykresem i listą odczytów, która nie rozwija się już sama.
+- Sąsiedzi węzła jak w aplikacji: wykres liczby sąsiadów i średniego SNR, pod nim lista zgłoszeń; dotknięcie otwiera listę z SNR i przycisk „Pokaż na mapie” z minimapą (zamiast widoku na dużej mapie).
+- Szczegóły węzła: Śledzenie trasy na górze jak w aplikacji; historia każdej kategorii otwiera się na osobnym ekranie: wykres u góry, a pod nim jedna przewijana lista wpisów (także dla tras i pozycji).
 - Wykresy dla wszystkich pozostałych odczytów: wiatr, deszcz, światło, UV, promieniowanie, odległość, waga, gleba, IAQ, opór gazu, czujniki 1-Wire, kanały zasilania 4–8.
 - Panel zapisuje teraz historię list sąsiadów (kto i z jakim SNR), jakości powietrza, metryk hosta i licznika PAX.
 - Radio USB MeshTadpole: przy dodawaniu radia nowy wybór MT_SW_Radio_USB, który sam instaluje, uruchamia i łączy dodatek (tylko Home Assistant OS 64-bit).
@@ -303,8 +303,8 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Environment metrics with a Weather / Power switch; power with a channel selector and your own channel names (in this browser).
 - Air quality: AQI computed from PM2.5, plus VOC and NOx indexes; PAX with a total line.
 - Time ranges in node details like in the app: 24 h by default and only those the data reaches.
-- A node's neighbours in one window: a minimap with only the node and its neighbours, the list with SNR and the history of reports (instead of the view on the big map).
-- Node details: Traceroute at the top as in the app; resources and host metrics in one place; clicking a field (e.g. temperature) opens a window with its chart and list of readings, which no longer unrolls by itself.
+- A node's neighbours like in the app: a chart of the neighbour count and mean SNR with the list of reports below; tapping one opens the list with SNR and a “Show on map” button with a minimap (instead of the view on the big map).
+- Node details: Traceroute at the top as in the app; each category's history opens on its own screen: the chart on top and one scrollable list of entries below (also for traceroutes and positions).
 - Charts for all the remaining readings: wind, rain, light, UV, radiation, distance, weight, soil, IAQ, gas resistance, 1-Wire sensors, power channels 4–8.
 - The panel now keeps the history of neighbour lists (who and at what SNR), air quality, host metrics and the PAX counter.
 - MeshTadpole USB radio: a new MT_SW_Radio_USB choice when adding a radio installs, starts and connects the app by itself (64-bit Home Assistant OS only).

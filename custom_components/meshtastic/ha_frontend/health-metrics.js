@@ -114,6 +114,26 @@ const savedSingle = () => {
 const metricById = (id, embed) =>
   (embed && EMBEDDED.find((m) => m.id === id)) || METRICS.find((m) => m.id === id) || EMBEDDED.find((m) => m.id === id);
 
+/* Ekran metryk w szczegółach węzła, układ jak w aplikacji: pasek tytułu, filtry, wykres u góry,
+   pod nim przewijana lista odczytów. Te same style ma zakładka Węzły (sąsiedzi, trasy, pozycje). */
+export const screenStyles = css`
+  .screen { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--primary-text-color); }
+  .screen-bar { display: flex; align-items: center; gap: 2px; padding: 8px 8px 4px; flex: none; }
+  .screen-title { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 6px; }
+  .screen-title b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .screen-title small { font-size: 12px; color: var(--secondary-text-color); }
+  .icon-btn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: none; border-radius: 50%; background: none; color: var(--primary-text-color); cursor: pointer; }
+  .icon-btn:disabled { opacity: 0.4; }
+  .screen-controls { flex: none; padding: 0 12px; }
+  .screen-controls .bar, .screen-controls .range-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; margin: 4px 0 8px; }
+  .screen-controls .range-chip { flex: none; white-space: nowrap; }
+  .screen-chart { flex: 0 0 45%; min-height: 0; overflow-y: auto; padding: 0 12px; }
+  .screen.expanded .screen-chart { flex: 1; }
+  .screen-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
+  .screen.expanded .screen-list { display: none; }
+  .screen-bottom { flex: none; display: flex; justify-content: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--divider-color); }
+`;
+
 class MtswHealthMetrics extends LitElement {
   static get properties() {
     return {
@@ -147,6 +167,7 @@ class MtswHealthMetrics extends LitElement {
       _info: { state: true },
       _sel: { state: true },
       _field: { state: true },
+      _expanded: { state: true },
       _envPower: { state: true },
       _single: { state: true },
       _channel: { state: true },
@@ -384,7 +405,7 @@ class MtswHealthMetrics extends LitElement {
   }
 
   async _open(node) {
-    if (this._detail !== node) this._field = this.embed?.field || null;
+    if (this._detail !== node) this._field = null;
     this._detail = node;
     this._hist = null;
     this._loading = true;
@@ -710,24 +731,12 @@ class MtswHealthMetrics extends LitElement {
     </div>`;
   }
 
-  /* Pasek jak w aplikacji: informacja, prośba o nowe dane, zapis CSV. */
-  _toolbar(charts) {
-    const pl = this._pl();
-    const type = { device: "device_metrics", environment: "environment_metrics", power: "power_metrics", air: "air_quality_metrics", resources: "host_metrics" }[this._metric];
-    const button = (icon, label, action) => html`<button class="chip" @click=${action}><ha-icon icon=${icon}></ha-icon> ${label}</button>`;
-    return html`<div class="tools">
-      ${button("mdi:information-outline", pl ? "Informacja" : "Info", () => (this._info = true))}
-      ${type && this.hass.user?.is_admin ? button("mdi:refresh", pl ? "Żądaj danych" : "Request", () => this._request(type)) : ""}
-      ${charts.length ? button("mdi:content-save-outline", pl ? "Zapisz CSV" : "Save CSV", () => this._saveCsv(charts)) : ""}
-      ${this._asked ? html`<small>${this._asked}</small>` : ""}
-    </div>`;
-  }
-
   async _request(type) {
     const node = this._detail;
     const pl = this._pl();
     try {
-      await this.hass.callWS({ type: "meshtastic/request_telemetry", entry_id: this.entryId, node_id: node.node_id, telemetry_type: type });
+      const what = type === "pax" ? { type: "meshtastic/request_pax" } : { type: "meshtastic/request_telemetry", telemetry_type: type };
+      await this.hass.callWS({ ...what, entry_id: this.entryId, node_id: node.node_id });
     } catch (err) {
       console.error("MT_SW: prośba o telemetrię", err);
       this._asked = pl ? "Nie udało się wysłać prośby." : "Could not send the request.";
@@ -778,10 +787,10 @@ class MtswHealthMetrics extends LitElement {
   async _pickPoint(ts, chart) {
     const times = this._rowsByTime([chart]).map(([at]) => at);
     if (!times.length) return;
-    this._field = chart.id;
+    if (!this.embed) this._field = chart.id;
     this._sel = times.reduce((best, at) => (Math.abs(at - ts) < Math.abs(best - ts) ? at : best));
     await this.updateComplete;
-    const box = this.renderRoot.querySelector(".field-win .records");
+    const box = this.renderRoot.querySelector(this.embed ? ".screen-list" : ".field-win .records");
     const row = box?.querySelector(".rec.on");
     if (row) row.scrollIntoView({ block: "nearest" });
   }
@@ -789,7 +798,6 @@ class MtswHealthMetrics extends LitElement {
   _closeField() {
     this._field = null;
     this._sel = null;
-    if (this.embed?.field) this.dispatchEvent(new CustomEvent("mtsw-field-close", { bubbles: true, composed: true }));
   }
 
   /* Okno jednego pola: wykres i lista odczytów — otwiera się dopiero po kliknięciu pola. */
@@ -798,7 +806,7 @@ class MtswHealthMetrics extends LitElement {
     const pl = this._pl();
     const single = this._hist ? this._charts(1) : [];
     const chart = single.find((c) => c.id === this._field) || this._views(single).find((c) => c.id === this._field) || null;
-    const title = this.embed?.title || (chart ? chart.series.map((s) => s.label).join(", ") : "");
+    const title = (chart ? chart.series.map((s) => s.label).join(", ") : "");
     return html`<div class="field-back" @click=${(e) => e.target === e.currentTarget && this._closeField()}>
       <div class="field-win" role="dialog">
         <div class="field-head"><b>${title} — ${this._name(this._detail)}</b>
@@ -808,7 +816,7 @@ class MtswHealthMetrics extends LitElement {
         ${!this._loading && !chart ? html`<p class="hint">${this._tr("nodata")}</p>` : ""}
         ${chart
           ? html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
-                <mesh-line-chart .choiceKey=${this.embed && chart.series.length > 1 ? chart.id : ""} .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
+                <mesh-line-chart .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
                   .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
                   .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
               </div>
@@ -868,7 +876,6 @@ class MtswHealthMetrics extends LitElement {
         </div>
         <span class="spk">${series ? this._spark(series.values) : ""}</span>
       </div>`}
-      ${this.embed ? this._toolbar(charts) : ""}
       ${this._info ? renderMetricInfo(this, this._metric, node.node_id, () => (this._info = false)) : ""}
       ${this._rangeBar()}
       ${this.embed ? "" : html`<div class="bar scroll">${TYPES.map(
@@ -877,28 +884,63 @@ class MtswHealthMetrics extends LitElement {
       ${this._loading ? html`<p class="hint">…</p>` : ""}
       ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
       ${m.id === "traffic" && charts.length ? html`<p class="hint">${this._tr("note_traffic")}</p>` : ""}
-      ${this.embed && charts.length > 1
-        ? html`<div class="bar">${[[false, pl ? "Połączone" : "Combined"], [true, pl ? "Pojedyncze" : "Separate"]].map(
-            ([single, label]) => html`<button class="chip ${single === this._single ? "on" : ""}" @click=${() => this._setSingle(single)}>${label}</button>`
-          )}</div>`
-        : ""}
-      ${this.embed ? this._viewBar(charts) : ""}
-      ${this.embed
-        ? this._views(charts).map((c) => this._embedChart(c))
-        : charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
+      ${charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
       ${this._ownIntervalPicker()}
       ${this._retentionPicker()}
       ${this._renderField()}
     `;
   }
 
-  /* W szczegółach węzła jak w aplikacji: wykres z legendą, pod nim przewijana lista odczytów. */
+  /* Ekran metryk węzła: jak w aplikacji wykres u góry, a pod nim jedna lista wszystkich odczytów. */
+  _renderScreen() {
+    const node = this._detail;
+    const pl = this._pl();
+    const charts = this._hist ? this._charts() : [];
+    const all = this._hist ? this._charts(1) : [];
+    const count = this._rowsByTime(all).length;
+    const metric = metricById(this._metric, this.embed);
+    const type = { device: "device_metrics", environment: "environment_metrics", power: "power_metrics", air: "air_quality_metrics", resources: "host_metrics", pax: "pax" }[this._metric];
+    const icon = (name, label, action) => html`<button class="icon-btn" title=${label} aria-label=${label} @click=${action}><ha-icon icon=${name}></ha-icon></button>`;
+    return html`<div class="screen ${this._expanded ? "expanded" : ""}">
+      <div class="screen-bar">
+        ${icon("mdi:arrow-left", this._tr("back"), () => this.dispatchEvent(new CustomEvent("mtsw-screen-close", { bubbles: true, composed: true })))}
+        <span class="screen-title"><b>${this._name(node)}</b>
+          <small>${this._label(metric)} (${pl ? "odczyty" : "readings"}: ${count})</small></span>
+        ${count ? icon("mdi:content-save-outline", pl ? "Zapisz CSV" : "Save CSV", () => this._saveCsv(all)) : ""}
+        ${icon(this._expanded ? "mdi:format-list-bulleted" : "mdi:chart-bar", this._expanded ? (pl ? "Pokaż listę" : "Show list") : pl ? "Powiększ wykres" : "Expand chart", () => (this._expanded = !this._expanded))}
+        ${icon("mdi:information-outline", pl ? "Informacja" : "Info", () => (this._info = true))}
+        ${type && this.hass.user?.is_admin ? icon("mdi:refresh", pl ? "Żądaj danych" : "Request", () => this._request(type)) : ""}
+      </div>
+      ${this._info ? renderMetricInfo(this, this._metric, node.node_id, () => (this._info = false)) : ""}
+      <div class="screen-controls">
+        ${this._rangeBar()}
+        ${this._viewBar(charts)}
+        ${this._asked ? html`<p class="hint">${this._asked}</p>` : ""}
+      </div>
+      <div class="screen-chart">
+        ${this._loading ? html`<p class="hint">…</p>` : ""}
+        ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
+        ${this._views(charts).map((c) => this._embedChart(c))}
+      </div>
+      <div class="screen-list">
+        ${this._records(all)}
+        <slot name="extra"></slot>
+        ${this._ownIntervalPicker()}
+        ${this._retentionPicker()}
+      </div>
+      ${charts.length > 1
+        ? html`<div class="screen-bottom">${[[false, pl ? "Połączone" : "Combined"], [true, pl ? "Pojedyncze" : "Separate"]].map(
+            ([single, label]) => html`<button class="chip ${single === this._single ? "on" : ""}" @click=${() => this._setSingle(single)}>${label}</button>`
+          )}</div>`
+        : ""}
+    </div>`;
+  }
+
   _embedChart(chart) {
-    return html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
-      <mesh-line-chart .choiceKey=${chart.series.length > 1 ? chart.id : ""} .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${220} .fit=${!chart.derivative}
+    return html`<div @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
+      <mesh-line-chart ?legend-below=${this._metric !== "air"} .choiceKey=${chart.series.length > 1 ? chart.id : ""} .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${this._expanded ? 380 : 190} .fit=${!chart.derivative}
         .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
         .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
-      ${this._listButton(chart)}
     </div>`;
   }
 
@@ -906,11 +948,11 @@ class MtswHealthMetrics extends LitElement {
   updated(changed) {
     if (changed.has("metric") && this.metric && this.metric !== this._metric) this._pick(this.metric);
     if (!changed.has("embed") || !this.embed) return;
-    const key = `${this.embed.node.node_id}:${this.embed.metric}:${this.embed.field || ""}`;
+    const key = `${this.embed.node.node_id}:${this.embed.metric}`;
     if (key === this._embedKey) return;
     this._embedKey = key;
     this._metric = this.embed.metric;
-    this._field = this.embed.field || null;
+    this._field = null;
     this._sel = null;
     // w szczegółach węzła domyślnie ostatnia doba, jak w aplikacji
     this._range = 1;
@@ -921,7 +963,7 @@ class MtswHealthMetrics extends LitElement {
 
   render() {
     if (this.embed && !this._detail) return html``;
-    if (this.embed?.field) return this._renderField();
+    if (this.embed) return this._renderScreen();
     if (this._detail) return html`<div class="wrap">${this._renderDetail()}</div>`;
     const all = this._rows();
     const rows = this._problems ? all.filter((r) => ["bad", "critical"].includes(levelOf(this._metric, r.value))) : all;
@@ -981,8 +1023,9 @@ class MtswHealthMetrics extends LitElement {
   }
 
   static get styles() {
-    return [metricInfoStyles, css`
+    return [metricInfoStyles, screenStyles, css`
       :host { display: block; }
+      :host([screen]) { height: 100%; min-height: 0; }
       .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
       .tools ha-icon { --mdc-icon-size: 16px; }
       .rec { cursor: pointer; }

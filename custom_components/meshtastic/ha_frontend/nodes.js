@@ -21,7 +21,6 @@ import "./chart.js";
 import "./minimap.js";
 import { validPoint } from "./minimap.js";
 import { SIGNAL_HEX } from "./signal-quality.js";
-import { buildTelemetryCharts } from "./telemetry-charts.js";
 import "./node-stats.js";;
 import "./node-ondemand.js";
 import { presenceState, presenceText, autoAskEnabled, setAutoAsk, askPresenceOnOpen } from "./presence.js";
@@ -29,7 +28,7 @@ import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
 import { buildTraceView, hasValidPosition, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
-import "./health-metrics.js";
+import { screenStyles } from "./health-metrics.js";
 import { applyPoints } from "./display-prefs.js";
 import { signalValue, signalQuality, signalLabel, signalBadge, getSignalPreset } from "./signal-quality.js";
 
@@ -119,16 +118,17 @@ class MeshNodesTab extends LitElement {
       _traceHistory: { type: Array },
       _neighborHistory: { type: Array },
       _positionHistory: { type: Array },
-      _telemetryHistory: { type: Object },
       _statsRequest: { type: Object },
       _ondemandOpen: { type: Boolean },
       _activeCategory: { type: String },
       _historyRange: { type: String },
       _selectedTs: { type: Number },
       _mtsw: { type: Boolean },
-      _neighborSheet: { state: true },
       _neighborReport: { state: true },
-      _field: { state: true },
+      _screen: { state: true },
+      _expanded: { state: true },
+      _neighborReport: { state: true },
+      _neighborMap: { state: true },
       _onlineSheet: { state: true },
     };
   }
@@ -148,7 +148,6 @@ class MeshNodesTab extends LitElement {
     this._traceHistory = [];
     this._neighborHistory = [];
     this._positionHistory = [];
-    this._telemetryHistory = null;
     this._statsRequest = null;
     this._ondemandOpen = false;
     this._activeCategory = null;
@@ -666,9 +665,10 @@ class MeshNodesTab extends LitElement {
         this._detail = node;
         this._traceHistory = [];
         this._neighborHistory = [];
-        this._field = null;
+        this._screen = null;
+        this._neighborReport = null;
+        this._neighborMap = null;
         this._positionHistory = [];
-        this._telemetryHistory = null;
         this._statsRequest = null;
         this._ondemandOpen = false;
         this._activeCategory = null;
@@ -914,19 +914,20 @@ class MeshNodesTab extends LitElement {
     this._traceHistory = [];
     this._neighborHistory = [];
     this._positionHistory = [];
-    this._telemetryHistory = null;
     this._statsRequest = null;
     this._activeCategory = null;
+    this._screen = null;
+    this._neighborReport = null;
+    this._neighborMap = null;
   }
 
   async _showHistory(node, id) {
-    // sąsiedzi mają własne okno (minimapa, lista i historia), nie rozwijają się pod wierszem
-    if (id === "neighbors") {
-      await this._openNeighbors(node);
-      return;
-    }
+    // jak w aplikacji: historia kategorii to osobny ekran nad szczegółami węzła
     this._resetViews();
     this._activeCategory = id;
+    this._screen = id;
+    this._expanded = false;
+    this._historyRange = "24h";
     switch (id) {
       case "packets":
         this._statsRequest = { mode: "packets" };
@@ -941,6 +942,9 @@ class MeshNodesTab extends LitElement {
       case "traceroute":
         await this._loadTraceHistory(node);
         break;
+      case "neighbors":
+        this._neighborHistory = await this._loadNodeHistory(node, "neighbor_count");
+        break;
       default:
         break;
     }
@@ -952,42 +956,22 @@ class MeshNodesTab extends LitElement {
   async _askNode(node, category) {
     const payload = { node_id: node.node_id };
     if (category.id === "traceroute") {
-      this._resetViews();
-      this._activeCategory = "traceroute";
       const started = performance.now();
       const route = await this._call("traceroute", payload);
       if (route && typeof route === "object") {
         this._traceroute = { ...route, seconds: (performance.now() - started) / 1000 };
+        if (this._screen === "traceroute") await this._loadTraceHistory(node);
       }
       return;
     }
+    // jak w aplikacji: prośba nie zmienia ekranu, odpowiedź pojawia się w historii
     const done = category.telemetry
       ? await this._call("request_telemetry", { ...payload, telemetry_type: category.telemetry })
       : await this._call(category.ask, payload);
-    if (!done) {
-      return;
+    if (done && this._screen === "neighbors") {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      this._neighborHistory = await this._loadNodeHistory(node, "neighbor_count");
     }
-    if (category.noHistory) {
-      return;
-    }
-    // Odpowiedź trafia do historii osobnym zdarzeniem — dajemy jej chwilę.
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    await this._showHistory(node, category.id);
-  }
-
-  /* Kategoria wybrana, a w niej pusto — bez tej wzmianki kliknięcie wyglądałoby na martwe. */
-  _renderEmptyNote(node) {
-    const id = this._activeCategory;
-    const empty =
-      (id === "position" && !(this._positionHistory || []).length) ||
-      (id === "traceroute" && !(this._traceHistory || []).length && !this._traceroute);
-    if (!empty) {
-      return html``;
-    }
-    return html`
-      <div class="detail-section">${t(this.hass, `nodes.cat.${id}`)}</div>
-      <div class="route-note">${t(this.hass, "nodes.history.empty")}</div>
-    `;
   }
 
   /* RouteDiscovery niesie same przeskoki pośrednie — bez nadawcy i celu.
@@ -1001,14 +985,14 @@ class MeshNodesTab extends LitElement {
     this._traceHistory = [];
     this._neighborHistory = [];
     this._positionHistory = [];
-    this._telemetryHistory = null;
     this._statsRequest = null;
     this._ondemandOpen = false;
     this._activeCategory = null;
     this._notice = null;
     this._error = null;
-    this._field = null;
-    this._neighborSheet = null;
+    this._screen = null;
+    this._neighborReport = null;
+    this._neighborMap = null;
   }
 
   async _loadTraceHistory(node) {
@@ -1044,16 +1028,12 @@ class MeshNodesTab extends LitElement {
   }
 
   async _openNeighbors(node) {
-    this._neighborHistory = [];
-    this._neighborReport = null;
-    this._neighborSheet = node.node_id;
-    if (!this.entryId) {
-      return;
+    if (this._detail?.node_id !== node.node_id) {
+      this._closeDetail();
+      await this.updateComplete;
+      this._detail = node;
     }
-    const points = await this._loadNodeHistory(node, "neighbor_count");
-    if (this._neighborSheet === node.node_id) {
-      this._neighborHistory = points;
-    }
+    await this._showHistory(node, "neighbors");
   }
 
   async _loadPositionHistory(node) {
@@ -1146,71 +1126,109 @@ class MeshNodesTab extends LitElement {
     );
   }
 
-  /* Sąsiedzi węzła: minimapa tylko z nimi, lista i historia zgłoszeń. */
-  _renderNeighborSheet() {
-    const node = (this.nodes || []).find((n) => n.node_id === this._neighborSheet);
-    if (!node) return "";
+  _closeScreen() {
+    this._resetViews();
+  }
+
+  _iconButton(icon, label, action, disabled = false) {
+    return html`<button class="icon-btn" title=${label} aria-label=${label} ?disabled=${disabled} @click=${action}><ha-icon icon=${icon}></ha-icon></button>`;
+  }
+
+  /* Ekran historii jak w aplikacji: pasek tytułu, zakres czasu, wykres, pod nim lista. */
+  _screenFrame(node, id, count, { controls = "", chart = "", list = "" }) {
+    const pl = (this.hass.language || "pl").startsWith("pl");
+    const category = CATEGORIES.find((c) => c.id === id);
+    const ask = this.hass.user?.is_admin && category?.ask;
+    return html`<div class="screen ${this._expanded ? "expanded" : ""}">
+      <div class="screen-bar">
+        ${this._iconButton("mdi:arrow-left", pl ? "Wstecz" : "Back", () => this._closeScreen())}
+        <span class="screen-title"><b>${this._displayName(node)}</b>
+          <small>${t(this.hass, `nodes.cat.${id}`)}${count === null ? "" : ` (${pl ? "odczyty" : "readings"}: ${count})`}</small></span>
+        ${chart ? this._iconButton(this._expanded ? "mdi:format-list-bulleted" : "mdi:chart-bar",
+          this._expanded ? (pl ? "Pokaż listę" : "Show list") : pl ? "Powiększ wykres" : "Expand chart",
+          () => (this._expanded = !this._expanded)) : ""}
+        ${ask ? this._iconButton("mdi:refresh", t(this.hass, `nodes.cat.ask.${id}`), () => this._askNode(node, category), Boolean(this._busy)) : ""}
+      </div>
+      <div class="screen-controls">${controls}</div>
+      ${chart ? html`<div class="screen-chart">${chart}</div>` : ""}
+      <div class="screen-list">${list}</div>
+    </div>`;
+  }
+
+  /* Wykres z dotknięciem: zaznacza najbliższy wpis i przewija do niego listę. */
+  _screenChart(points, series) {
+    if (points.length < 2) {
+      const pl = (this.hass.language || "pl").startsWith("pl");
+      return html`<p class="route-note">${pl ? "Wykres pojawi się od dwóch wpisów." : "The chart appears from two entries."}</p>`;
+    }
+    return html`<div @mtsw-point=${async (e) => {
+        this._selectedTs = e.detail;
+        await this.updateComplete;
+        this.renderRoot.querySelector(".screen-list .log.on")?.scrollIntoView({ block: "nearest" });
+      }}>
+      <mesh-line-chart legend-below .points=${points} .series=${series} .selected=${this._selectedTs} .unit=${""}
+        .height=${this._expanded ? 380 : 190} .fit=${true} .language=${this.hass.language}
+        .emptyLabel=${t(this.hass, "nodes.history.empty")}></mesh-line-chart>
+    </div>`;
+  }
+
+  /* Sąsiedzi: jak w aplikacji najpierw wykres i lista zgłoszeń; mapa dopiero z okna szczegółów. */
+  _renderNeighborScreen(node) {
     const pl = (this.hass.language || "pl").startsWith("pl");
     const history = this._ranged(this._neighborHistory || []);
-    const reports = history.filter((p) => Array.isArray(p.neighbors)).reverse();
-    const chosen = reports.find((p) => p.ts === this._neighborReport);
-    const list = chosen
-      ? chosen.neighbors.map(([id, snr]) => ({ node_id: id, snr }))
-      : node.neighbors || [];
+    const points = history.map((p) => {
+      const snrs = (p.neighbors || []).map(([, snr]) => snr).filter((v) => typeof v === "number");
+      return { ...p, snr: snrs.length ? snrs.reduce((a, b) => a + b, 0) / snrs.length : null };
+    });
+    return this._screenFrame(node, "neighbors", history.length, {
+      controls: this._renderRangeBar(true),
+      chart: this._screenChart(points, [
+        { key: "count", label: t(this.hass, "nodes.history.neighbor_count"), color: "#4FC3F7" },
+        { key: "snr", label: pl ? "Średni SNR (dB)" : "Mean SNR (dB)", color: "#F5C839", axis: "right" },
+      ]),
+      list: history.length
+        ? history.slice().reverse().slice(0, 200).map((p) => html`<button class="log ${p.ts === this._selectedTs ? "on" : ""}"
+            @click=${() => {
+              this._selectedTs = p.ts;
+              if (p.neighbors) this._neighborReport = p.ts;
+            }}>
+            <span class="log-icon"><ha-icon icon=${p.neighbors ? "mdi:account-group" : "mdi:account-off-outline"}></ha-icon></span>
+            <b>${this._absoluteTime(p.ts / 1000)} - ${pl ? "Otrzymane" : "Received"}</b>
+          </button>`)
+        : html`<p class="route-note">${t(this.hass, "nodes.history.empty")}</p>`,
+    });
+  }
+
+  /* Okno wybranego zgłoszenia i mapa otwierana przyciskiem, jak w aplikacji. */
+  _renderNeighborWindows(node) {
+    const report = (this._neighborHistory || []).find((p) => p.ts === this._neighborReport);
+    if (!report) return "";
+    const pl = (this.hass.language || "pl").startsWith("pl");
+    const list = report.neighbors.map(([id, snr]) => ({ node_id: id, snr }));
     const byId = new Map((this.nodes || []).map((n) => [n.node_id, n]));
-    const missing = list.filter((nb) => !hasValidPosition(byId.get(nb.node_id))).length;
-    const snrText = (snr) =>
-      typeof snr === "number" ? html`(SNR: ${signalValue(this.hass, "snr", snr, `${snr.toFixed(1)} dB`)})` : "";
-    const close = () => {
-      this._neighborSheet = null;
-      this._neighborHistory = [];
-      this._neighborReport = null;
-    };
-    return this._renderSheet(
-      `${t(this.hass, "nodes.cat.neighbors")} — ${this._displayName(node)}`,
-      html`
-        ${this._renderNeighborMap(node, list, byId)}
-        ${chosen
-          ? html`<div class="route-note">${pl ? "Zgłoszenie z" : "Report from"} ${this._absoluteTime(chosen.ts / 1000)}
-              <button class="action" @click=${() => (this._neighborReport = null)}>${pl ? "Pokaż obecne" : "Show current"}</button></div>`
-          : ""}
-        ${list.map((nb) => html`<div class="hop-name">• ${this._fullName(nb.node_id)} ${snrText(nb.snr)}</div>`)}
-        ${list.length ? "" : html`<div class="route-note">${pl ? "Brak listy sąsiadów." : "No neighbour list."}</div>`}
-        ${missing
-          ? html`<div class="sheet-warn">
-              ${pl
+    if (this._neighborMap) {
+      const missing = list.filter((nb) => !hasValidPosition(byId.get(nb.node_id))).length;
+      return this._renderSheet(
+        `${t(this.hass, "nodes.cat.neighbors")} — ${this._displayName(node)}`,
+        html`${this._renderNeighborMap(node, list, byId)}
+          ${missing
+            ? html`<div class="sheet-warn">${pl
                 ? `Na mapie nie ma ${missing} z ${list.length} sąsiadów, bo nie znamy ich pozycji.`
-                : `${missing} of ${list.length} neighbours are not on the map: their position is unknown.`}
-            </div>`
-          : ""}
-        <div class="detail-section">${pl ? "Historia" : "History"}</div>
-        ${this._renderRangeBar(true)}
-        ${history.length > 1
-          ? html`<div class="chart-wrap">
-              <mesh-line-chart
-                .points=${history}
-                .language=${this.hass.language}
-                .height=${140}
-                .emptyLabel=${t(this.hass, "nodes.history.empty")}
-                .series=${[{ key: "count", label: t(this.hass, "nodes.history.neighbor_count"), color: "#4FC3F7" }]}
-              ></mesh-line-chart>
-            </div>`
-          : ""}
-        ${reports.length
-          ? html`<div class="position-history">
-              ${reports.slice(0, 100).map(
-                (p) => html`<div
-                  class="position-history-row ${p.ts === this._neighborReport ? "selected" : ""}"
-                  @click=${() => (this._neighborReport = p.ts === this._neighborReport ? null : p.ts)}
-                >
-                  <span>${this._absoluteTime(p.ts / 1000)}</span>
-                  <span>${pl ? "sąsiadów" : "neighbours"}: ${p.count}</span>
-                </div>`
-              )}
-            </div>`
-          : html`<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`}
-      `,
-      close
+                : `${missing} of ${list.length} neighbours are not on the map: their position is unknown.`}</div>`
+            : ""}`,
+        () => (this._neighborMap = null)
+      );
+    }
+    return this._renderSheet(
+      t(this.hass, "nodes.cat.neighbors"),
+      html`<div class="route-note">${this._absoluteTime(report.ts / 1000)}</div>
+        ${list.map((nb) => html`<div class="hop-name">• ${this._fullName(nb.node_id)}
+          ${typeof nb.snr === "number" ? html`(SNR: ${signalValue(this.hass, "snr", nb.snr, `${nb.snr.toFixed(1)} dB`)})` : ""}</div>`)}
+        ${list.length ? "" : html`<div class="route-note">${pl ? "Brak listy sąsiadów." : "No neighbour list."}</div>`}
+        ${list.length && hasValidPosition(node)
+          ? html`<div class="sheet-actions"><button class="sheet-button" @click=${() => (this._neighborMap = true)}>${pl ? "Pokaż na mapie" : "Show on map"}</button></div>`
+          : ""}`,
+      () => (this._neighborReport = null)
     );
   }
 
@@ -1295,45 +1313,34 @@ class MeshNodesTab extends LitElement {
     });
   }
 
-  _renderTraceHistory() {
-    if (!this._traceHistory || !this._traceHistory.length) {
-      return html``;
-    }
-    const points = this._traceHopPoints();
-    return html`
-      <div class="detail-section">${t(this.hass, "nodes.traceroute.history")}</div>
-      ${points.length >= 2
-        ? html`
-            <div class="route-note">${t(this.hass, "nodes.traceroute.chart_note")}</div>
-            <div class="chart-wrap">
-              <mesh-line-chart
-                .points=${points}
-                .language=${this.hass.language}
-                .unit=${""}
-                .height=${140}
-                .fit=${true}
-                .emptyLabel=${t(this.hass, "nodes.history.empty")}
-                .series=${[
-                  { key: "towards", label: t(this.hass, "nodes.traceroute.hops_towards"), color: "#4FC3F7" },
-                  { key: "back", label: t(this.hass, "nodes.traceroute.hops_back"), color: "#F5C839" },
-                ]}
-              ></mesh-line-chart>
-            </div>
-          `
-        : ""}
-      <div class="trace-history">
-        ${this._traceHistory
-          .slice()
-          .reverse()
-          .map(
-            (entry) => html`
-              <button class="trace-history-item" @click=${() => (this._traceroute = entry.route)}>
-                ${this._absoluteTime(entry.ts / 1000)}
-              </button>
-            `
-          )}
-      </div>
-    `;
+  _renderTraceScreen(node) {
+    const pl = (this.hass.language || "pl").startsWith("pl");
+    const history = this._ranged(this._traceHistory || []);
+    const points = this._ranged(this._traceHopPoints());
+    return this._screenFrame(node, "traceroute", history.length, {
+      controls: this._renderRangeBar(true),
+      chart: this._screenChart(points, [
+        { key: "towards", label: t(this.hass, "nodes.traceroute.hops_towards"), color: "#4FC3F7" },
+        { key: "back", label: t(this.hass, "nodes.traceroute.hops_back"), color: "#66BB6A" },
+      ]),
+      list: history.length
+        ? history.slice().reverse().map((entry) => {
+            const route = entry.route || {};
+            const hops = (route.route || []).length;
+            const back = Array.isArray(route.routeBack) ? route.routeBack.length : null;
+            return html`<button class="log ${entry.ts === this._selectedTs ? "on" : ""}"
+              @click=${() => {
+                this._selectedTs = entry.ts;
+                this._traceroute = route;
+              }}>
+              <span class="log-icon"><ha-icon icon="mdi:routes"></ha-icon></span>
+              <span><b>${this._absoluteTime(entry.ts / 1000)}</b>
+                <small>${hops ? `${pl ? "Przez przekaźniki" : "Through relays"}: ${hops}` : t(this.hass, "nodes.traceroute.direct")}</small>
+                <small>${t(this.hass, "nodes.traceroute.hops_towards")}: ${hops}${back === null ? "" : ` · ${t(this.hass, "nodes.traceroute.hops_back")}: ${back}`}</small></span>
+            </button>`;
+          })
+        : html`<p class="route-note">${t(this.hass, "nodes.history.empty")}</p>`,
+    });
   }
 
   /* Zakres historii jak w aplikacji (1 godz., 1 dzień, 7 dni…); "all" = wszystko, co zapisano. */
@@ -1359,7 +1366,7 @@ class MeshNodesTab extends LitElement {
   }
 
   _renderRangeBar(force = false) {
-    if (!force && this._activeCategory !== "position") {
+    if (!force) {
       return html``;
     }
     return html`
@@ -1399,7 +1406,7 @@ class MeshNodesTab extends LitElement {
 
   /* Minimapa pozycji węzła (jak w aplikacji); przy historii pozycji zastępuje ją mapa ze śladem. */
   _renderMiniMap(node) {
-    if (this._activeCategory === "position" || !validPoint(node)) {
+    if (!validPoint(node)) {
       return html``;
     }
     const url = `https://www.openstreetmap.org/?mlat=${node.latitude}&mlon=${node.longitude}#map=16/${node.latitude}/${node.longitude}`;
@@ -1417,113 +1424,79 @@ class MeshNodesTab extends LitElement {
     `;
   }
 
-  _renderPositionHistory() {
-    if (!this._positionHistory || !this._positionHistory.length) {
-      return html``;
-    }
-    const ranged = this._ranged(this._positionHistory);
+  _renderPositionScreen(node) {
+    const ranged = this._ranged(this._positionHistory || []);
     const track = ranged.filter((p) => !p.empty && validPoint(p));
-    return html`
-      <div class="detail-section">${t(this.hass, "nodes.cat.position")}</div>
-      ${this._renderRangeBar()}
-      ${track.length
+    return this._screenFrame(node, "position", ranged.length, {
+      controls: this._renderRangeBar(true),
+      chart: track.length
         ? html`<mesh-mini-map
             .points=${track}
             .track=${true}
-            .height=${240}
+            .height=${this._expanded ? 420 : 240}
             .selected=${this._selectedTs}
             .dark=${Boolean(this.hass && this.hass.themes && this.hass.themes.darkMode)}
             @point-select=${(e) => (this._selectedTs = e.detail.ts)}
           ></mesh-mini-map>`
-        : ""}
-      ${ranged.length
-        ? ""
-        : html`<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`}
-      <div class="position-history">
-        ${ranged
-          .slice()
-          .reverse()
-          .slice(0, 100)
-          .map(
-            (p) => html`
-              <div
-                class="position-history-row ${p.ts === this._selectedTs ? "selected" : ""}"
-                @click=${() => (this._selectedTs = p.ts)}
-              >
-                <span>${this._absoluteTime(p.ts / 1000)}</span>
-                ${p.empty || p.latitude === null || p.latitude === undefined
-                  ? html`<span>${t(this.hass, "nodes.history.position_empty")}</span><span>—</span>`
-                  : html`<span>${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}</span>
-                <span>${p.altitude !== null && p.altitude !== undefined ? `${p.altitude} m` : "—"}</span>`}
-              </div>
-            `
-          )}
-      </div>
-    `;
+        : "",
+      list: ranged.length
+        ? html`<div class="position-history">${ranged.slice().reverse().slice(0, 100).map(
+            (p) => html`<div class="position-history-row ${p.ts === this._selectedTs ? "selected" : ""}" @click=${() => (this._selectedTs = p.ts)}>
+              <span>${this._absoluteTime(p.ts / 1000)}</span>
+              ${p.empty || p.latitude === null || p.latitude === undefined
+                ? html`<span>${t(this.hass, "nodes.history.position_empty")}</span><span>—</span>`
+                : html`<span>${Number(p.latitude).toFixed(5)}, ${Number(p.longitude).toFixed(5)}</span>
+                    <span>${p.altitude !== null && p.altitude !== undefined ? `${p.altitude} m` : "—"}</span>`}
+            </div>`
+          )}</div>`
+        : html`<p class="route-note">${t(this.hass, "nodes.history.empty")}</p>`,
+    });
   }
 
-  _renderTelemetryHistory() {
-    const view = this._telemetryHistory;
-    if (!view) {
-      return html``;
+  /* Ekran wybranej kategorii, nad szczegółami węzła. */
+  _renderScreen(node) {
+    const id = this._screen;
+    if (!id) return "";
+    let body;
+    if (METRIC_VIEWS[id]) {
+      body = html`<mtsw-health-metrics screen .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes}
+          .embed=${{ node, metric: METRIC_VIEWS[id] }} @mtsw-screen-close=${() => this._closeScreen()}>
+          ${id === "host" && this._statsRequest
+            ? html`<mesh-node-stats slot="extra" .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}
+                .request=${this._statsRequest} .summaryOnly=${true}></mesh-node-stats>`
+            : ""}
+        </mtsw-health-metrics>`;
+    } else if (id === "neighbors") {
+      body = this._renderNeighborScreen(node);
+    } else if (id === "traceroute") {
+      body = this._renderTraceScreen(node);
+    } else if (id === "position") {
+      body = this._renderPositionScreen(node);
+    } else {
+      body = this._screenFrame(node, id, null, {
+        list: this._statsRequest
+          ? html`<mesh-node-stats .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id} .request=${this._statsRequest}></mesh-node-stats>`
+          : "",
+      });
     }
-    const title = html`<div class="detail-section">${t(this.hass, view.titleKey)}</div>`;
-    const note = view.noteKey ? html`<div class="route-note">${t(this.hass, view.noteKey)}</div>` : "";
-    // Osobny wykres z własną skalą dla każdego parametru; napięcie i prąd
-    // z pakietu środowiskowego, urządzenia i mocy trafiają na wspólny wykres
-    // tej samej wielkości (jako osobne linie).
-    const ranged = {};
-    for (const [key, points] of Object.entries(view.hist)) {
-      ranged[key] = this._ranged(points);
-    }
-    const charts = buildTelemetryCharts(ranged, (key) => t(this.hass, key));
-
-    if (!charts.length) {
-      return html`${title}${note}<div class="route-note">${t(this.hass, "nodes.history.empty")}</div>`;
-    }
-
-    return html`
-      ${title}${note}
-      ${this._renderRangeBar()}
-      ${charts.map(
-        (chart) => html`
-          <div class="chart-wrap">
-            <mesh-line-chart
-              .points=${chart.points}
-              .language=${this.hass.language}
-              .unit=${chart.unit}
-              .height=${140}
-              .fit=${true}
-              .emptyLabel=${t(this.hass, "nodes.history.empty")}
-              .series=${chart.series}
-            ></mesh-line-chart>
-          </div>
-        `
-      )}
-    `;
+    return html`<div class="screen-layer">${body}</div>`;
   }
 
   /* Kafelek odczytu w karcie Telemetria. */
-  /* chart: wykres z historią tego pola; wtedy kafelek otwiera okno z listą odczytów. */
-  _tile(icon, label, value, unit, digits = 0, chart = "") {
+  _tile(icon, label, value, unit, digits = 0) {
     if (typeof value !== "number") return "";
-    const body = html`<ha-icon icon=${icon}></ha-icon>
-      <span><small>${label}</small><b>${this._cardValue(value, unit, digits)}</b></span>`;
-    const category = this._tileCategory;
-    return chart
-      ? html`<button class="tile link" @click=${() => (this._field = { chart, label, category })}>${body}</button>`
-      : html`<div class="tile">${body}</div>`;
+    return html`<div class="tile"><ha-icon icon=${icon}></ha-icon>
+      <span><small>${label}</small><b>${this._cardValue(value, unit, digits)}</b></span></div>`;
   }
 
   _categoryTiles(node, id) {
-    this._tileCategory = id;
     const pl = (this.hass.language || "").startsWith("pl");
     if (id === "device") {
       return [
-        this._tile("mdi:battery", pl ? "Bateria" : "Battery", node.battery_level, "%", 0, "battery"),
-        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.voltage, " V", 2, "voltage"),
-        this._tile("mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, "%", 1, "airtime"),
-        this._tile("mdi:waves", "AirUtil", node.air_util_tx, "%", 1, "airtime"),
+        this._tile("mdi:battery", pl ? "Bateria" : "Battery", node.battery_level, "%", 0),
+        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.voltage, " V", 2),
+        this._tile("mdi:signal-cellular-outline", "ChUtil", node.channel_utilization, "%", 1),
+        this._tile("mdi:waves", "AirUtil", node.air_util_tx, "%", 1),
       ];
     }
     const num = (v) => typeof v === "number";
@@ -1535,90 +1508,66 @@ class MeshNodesTab extends LitElement {
         dew = (243.12 * g) / (17.62 - g);
       }
       return [
-        this._tile("mdi:thermometer", "Temp.", temp, "°C", 1, "temperature"),
-        this._tile("mdi:water-percent", pl ? "Wilg." : "Hum.", hum, "%", 0, "humidity"),
-        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2, "voltage"),
+        this._tile("mdi:thermometer", "Temp.", temp, "°C", 1),
+        this._tile("mdi:water-percent", pl ? "Wilg." : "Hum.", hum, "%", 0),
+        this._tile("mdi:flash", pl ? "Nap." : "Volt.", node.supply_voltage, " V", 2),
         this._tile("mdi:thermometer-water", pl ? "Punkt rosy" : "Dew point", dew, "°C"),
-        this._tile("mdi:gauge", pl ? "Ciśnienie" : "Pressure", node.pressure, " hPa", 0, "pressure"),
-        this._tile("mdi:current-dc", pl ? "Prąd" : "Current", node.current, " mA", 1, "current"),
-        this._tile("mdi:weather-windy", pl ? "Wiatr" : "Wind", num(node.wind_speed) ? node.wind_speed * 3.6 : null, " km/h", 1, "wind"),
-        this._tile("mdi:compass", pl ? "Kierunek wiatru" : "Wind direction", node.wind_direction, "°", 0, "wind_direction"),
-        this._tile("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1, "wind"),
-        this._tile("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1, "wind"),
-        this._tile("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1, "rain"),
-        this._tile("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1, "rain"),
-        this._tile("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx", 0, "light"),
-        this._tile("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx", 0, "light"),
-        this._tile("mdi:remote", "IR", node.ir_lux, " lx", 0, "light"),
-        this._tile("mdi:sun-wireless", "UV", node.uv_lux, "", 1, "uv"),
-        this._tile("mdi:radioactive", pl ? "Promieniowanie" : "Radiation", node.radiation, " µR/h", 1, "radiation"),
-        this._tile("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm", 0, "distance"),
-        this._tile("mdi:weight", pl ? "Waga" : "Weight", node.weight, " kg", 1, "weight"),
-        this._tile("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1, "soil_temperature"),
-        this._tile("mdi:sprout", pl ? "Wilg. gleby" : "Soil humidity", node.soil_moisture, "%", 0, "soil_moisture"),
-        this._tile("mdi:air-filter", "IAQ", node.iaq || null, "", 0, "iaq"),
-        this._tile("mdi:molecule", pl ? "Opór gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2, "gas"),
-        ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1, "one_wire")),
+        this._tile("mdi:gauge", pl ? "Ciśnienie" : "Pressure", node.pressure, " hPa", 0),
+        this._tile("mdi:current-dc", pl ? "Prąd" : "Current", node.current, " mA", 1),
+        this._tile("mdi:weather-windy", pl ? "Wiatr" : "Wind", num(node.wind_speed) ? node.wind_speed * 3.6 : null, " km/h", 1),
+        this._tile("mdi:compass", pl ? "Kierunek wiatru" : "Wind direction", node.wind_direction, "°", 0),
+        this._tile("mdi:speedometer", pl ? "Poryw" : "Gust", node.wind_gust ? node.wind_gust * 3.6 : null, " km/h", 1),
+        this._tile("mdi:weather-windy-variant", pl ? "Cisza" : "Lull", node.wind_lull ? node.wind_lull * 3.6 : null, " km/h", 1),
+        this._tile("mdi:weather-rainy", pl ? "Deszcz 1 h" : "Rain 1 h", node.rainfall_1h, " mm", 1),
+        this._tile("mdi:weather-pouring", pl ? "Deszcz 24 h" : "Rain 24 h", node.rainfall_24h, " mm", 1),
+        this._tile("mdi:white-balance-sunny", pl ? "Światło" : "Light", node.lux, " lx", 0),
+        this._tile("mdi:white-balance-sunny", pl ? "Światło białe" : "White light", node.white_lux, " lx", 0),
+        this._tile("mdi:remote", "IR", node.ir_lux, " lx", 0),
+        this._tile("mdi:sun-wireless", "UV", node.uv_lux, "", 1),
+        this._tile("mdi:radioactive", pl ? "Promieniowanie" : "Radiation", node.radiation, " µR/h", 1),
+        this._tile("mdi:ruler", pl ? "Dystans" : "Range", node.distance_mm, " mm", 0),
+        this._tile("mdi:weight", pl ? "Waga" : "Weight", node.weight, " kg", 1),
+        this._tile("mdi:thermometer-lines", pl ? "Gleba" : "Soil", node.soil_temperature, "°C", 1),
+        this._tile("mdi:sprout", pl ? "Wilg. gleby" : "Soil humidity", node.soil_moisture, "%", 0),
+        this._tile("mdi:air-filter", "IAQ", node.iaq || null, "", 0),
+        this._tile("mdi:molecule", pl ? "Opór gazu" : "Gas resistance", node.gas_resistance, " MΩ", 2),
+        ...(node.one_wire || []).map((v, i) => this._tile("mdi:thermometer", `Temp. ${i + 1}`, v, "°C", 1)),
       ];
     }
     if (id === "power") {
       return (node.power_channels || []).flatMap((c) => [
-        this._tile("mdi:flash", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.voltage, " V", 2, "voltage"),
-        this._tile("mdi:current-dc", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.current, " mA", 1, "current"),
+        this._tile("mdi:flash", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.voltage, " V", 2),
+        this._tile("mdi:current-dc", `${pl ? "Kan." : "Ch."} ${c.channel}`, c.current, " mA", 1),
       ]);
     }
     if (id === "air") {
       return [
-        this._tile("mdi:molecule-co2", "CO2", node.co2, " ppm", 0, "co2"),
-        this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³", 0, "pm"),
-        this._tile("mdi:blur", "PM2.5", node.pm25, " µg/m³", 0, "pm"),
-        this._tile("mdi:blur", "PM10", node.pm100, " µg/m³", 0, "pm"),
-        this._tile("mdi:blur", pl ? "PM1.0 środow." : "PM1.0 env.", node.pm10_env, " µg/m³", 0, "pm"),
-        this._tile("mdi:blur", pl ? "PM2.5 środow." : "PM2.5 env.", node.pm25_env, " µg/m³", 0, "pm"),
-        this._tile("mdi:blur", pl ? "PM10 środow." : "PM10 env.", node.pm100_env, " µg/m³", 0, "pm"),
-        ...Object.entries(node.particles || {}).map(([size, v]) => this._tile("mdi:grain", `${pl ? "Cząstki" : "Particles"} ${size} µm`, v, "", 0, "particles")),
+        this._tile("mdi:molecule-co2", "CO2", node.co2, " ppm", 0),
+        this._tile("mdi:blur", "PM1.0", node.pm10, " µg/m³", 0),
+        this._tile("mdi:blur", "PM2.5", node.pm25, " µg/m³", 0),
+        this._tile("mdi:blur", "PM10", node.pm100, " µg/m³", 0),
+        this._tile("mdi:blur", pl ? "PM1.0 środow." : "PM1.0 env.", node.pm10_env, " µg/m³", 0),
+        this._tile("mdi:blur", pl ? "PM2.5 środow." : "PM2.5 env.", node.pm25_env, " µg/m³", 0),
+        this._tile("mdi:blur", pl ? "PM10 środow." : "PM10 env.", node.pm100_env, " µg/m³", 0),
+        ...Object.entries(node.particles || {}).map(([size, v]) => this._tile("mdi:grain", `${pl ? "Cząstki" : "Particles"} ${size} µm`, v, "", 0)),
       ];
     }
     if (id === "host") {
       return [
-        this._tile("mdi:cpu-64-bit", "CPU", node.cpu_usage, "%", 0, "cpu"),
-        this._tile("mdi:memory", "RAM", node.ram_percent, "%", 0, "heap"),
-        this._tile("mdi:harddisk", "Flash", node.flash_percent, "%", 0, "flash"),
-        this._tile("mdi:memory", pl ? "Wolna pamięć" : "Free memory", node.host_freemem_mb, " MB", 0, "host_memory"),
-        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolny dysk" : "Free disk"} ${i + 1}`, v, " GB", 1, "host_disk")),
-        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]} min`, v, "", 2, "host_load")),
+        this._tile("mdi:cpu-64-bit", "CPU", node.cpu_usage, "%", 0),
+        this._tile("mdi:memory", "RAM", node.ram_percent, "%", 0),
+        this._tile("mdi:harddisk", "Flash", node.flash_percent, "%", 0),
+        this._tile("mdi:memory", pl ? "Wolna pamięć" : "Free memory", node.host_freemem_mb, " MB", 0),
+        ...(node.host_disk_gb || []).map((v, i) => this._tile("mdi:harddisk", `${pl ? "Wolny dysk" : "Free disk"} ${i + 1}`, v, " GB", 1)),
+        ...(node.host_load || []).map((v, i) => this._tile("mdi:gauge", `${pl ? "Obciążenie" : "Load"} ${[1, 5, 15][i]} min`, v, "", 2)),
       ];
     }
     if (id === "pax") {
       return node.pax_ble || node.pax_wifi
-        ? [this._tile("mdi:bluetooth", "PAX BLE", node.pax_ble || 0, "", 0, "pax"), this._tile("mdi:wifi", "PAX WiFi", node.pax_wifi || 0, "", 0, "pax")]
+        ? [this._tile("mdi:bluetooth", "PAX BLE", node.pax_ble || 0, "", 0), this._tile("mdi:wifi", "PAX WiFi", node.pax_wifi || 0, "", 0)]
         : [];
     }
     return [];
-  }
-
-  /* Wynik wybranej kategorii — pod jej wierszem, jak w aplikacji. */
-  _renderCategoryResult(node) {
-    const embed = METRIC_VIEWS[this._activeCategory] || "";
-    return html`
-      ${this._activeCategory === "host" && this._statsRequest
-        ? html`<mesh-node-stats .hass=${this.hass} .entryId=${this.entryId} .nodeId=${node.node_id}
-            .request=${this._statsRequest} .summaryOnly=${true}></mesh-node-stats>`
-        : ""}
-      ${embed
-        ? html`<mtsw-health-metrics .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes} .embed=${{ node, metric: embed }}></mtsw-health-metrics>`
-        : ""}
-      ${this._renderTraceroute(node)} ${this._renderTraceHistory()}
-      ${this._renderPositionHistory()} ${this._renderTelemetryHistory()} ${this._renderEmptyNote(node)}
-      ${this._statsRequest && this._activeCategory === "packets"
-        ? html`<mesh-node-stats
-            .hass=${this.hass}
-            .entryId=${this.entryId}
-            .nodeId=${node.node_id}
-            .request=${this._statsRequest}
-          ></mesh-node-stats>`
-        : ""}
-    `;
   }
 
   _renderTelemetryCard(node) {
@@ -1628,18 +1577,17 @@ class MeshNodesTab extends LitElement {
       <h3>${(this.hass.language || "").startsWith("pl") ? "Telemetria" : "Telemetry"}</h3>
       ${CATEGORIES.filter((c) => c.id !== "position").map((category) => {
         const tiles = this._categoryTiles(node, category.id).filter(Boolean);
-        const active = this._activeCategory === category.id;
         return html`<div class="cat">
           <div class="cat-row">
             <ha-icon icon=${CATEGORY_ICONS[category.id] || "mdi:chart-line"}></ha-icon>
             <span>${tr(`nodes.cat.${category.id}`)}</span>
             ${category.noHistory ? html`<span class="round-space"></span>` : html`<button
-              class="round ${active ? "on" : ""}"
+              class="round"
               title=${tr("nodes.cat.history")}
               ?disabled=${busy}
-              @click=${() => (active ? this._resetViews() : this._showHistory(node, category.id))}
+              @click=${() => this._showHistory(node, category.id)}
             >
-              <ha-icon icon=${active ? "mdi:close" : "mdi:chart-line"}></ha-icon>
+              <ha-icon icon="mdi:chart-line"></ha-icon>
             </button>`}
             ${category.ask || category.telemetry
               ? html`<button
@@ -1653,12 +1601,6 @@ class MeshNodesTab extends LitElement {
               : html`<span class="round-space"></span>`}
           </div>
           ${tiles.length ? html`<div class="tiles">${tiles}</div>` : ""}
-          ${this._field?.category === category.id
-            ? html`<mtsw-health-metrics .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes}
-                .embed=${{ node, metric: METRIC_VIEWS[category.id], field: this._field.chart, title: this._field.label }}
-                @mtsw-field-close=${() => (this._field = null)}></mtsw-health-metrics>`
-            : ""}
-          ${active ? this._renderCategoryResult(node) : ""}
         </div>`;
       })}
       ${this._renderPositionRow(node)}
@@ -1667,15 +1609,14 @@ class MeshNodesTab extends LitElement {
 
   _renderPositionRow(node) {
     const category = CATEGORIES.find((c) => c.id === "position");
-    const active = this._activeCategory === "position";
     const busy = Boolean(this._busy);
     return html`<div class="cat">
       <div class="cat-row">
         <ha-icon icon="mdi:map-marker"></ha-icon>
         <span>${t(this.hass, "nodes.cat.position")}</span>
-        <button class="round ${active ? "on" : ""}" title=${t(this.hass, "nodes.cat.history")} ?disabled=${busy}
-          @click=${() => (active ? this._resetViews() : this._showHistory(node, "position"))}>
-          <ha-icon icon=${active ? "mdi:close" : "mdi:chart-line"}></ha-icon>
+        <button class="round" title=${t(this.hass, "nodes.cat.history")} ?disabled=${busy}
+          @click=${() => this._showHistory(node, "position")}>
+          <ha-icon icon="mdi:chart-line"></ha-icon>
         </button>
         ${category && (category.ask || category.telemetry)
           ? html`<button class="round" title=${t(this.hass, "nodes.cat.ask.position")} ?disabled=${busy}
@@ -1683,7 +1624,6 @@ class MeshNodesTab extends LitElement {
           : html`<span class="round-space"></span>`}
       </div>
       ${this._renderMiniMap(node)}
-      ${active ? this._renderCategoryResult(node) : ""}
     </div>`;
   }
 
@@ -1742,7 +1682,8 @@ class MeshNodesTab extends LitElement {
 
     return html`
       <div class="scrim detail" @click=${() => this._closeDetail()}>
-        <div class="dialog node-detail" @click=${(e) => e.stopPropagation()}>
+        <div class="dialog node-detail ${this._screen ? "with-screen" : ""}" @click=${(e) => e.stopPropagation()}>
+          ${this._renderScreen(node)}
           <div class="dialog-header">
             <button class="close" @click=${() => this._closeDetail()}><ha-icon icon="mdi:arrow-left"></ha-icon></button>
             <span class="title"
@@ -1926,7 +1867,8 @@ class MeshNodesTab extends LitElement {
               <div class="node-grid">${nodes.map((node) => this._renderRow(node))}</div>
             `}
       </div>
-      ${this._renderNeighborSheet()}
+      ${this._current() ? this._renderNeighborWindows(this._current()) : ""}
+      ${this._current() ? this._renderTraceroute(this._current()) : ""}
       ${this._renderOnlineSheet()}
       ${this._renderAddContact()}
       ${this._current()
@@ -1940,6 +1882,7 @@ class MeshNodesTab extends LitElement {
     return [
       layoutStyles,
       emptyStateStyles,
+      screenStyles,
       css`
         .sort-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
         .sort-bar button { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
@@ -2579,6 +2522,15 @@ class MeshNodesTab extends LitElement {
         .dialog.sheet { border-radius: 28px; width: min(520px, 100%); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); color: var(--primary-text-color); }
         .sheet .dialog-header { border-bottom: none; font-size: 22px; font-weight: 700; }
         .sheet .dialog-body { padding: 0 20px 18px; font-size: 15px; }
+        .node-detail { position: relative; }
+        .dialog.with-screen { height: 92vh; }
+        .screen-layer { position: absolute; inset: 0; z-index: 5; border-radius: inherit; overflow: hidden; background: var(--primary-background-color, var(--card-background-color)); }
+        .screen-layer mtsw-health-metrics { display: block; height: 100%; }
+        .log { display: flex; align-items: center; gap: 16px; width: 100%; box-sizing: border-box; min-height: 64px; margin-bottom: 8px; padding: 10px 14px; border: 2px solid transparent; border-radius: 16px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; text-align: start; cursor: pointer; }
+        .log.on { border-color: var(--primary-color); }
+        .log span { display: flex; flex-direction: column; min-width: 0; }
+        .log small { color: var(--secondary-text-color); }
+        .log .log-icon { flex: none; width: 40px; height: 40px; box-sizing: border-box; border: 1.5px solid var(--primary-color); border-radius: 50%; align-items: center; justify-content: center; color: var(--primary-color); }
         .sheet-title { font-weight: 600; margin: 14px 0 8px; }
         .hop-name { padding: 3px 0; overflow-wrap: anywhere; }
         .hop-snr { color: var(--primary-color); font-weight: 600; padding: 2px 0; }
