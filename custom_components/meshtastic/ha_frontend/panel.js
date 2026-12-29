@@ -768,8 +768,8 @@ class MeshtasticPanel extends LitElement {
       this.renderRoot.querySelector("mtsw-sos")?.testAlarm(name);
       return;
     }
-    if (kind === "sos-open") {
-      this.renderRoot.querySelector("mtsw-sos")?.openPanel();
+    if (kind === "sos-start") {
+      this.renderRoot.querySelector("mtsw-sos")?.startNow();
       return;
     }
     if (kind === "sos-settings") {

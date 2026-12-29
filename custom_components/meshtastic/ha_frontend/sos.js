@@ -33,7 +33,7 @@ const STRINGS = {
     keepTitle: "Usuwaj stare wpisy automatycznie", keepNever: "Nigdy", keepDays: "Po {n} dniach", historyExport: "Zapisz historię do pliku",
     sBar: "Przycisk SOS na górnym pasku", barNote: "Czerwony przycisk SOS na górnym pasku otwiera okno SOS. Wybierz karty, na których ma być widoczny.", barShow: "Pokazuj przycisk SOS na górnym pasku",
     bar_radio: "Radio", bar_messages: "Wiadomości", bar_nodes: "Węzły", bar_health: "Zdrowie sieci", bar_map: "Mapa", bar_settings: "Ustawienia",
-    open: "Otwórz SOS",
+    bigHold: "Przytrzymaj, aby wysłać",
     title: "SOS", warning: "SOS w panelu nie zastępuje numeru alarmowego 112. Wiadomość dojdzie tylko, gdy ktoś jest w zasięgu sieci i ma włączone radio.",
     to: "Wyślę do", nobody: "Nie wybrano żadnego adresata. Wybierz go w ustawieniach SOS.", channel: "kanał",
     hold: "Przytrzymaj {s} s, aby wysłać SOS", holding: "Trzymaj…", stop: "Przerwij powtarzanie", stopNote: "Wysłanych wiadomości nie da się cofnąć.",
@@ -69,7 +69,7 @@ const STRINGS = {
     keepTitle: "Remove old entries by themselves", keepNever: "Never", keepDays: "After {n} days", historyExport: "Save the history to a file",
     sBar: "SOS button in the top bar", barNote: "The red SOS button in the top bar opens the SOS window. Choose the tabs where it is shown.", barShow: "Show the SOS button in the top bar",
     bar_radio: "Radio", bar_messages: "Messages", bar_nodes: "Nodes", bar_health: "Network health", bar_map: "Map", bar_settings: "Settings",
-    open: "Open SOS",
+    bigHold: "Hold to send",
     title: "SOS", warning: "SOS in this panel does not replace the emergency number 112. A message arrives only if someone is within reach of the network with a radio switched on.",
     to: "It will go to", nobody: "No recipient is chosen. Choose one in the SOS settings.", channel: "channel",
     hold: "Hold {s} s to send SOS", holding: "Keep holding…", stop: "Stop repeating", stopNote: "Messages already sent cannot be taken back.",
@@ -118,6 +118,16 @@ function beep(style = "siren") {
 function nodeName(nodes, num) {
   const node = (nodes || []).find((n) => n.node_id === num);
   return (node && (node.long_name || node.short_name)) || `!${num.toString(16).padStart(8, "0")}`;
+}
+
+/* Plakietka węzła jak na liście węzłów: krótka nazwa na kolorze wyliczonym z numeru. */
+function nodeBadge(nodes, num) {
+  const node = (nodes || []).find((n) => n.node_id === num);
+  const value = num >>> 0;
+  const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+  const short = (node && node.short_name) || value.toString(16).padStart(8, "0").slice(-4);
+  return html`<span class="badge" style=${`background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}`}>${short}</span>`;
 }
 
 function channelName(channels, index, word) {
@@ -289,6 +299,14 @@ class MtswSos extends LitElement {
     return channelName(this.channels, index, this._text("channel"));
   }
 
+  /* Duży przycisk w ustawieniach: wysyła i otwiera okno z postępem. Przy widocznym alarmie nic nie wysyła. */
+  startNow() {
+    if (this._alert()) return;
+    this._error = "";
+    this._open = true;
+    this._call({ action: "start" });
+  }
+
   /* Próba alarmu z ekranu ustawień: nic nie wysyła. */
   testAlarm(style) {
     this._open = false;
@@ -423,6 +441,7 @@ class MtswSosSettings extends LitElement {
       _channels: { state: true },
       _nodes: { state: true },
       _picking: { state: true },
+      _holding: { state: true },
       _query: { state: true },
       _error: { state: true },
     };
@@ -485,8 +504,44 @@ class MtswSosSettings extends LitElement {
     return html`<h4>${title}</h4><div class="card">${body}</div>`;
   }
 
-  _openSos() {
-    this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: "sos-open" }, bubbles: true, composed: true }));
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._release();
+  }
+
+  _start() {
+    this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: "sos-start" }, bubbles: true, composed: true }));
+  }
+
+  _press(seconds) {
+    if (this._holding) return;
+    this._holding = true;
+    this._holdTimer = setTimeout(() => {
+      this._holding = false;
+      this._start();
+    }, seconds * 1000);
+  }
+
+  _release() {
+    clearTimeout(this._holdTimer);
+    this._holding = false;
+  }
+
+  /* Duży czerwony przycisk jak na ekranie SOS w aplikacji. */
+  _renderBig(config) {
+    const seconds = config.hold_seconds;
+    return html`<div class="bigwrap">
+      <button class="sosbig ${this._holding ? "holding" : ""}" style="--hold:${seconds}s" ?disabled=${!config.channels.length && !config.nodes.length}
+        @click=${() => !seconds && this._start()}
+        @pointerdown=${(e) => seconds && e.button === 0 && this._press(seconds)}
+        @pointerup=${() => this._release()}
+        @pointerleave=${() => this._release()}
+        @pointercancel=${() => this._release()}
+        @contextmenu=${(e) => e.preventDefault()}>
+        <svg aria-hidden="true"><rect pathLength="100"></rect></svg>
+        <b>SOS</b><span>${this._text(seconds ? "bigHold" : "tapSend")}</span>
+      </button>
+    </div>`;
   }
 
   _tryAlarm(style) {
@@ -533,7 +588,7 @@ class MtswSosSettings extends LitElement {
     if (!config.alarm_nodes.length) return "";
     return html`<p class="label">${this._text("styleTitle")}</p>
       <p>${this._text("styleNote")}</p>
-      ${config.alarm_nodes.map((num) => html`<p class="label">${nodeName(this._nodes || [], num)}</p>
+      ${config.alarm_nodes.map((num) => html`<p class="label">${nodeBadge(this._nodes || [], num)} ${nodeName(this._nodes || [], num)}</p>
         <div class="chips">${["siren", "bell", "silent"].map((style) =>
           this._chip(this._text(style), (config.alarm_styles[num] || "siren") === style, () =>
             this._set({ alarm_styles: { ...this._data.config.alarm_styles, [num]: style } })))}</div>`)}`;
@@ -557,21 +612,21 @@ class MtswSosSettings extends LitElement {
     const query = (this._query || "").trim().toLowerCase();
     return html`
       ${chosen.length
-        ? html`<div class="chips">${chosen.map((num) => this._chip(`${nodeName(nodes, num)}  ✕`, true, () => this._set({ [key]: chosen.filter((n) => n !== num) })))}</div>`
+        ? html`<div class="chips">${chosen.map((num) => this._chip(html`${nodeBadge(nodes, num)} ${nodeName(nodes, num)}  ✕`, false, () => this._set({ [key]: chosen.filter((n) => n !== num) })))}</div>`
         : html`<p>${this._text("nodesNone")}</p>`}
       ${missing.length
         ? html`<p class="error">${this._text("nodesMissing", missing.map((n) => nodeName([], n)).join(", "))}</p>
             <button class="plain" @click=${() => this._set({ [key]: chosen.filter((n) => !missing.includes(n)) })}>${this._text("removeMissing")}</button>`
         : ""}
-      <button class="primary" @click=${() => { this._picking = this._picking === key ? null : key; this._query = ""; }}>${this._text(this._picking === key ? "done" : "nodesPick")}</button>
+      <div class="buttons"><button class="action" @click=${() => { this._picking = this._picking === key ? null : key; this._query = ""; }}>${this._text(this._picking === key ? "done" : "nodesPick")}</button></div>
       ${this._picking === key
         ? html`<input class="field" type="search" placeholder=${this._text("nodesSearch")} .value=${this._query || ""} @input=${(e) => (this._query = e.target.value)} />
             <div class="picker">
               ${nodes.length ? "" : html`<p>${this._text("nodesEmpty")}</p>`}
               ${nodes
-                .filter((n) => !query || nodeName(nodes, n.node_id).toLowerCase().includes(query))
+                .filter((n) => !query || `${nodeName(nodes, n.node_id)} ${n.short_name || ""}`.toLowerCase().includes(query))
                 .map((n) => html`<label class="row"><input type="checkbox" .checked=${chosen.includes(n.node_id)} @change=${(e) =>
-                  this._set({ [key]: e.target.checked ? [...chosen, n.node_id] : chosen.filter((x) => x !== n.node_id) })} />${nodeName(nodes, n.node_id)}</label>`)}
+                  this._set({ [key]: e.target.checked ? [...chosen, n.node_id] : chosen.filter((x) => x !== n.node_id) })} />${nodeBadge(nodes, n.node_id)}<span>${nodeName(nodes, n.node_id)}</span></label>`)}
             </div>`
         : ""}
     `;
@@ -585,8 +640,8 @@ class MtswSosSettings extends LitElement {
     return html`
       <p>${this._text("intro")}</p>
       <p>${this._text("warning")}</p>
-      <button class="primary open" @click=${() => this._openSos()}>${this._text("open")}</button>
-      ${!config.channels.length && !config.nodes.length ? html`<p class="error">${this._text("noTargets")}</p>` : ""}
+      ${this._renderBig(config)}
+      ${!config.channels.length && !config.nodes.length ? html`<p class="error center">${this._text("noTargets")}</p>` : ""}
       ${this._error ? html`<p class="error">${this._text("failed")}</p>` : ""}
       ${this._section(this._text("sChannels"), html`
         <p>${this._text("channelsNote")}</p>
@@ -686,6 +741,19 @@ class MtswSosSettings extends LitElement {
       .row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
       .entry { border-bottom: 1px solid var(--divider-color); padding: 6px 0; overflow-wrap: anywhere; }
       a { color: var(--primary-color); }
+      .badge { display: inline-block; flex: none; min-width: 34px; text-align: center; border-radius: 8px; padding: 2px 8px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+      .buttons { display: flex; justify-content: flex-end; margin-top: 8px; }
+      button.action { min-height: 40px; padding: 8px 24px; border: none; border-radius: 20px; font-weight: 500; background: var(--primary-color); color: var(--text-primary-color, #fff); }
+      .center { text-align: center; }
+      .bigwrap { display: flex; justify-content: center; margin: 16px 0 8px; }
+      .bigwrap button.sosbig { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 240px; min-height: 130px !important; padding: 16px 24px; border: none; border-radius: 24px; background: linear-gradient(#d32f2f, #9a1f1f); color: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      .bigwrap button.sosbig:disabled { background: #888; cursor: default; }
+      .sosbig b { font-size: 45px; line-height: 1.1; }
+      .sosbig span { font-size: 13px; }
+      .sosbig svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+      .sosbig rect { x: 3.5px; y: 3.5px; width: calc(100% - 7px); height: calc(100% - 7px); rx: 21px; fill: none; stroke: #f5c839; stroke-width: 7px; }
+      .sosbig.holding rect { stroke: #fff; stroke-dasharray: 100; animation: trace var(--hold) linear forwards; }
+      @keyframes trace { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
     `, controlStyles];
   }
 }
