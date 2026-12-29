@@ -44,6 +44,7 @@ from .aiomeshtastic.redact import safe_repr, without_secrets
 from .aiomeshtastic.telemetry_ext import message_to_dict
 from .const import (
     CONF_CONNECTION_BLUETOOTH_ADDRESS,
+    CONF_CONNECTION_BLUETOOTH_PIN,
     EVENT_MESHTASTIC_MESSAGE_ACK,
     CONF_CONNECTION_SERIAL_PORT,
     CONF_CONNECTION_TCP_HOST,
@@ -114,6 +115,7 @@ class MeshtasticApiClient:
         config_entry_id: str | None,
         *,
         no_nodes: bool = False,
+        replace_bluetooth_bond: bool = False,
     ) -> None:
         self._logger = LOGGER.getChild(self.__class__.__name__)
         self._connected = asyncio.Event()
@@ -128,7 +130,19 @@ class MeshtasticApiClient:
             if AioBluetoothConnection is None:
                 msg = "Bluetooth connection is unavailable: required library (bleak) could not be imported"
                 raise IntegrationError(msg)
-            connection = AioBluetoothConnection(ble_address=data[CONF_CONNECTION_BLUETOOTH_ADDRESS])
+            ble_address = data[CONF_CONNECTION_BLUETOOTH_ADDRESS]
+
+            def ble_device() -> Any:
+                from homeassistant.components import bluetooth  # noqa: PLC0415
+
+                return bluetooth.async_ble_device_from_address(hass, ble_address, connectable=True)
+
+            connection = AioBluetoothConnection(
+                ble_address=ble_address,
+                pin=data.get(CONF_CONNECTION_BLUETOOTH_PIN),
+                replace_bond=replace_bluetooth_bond,
+                ble_device_provider=ble_device,
+            )
         elif connection_type == ConnectionType.SERIAL.value:
             if AioSerialConnection is None:
                 msg = "Serial connection is unavailable: required library (pyserial-asyncio-fast) could not be imported"

@@ -27,18 +27,24 @@
         }
       },
       "manual_bluetooth": {
-        "description": "Connect Device via Bluetooth.\n**IMPORTANT**: PIN is not supported, please remove it first.\n\nPlease be patient, initial setup takes a while when device has a large node db",
+        "description": "Connect the device via Bluetooth.\n**IMPORTANT**: set the radio's pairing mode to Fixed PIN or No PIN; a random PIN does not work. With a Bluetooth Proxy the fixed PIN is set up in the proxy, not here.\n\nPlease be patient, initial setup takes a while when device has a large node db",
         "data": {
-          "bluetooth_address": "Bluetooth Address"
+          "bluetooth_address": "Bluetooth Address",
+          "bluetooth_pin": "Fixed PIN"
         },
         "data_description": {
-          "bluetooth_address": "Device address in form of 00:11:22:33:FF:EE"
+          "bluetooth_address": "Device address in form of 00:11:22:33:FF:EE",
+          "bluetooth_pin": "The radio's six digit fixed PIN, for this computer's Bluetooth. Leave empty when the radio uses No PIN or is reached through a Bluetooth Proxy. When reconfiguring, an empty field removes the saved PIN."
         }
       },
       "discovery_bluetooth_confirm": {
-        "description": "Connect Device via Bluetooth.\n**IMPORTANT**: PIN is not supported, please remove it first.\n\nPlease be patient, initial setup takes a while when device has a large node db",
+        "description": "Connect the device via Bluetooth.\n**IMPORTANT**: set the radio's pairing mode to Fixed PIN or No PIN; a random PIN does not work. With a Bluetooth Proxy the fixed PIN is set up in the proxy, not here.\n\nPlease be patient, initial setup takes a while when device has a large node db",
         "data": {
-          "bluetooth_address": "Bluetooth Address"
+          "bluetooth_address": "Bluetooth Address",
+          "bluetooth_pin": "Fixed PIN"
+        },
+        "data_description": {
+          "bluetooth_pin": "The radio's six digit fixed PIN, for this computer's Bluetooth. Leave empty when the radio uses No PIN or is reached through a Bluetooth Proxy. When reconfiguring, an empty field removes the saved PIN."
         }
       },
       "manual_serial": {
@@ -126,7 +132,9 @@
       "radio_usb_install": "Could not install the app. Check the internet connection and free space.",
       "radio_usb_unavailable": "The app cannot run on this computer (a 64-bit system is required).",
       "radio_usb_start": "Could not start the app.",
-      "radio_usb_no_radio": "Radio not found. Attach the antenna, plug the radio into USB and try again."
+      "radio_usb_no_radio": "Radio not found. Attach the antenna, plug the radio into USB and try again.",
+      "invalid_pin": "The PIN must be six digits.",
+      "pairing_failed": "The radio did not pair with this PIN. Check that its pairing mode is Fixed PIN and that the PIN is the same."
     },
     "abort": {
       "already_configured": "This radio is already configured",

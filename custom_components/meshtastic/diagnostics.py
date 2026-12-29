@@ -24,6 +24,7 @@ TO_REDACT = {
     "admin_key",
     "macaddr",
     "bluetooth_address",
+    "bluetooth_pin",
     "latitude",
     "longitude",
     "latitude_i",
@@ -54,4 +55,4 @@ async def async_get_config_entry_diagnostics(
         if runtime_data and runtime_data.coordinator.data
         else None,
         "coordinator_last_update_success": runtime_data.coordinator.last_update_success if runtime_data else None,
-    }
+    }

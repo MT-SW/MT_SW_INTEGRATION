@@ -4,7 +4,7 @@
 
 import asyncio
 import struct
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import suppress
 from typing import TYPE_CHECKING, Any
 
@@ -30,8 +30,9 @@ class BluetoothConnectionError(ClientApiConnectionError):
 class BluetoothPairingRequiredError(BluetoothConnectionError):
     def __init__(self) -> None:
         super().__init__(
-            "The radio requires Bluetooth pairing and pairing did not succeed. "
-            "Pair the radio with the host or Bluetooth proxy first, or set its pairing mode to No PIN"
+            "The radio requires Bluetooth pairing and pairing did not succeed. Enter its fixed PIN in the gateway's "
+            "connection settings for a local Bluetooth adapter, set the PIN up in the Bluetooth proxy, or set the "
+            "radio's pairing mode to No PIN"
         )
 
 
@@ -57,6 +58,12 @@ def _is_auth_error(err: BaseException) -> bool:
     return False
 
 
+def _bluez_device_path(ble_device: Any) -> str | None:
+    """Ścieżka BlueZ urządzenia z lokalnego adaptera; None dla urządzenia za pośrednikiem Bluetooth."""
+    details = getattr(ble_device, "details", None)
+    return details.get("path") if isinstance(details, dict) else None
+
+
 class BluetoothConnectionServiceNotFoundError(ClientApiConnectionError):
     def __init__(self) -> None:
         super().__init__("Bluetooth meshtastic service not found")
@@ -69,11 +76,26 @@ class BluetoothConnection(ClientApiConnection):
     BTM_CHARACTERISTIC_FROM_NUM_UUID = "ed9da18c-a800-4f66-a670-aa7547e34453"
     BTM_CHARACTERISTIC_LOG_UUID = "5a3d6e49-06e6-4423-9944-e9de8cdf9547"
 
-    def __init__(
-        self, ble_address: str, bleak_client_backend: type[BaseBleakClient] | None = None, connect_timeout: float = 10.0
+    def __init__(  # noqa: PLR0913
+        self,
+        ble_address: str,
+        bleak_client_backend: type[BaseBleakClient] | None = None,
+        connect_timeout: float = 10.0,
+        *,
+        pin: str | None = None,
+        replace_bond: bool = False,
+        ble_device_provider: Callable[[], Any | None] | None = None,
     ) -> None:
+        """
+        ``pin`` to stały PIN radia, używany tylko na lokalnym adapterze BlueZ (pośrednik Bluetooth ma własny).
+
+        ``replace_bond`` każe przy pierwszym połączeniu sparować od nowa.
+        """
         super().__init__()
         self._ble_address = ble_address
+        self._pin = pin
+        self._replace_bond = replace_bond
+        self._ble_device_provider = ble_device_provider
         self._bleak_client_backend = bleak_client_backend
         self._connect_timeout = connect_timeout
         self._ble_meshtastic_service: BleakGATTService | None = None
@@ -128,7 +150,24 @@ class BluetoothConnection(ClientApiConnection):
         except Exception:  # noqa: BLE001 - logi nie mogą zepsuć głównego połączenia
             self._logger.debug("Switching BLE log notifications failed", exc_info=True)
 
+    async def _pair_with_pin(self) -> None:
+        """
+        Sparuj przed połączeniem, gdy podano PIN, a BlueZ nie ma jeszcze tego radia sparowanego.
+
+        Nie da się tego zrobić w _gatt: BlueZ sam zaczyna parowanie, nie ma kogo zapytać o PIN i operacja wisi.
+        """
+        if self._pin is None or self._ble_device_provider is None:
+            return
+        if (device_path := _bluez_device_path(self._ble_device_provider())) is None:
+            return
+        from .bluez_pairing import pair_with_pin  # noqa: PLC0415 - wymaga dbus_fast, tylko na Linuksie
+
+        self._logger.info("Paruję radio przez Bluetooth stałym PIN-em")
+        await pair_with_pin(device_path, self._pin, replace_bond=self._replace_bond)
+        self._replace_bond = False
+
     async def _connect(self) -> None:
+        await self._pair_with_pin()
         self._bleak_client = BleakClient(
             self._ble_address, timeout=self._connect_timeout, backend=self._bleak_client_backend
         )

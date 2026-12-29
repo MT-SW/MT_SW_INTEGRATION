@@ -27,18 +27,24 @@
         }
       },
       "manual_bluetooth": {
-        "description": "Połącz urządzenie przez Bluetooth.\n**WAŻNE**: PIN nie jest obsługiwany, najpierw go usuń.\n\nBądź cierpliwy — wstępna konfiguracja może chwilę potrwać, jeśli urządzenie ma dużą bazę węzłów",
+        "description": "Połącz urządzenie przez Bluetooth.\n**WAŻNE**: ustaw w radiu parowanie stałym PIN-em albo bez PIN-u; losowy PIN nie działa. Przy pośredniku Bluetooth stały PIN ustawia się w pośredniku, nie tutaj.\n\nBądź cierpliwy — wstępna konfiguracja może chwilę potrwać, jeśli urządzenie ma dużą bazę węzłów",
         "data": {
-          "bluetooth_address": "Adres Bluetooth"
+          "bluetooth_address": "Adres Bluetooth",
+          "bluetooth_pin": "Stały PIN"
         },
         "data_description": {
-          "bluetooth_address": "Adres urządzenia w formacie 00:11:22:33:FF:EE"
+          "bluetooth_address": "Adres urządzenia w formacie 00:11:22:33:FF:EE",
+          "bluetooth_pin": "Sześciocyfrowy stały PIN radia, dla Bluetooth tego komputera. Zostaw puste, gdy radio jest bez PIN-u albo łączysz się przez pośrednik Bluetooth. Przy ponownej konfiguracji puste pole usuwa zapisany PIN."
         }
       },
       "discovery_bluetooth_confirm": {
-        "description": "Połącz urządzenie przez Bluetooth.\n**WAŻNE**: PIN nie jest obsługiwany, najpierw go usuń.\n\nBądź cierpliwy — wstępna konfiguracja może chwilę potrwać, jeśli urządzenie ma dużą bazę węzłów",
+        "description": "Połącz urządzenie przez Bluetooth.\n**WAŻNE**: ustaw w radiu parowanie stałym PIN-em albo bez PIN-u; losowy PIN nie działa. Przy pośredniku Bluetooth stały PIN ustawia się w pośredniku, nie tutaj.\n\nBądź cierpliwy — wstępna konfiguracja może chwilę potrwać, jeśli urządzenie ma dużą bazę węzłów",
         "data": {
-          "bluetooth_address": "Adres Bluetooth"
+          "bluetooth_address": "Adres Bluetooth",
+          "bluetooth_pin": "Stały PIN"
+        },
+        "data_description": {
+          "bluetooth_pin": "Sześciocyfrowy stały PIN radia, dla Bluetooth tego komputera. Zostaw puste, gdy radio jest bez PIN-u albo łączysz się przez pośrednik Bluetooth. Przy ponownej konfiguracji puste pole usuwa zapisany PIN."
         }
       },
       "manual_serial": {
@@ -126,7 +132,9 @@
       "radio_usb_install": "Nie udało się zainstalować dodatku. Sprawdź internet i wolne miejsce.",
       "radio_usb_unavailable": "Dodatek nie działa na tym komputerze (potrzebny 64-bitowy system).",
       "radio_usb_start": "Nie udało się uruchomić dodatku.",
-      "radio_usb_no_radio": "Nie widać radia. Przykręć antenę, wepnij radio do USB i spróbuj ponownie."
+      "radio_usb_no_radio": "Nie widać radia. Przykręć antenę, wepnij radio do USB i spróbuj ponownie.",
+      "invalid_pin": "PIN musi mieć sześć cyfr.",
+      "pairing_failed": "Radio nie sparowało się z tym PIN-em. Sprawdź, czy ma parowanie stałym PIN-em i czy PIN się zgadza."
     },
     "abort": {
       "already_configured": "To radio jest już skonfigurowane",
