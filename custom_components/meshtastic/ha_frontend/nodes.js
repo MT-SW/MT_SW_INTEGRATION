@@ -1210,7 +1210,7 @@ class MeshNodesTab extends LitElement {
     if (!node) return "";
     const pl = (this.hass.language || "pl").startsWith("pl");
     const list = view.list || [];
-    const title = `${t(this.hass, "nodes.cat.neighbors")} — ${this._displayName(node)}`;
+    const title = t(this.hass, "nodes.cat.neighbors");
     const close = () => (this._neighborWindow = null);
     if (view.map) {
       const byId = new Map((this.nodes || []).map((n) => [n.node_id, n]));
