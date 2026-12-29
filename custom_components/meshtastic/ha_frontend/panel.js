@@ -752,6 +752,10 @@ class MeshtasticPanel extends LitElement {
   _onGoto(e) {
     const where = (e.detail && e.detail.where) || "";
     const [kind, name] = where.split(":");
+    if (kind === "sos") {
+      this.renderRoot.querySelector("mtsw-sos")?.openPanel();
+      return;
+    }
     this._fromMtsw = mtswNav.back;
     if (kind === "map") {
       this._mapTool = name;

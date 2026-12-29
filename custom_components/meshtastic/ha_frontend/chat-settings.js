@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  *
- * Ustawienia czatu (Ustawienia → Inne → Czat): czy obrazki z linków w wiadomościach
+ * Ustawienia czatu (Ustawienia → Funkcje MT_SW → Wiadomości i kanały): czy obrazki z linków w wiadomościach
  * ładują się same. Jak w aplikacji na Androida jest jeden tryb — od razu pełna
  * rozdzielczość, bez osobnego "lekkiego" podglądu — a przełącznik siedzi w
  * Ustawieniach, nie w oknie czatu. Wartość zapisuje serwer, więc jest ta sama we

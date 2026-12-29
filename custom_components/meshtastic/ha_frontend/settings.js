@@ -26,8 +26,7 @@ import "./nodedb-panel.js";
 import "./security-keys.js";
 import { posixTimeZone } from "./timezone.js";
 import "./ota-panel.js";
-import "./functions.js";
-import "./chat-settings.js";
+import { MTSW_SEARCH } from "./functions.js";
 import "./keys-settings.js";
 import {
   REGIONS,
@@ -232,7 +231,7 @@ const MODULE_ITEMS = [
 
 const NAV_ITEMS = [
   {
-    group: "Configuration",
+    group: "Radio configuration",
     items: [
       { id: "user", label: PL("User"), icon: "mdi:account" },
       { id: "lora", label: PL("LoRa"), icon: "mdi:antenna" },
@@ -240,11 +239,12 @@ const NAV_ITEMS = [
       { id: "security", label: PL("Security"), icon: "mdi:shield-lock" },
       { id: "_device", label: PL("Device Config"), icon: "mdi:cellphone-cog", sub: DEVICE_ITEMS },
       { id: "_modules", label: PL("Module Config"), icon: "mdi:cog", sub: MODULE_ITEMS },
+      { id: "backup", label: PL("Configuration backup"), icon: "mdi:content-save" },
       { id: "actions", label: PL("Administration"), icon: "mdi:cog" },
     ],
   },
   {
-    group: "Advanced",
+    group: "",
     items: [
       { id: "mtsw_functions", label: "Funkcje MT_SW", icon: "mdi:tune" },
     ],
@@ -285,10 +285,11 @@ const NAV_ICONS = {
   neighbor_info: "mdi:account-group",
   tak: "mdi:shield-account",
   detection_sensor: "mdi:motion-sensor",
+  backup: "mdi:content-save",
   actions: "mdi:power",
 };
 
-export const mtswNav = { back: false, open: new Set() };
+export const mtswNav = { back: false, page: null };
 
 export class MeshSettingsTab extends LitElement {
   static get properties() {
@@ -414,11 +415,7 @@ export class MeshSettingsTab extends LitElement {
     if (!this.remote) {
       return NAV_ITEMS;
     }
-    const localOnly = new Set(["sniffer", "storage", "chat", "debug_logs", "ota"]);
-    return NAV_ITEMS.map((group) => ({
-      ...group,
-      items: group.items.filter((item) => !localOnly.has(item.id)),
-    })).filter((group) => group.items.length);
+    return NAV_ITEMS.filter((group) => !group.items.some((item) => item.id === "mtsw_functions"));
   }
 
   /* W podmenu (urządzenie, moduły) widać tylko jego pozycje i powrót. */
@@ -426,19 +423,49 @@ export class MeshSettingsTab extends LitElement {
   _navMatches() {
     const query = (this._navQuery || "").trim().toLowerCase();
     if (!query) return this._navItems();
-    return this._navItems()
+    const lang = (this.hass?.language || "pl").startsWith("pl") ? "pl" : "en";
+    const ours = this.remote ? [] : MTSW_SEARCH.filter((row) => row[lang].join(" ").toLowerCase().includes(query))
+      .map((row) => ({ id: `mtsw:${row.page || row.where}:${row.icon}`, label: row[lang][0], icon: row.icon, mtsw: row }));
+    const radio = this._navItems()
       .map((group) => ({
         ...group,
         items: group.items
           .flatMap((item) => [item, ...(item.sub || []).map((sub) => ({ ...sub, parentId: item.id }))])
-          .filter((item) => String(item.label).toLowerCase().includes(query)),
+          .filter((item) => item.id !== "mtsw_functions" && String(item.label).toLowerCase().includes(query)),
       }))
       .filter((group) => group.items.length);
+    return ours.length ? [...radio, { group: "Funkcje MT_SW", items: ours }] : radio;
+  }
+
+  /* Wynik wyszukiwania z Funkcji MT_SW: podstrona, panel ustawień albo inna zakładka. */
+  _openMtsw(row) {
+    this._navQuery = "";
+    this._sub = null;
+    this._open = true;
+    if (row.page) {
+      mtswNav.back = true;
+      mtswNav.page = row.page;
+      this._fromMtsw = false;
+      this._selectPanel("mtsw_functions");
+    } else if (row.where.startsWith("settings:")) {
+      mtswNav.page = null;
+      this._fromMtsw = true;
+      this._selectPanel(row.where.slice(9));
+    } else {
+      mtswNav.back = true;
+      mtswNav.page = null;
+      this._selectPanel("mtsw_functions");
+      this._gotoTab(row.where);
+    }
   }
 
   _navRow(item, top) {
     const active = this._activePanel === item.id || this._sub === item.id;
     return html`<div class="settings-nav-item ${active ? "active" : ""} ${item.id === "actions" ? "danger" : ""}" @click=${() => {
+        if (item.mtsw) {
+          this._openMtsw(item.mtsw);
+          return;
+        }
         if (item.parentId) {
           this._sub = item.parentId;
           this._navQuery = "";
@@ -459,6 +486,7 @@ export class MeshSettingsTab extends LitElement {
     }
     this._fromMtsw = false;
     this._open = true;
+    mtswNav.page = null;
     this.requestUpdate();
     if (item.goto) {
       mtswNav.back = false;
@@ -520,7 +548,7 @@ export class MeshSettingsTab extends LitElement {
               @input=${(e) => { this._navQuery = e.target.value; this.requestUpdate(); }} />
           </label>
           ${this._navMatches().map((group) => html`
-            <div class="settings-nav-header">${PL(group.group)}</div>
+            ${group.group ? html`<div class="settings-nav-header">${PL(group.group)}</div>` : ""}
             <div class="settings-nav-group">
               ${group.items.map((item) => this._navRow(item, !item.parentId))}
             </div>
@@ -540,7 +568,7 @@ export class MeshSettingsTab extends LitElement {
             </div>`
           : ""}
         <div class="settings-content">
-          <button
+          ${this._fromMtsw ? "" : html`<button
             class="phone-back"
             @click=${() => {
               this._open = false;
@@ -549,7 +577,7 @@ export class MeshSettingsTab extends LitElement {
           >
             <ha-icon icon="mdi:arrow-left"></ha-icon>
             ${this._navItems().flatMap((g) => g.items).find((i) => i.id === this._activePanel)?.label || ""}
-          </button>
+          </button>`}
           ${this._fromMtsw && this._activePanel !== "mtsw_functions"
             ? html`<button
                 class="mtsw-back"
@@ -588,7 +616,12 @@ export class MeshSettingsTab extends LitElement {
         <mtsw-functions-tab
           .hass=${this.hass}
           .entryId=${this.entryId}
-          .remote=${this.remote}
+          .wsCommand=${(type, data) => this._ws(type, data)}
+          .page=${mtswNav.page}
+          @mtsw-page=${(e) => {
+            mtswNav.page = e.detail.page;
+            this.requestUpdate();
+          }}
           @mtsw-goto=${(e) => {
             const w = (e.detail && e.detail.where) || "";
             if (w.startsWith("settings:")) {
@@ -815,6 +848,10 @@ export class MeshSettingsTab extends LitElement {
         return html`<mesh-settings-sniffer .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-sniffer>`;
       case "status_message":
         return html`<mesh-settings-status-message .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-status-message>`;
+      case "backup":
+        return html`<mesh-settings-backup
+          .wsCommand=${(type, data) => this._ws(type, data)}
+        ></mesh-settings-backup>`;
       case "actions":
         return html`<mesh-settings-actions
           .wsCommand=${(type, data) => this._ws(type, data)}
@@ -826,20 +863,10 @@ export class MeshSettingsTab extends LitElement {
           .hass=${this.hass}
           .wsCommand=${(type, data) => this._ws(type, data)}
         ></mesh-settings-ota>`;
-      case "storage":
-        return html`<mesh-settings-storage
-          .wsCommand=${(type, data) => this._ws(type, data)}
-        ></mesh-settings-storage>`;
-      case "chat":
-        return html`<mesh-settings-chat
-          .wsCommand=${(type, data) => this._ws(type, data)}
-        ></mesh-settings-chat>`;
       case "debug_logs":
         return html`<mesh-settings-debug-logs
           .wsCommand=${(type, data) => this._ws(type, data)}
         ></mesh-settings-debug-logs>`;
-      case "keys":
-        return html`<mesh-settings-keys .wsCommand=${(type, data) => this._ws(type, data)}></mesh-settings-keys>`;
       case "support":
         return html`<mesh-settings-support
           .hass=${this.hass}
@@ -1713,15 +1740,10 @@ if (!customElements.get("mesh-settings-user")) {
   customElements.define("mesh-settings-user", MeshSettingsUser);
 }
 
-/* ══════════════════════════════════════════════════════════
-   <mesh-settings-actions>  —  Device management actions
-   ══════════════════════════════════════════════════════════ */
-
-class MeshSettingsActions extends LitElement {
+class MeshSettingsBackup extends LitElement {
   static get properties() {
     return {
       wsCommand: { type: Object },
-      _confirmAction: { type: Object, state: true },
       _feedback: { type: String, state: true },
       _feedbackError: { type: Boolean, state: true },
     };
@@ -1729,7 +1751,6 @@ class MeshSettingsActions extends LitElement {
 
   constructor() {
     super();
-    this._confirmAction = null;
     this._feedback = "";
     this._feedbackError = false;
   }
@@ -1737,27 +1758,11 @@ class MeshSettingsActions extends LitElement {
   static get styles() {
     return [
       settingsStyles,
-      deviceActionStyles,
-      dialogStyles,
       css`
         :host { display: block; }
-        .feedback {
-          margin-top: 16px;
-          padding: 10px 16px;
-          border-radius: 8px;
-          font-size: 14px;
-          font-weight: 500;
-        }
-        .feedback.success {
-          background: rgba(76,175,80,0.1);
-          color: #4caf50;
-          border: 1px solid rgba(76,175,80,0.3);
-        }
-        .feedback.error {
-          background: rgba(244,67,54,0.1);
-          color: #f44336;
-          border: 1px solid rgba(244,67,54,0.3);
-        }
+        .feedback { margin-top: 16px; padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; }
+        .feedback.success { background: rgba(76,175,80,0.1); color: #4caf50; border: 1px solid rgba(76,175,80,0.3); }
+        .feedback.error { background: rgba(244,67,54,0.1); color: #f44336; border: 1px solid rgba(244,67,54,0.3); }
       `,
     ];
   }
@@ -1829,6 +1834,82 @@ class MeshSettingsActions extends LitElement {
     }
   }
 
+  render() {
+    return html`
+      <div class="settings-panel">
+        <div class="settings-panel-header">
+          <h3>${PL("Configuration backup")}</h3>
+          <p>${this._tx("Kopia ustawień radia w pliku. Kluczy bezpieczeństwa w niej nie ma.", "A copy of the radio settings in a file. Security keys are not included.")}</p>
+        </div>
+        <div class="settings-panel-body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+            <button class="btn" @click=${() => this._saveBackup()}>${this._tx("Zapisz konfigurację do pliku", "Save configuration to file")}</button>
+            <button class="btn" @click=${() => this.renderRoot.querySelector("#backup-file").click()}>${this._tx("Wczytaj konfigurację z pliku", "Load configuration from file")}</button>
+            <input id="backup-file" type="file" accept=".json" hidden @change=${(e) => this._loadBackup(e.target)} />
+          </div>
+          ${this._feedback ? html`
+            <div class="feedback ${this._feedbackError ? "error" : "success"}">
+              ${this._feedback}
+            </div>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }
+}
+if (!customElements.get("mesh-settings-backup")) {
+  customElements.define("mesh-settings-backup", MeshSettingsBackup);
+}
+
+/* ══════════════════════════════════════════════════════════
+   <mesh-settings-actions>  —  Device management actions
+   ══════════════════════════════════════════════════════════ */
+
+class MeshSettingsActions extends LitElement {
+  static get properties() {
+    return {
+      wsCommand: { type: Object },
+      _confirmAction: { type: Object, state: true },
+      _feedback: { type: String, state: true },
+      _feedbackError: { type: Boolean, state: true },
+    };
+  }
+
+  constructor() {
+    super();
+    this._confirmAction = null;
+    this._feedback = "";
+    this._feedbackError = false;
+  }
+
+  static get styles() {
+    return [
+      settingsStyles,
+      deviceActionStyles,
+      dialogStyles,
+      css`
+        :host { display: block; }
+        .feedback {
+          margin-top: 16px;
+          padding: 10px 16px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+        }
+        .feedback.success {
+          background: rgba(76,175,80,0.1);
+          color: #4caf50;
+          border: 1px solid rgba(76,175,80,0.3);
+        }
+        .feedback.error {
+          background: rgba(244,67,54,0.1);
+          color: #f44336;
+          border: 1px solid rgba(244,67,54,0.3);
+        }
+      `,
+    ];
+  }
+
   _actions() {
     return [
       {
@@ -1896,11 +1977,6 @@ class MeshSettingsActions extends LitElement {
                 <span class="action-desc">${a.desc}</span>
               </div>
             `)}
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
-            <button class="btn" @click=${() => this._saveBackup()}>${this._tx("Zapisz konfigurację do pliku", "Save configuration to file")}</button>
-            <button class="btn" @click=${() => this.renderRoot.querySelector("#backup-file").click()}>${this._tx("Wczytaj konfigurację z pliku", "Load configuration from file")}</button>
-            <input id="backup-file" type="file" accept=".json" hidden @change=${(e) => this._loadBackup(e.target)} />
           </div>
           ${this._feedback ? html`
             <div class="feedback ${this._feedbackError ? "error" : "success"}">
@@ -2065,22 +2141,22 @@ class MeshSettingsStorage extends LitElement {
     const pick = (value, key) => html`
       <select @change=${(e) => this._saveRetention({ [key]: Number(e.target.value) })}>
         ${[...new Set([...days, value])].sort((a, b) => a - b).map(
-          (d) => html`<option value=${d} ?selected=${d === value}>${d} ${d === 1 ? "dzień" : "dni"}</option>`
+          (d) => html`<option value=${d} ?selected=${d === value}>${d} ${d === 1 ? PL("day") : PL("days")}</option>`
         )}
       </select>`;
     return html`
-      <h4 class="section-title">Historia pakietów i węzłów</h4>
-      <p class="hint">Jak długo panel trzyma zapisane dane z węzłów (maksymalnie 60 dni). Dłuższy okres to więcej miejsca na dysku.</p>
-      <div class="field-row">${pick(s.retention_days ?? 30, "retention_days")}</div>
-      <h4 class="section-title">Zapis danych naszego radia</h4>
-      <p class="hint">Jak często panel zapisuje i pokazuje na wykresach statystyki radia podłączonego do Home Assistanta. Rzadszy zapis to czytelniejsze wykresy; pominiętych odczytów nie da się odzyskać. Dane innych węzłów zapisują się jak dotąd.</p>
+      <h4 class="section-title">${PL("Saving our radio's data")}</h4>
+      <p class="hint">${PL("How often the panel saves and charts the statistics of the radio connected to Home Assistant. Saving less often makes charts easier to read; skipped readings cannot be recovered. Data of other nodes is saved as before.")}</p>
       <div class="field-row">
         <select @change=${(e) => this._saveOwnInterval(Number(e.target.value))}>
           ${[1, 5, 15, 30, 60].map(
-            (m) => html`<option value=${m} ?selected=${m === (s.own_save_minutes ?? 15)}>${m === 1 ? "co minutę (wszystko)" : `co ${m} min`}</option>`
+            (m) => html`<option value=${m} ?selected=${m === (s.own_save_minutes ?? 15)}>${m === 1 ? PL("every minute (everything)") : PL("every {n} min").replace("{n}", m)}</option>`
           )}
         </select>
       </div>
+      <h4 class="section-title">${PL("Packet and node history")}</h4>
+      <p class="hint">${PL("How long the panel keeps saved node data (60 days at most). A longer period takes more disk space.")}</p>
+      <div class="field-row">${pick(s.retention_days ?? 30, "retention_days")}</div>
     `;
   }
 
@@ -2131,15 +2207,6 @@ class MeshSettingsStorage extends LitElement {
           <p>${PL("Manage data this integration has stored locally in Home Assistant. Useful when switching to a new radio or starting fresh.")}</p>
         </div>
         <div class="settings-panel-body">
-          <div class="stats-grid">
-            ${tiles.map(([key, label]) => html`
-              <div class="stat-card">
-                <div class="stat-num">${s[key] ?? "—"}</div>
-                <div class="stat-label">${PL(label)}</div>
-              </div>
-            `)}
-          </div>
-
           ${this._renderRetention(s)}
 
           <mesh-nodedb-cleanup
@@ -2148,6 +2215,14 @@ class MeshSettingsStorage extends LitElement {
           ></mesh-nodedb-cleanup>
 
           <h4 class="section-title">${PL("Panel data")}</h4>
+          <div class="stats-grid">
+            ${tiles.map(([key, label]) => html`
+              <div class="stat-card">
+                <div class="stat-num">${s[key] ?? "—"}</div>
+                <div class="stat-label">${PL(label)}</div>
+              </div>
+            `)}
+          </div>
           <div class="device-actions-grid">
             ${this._actions().map((a) => html`
               <div

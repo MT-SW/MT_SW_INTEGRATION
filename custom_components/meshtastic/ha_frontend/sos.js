@@ -188,6 +188,13 @@ class MtswSos extends LitElement {
     }
   }
 
+  /* Otwarcie okna SOS, także z Funkcji MT_SW. */
+  openPanel() {
+    this._error = "";
+    this._open = true;
+    this._call({ action: "get" });
+  }
+
   _press(seconds) {
     if (this._holding) return;
     this._holding = true;
@@ -336,11 +343,7 @@ class MtswSos extends LitElement {
     const alert = this._alert();
     const running = Object.values(this._data).some((value) => value && value.state.running);
     return html`
-      <button class="trigger ${running ? "running" : ""}" @click=${() => {
-        this._error = "";
-        this._open = true;
-        this._call({ action: "get" });
-      }}>SOS</button>
+      <button class="trigger ${running ? "running" : ""}" @click=${() => this.openPanel()}>SOS</button>
       ${alert ? this._renderAlarm(alert) : ""}
       ${this._open && !alert && data ? this._renderPanel(data) : ""}
     `;

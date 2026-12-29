@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  *
- * Ustawienia → Inne → Firmware (OTA): aktualizacja firmware radia z ESP32 przez Wi-Fi albo Bluetooth
+ * Ustawienia → Funkcje MT_SW → Narzędzia: aktualizacja firmware radia z ESP32 przez Wi-Fi albo Bluetooth
  * (jak w aplikacji) oraz czasowe odłączenie integracji od radia, np. żeby zrobić OTA inną aplikacją.
  */
 

@@ -15,6 +15,16 @@
  */
 
 const PL_STRINGS = {
+  "Radio configuration": "Konfiguracja radia",
+  "Configuration backup": "Kopia konfiguracji",
+  "day": "dzień",
+  "days": "dni",
+  "Saving our radio's data": "Zapis danych naszego radia",
+  "How often the panel saves and charts the statistics of the radio connected to Home Assistant. Saving less often makes charts easier to read; skipped readings cannot be recovered. Data of other nodes is saved as before.": "Jak często panel zapisuje i pokazuje na wykresach statystyki radia podłączonego do Home Assistanta. Rzadszy zapis to czytelniejsze wykresy; pominiętych odczytów nie da się odzyskać. Dane innych węzłów zapisują się jak dotąd.",
+  "every minute (everything)": "co minutę (wszystko)",
+  "every {n} min": "co {n} min",
+  "Packet and node history": "Historia pakietów i węzłów",
+  "How long the panel keeps saved node data (60 days at most). A longer period takes more disk space.": "Jak długo panel trzyma zapisane dane z węzłów (maksymalnie 60 dni). Dłuższy okres to więcej miejsca na dysku.",
   "Firmware (OTA)": "Firmware (OTA)",
   /* ── zdalny węzeł / szybkość kodowania ── */
   "Coding Rate Override": "Nadpisanie szybkości kodowania (Coding Rate)",

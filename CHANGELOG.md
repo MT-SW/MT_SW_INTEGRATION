@@ -11,6 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Ustawienia ułożone od nowa: „Konfiguracja radia” (z osobną „Kopią konfiguracji”) i „Funkcje MT_SW”, w których są wszystkie nasze funkcje w grupach, a na końcu skróty. Wyszukiwarka ustawień je znajduje; „Mesh Link Planer” otwiera od razu planer; usunięte martwe skróty, opisy funkcji i przycisk zgłoszeń przez GitHub.
 - Szczegóły węzła: „Jakość sygnału” jak w aplikacji — wykres i jedna lista z pakietami, statystykami węzła (w miejsce dawnej kategorii „Pakiety”) i raportami Wi‑Fi; można poprosić węzeł o statystyki i zapisać je do pliku.
 - Historia pozycji jako karty jak w aplikacji, z satelitami, prędkością i kierunkiem.
 - Przyciski przybliżania małej mapy jak w aplikacji.
@@ -303,6 +304,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- Settings rearranged: “Radio configuration” (with a separate “Configuration backup”) and “Funkcje MT_SW”, which holds all our features in groups, with shortcuts at the end. The settings search finds them; “Mesh Link Planner” now opens the planner; dead shortcuts, feature descriptions and the GitHub report button are removed.
 - Node details: “Signal quality” like in the app — a chart and one list with packets, node statistics (replacing the former “Packets” category) and Wi‑Fi reports; you can request statistics from the node and save them to a file.
 - Position history as cards like in the app, with satellites, speed and heading.
 - Zoom buttons of the small map like in the app.

@@ -940,7 +940,8 @@ class MeshMapTab extends LitElement {
   }
 
   async updated(changed) {
-    if (changed.has("openTool") && this.openTool) {
+    const planner = changed.has("openTool") && this.openTool === "planner";
+    if (changed.has("openTool") && this.openTool && !planner) {
       this._tool = this.openTool;
     }
     if (changed && changed.has("hass") && this.hass && !this._remoteRequested) {
@@ -948,6 +949,7 @@ class MeshMapTab extends LitElement {
       this._loadRemoteTiles();
     }
     await this._ensureMap();
+    if (planner) this._planner?.open();
     if (this._planner) this._planner.update(this.hass, this.nodes);
     if (this._map) {
       // Kontener dostaje wymiary dopiero po wstawieniu do drzewa.

@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: MIT
  *
- * Ustawienia → Inne → Debugowanie: dwa osobne logi, tak jak w aplikacji Android.
+ * Ustawienia → Funkcje MT_SW → Narzędzia: dwa osobne logi, tak jak w aplikacji Android.
  *
  *  - "Urządzenie"  — rekordy logu firmware (to samo, co radio wypisuje na porcie
  *    szeregowym). Linie wyglądają jak w aplikacji: "data  L/źródło: treść",
