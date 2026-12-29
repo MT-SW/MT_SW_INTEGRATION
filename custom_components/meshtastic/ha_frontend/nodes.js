@@ -1577,12 +1577,8 @@ class MeshNodesTab extends LitElement {
       <h3>${(this.hass.language || "").startsWith("pl") ? "Telemetria" : "Telemetry"}</h3>
       ${CATEGORIES.filter((c) => c.id !== "position").map((category) => {
         const tiles = this._categoryTiles(node, category.id).filter(Boolean);
-        // jak się kliknie wiersz albo wartości, ekran z wykresem i listą otwiera się od razu
-        const open = category.noHistory ? null : (e) => {
-          if (!busy && !e.target.closest("button")) this._showHistory(node, category.id);
-        };
         return html`<div class="cat">
-          <div class="cat-row ${open ? "tap" : ""}" @click=${open}>
+          <div class="cat-row">
             <ha-icon icon=${CATEGORY_ICONS[category.id] || "mdi:chart-line"}></ha-icon>
             <span>${tr(`nodes.cat.${category.id}`)}</span>
             ${category.noHistory ? html`<span class="round-space"></span>` : html`<button
@@ -1604,7 +1600,7 @@ class MeshNodesTab extends LitElement {
                 </button>`
               : html`<span class="round-space"></span>`}
           </div>
-          ${tiles.length ? html`<div class="tiles ${open ? "link" : ""}" @click=${open}>${tiles}</div>` : ""}
+          ${tiles.length ? html`<div class="tiles">${tiles}</div>` : ""}
         </div>`;
       })}
       ${this._renderPositionRow(node)}
@@ -1615,7 +1611,7 @@ class MeshNodesTab extends LitElement {
     const category = CATEGORIES.find((c) => c.id === "position");
     const busy = Boolean(this._busy);
     return html`<div class="cat">
-      <div class="cat-row tap" @click=${(e) => { if (!busy && !e.target.closest("button")) this._showHistory(node, "position"); }}>
+      <div class="cat-row">
         <ha-icon icon="mdi:map-marker"></ha-icon>
         <span>${t(this.hass, "nodes.cat.position")}</span>
         <button class="round" title=${t(this.hass, "nodes.cat.history")} ?disabled=${busy}
@@ -2528,7 +2524,6 @@ class MeshNodesTab extends LitElement {
         .sheet .dialog-body { padding: 0 20px 18px; font-size: 15px; }
         .node-detail { position: relative; }
         .dialog.with-screen { height: 92vh; }
-        .cat-row.tap, .tiles.link { cursor: pointer; }
         .screen-layer { position: absolute; inset: 0; z-index: 5; border-radius: inherit; overflow: hidden; background: var(--primary-background-color, var(--card-background-color)); }
         .screen-layer mtsw-health-metrics { display: block; height: 100%; }
         .log { display: flex; align-items: center; gap: 16px; width: 100%; box-sizing: border-box; min-height: 64px; margin-bottom: 8px; padding: 10px 14px; border: 2px solid transparent; border-radius: 16px; background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit; text-align: start; cursor: pointer; }
