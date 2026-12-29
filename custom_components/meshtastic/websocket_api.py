@@ -1763,6 +1763,12 @@ async def ws_node_history(hass, connection, msg) -> None:
         connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
         return
     points = store.node_history(msg["node_id"], msg["kind"])
+    if msg["kind"] == "neighbor_count" and points and "neighbors" not in points[-1]:
+        # wpis sprzed zapisywania list: ostatni da się uzupełnić z zapamiętanego ostatniego pakietu
+        info = store.node_state(msg["node_id"]).get("neighbor_info") or {}
+        seen = [[n.get("nodeId"), n.get("snr")] for n in info.get("neighbors") or [] if n.get("nodeId") is not None]
+        if len(seen) == points[-1].get("count"):
+            points = [*points[:-1], {**points[-1], "neighbors": seen}]
     entry = _entry_by_id(hass, msg["entry_id"])
     own = ((entry.runtime_data.gateway_node or {}).get("num")) if entry is not None else None
     if msg["node_id"] == own and msg["kind"] not in ("position", "signal"):
