@@ -2659,7 +2659,6 @@ class MeshInterface:
         emoji: int | None = None,
         on_message_sent: Callable[[Packet], Awaitable[None]] | None = None,
         wait_ack: bool = True,
-        hop_limit: int | None = None,
     ) -> None:
         if isinstance(destination, MeshNode):
             to_node = destination.id
@@ -2711,7 +2710,7 @@ class MeshInterface:
             out_callback=out_callback,
             wait_ack=wait_ack,
             # Bez prośby o potwierdzenie radio nie uzupełnia limitu skoków i wiadomość słyszą tylko sąsiedzi.
-            hop_limit=self._connected_node_local_config.lora.hop_limit if hop_limit is None else hop_limit,
+            hop_limit=self._connected_node_local_config.lora.hop_limit,
         )
 
     async def send_waypoint(self, waypoint: mesh_pb2.Waypoint, channel_index: int = 0) -> None:

@@ -40,7 +40,6 @@ from .const import (
     ATTR_SERVICE_DATA_CHANNEL,
     ATTR_SERVICE_DATA_EMOJI,
     ATTR_SERVICE_DATA_FROM,
-    ATTR_SERVICE_DATA_HOP_LIMIT,
     ATTR_SERVICE_DATA_REPLY_ID,
     ATTR_SERVICE_DATA_TO,
     ATTR_SERVICE_REQUEST_TELEMETRY_DATA_TYPE,
@@ -64,20 +63,7 @@ from .const import (
 from .data import DATA_COMPONENT, MeshtasticConfigEntry
 from .message_split import CHUNK_SEND_SPACING_SECONDS, COMPOSER_MAX_BYTES, split_for_mesh
 
-# limit skoków w firmware ma trzy bity
-_HOP_LIMIT_SCHEMA = vol.All(vol.Coerce(int), vol.Range(min=0, max=7))
-
-
-def _validate_hop_limit_ack(data: dict[str, Any]) -> dict[str, Any]:
-    # 0 to dla radia to samo co brak limitu: przy potwierdzeniu wstawiłoby własny
-    if data.get(ATTR_SERVICE_DATA_HOP_LIMIT) == 0 and data.get(ATTR_SERVICE_DATA_ACK):
-        msg = "hop_limit 0 cannot be combined with an acknowledgement"
-        raise vol.Invalid(msg)
-    return data
-
-
-SERVICE_SEND_TEXT_SCHEMA = vol.All(
-    vol.Schema(
+SERVICE_SEND_TEXT_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_SERVICE_SEND_TEXT_DATA_TEXT): cv.string,
         vol.Optional(ATTR_SERVICE_DATA_TO): cv.string,
@@ -86,38 +72,27 @@ SERVICE_SEND_TEXT_SCHEMA = vol.All(
         vol.Required(ATTR_SERVICE_DATA_ACK, default=False): cv.boolean,
         vol.Optional(ATTR_SERVICE_DATA_REPLY_ID): cv.positive_int,
         vol.Optional(ATTR_SERVICE_DATA_EMOJI): cv.positive_int,
-        vol.Optional(ATTR_SERVICE_DATA_HOP_LIMIT): _HOP_LIMIT_SCHEMA,
     }
-    ),
-    _validate_hop_limit_ack,
 )
 
-SERVICE_SEND_DIRECT_MESSAGE_SCHEMA = vol.All(
-    vol.Schema(
+SERVICE_SEND_DIRECT_MESSAGE_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_SERVICE_DATA_TO): cv.string,
         vol.Required(ATTR_SERVICE_SEND_DIRECT_MESSAGE_DATA_MESSAGE): cv.string,
         vol.Required(ATTR_SERVICE_DATA_ACK, default=True): cv.boolean,
         vol.Optional(ATTR_SERVICE_DATA_REPLY_ID): cv.positive_int,
         vol.Optional(ATTR_SERVICE_DATA_EMOJI): cv.positive_int,
-        vol.Optional(ATTR_SERVICE_DATA_HOP_LIMIT): _HOP_LIMIT_SCHEMA,
     }
-    ),
-    _validate_hop_limit_ack,
 )
 
-SERVICE_BROADCAST_CHANNEL_MESSAGE_SCHEMA = vol.All(
-    vol.Schema(
+SERVICE_BROADCAST_CHANNEL_MESSAGE_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_SERVICE_BROADCAST_CHANNEL_MESSAGE_DATA_CHANNEL): cv.string,
         vol.Required(ATTR_SERVICE_BROADCAST_CHANNEL_MESSAGE_DATA_MESSAGE): cv.string,
         vol.Required(ATTR_SERVICE_DATA_ACK, default=True): cv.boolean,
         vol.Optional(ATTR_SERVICE_DATA_REPLY_ID): cv.positive_int,
         vol.Optional(ATTR_SERVICE_DATA_EMOJI): cv.positive_int,
-        vol.Optional(ATTR_SERVICE_DATA_HOP_LIMIT): _HOP_LIMIT_SCHEMA,
     }
-    ),
-    _validate_hop_limit_ack,
 )
 
 SERVICE_BASE_REQUEST_SCHEMA = vol.Schema(
@@ -431,7 +406,6 @@ async def _setup_service_send_direct_message_handler(
             want_ack=call.data[ATTR_SERVICE_DATA_ACK],
             reply_id=call.data.get(ATTR_SERVICE_DATA_REPLY_ID, None),
             emoji=call.data.get(ATTR_SERVICE_DATA_EMOJI, None),
-            hop_limit=call.data.get(ATTR_SERVICE_DATA_HOP_LIMIT),
         )
         return None
 
@@ -474,7 +448,6 @@ async def _setup_service_broadcast_channel_message_handler(
             want_ack=call.data[ATTR_SERVICE_DATA_ACK],
             reply_id=call.data.get(ATTR_SERVICE_DATA_REPLY_ID, None),
             emoji=call.data.get(ATTR_SERVICE_DATA_EMOJI, None),
-            hop_limit=call.data.get(ATTR_SERVICE_DATA_HOP_LIMIT),
         )
         return None
 
@@ -521,7 +494,6 @@ async def _setup_service_send_text_handler(
             want_ack=call.data[ATTR_SERVICE_DATA_ACK],
             reply_id=call.data.get(ATTR_SERVICE_DATA_REPLY_ID, None),
             emoji=call.data.get(ATTR_SERVICE_DATA_EMOJI, None),
-            hop_limit=call.data.get(ATTR_SERVICE_DATA_HOP_LIMIT),
         )
 
     _service_handlers[entry.entry_id][SERVICE_SEND_TEXT] = await _build_default_handler(hass, client, handler)

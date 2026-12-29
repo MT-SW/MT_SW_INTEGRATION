@@ -366,7 +366,6 @@ class MeshtasticApiClient:
         reply_id: int | None = None,
         emoji: int | None = None,
         wait_ack: bool = True,
-        hop_limit: int | None = None,
     ) -> bool:
         async def _on_message_sent(packet: Packet) -> None:
             # publish event so that outgoing messages are recorded to logbook
@@ -392,7 +391,6 @@ class MeshtasticApiClient:
                     emoji=emoji,
                     on_message_sent=_on_message_sent,
                     wait_ack=wait_ack,
-                    hop_limit=hop_limit,
                 ),
                 timeout=30,
             )

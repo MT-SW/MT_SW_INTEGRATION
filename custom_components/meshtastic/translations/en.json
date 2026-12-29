@@ -499,10 +499,6 @@
         "emoji": {
           "name": "Emoji",
           "description": "Unicode codepoint of the emoji reaction (used together with Reply ID to send a reaction)."
-        },
-        "hop_limit": {
-          "name": "Hop limit",
-          "description": "How many hops this message may travel (0-7). Empty: the radio setting."
         }
       }
     },
@@ -525,10 +521,6 @@
         "reply_id": {
           "name": "Reply ID",
           "description": "A message ID to reply to."
-        },
-        "hop_limit": {
-          "name": "Hop limit",
-          "description": "How many hops this message may travel (0-7). Empty: the radio setting."
         }
       }
     },
@@ -551,10 +543,6 @@
         "reply_id": {
           "name": "Reply ID",
           "description": "A message ID to reply to."
-        },
-        "hop_limit": {
-          "name": "Hop limit",
-          "description": "How many hops this message may travel (0-7). Empty: the radio setting."
         }
       }
     },
