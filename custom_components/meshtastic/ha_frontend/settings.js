@@ -557,7 +557,9 @@ export class MeshSettingsTab extends LitElement {
           ${this._navMatches().map((group) => html`
             ${group.group ? html`<div class="settings-nav-header">${PL(group.group)}</div>` : ""}
             <div class="settings-nav-group">
-              ${group.items.map((item) => this._navRow(item, !item.parentId))}
+              ${group.items.map((item) => item.id === "backup"
+                ? html`<mesh-settings-backup .wsCommand=${(type, data) => this._ws(type, data)}></mesh-settings-backup>`
+                : this._navRow(item, !item.parentId))}
             </div>
           `)}
           <div class="version-box" @click=${this._onVersionClick}>
@@ -855,10 +857,6 @@ export class MeshSettingsTab extends LitElement {
         return html`<mesh-settings-sniffer .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-sniffer>`;
       case "status_message":
         return html`<mesh-settings-status-message .config=${this._config} .wsCommand=${(type, data) => this._ws(type, data)} @config-saved=${this._onSaved}></mesh-settings-status-message>`;
-      case "backup":
-        return html`<mesh-settings-backup
-          .wsCommand=${(type, data) => this._ws(type, data)}
-        ></mesh-settings-backup>`;
       case "actions":
         return html`<mesh-settings-actions
           .wsCommand=${(type, data) => this._ws(type, data)}
@@ -1640,6 +1638,8 @@ class MeshSettingsUser extends LitElement {
       saveBarStyles,
       css`
         :host { display: block; }
+        .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px; }
+        .info-row span { color: var(--secondary-text-color); overflow-wrap: anywhere; }
       `,
       controlStyles, cardStyles,
     ];
@@ -1658,6 +1658,7 @@ class MeshSettingsUser extends LitElement {
       shortName: owner.shortName || "",
       isLicensed: owner.isLicensed || false,
       isUnmessagable: owner.isUnmessagable || false,
+      status: this.config?.module_config?.statusmessage?.node_status || "",
     };
     this._dirty = false;
     this.requestUpdate();
@@ -1680,8 +1681,18 @@ class MeshSettingsUser extends LitElement {
       is_unmessagable: this._draft.isUnmessagable,
     });
 
+    const status = this.config?.module_config?.statusmessage;
+    let statusOk = true;
+    if (result?.success && status && this._draft.status !== (status.node_status || "")) {
+      const saved = await this.wsCommand("meshtastic_ui/set_config", {
+        section: "statusmessage",
+        values: { ...status, node_status: this._draft.status },
+      });
+      statusOk = Boolean(saved?.success);
+    }
+
     this._saving = false;
-    if (result?.success) {
+    if (result?.success && statusOk) {
       this._dirty = false;
       this.dispatchEvent(new CustomEvent("config-saved", { bubbles: true, composed: true }));
     }
@@ -1700,6 +1711,9 @@ class MeshSettingsUser extends LitElement {
         <div class="settings-panel-body">
           <div class="settings-section">
             <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${PL("User Configuration")}</div>
+            ${this.config?.owner?.id
+              ? html`<div class="info-row"><b>${PL("Node ID")}</b><span>${this.config.owner.id}</span></div>`
+              : ""}
             <div class="form-grid">
             <mesh-text-input
               .label=${PL("Long Name")}
@@ -1717,7 +1731,19 @@ class MeshSettingsUser extends LitElement {
               placeholder="ABCD"
               @change=${(e) => this._updateField("shortName", e.detail.value)}
             ></mesh-text-input>
+            ${this.config?.module_config?.statusmessage
+              ? html`<mesh-text-input
+                  .label=${PL("Status Message")}
+                  .description=${PL("A public status message that is broadcast to the mesh on change and every 12 hours.")}
+                  .value=${d.status || ""}
+                  .maxlength=${40}
+                  @change=${(e) => this._updateField("status", e.detail.value)}
+                ></mesh-text-input>`
+              : ""}
             </div>
+            ${this.config?.owner?.hwModel
+              ? html`<div class="info-row"><b>${PL("Hardware model")}</b><span>${this.config.owner.hwModel}</span></div>`
+              : ""}
           </div>
           <div class="settings-section">
             <mesh-toggle
@@ -1769,12 +1795,11 @@ class MeshSettingsBackup extends LitElement {
       settingsStyles,
       css`
         :host { display: block; }
-        .settings-panel-body { background: var(--card-background-color); border-radius: 22px; padding: 6px; }
-        .row { display: flex; gap: 16px; align-items: center; width: 100%; padding: 14px 12px; border: none; border-radius: 18px; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
+        .row { display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px; border: none; border-radius: 16px; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
         .row:hover { background: var(--secondary-background-color); }
-        .row span { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
-        .row small { color: var(--secondary-text-color); font-size: 13px; }
-        .row ha-icon { color: var(--secondary-text-color); flex: none; }
+        .row b { font-size: 15px; font-weight: 600; }
+        .row ha-icon { --mdc-icon-size: 22px; flex: none; opacity: 0.85; }
+        .hint { padding: 4px 12px 8px; font-size: 12px; color: var(--secondary-text-color); }
         .feedback { margin-top: 16px; padding: 10px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; }
         .feedback.success { background: rgba(76,175,80,0.1); color: #4caf50; border: 1px solid rgba(76,175,80,0.3); }
         .feedback.error { background: rgba(244,67,54,0.1); color: #f44336; border: 1px solid rgba(244,67,54,0.3); }
@@ -1852,32 +1877,17 @@ class MeshSettingsBackup extends LitElement {
 
   render() {
     return html`
-      <div class="settings-panel">
-        <div class="settings-panel-header">
-          <h3>${PL("Configuration backup")}</h3>
-          <p>${this._tx("Kopia ustawień radia w pliku. Kluczy bezpieczeństwa w niej nie ma.", "A copy of the radio settings in a file. Security keys are not included.")}</p>
-        </div>
-        <div class="settings-panel-body">
-          <div class="rows">
-            <button class="row" @click=${() => this._saveBackup()}>
-              <ha-icon icon="mdi:tray-arrow-up"></ha-icon>
-              <span><b>${this._tx("Zapisz konfigurację do pliku", "Save configuration to file")}</b><small>${this._tx("Plik z ustawieniami radia na tym urządzeniu", "A file with the radio settings on this device")}</small></span>
-              <ha-icon icon="mdi:chevron-right"></ha-icon>
-            </button>
-            <button class="row" @click=${() => this.renderRoot.querySelector("#backup-file").click()}>
-              <ha-icon icon="mdi:tray-arrow-down"></ha-icon>
-              <span><b>${this._tx("Wczytaj konfigurację z pliku", "Load configuration from file")}</b><small>${this._tx("Zapisze do radia tylko to, co się różni — po potwierdzeniu", "Writes only what differs to the radio — after you confirm")}</small></span>
-              <ha-icon icon="mdi:chevron-right"></ha-icon>
-            </button>
-            <input id="backup-file" type="file" accept=".json" hidden @change=${(e) => this._loadBackup(e.target)} />
-          </div>
-          ${this._feedback ? html`
-            <div class="feedback ${this._feedbackError ? "error" : "success"}">
-              ${this._feedback}
-            </div>
-          ` : ""}
-        </div>
-      </div>
+      <button class="row" @click=${() => this.renderRoot.querySelector("#backup-file").click()}>
+        <ha-icon icon="mdi:download"></ha-icon>
+        <b>${this._tx("Import konfiguracji", "Import configuration")}</b>
+      </button>
+      <button class="row" @click=${() => this._saveBackup()}>
+        <ha-icon icon="mdi:upload"></ha-icon>
+        <b>${this._tx("Eksport konfiguracji", "Export configuration")}</b>
+      </button>
+      <input id="backup-file" type="file" accept=".json" hidden @change=${(e) => this._loadBackup(e.target)} />
+      ${this._feedback ? html`<div class="feedback ${this._feedbackError ? "error" : "success"}">${this._feedback}</div>` : ""}
+      <div class="hint">${this._tx("Kopia ustawień radia w pliku. Kluczy bezpieczeństwa w niej nie ma.", "A copy of the radio settings in a file. Security keys are not included.")}</div>
     `;
   }
 }

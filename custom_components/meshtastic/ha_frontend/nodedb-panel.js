@@ -21,19 +21,10 @@ import { PL } from "./pl-settings.js";
 import { settingsStyles, controlStyles } from "./styles.js";
 import "./components.js";
 
-const MANUAL_DAYS = [1, 3, 7, 14, 30, 60, 90];
-const AUTO_INACTIVITY_DAYS = [7, 14, 30, 60, 90, 180];
-const AUTO_INTERVAL_DAYS = [1, 3, 7, 14, 30];
 const POLL_MS = 2000;
 const PREVIEW_DEBOUNCE_MS = 300;
 const LIST_ROWS = 20;
 const FEEDBACK_MS = 8000;
-
-function daysLabel(count) {
-  return count === 1 ? PL("1 day") : PL("{n} days").replace("{n}", String(count));
-}
-
-const daysOptions = (list) => list.map((n) => ({ value: String(n), label: daysLabel(n) }));
 
 class MeshNodeDbCleanup extends LitElement {
   static get properties() {
@@ -54,6 +45,7 @@ class MeshNodeDbCleanup extends LitElement {
   constructor() {
     super();
     this._inactive = 30;
+    this._days = 30;
     this._kind = "all";
     this._preview = null;
     this._previewLoading = false;
@@ -227,6 +219,31 @@ class MeshNodeDbCleanup extends LitElement {
     return node.last_heard ? new Date(node.last_heard * 1000).toLocaleDateString() : PL("never heard");
   }
 
+  _tx(pl, en) {
+    return (document.querySelector("home-assistant")?.hass?.language || "pl").startsWith("pl") ? pl : en;
+  }
+
+  _select({ kind, inactive }) {
+    if (kind !== undefined) this._kind = kind;
+    if (inactive !== undefined) {
+      this._inactive = inactive;
+      if (inactive > 0) this._days = inactive;
+    }
+    /* Jak w aplikacji: „tylko nieznane” może zejść do 0 dni, reszta od 7. */
+    if (this._kind !== "unknown" && this._kind !== "mismatch" && this._inactive < 7) this._inactive = Math.max(7, this._days);
+    this._scheduleSelectionChange();
+  }
+
+  _renderSlider(label, value, min, max, save) {
+    const top = Math.max(max, value);
+    return html`<label class="slider">
+      <span>${label.replace("{n}", String(value))}</span>
+      <input type="range" min=${min} max=${top} step="1" .value=${String(value)}
+        @input=${(e) => { e.target.previousElementSibling.textContent = label.replace("{n}", e.target.value); }}
+        @change=${(e) => save(Number(e.target.value))} />
+    </label>`;
+  }
+
   _renderPreview() {
     if (!this._hasCriteria()) {
       return html`<div class="note">${PL("Pick how long a node has been inactive or which kind of nodes to remove.")}</div>`;
@@ -308,20 +325,16 @@ class MeshNodeDbCleanup extends LitElement {
           .checked=${Boolean(auto.enabled)}
           @change=${(e) => this._saveAuto({ enabled: e.detail.checked })}
         ></mesh-toggle>
-        <div class="form-grid">
-          <mesh-select
-            .label=${PL("Remove nodes inactive for longer than")}
-            .value=${String(auto.inactivity_days)}
-            .options=${daysOptions(AUTO_INACTIVITY_DAYS)}
-            @change=${(e) => this._saveAuto({ inactivity_days: Number(e.detail.value) })}
-          ></mesh-select>
-          <mesh-select
-            .label=${PL("Check every")}
-            .value=${String(auto.interval_days)}
-            .options=${daysOptions(AUTO_INTERVAL_DAYS)}
-            @change=${(e) => this._saveAuto({ interval_days: Number(e.detail.value) })}
-          ></mesh-select>
-        </div>
+        ${auto.enabled
+          ? html`
+              ${this._renderSlider(
+                this._tx("Usuwaj węzły nieaktywne dłużej niż {n} dni", "Remove nodes inactive for more than {n} days"),
+                auto.inactivity_days, 1, 90, (days) => this._saveAuto({ inactivity_days: days }))}
+              ${this._renderSlider(
+                this._tx("Sprawdzaj co {n} dni", "Check every {n} days"),
+                auto.interval_days, 1, 30, (days) => this._saveAuto({ interval_days: days }))}
+            `
+          : ""}
         ${auto.last_run
           ? html`<div class="note">
               ${PL("Last check")}: ${new Date(auto.last_run * 1000).toLocaleString()} · ${PL("Removed: {n}").replace("{n}", String(auto.last_removed || 0))}
@@ -335,36 +348,47 @@ class MeshNodeDbCleanup extends LitElement {
     const running = Boolean(this._job && this._job.state === "running");
     const count = this._preview ? this._preview.count : 0;
     return html`
+      ${this._renderAuto()}
+
       <div class="section">
-        <h4>${PL("Clean Node Database")}</h4>
         <p class="note">
           ${PL("Warning: this removes nodes from the radio's node database and from the panel. Nodes tracked in Home Assistant are also removed from tracking (their entities disappear). Favorite and ignored nodes and your own gateway are skipped.")}
         </p>
-        <div class="form-grid">
-          <mesh-select
-            .label=${PL("Inactive for longer than")}
-            .value=${String(this._inactive)}
-            .options=${[{ value: "0", label: PL("Any time") }, ...daysOptions(MANUAL_DAYS)]}
-            @change=${(e) => {
-              this._inactive = Number(e.detail.value);
-              this._scheduleSelectionChange();
-            }}
-          ></mesh-select>
-          <mesh-select
-            .label=${PL("Node kind")}
-            .value=${this._kind}
-            .options=${[
-              { value: "all", label: PL("All nodes") },
-              { value: "unknown", label: PL("Only unknown") },
-              { value: "known", label: PL("Only known") },
-              { value: "mismatch", label: PL("Only mismatched key") },
-            ]}
-            @change=${(e) => {
-              this._kind = e.detail.value;
-              this._scheduleSelectionChange();
-            }}
-          ></mesh-select>
-        </div>
+        <mesh-toggle
+          .label=${this._tx("Tylko węzły z niezgodnym kluczem", "Only nodes with a mismatched key")}
+          .checked=${this._kind === "mismatch"}
+          @change=${(e) => this._select({ kind: e.detail.checked ? "mismatch" : "all", inactive: e.detail.checked ? 0 : this._days })}
+        ></mesh-toggle>
+        ${this._kind === "mismatch"
+          ? ""
+          : html`
+              ${this._kind === "unknown" && this._inactive === 0
+                ? ""
+                : this._renderSlider(
+                    this._tx("Wyczyść węzły, które są starsze niż {n} dni", "Clean nodes last seen more than {n} days ago"),
+                    this._days,
+                    this._kind === "unknown" ? 0 : 7,
+                    365,
+                    (days) => this._select({ inactive: days })
+                  )}
+              <mesh-toggle
+                .label=${this._tx("Wyczyść tylko nieznane węzły", "Clean only unknown nodes")}
+                .checked=${this._kind === "unknown"}
+                @change=${(e) => this._select({ kind: e.detail.checked ? "unknown" : "all", inactive: this._days })}
+              ></mesh-toggle>
+              ${this._kind === "unknown"
+                ? html`<mesh-toggle
+                    .label=${this._tx("Ignoruj datę: wszystkie nieznane węzły bez klucza", "Ignore date: all unknown nodes without a key")}
+                    .checked=${this._inactive === 0}
+                    @change=${(e) => this._select({ inactive: e.detail.checked ? 0 : this._days })}
+                  ></mesh-toggle>`
+                : ""}
+              <mesh-toggle
+                .label=${this._tx("Wyczyść tylko znane węzły", "Clean only known nodes")}
+                .checked=${this._kind === "known"}
+                @change=${(e) => this._select({ kind: e.detail.checked ? "known" : "all", inactive: this._days })}
+              ></mesh-toggle>
+            `}
 
         ${this._renderPreview()} ${this._renderProgress()}
         ${this._error ? html`<div class="error">${this._error}</div>` : ""}
@@ -372,7 +396,7 @@ class MeshNodeDbCleanup extends LitElement {
 
         <div class="buttons">
           <button
-            class="btn danger"
+            class="btn primary wide"
             ?disabled=${running || this._previewLoading || count === 0}
             @click=${() => { this._confirmOpen = true; }}
           >
@@ -380,8 +404,6 @@ class MeshNodeDbCleanup extends LitElement {
           </button>
         </div>
       </div>
-
-      ${this._renderAuto()}
 
       <mesh-confirm-dialog
         .open=${this._confirmOpen}
@@ -466,6 +488,9 @@ class MeshNodeDbCleanup extends LitElement {
         }
 
         .buttons { display: flex; gap: 8px; margin-top: 10px; }
+        .buttons .wide { flex: 1; justify-content: center; }
+        .slider { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; font-size: 14px; }
+        .slider input { width: 100%; accent-color: var(--primary-color); }
 
         .btn {
           padding: 6px 14px;

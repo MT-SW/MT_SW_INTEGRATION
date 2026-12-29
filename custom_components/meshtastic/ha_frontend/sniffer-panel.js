@@ -111,6 +111,7 @@ class MeshSettingsSniffer extends LitElement {
       _filter: { type: String, state: true },
       _source: { type: String, state: true },
       _grouped: { type: Boolean, state: true },
+      _format: { type: String, state: true },
       _expanded: { type: String, state: true },
       _names: { type: Object, state: true },
       _total: { type: Number, state: true },
@@ -140,6 +141,7 @@ class MeshSettingsSniffer extends LitElement {
     this._filter = "";
     this._source = "all";
     this._grouped = true;
+    this._format = "json";
     this._expanded = null;
     this._names = {};
     this._longNames = {};
@@ -1095,6 +1097,18 @@ class MeshSettingsSniffer extends LitElement {
             .checked=${this._grouped}
             @change=${(e) => { this._grouped = e.detail.checked; this._restartQuery(); }}
           ></mesh-toggle>
+          <div class="dialog-label">${this._tx("Format zapisu", "Export format")}</div>
+          <div class="segmented wide">
+            ${["json", "csv"].map(
+              (kind) => html`<button class=${this._format === kind ? "active" : ""} @click=${() => { this._format = kind; }}>${kind.toUpperCase()}</button>`
+            )}
+          </div>
+          <button class="load-row" @click=${() => this.renderRoot.querySelector("#sniffer-file").click()}>
+            <ha-icon icon="mdi:folder-open-outline"></ha-icon>
+            <span><b>${this._tx("Wczytaj zapisany log…", "Load a saved log…")}</b><small>${this._tx("Wyświetl wcześniej wyeksportowany log JSON", "Show a previously exported JSON log")}</small></span>
+          </button>
+          <div class="note">${PL("MT_SW firmware extension: forward packets overheard but not addressed to this node.")}
+            ${this._tx("Zapis obejmuje cały przefiltrowany bufor, każdy odbiór osobno.", "Saving covers the whole filtered buffer, each reception separately.")}</div>
         </div>
       </div>
     `;
@@ -1109,19 +1123,31 @@ class MeshSettingsSniffer extends LitElement {
 
     return html`
       <div class="log-head">
-        <h4>${PL("Sniffer log")}</h4>
-        <span class="badge ${collecting ? "success" : "secondary"}">
-          ${collecting ? PL("Collecting") : PL("Not collecting")}
-        </span>
-        <span class="count">
-          ${thousands(this._total)} ${PL("packets")} · ${thousands(this._receptionsTotal)} ${PL("receptions")}${meta ? ` · ${PL("buffer")} ${thousands(meta.count)}/${thousands(meta.capacity)}` : ""}
-        </span>
+        <div class="bar-title">
+          <h3>Sniffer</h3>
+          ${meta ? html`<span class="count">${thousands(meta.count)}/${thousands(meta.capacity)}</span>` : ""}
+        </div>
         <span class="spacer"></span>
-        ${this._renderLiveButton(this._newCount)}
+        <button class="icon-btn" title=${this._tx("Zapisz log do pliku", "Save log to file")} aria-label=${this._tx("Zapisz log do pliku", "Save log to file")}
+          ?disabled=${!hasEntries || busy} @click=${() => this._export(this._format)}>
+          <ha-icon icon="mdi:content-save-outline"></ha-icon>
+        </button>
         <button class="icon-btn" title=${PL("Sniffer settings")} aria-label=${PL("Sniffer settings")}
           @click=${() => { this._settingsOpen = true; }}>
           <ha-icon icon="mdi:cog-outline"></ha-icon>
         </button>
+        <button class="icon-btn" title=${PL("Clear log")} aria-label=${PL("Clear log")}
+          ?disabled=${!hasEntries} @click=${() => { this._clearConfirmOpen = true; }}>
+          <ha-icon icon="mdi:trash-can-outline"></ha-icon>
+        </button>
+      </div>
+      <div class="status-line">
+        <span class="badge ${collecting ? "success" : "secondary"}">
+          ${collecting ? PL("Collecting") : PL("Not collecting")}
+        </span>
+        <span class="count">${thousands(this._total)} ${PL("packets")} · ${thousands(this._receptionsTotal)} ${PL("receptions")}</span>
+        <span class="spacer"></span>
+        ${this._renderLiveButton(this._newCount)}
       </div>
 
       <div class="toolbar">
@@ -1163,27 +1189,18 @@ class MeshSettingsSniffer extends LitElement {
           </div>`}
 
       ${this._renderFile()}
-      <div class="toolbar bottom">
-        <button class="btn" ?disabled=${!hasEntries || busy} @click=${() => this._export("json")}>${PL("Export JSON")}</button>
-        <button class="btn" ?disabled=${!hasEntries || busy} @click=${() => this._export("csv")}>${PL("Export CSV")}</button>
-        <button class="btn" @click=${() => this.renderRoot.querySelector("#sniffer-file").click()}>${(document.querySelector("home-assistant")?.hass?.language || "pl").startsWith("pl") ? "Wczytaj zapis" : "Load capture"}</button>
-        <input id="sniffer-file" type="file" accept=".json" hidden @change=${(e) => this._loadFile(e.target)} />
-        ${busy ? html`<span class="count">Eksport… ${thousands(this._exporting.count)} wpisów</span>` : ""}
-        <button class="btn danger" ?disabled=${!hasEntries} @click=${() => { this._clearConfirmOpen = true; }}>
-          <ha-icon icon="mdi:trash-can-outline"></ha-icon>${PL("Clear log")}
-        </button>
-      </div>
-      <div class="note">Eksport obejmuje cały przefiltrowany bufor, każdy odbiór osobno (nie tylko to, co widać na liście).</div>
+      <input id="sniffer-file" type="file" accept=".json" hidden @change=${(e) => { this._settingsOpen = false; this._loadFile(e.target); }} />
+      ${busy ? html`<div class="count">${this._tx("Zapisywanie…", "Saving…")} ${thousands(this._exporting.count)}</div>` : ""}
     `;
+  }
+
+  _tx(pl, en) {
+    return (document.querySelector("home-assistant")?.hass?.language || "pl").startsWith("pl") ? pl : en;
   }
 
   render() {
     return html`
       <div class="settings-panel">
-        <div class="settings-panel-header">
-          <h3>${PL("Sniffer")}</h3>
-          <p>${PL("MT_SW firmware extension: forward packets overheard but not addressed to this node.")}</p>
-        </div>
         <div class="settings-panel-body">
           <div class="settings-section">${this._renderLog()}</div>
           ${this._renderSettings()}
@@ -1301,7 +1318,12 @@ class MeshSettingsSniffer extends LitElement {
           margin-top: 10px;
         }
 
-        .toolbar.bottom { margin-top: 12px; }
+        .bar-title { display: flex; flex-direction: column; }
+        .bar-title h3 { margin: 0; font-size: 22px; }
+        .status-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
+        .load-row { display: flex; gap: 14px; align-items: center; width: 100%; margin-top: 10px; padding: 10px 4px; border: none; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
+        .load-row span { display: flex; flex-direction: column; gap: 2px; }
+        .load-row small { color: var(--secondary-text-color); font-size: 13px; }
 
         .btn {
           display: inline-flex;

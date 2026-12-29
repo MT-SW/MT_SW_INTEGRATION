@@ -160,7 +160,7 @@ Węzły na mapie oraz narzędzia do planowania łączności.
 - **Moje anteny:** zapisane ustawienia kalkulatora (w przeglądarce).
 - **Najlepsze miejsce i porównanie:** Planer szuka miejsca o największym zasięgu (sam teren) i zapamiętuje wyniki łącz do porównania.
 - **Trasa i pomiar zasięgu:** z zapisanych pozycji węzła; kolor punktu to siła sygnału, eksport GPX.
-- **Kopia konfiguracji radia:** zapis i wczytanie z pliku (Ustawienia → Kopia konfiguracji).
+- **Kopia konfiguracji radia:** zapis i wczytanie z pliku (Ustawienia → Kopia zapasowa i przywracanie → Import / Eksport konfiguracji).
 - **Lista firmware:** nasze MT_SW_FIRMWARE i oryginalne, z kontrolą sumy; przed aktualizacją kopia ustawień.
 - **Panorama terenu:** okno na zakładce Mapa pokazuje sylwetkę terenu dookoła bramki (do 60 km) z naniesionymi węzłami: zielone stoją nad grzbietem przed nimi, czerwone są zasłonięte przez teren. Liczy geometrię terenu i krzywiznę Ziemi (współczynnik 4/3) tak jak aplikacja MT_SW_APP. Do wyboru: położenie stacji (domyślnie bramka), wysokości anten, zasięg terenu i węzłów, tylko ulubione, nazwy, kierunek i szerokość widoku; kliknięcie węzła na liście obraca widok w jego stronę. Widok obracasz przeciągając myszką lub palcem, a przybliżasz kółkiem myszy albo dwoma palcami. Dane o terenie: Mapterhorn (to samo źródło co w Planerze).
 - **Kalkulator anten:** okno na zakładce Mapa, 13 typów anten (ground plane, dipol, folded, 5/8, J-pole, Slim Jim, collinear, Yagi, Moxon, biquad, helisa, patch, odcinki kabla): wymiary, zysk, impedancja, straty w kablu i złączach, moc wypromieniowana na tle limitów pasm. Matematyka jak w aplikacji MT_SW_APP.
@@ -535,7 +535,7 @@ Nodes on a map and tools for planning links.
 - **My antennas:** saved calculator settings (kept in the browser).
 - **Best place and comparison:** the Planner looks for the spot with the widest reach (terrain only) and keeps link results to compare.
 - **Track and range test:** from saved node positions; point colour is signal strength, GPX export.
-- **Radio configuration backup:** save to and load from a file (Settings → Configuration backup).
+- **Radio configuration backup:** save to and load from a file (Settings → Backup and restore → Import / Export configuration).
 - **Firmware list:** our MT_SW_FIRMWARE and the original one, checksum-verified; settings backup before updating.
 - **Terrain panorama:** a window on the Map tab shows the terrain skyline around the gateway (up to 60 km) with nodes placed on it: green ones stand above the ridge in front of them, red ones are hidden by terrain. It uses terrain geometry and Earth curvature (4/3 factor) like the MT_SW_APP app. Options: station position (gateway by default), antenna heights, terrain and node range, favorites only, names, heading and view width; clicking a node in the list turns the view toward it. Drag with the mouse or a finger to turn the view; zoom with the wheel or two fingers. Terrain data: Mapterhorn (same source as the Planner).
 - **Antenna calculator:** a window on the Map tab, 13 antenna types (ground plane, dipole, folded, 5/8, J-pole, Slim Jim, collinear, Yagi, Moxon, biquad, helix, patch, coax sections): dimensions, gain, impedance, cable and connector losses, radiated power against band limits. Same maths as the MT_SW_APP app.

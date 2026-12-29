@@ -696,24 +696,35 @@ class MeshSettingsCannedMessage extends ModuleConfigPanel {
                   .value=${String(d.inputbroker_event_cw || "NONE")}
                   .options=${CANNED_MSG_INPUT_EVENTS}
                   @change=${(e) => this._updateField("inputbroker_event_cw", e.detail.value)}></mesh-select>
+            <mesh-select .label=${PL("Counter-clockwise Rotary Event")}
+                  .value=${String(d.inputbroker_event_ccw || "NONE")}
+                  .options=${CANNED_MSG_INPUT_EVENTS}
+                  @change=${(e) => this._updateField("inputbroker_event_ccw", e.detail.value)}></mesh-select>
+            <mesh-select .label=${PL("Encoder Press Event")}
+                  .value=${String(d.inputbroker_event_press || "NONE")}
+                  .options=${CANNED_MSG_INPUT_EVENTS}
+                  @change=${(e) => this._updateField("inputbroker_event_press", e.detail.value)}></mesh-select>
             <mesh-toggle .label=${PL("Up/Down/Select Input")}
               .description=${PL("Enable up/down/select input")}
                 .checked=${d.updown1_enabled === true}
                 @change=${(e) => this._updateField("updown1_enabled", e.detail.checked)}></mesh-toggle>
-            <mesh-number-input .label=${PL("Send Bell")} .description=${PL("Send bell character with messages")}
-                  .value=${d.send_bell ?? 0} .min=${0} .max=${7}
-                  @change=${(e) => this._updateField("send_bell", e.detail.value)}></mesh-number-input>
+            <mesh-toggle .label=${PL("Send Bell")} .description=${PL("Send bell character with messages")}
+                  .checked=${d.send_bell === true}
+                  @change=${(e) => this._updateField("send_bell", e.detail.checked)}></mesh-toggle>
             <div style="margin-bottom: 4px; font-size: 12px; color: var(--secondary-text-color);">
-                One message per line. Use | to separate messages. Available on device input.
+                ${PL("Messages separated with | characters, available on the device input.")}
               </div>
             <textarea
                 .value=${d.messages || ""}
                 @input=${(e) => this._updateField("messages", e.target.value)}
                 placeholder="Hello|On my way|Be right there"
               ></textarea>
-            <mesh-toggle .label=${PL("Allow input source")} .description=${PL("Allow message input from hardware")}
-                .checked=${d.allow_input_source === true}
-                @change=${(e) => this._updateField("allow_input_source", e.detail.checked)}></mesh-toggle>
+            ${d.allow_input_source
+              ? html`<mesh-text-input .label=${PL("Allow input source")} .description=${PL("Allow message input from hardware")}
+                  .value=${String(d.allow_input_source)}
+                  .maxlength=${15}
+                  @change=${(e) => this._updateField("allow_input_source", e.detail.value)}></mesh-text-input>`
+              : ""}
           </div>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}

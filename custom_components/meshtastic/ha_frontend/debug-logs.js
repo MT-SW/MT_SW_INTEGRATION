@@ -718,15 +718,10 @@ class MeshSettingsDebugLogs extends LitElement {
       settingsStyles,
       css`
         :host { display: block; }
-        .segments { display: flex; gap: 0; margin-bottom: 12px; }
-        .seg {
-          flex: 1; padding: 8px 12px; cursor: pointer; font-size: 14px;
-          border: 1px solid var(--divider-color); background: transparent;
-          color: var(--primary-text-color);
-        }
-        .seg:first-child { border-radius: 8px 0 0 8px; }
-        .seg:last-child { border-radius: 0 8px 8px 0; border-left: none; }
-        .seg.on { background: var(--primary-color); color: var(--text-primary-color, #fff); border-color: var(--primary-color); }
+        /* Zakładki jak w aplikacji: napis z kreską pod wybraną. */
+        .segments { display: flex; margin-bottom: 12px; border-bottom: 1px solid var(--divider-color); }
+        .seg { flex: 1; min-height: 44px; border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--secondary-text-color); font: inherit; font-weight: 600; cursor: pointer; }
+        .seg.on { color: var(--primary-color); border-bottom-color: var(--primary-color); }
         .controls { margin-bottom: 8px; }
         .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
         .spacer { flex: 1; }
