@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Jeszcze bliżej aplikacji:** w Snifferze jeden wybór (wyłączony / radio / MQTT) z ostrzeżeniem; w czyszczeniu bazy kolejka jako plakietki; w Meshbeacon starsza wiadomość tekstowa; w konfiguracji urządzenia spis plików z pamięci radia; zakładki logów jak w aplikacji.
 - **Ustawienia jak w aplikacji:** Import i Eksport konfiguracji wprost na liście ustawień; Sniffer z ikonami zapisu, ustawień i kosza u góry; czyszczenie bazy węzłów z przełącznikami i suwakami; zakładki w Debugowaniu; w „Użytkowniku” ID węzła, model sprzętu i wiadomość statusu; w wiadomościach predefiniowanych brakujące zdarzenia enkodera i poprawione pola.
 ### Ulepszenia
 - Bluetooth z PIN-em: przy dodawaniu i ponownej konfiguracji radia można wpisać jego stały PIN (Bluetooth komputera z Home Assistantem, nie przez pośrednika).
@@ -319,6 +320,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Closer to the app:** one Sniffer source choice (off / radio / MQTT) with a warning; cleanup queue as node chips; legacy text message in Meshbeacon; radio file list in Device settings; log tabs like the app.
 - **Settings like the app:** Import and Export configuration right on the settings list; Sniffer with save, settings and delete icons on top; node database cleanup with switches and sliders; tabs in Debugging; node ID, hardware model and status message under “User”; missing encoder events and fixed fields in canned messages.
 ### Improved
 - Bluetooth with a PIN: the radio's fixed PIN can be entered when adding or reconfiguring it (the Bluetooth of the Home Assistant computer, not through a proxy).

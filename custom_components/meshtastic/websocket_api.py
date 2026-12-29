@@ -1047,8 +1047,16 @@ async def ws_config(
             "local_config": local_config,
             "module_config": module_config,
             "schema": _config_schema(),
+            "files": _gateway_files(client),
         },
     )
+
+
+def _gateway_files(client: Any) -> list[dict[str, Any]]:
+    """Spis plików w pamięci radia z połączenia; brak spisu nie psuje konfiguracji."""
+    with contextlib.suppress(Exception):
+        return client.interface.connected_node_files()
+    return []
 
 
 async def _augment_config_for_panel(

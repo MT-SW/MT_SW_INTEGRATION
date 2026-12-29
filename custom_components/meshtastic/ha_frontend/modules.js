@@ -984,6 +984,7 @@ const MESH_BEACON_REGIONS = REGIONS.map((region) => (region.value === "UNSET" ? 
 const MAX_BEACON_TARGETS = 8;
 const FLAG_LISTEN_ENABLED = 1;
 const FLAG_BROADCAST_ENABLED = 2;
+const FLAG_LEGACY_SPLIT = 4;
 
 class MeshSettingsTrafficManagement extends ModuleConfigPanel {
   get _section() { return "traffic_management"; }
@@ -1151,6 +1152,14 @@ class MeshSettingsMeshBeacon extends ModuleConfigPanel {
               .checked=${this._flag(FLAG_LISTEN_ENABLED)}
               @change=${(e) => this._setFlag(FLAG_LISTEN_ENABLED, e.detail.checked)}
             ></mesh-toggle>
+            ${this._flag(FLAG_BROADCAST_ENABLED)
+              ? html`<mesh-toggle
+                  .label=${PL("Legacy text message")}
+                  .description=${PL("Also send the beacon message as a plain text message, for older firmware")}
+                  .checked=${this._flag(FLAG_LEGACY_SPLIT)}
+                  @change=${(e) => this._setFlag(FLAG_LEGACY_SPLIT, e.detail.checked)}
+                ></mesh-toggle>`
+              : ""}
           </div>
 
           <div class="settings-section">

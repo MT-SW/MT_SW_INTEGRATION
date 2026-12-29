@@ -622,8 +622,8 @@ class MeshSettingsDebugLogs extends LitElement {
         </div>
         <div class="settings-panel-body">
           <div class="segments">
-            <button class="seg ${this._tab === "device" ? "on" : ""}" @click=${() => this._switchTab("device")}>Urządzenie</button>
-            <button class="seg ${this._tab === "integration" ? "on" : ""}" @click=${() => this._switchTab("integration")}>Integracja</button>
+            <button class="seg ${this._tab === "integration" ? "on" : ""}" @click=${() => this._switchTab("integration")}>Dzienniki integracji</button>
+            <button class="seg ${this._tab === "device" ? "on" : ""}" @click=${() => this._switchTab("device")}>Logi urządzenia</button>
           </div>
 
           ${this._error ? html`<div class="error">${this._error}</div>` : ""}

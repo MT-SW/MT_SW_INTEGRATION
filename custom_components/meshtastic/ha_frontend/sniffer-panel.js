@@ -102,6 +102,7 @@ class MeshSettingsSniffer extends LitElement {
       _mqttBusy: { type: Boolean, state: true },
       _error: { type: String, state: true },
       _confirmOpen: { type: Boolean, state: true },
+      _confirmMqttOpen: { type: Boolean, state: true },
       _clearConfirmOpen: { type: Boolean, state: true },
       _capConfirm: { type: Number, state: true },
       _capacity: { type: Number, state: true },
@@ -132,6 +133,7 @@ class MeshSettingsSniffer extends LitElement {
     this._mqttBusy = false;
     this._error = "";
     this._confirmOpen = false;
+    this._confirmMqttOpen = false;
     this._clearConfirmOpen = false;
     this._capConfirm = null;
     this._capacity = null;
@@ -375,6 +377,22 @@ class MeshSettingsSniffer extends LitElement {
     }
     this._status = { ...(this._status || {}), ...res };
     this._pollLog();
+  }
+
+  /* Jak w aplikacji: działa najwyżej jedno źródło; włączenie poprzedza ostrzeżenie. */
+  async _chooseSource(source) {
+    const radioOn = this._status?.enabled === true;
+    const mqttOn = Boolean(this._status?.mqtt_enabled);
+    if (source === "radio") {
+      if (!radioOn) this._confirmOpen = true;
+      else if (mqttOn) await this._setMqttSniffer(false);
+    } else if (source === "mqtt") {
+      if (!mqttOn) this._confirmMqttOpen = true;
+      else if (radioOn) await this._setSniffer(false);
+    } else {
+      if (radioOn) await this._setSniffer(false);
+      if (mqttOn) await this._setMqttSniffer(false);
+    }
   }
 
   async _clearLog() {
@@ -830,66 +848,29 @@ class MeshSettingsSniffer extends LitElement {
 
     return html`
       <div class="controls">
-        <div class="control-card">
-          <div class="control-head">
-            <ha-icon icon="mdi:radio-tower"></ha-icon>
-            <div class="control-title">
-              <div>${PL("Radio sniffer")}</div>
-              <div class="control-sub">
-                ${this._checking ? PL("Checking…") : this._statusBadge()}
-              </div>
-            </div>
-            <span class="state ${enabled === true ? "on" : ""}">
-              ${enabled === true ? PL("On") : enabled === false ? PL("Off") : PL("Unknown")}
-            </span>
-          </div>
-          ${this._supportNote() ? html`<div class="note">${this._supportNote()}</div>` : ""}
-          <div class="note">
-            ${PL("The sniffer works only on the radio connected to Home Assistant. Its state lives in the radio's RAM, so it is always off after a reboot.")}
-          </div>
-          <div class="buttons">
-            ${supported && enabled !== true
-              ? html`<button class="btn primary" ?disabled=${this._busy} @click=${() => { this._confirmOpen = true; }}>
-                  ${PL("Enable sniffer")}
-                </button>`
-              : ""}
-            ${supported && enabled === true
-              ? html`<button class="btn" ?disabled=${this._busy} @click=${() => this._setSniffer(false)}>
-                  ${PL("Disable sniffer")}
-                </button>`
-              : ""}
-            <button class="btn" ?disabled=${this._busy || this._checking} @click=${() => this._checkStatus(true)}>
-              ${PL("Check again")}
-            </button>
-          </div>
+        <div class="dialog-label">${this._tx("Aktywny sniffer", "Active sniffer")}</div>
+        ${[
+          ["off", this._tx("Wyłączony", "Off"), enabled !== true && !mqttEnabled, false, ""],
+          ["radio", "Radio", enabled === true, !supported, this._checking ? PL("Checking…") : this._supportNote()],
+          ["mqtt", "MQTT", mqttEnabled && enabled !== true, false,
+            status && status.mqtt_connected ? PL("Connected") : PL("Not connected")],
+        ].map(([value, label, checked, unavailable, note]) => html`<label class="source-row">
+          <input type="radio" name="sniffer-source" .checked=${checked}
+            ?disabled=${unavailable || this._busy || this._mqttBusy}
+            @click=${(e) => { e.preventDefault(); this._chooseSource(value); }} />
+          <span><b>${label}</b>${note ? html`<small>${note}</small>` : ""}</span>
+        </label>`)}
+        <div class="note">
+          ${PL("The sniffer works only on the radio connected to Home Assistant. Its state lives in the radio's RAM, so it is always off after a reboot.")}
         </div>
-
-        <div class="control-card">
-          <div class="control-head">
-            <ha-icon icon="mdi:cloud-outline"></ha-icon>
-            <div class="control-title">
-              <div>${PL("MQTT sniffer")}</div>
-              <div class="control-sub">
-                ${status && status.mqtt_connected
-                  ? html`<span class="badge success">${PL("Connected")}</span>`
-                  : html`<span class="badge secondary">${PL("Not connected")}</span>`}
-              </div>
-            </div>
-            <span class="state ${mqttEnabled ? "on" : ""}">${mqttEnabled ? PL("On") : PL("Off")}</span>
-          </div>
-          <div class="note">
-            ${PL("Subscribes directly to the MQTT broker your gateway's MQTT module uses, so it also sees traffic from other gateways on the same broker/channel — not only your own radio. Runs entirely in Home Assistant and keeps its setting across restarts.")}
-          </div>
-          ${status && status.mqtt_error ? html`<div class="note warn">${status.mqtt_error}</div>` : ""}
-          <div class="buttons">
-            ${mqttEnabled
-              ? html`<button class="btn" ?disabled=${this._mqttBusy} @click=${() => this._setMqttSniffer(false)}>
-                  ${PL("Disable MQTT sniffer")}
-                </button>`
-              : html`<button class="btn primary" ?disabled=${this._mqttBusy} @click=${() => this._setMqttSniffer(true)}>
-                  ${PL("Enable MQTT sniffer")}
-                </button>`}
-          </div>
+        <div class="note">
+          ${PL("Subscribes directly to the MQTT broker your gateway's MQTT module uses, so it also sees traffic from other gateways on the same broker/channel — not only your own radio. Runs entirely in Home Assistant and keeps its setting across restarts.")}
+        </div>
+        ${status && status.mqtt_error ? html`<div class="note warn">${status.mqtt_error}</div>` : ""}
+        <div class="buttons">
+          <button class="btn" ?disabled=${this._busy || this._checking} @click=${() => this._checkStatus(true)}>
+            ${PL("Check again")}
+          </button>
         </div>
       </div>
       ${this._error ? html`<div class="error">${this._error}</div>` : ""}
@@ -1208,12 +1189,30 @@ class MeshSettingsSniffer extends LitElement {
       </div>
 
       <mesh-confirm-dialog
+        .open=${this._confirmMqttOpen}
+        .title=${this._tx("Włączyć Sniffer MQTT?", "Enable the MQTT sniffer?")}
+        .message=${this._tx("Home Assistant otworzy własne połączenie z brokerem MQTT ustawionym w radiu i zacznie zapisywać widziany tam ruch.", "Home Assistant will open its own connection to the MQTT broker set on the radio and start logging the traffic seen there.")}
+        .confirmLabel=${this._tx("Włącz", "Enable")}
+        .danger=${false}
+        @confirm=${async () => {
+          this._confirmMqttOpen = false;
+          if (this._status?.enabled === true) await this._setSniffer(false);
+          this._setMqttSniffer(true);
+        }}
+        @cancel=${() => { this._confirmMqttOpen = false; }}
+      ></mesh-confirm-dialog>
+
+      <mesh-confirm-dialog
         .open=${this._confirmOpen}
         .title=${PL("Enable sniffer?")}
         .message=${PL("Enabling the sniffer can delay or drop some chat and telemetry messages, because sniffed packets share the queue to Home Assistant with them.")}
         .confirmLabel=${PL("Enable sniffer")}
         .danger=${false}
-        @confirm=${() => { this._confirmOpen = false; this._setSniffer(true); }}
+        @confirm=${async () => {
+          this._confirmOpen = false;
+          if (this._status?.mqtt_enabled) await this._setMqttSniffer(false);
+          this._setSniffer(true);
+        }}
         @cancel=${() => { this._confirmOpen = false; }}
       ></mesh-confirm-dialog>
 
@@ -1320,6 +1319,10 @@ class MeshSettingsSniffer extends LitElement {
 
         .bar-title { display: flex; flex-direction: column; }
         .bar-title h3 { margin: 0; font-size: 22px; }
+        .source-row { display: flex; gap: 12px; align-items: center; padding: 8px 4px; cursor: pointer; }
+        .source-row input { width: 18px; height: 18px; accent-color: var(--primary-color); }
+        .source-row span { display: flex; flex-direction: column; gap: 2px; }
+        .source-row small { color: var(--secondary-text-color); font-size: 12px; }
         .status-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; }
         .load-row { display: flex; gap: 14px; align-items: center; width: 100%; margin-top: 10px; padding: 10px 4px; border: none; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
         .load-row span { display: flex; flex-direction: column; gap: 2px; }

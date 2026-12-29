@@ -575,6 +575,7 @@ class MeshtasticPanel extends LitElement {
             local_config: this._toSnake(result.local_config || {}),
             module_config: this._toSnake(result.module_config || {}),
             channels,
+            files: result.files || [],
             owner: {
               id: gateway?.node_hex || "",
               hwModel: gateway?.hw_model || "",

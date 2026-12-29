@@ -776,7 +776,7 @@ export class MeshSettingsTab extends LitElement {
           @config-saved=${this._onSaved}
         ></mesh-settings-screen>`;
       case "device":
-        return html`<mesh-settings-device
+        return html`<mesh-settings-device .files=${this.remote ? null : this._config?.files || []}
           .hass=${this.hass}
           .config=${this._config}
           .wsCommand=${(type, data) => this._ws(type, data)}
@@ -2399,7 +2399,11 @@ class MeshSettingsDevice extends ConfigSectionPanel {
   get _section() { return "device"; }
 
   static get properties() {
-    return { ...super.properties, hass: { type: Object } };
+    return { ...super.properties, hass: { type: Object }, files: { type: Array } };
+  }
+
+  _tx(pl, en) {
+    return (this.hass?.language || "pl").startsWith("pl") ? pl : en;
   }
 
   render() {
@@ -2489,6 +2493,15 @@ class MeshSettingsDevice extends ConfigSectionPanel {
             ></mesh-number-input>
             </div>
           </div>
+          ${this.files
+            ? html`<div class="settings-section">
+                <div style="font-size: 16px; font-weight: 600; color: var(--primary-color); margin-bottom: 12px;">${this._tx("Pamięć urządzenia i UI (tylko odczyt)", "Device storage and UI (read-only)")}</div>
+                ${this.files.length
+                  ? html`<div>${this._tx("Dostępne pliki", "Available files")} (${this.files.length}):</div>
+                      ${this.files.map((file) => html`<div style="font-size: 13px; overflow-wrap: anywhere;">- ${file.name} (${file.size} ${this._tx("bajtów", "bytes")})</div>`)}`
+                  : html`<div>${this._tx("Brak plików na liście.", "No files listed.")}</div>`}
+              </div>`
+            : ""}
         </div>
         <mesh-save-bar
           .dirty=${this._dirty}

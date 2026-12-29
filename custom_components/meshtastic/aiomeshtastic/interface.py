@@ -199,6 +199,8 @@ class MeshInterface:
         self._connected_node_device_ui: device_ui_pb2.DeviceUIConfig | None = None
         # gotowe wiadomości (moduł Canned Message) — trzymane w radiu poza configiem
         self._canned_messages: str | None = None
+        # spis plików w pamięci radia (nazwa → bajty), przychodzi razem z konfiguracją
+        self._connected_node_files: dict[str, int] = {}
         # klucze sesji administratora zdalnych węzłów: węzeł → (klucz, czas pobrania z zegara monotonicznego)
         self._admin_sessions: dict[int, tuple[bytes, float]] = {}
         self._admin_session_locks: dict[int, asyncio.Lock] = {}
@@ -439,6 +441,9 @@ class MeshInterface:
 
     def connected_node_device_ui(self) -> device_ui_pb2.DeviceUIConfig | None:
         return self._connected_node_device_ui
+
+    def connected_node_files(self) -> list[dict[str, Any]]:
+        return [{"name": name, "size": size} for name, size in sorted(self._connected_node_files.items())]
 
     def connected_node_fixed_position(self) -> dict[str, float] | None:
         """Pozycja własnego węzła (dla formularza stałej pozycji) albo None.
@@ -1026,11 +1031,14 @@ class MeshInterface:
             # bez połączenia. Teraz połączenie zostaje, a konfigurację i bazę
             # węzłów po restarcie radia pobieramy ponownie w tle.
             self._logger.info("Radio zgłosiło restart — pobieram ponownie konfigurację")
+            self._connected_node_files.clear()
             self._schedule_full_resync()
         elif packet.HasField("my_info"):
             self._connected_node_info = packet.my_info
         elif packet.HasField("metadata"):
             self._connected_node_metadata = packet.metadata
+        elif packet.HasField("fileInfo"):
+            self._connected_node_files[packet.fileInfo.file_name] = packet.fileInfo.size_bytes
         elif packet.HasField("channel"):
             # A warm reconnect (minimal config) re-sends every channel - replace by index instead of
             # appending duplicates, other code uses the list position as the channel index.

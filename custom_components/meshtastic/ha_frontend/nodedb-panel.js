@@ -244,6 +244,16 @@ class MeshNodeDbCleanup extends LitElement {
     </label>`;
   }
 
+  /* Plakietka jak w aplikacji; pełna nazwa i ostatnie słyszenie po najechaniu. */
+  _renderChip(node) {
+    const value = node.node_id >>> 0;
+    const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
+    const short = node.short_name || value.toString(16).padStart(8, "0").slice(-4);
+    const title = `${this._nodeName(node)} · ${node.known ? "" : `${PL("unknown")} · `}${this._lastHeard(node)}`;
+    return html`<span class="node-chip" title=${title} style=${`background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}`}>${short}</span>`;
+  }
+
   _renderPreview() {
     if (!this._hasCriteria()) {
       return html`<div class="note">${PL("Pick how long a node has been inactive or which kind of nodes to remove.")}</div>`;
@@ -264,16 +274,9 @@ class MeshNodeDbCleanup extends LitElement {
     const hidden = preview.count - shown.length;
     return html`
       <div class="queued">${PL("Queued for deletion")}: <b>${preview.count}</b></div>
-      <ul class="node-list">
-        ${shown.map(
-          (node) => html`
-            <li>
-              <span class="node-name">${this._nodeName(node)}</span>
-              <span class="node-meta">${node.known ? "" : `${PL("unknown")} · `}${this._lastHeard(node)}</span>
-            </li>
-          `
-        )}
-      </ul>
+      <div class="node-chips">
+        ${shown.map((node) => this._renderChip(node))}
+      </div>
       ${hidden > 0 ? html`<div class="note">${PL("and {n} more").replace("{n}", String(hidden))}</div>` : ""}
       ${skippedNote}
     `;
@@ -489,6 +492,8 @@ class MeshNodeDbCleanup extends LitElement {
 
         .buttons { display: flex; gap: 8px; margin-top: 10px; }
         .buttons .wide { flex: 1; justify-content: center; }
+        .node-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 40vh; overflow: auto; margin: 8px 0; }
+        .node-chip { padding: 4px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
         .slider { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; font-size: 14px; }
         .slider input { width: 100%; accent-color: var(--primary-color); }
 

@@ -19,6 +19,8 @@ const PL_STRINGS = {
   "Counter-clockwise Rotary Event": "Zdarzenie obrotu w lewo",
   "Encoder Press Event": "Zdarzenie naciśnięcia",
   "Messages separated with | characters, available on the device input.": "Wiadomości rozdzielone znakiem |, dostępne z przycisków urządzenia.",
+  "Legacy text message": "Starsza wiadomość tekstowa",
+  "Also send the beacon message as a plain text message, for older firmware": "Wysyłaj wiadomość beacona też jako zwykłą wiadomość tekstową, dla starszego firmware",
   "Radio configuration": "Konfiguracja radia",
   "Configuration backup": "Kopia konfiguracji",
   "day": "dzień",
