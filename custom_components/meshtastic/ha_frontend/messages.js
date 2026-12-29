@@ -8,7 +8,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
-import { t, formatRelative, formatHops } from "./i18n.js";
+import { t, formatHops } from "./i18n.js";
 import { relayLabel } from "./hops.js";
 import { signalValue } from "./signal-quality.js";
 import { splitLinks, imageUrls, canEmbed } from "./link-preview.js";
@@ -18,6 +18,7 @@ import "./image-viewer.js";
 import "./message-info.js";
 import { historyText } from "./history.js";
 import "./quick-chat.js";
+import { formatted, plainText, toggleWrap, mentionAt, mentionCandidates } from "./chat-format.js";
 import { askPresenceOnOpen } from "./presence.js";
 import { PICKER_EMOJI, quickEmoji, rememberEmoji, firstGrapheme, splitReactions, copyText, MUTE_OPTIONS, isMuted } from "./message-tools.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
@@ -33,6 +34,10 @@ const READ_DELAY_MS = 500;
 const DIVIDER_LINGER_MS = 2500;
 /* Licznik znaków widać dopiero tyle bajtów przed końcem. */
 const COUNTER_VISIBLE_WITHIN_BYTES = 20;
+/* Wiadomości tej samej osoby w tym czasie mają jeden nagłówek. */
+const GROUPING_WINDOW_MS = 10 * 60 * 1000;
+/* Od tylu nowych przycisk „na dół” pokazuje, od kogo i ile. */
+const NOTICE_FROM = 10;
 
 class MeshMessagesTab extends LitElement {
   static get properties() {
@@ -44,6 +49,10 @@ class MeshMessagesTab extends LitElement {
       nodes: { type: Array },
       channels: { type: Array },
       unread: { type: Object }, // { read: {rozmowa: czas}, since } z serwera
+      _away: { state: true }, // wątek przewinięty wyżej niż koniec
+      _focused: { state: true },
+      _cursor: { state: true },
+      _link: { state: true }, // { start, end, url } — wstawianie linku
       _selected: { type: String },
       _open: { type: Boolean }, // telefon: false = lista czatów, true = rozmowa
       _folded: { state: true },
@@ -124,6 +133,10 @@ class MeshMessagesTab extends LitElement {
     this._dividerTimer = null;
     this._readTimer = null;
     this._stick = true; // wątek stoi na dole
+    this._away = false;
+    this._focused = false;
+    this._cursor = 0;
+    this._link = null;
     this._onVisibility = () => this._scheduleRead();
   }
 
@@ -219,7 +232,139 @@ class MeshMessagesTab extends LitElement {
   _onThreadScroll(event) {
     const thread = event.currentTarget;
     this._stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+    this._away = !this._stick;
     this._scheduleRead();
+  }
+
+  _scrollDown() {
+    const thread = this.renderRoot.querySelector(".thread");
+    thread?.scrollTo({ top: thread.scrollHeight, behavior: "smooth" });
+  }
+
+  /* Okrągły przycisk „na dół”, jak w aplikacji: od 10 nowych z nazwą ostatniego nadawcy i liczbą. */
+  _renderScrollDown(conversation) {
+    if (!this._away || !conversation?.messages.length) return "";
+    const count = this._counts?.get(conversation.key) || 0;
+    const newest = count >= NOTICE_FROM ? [...conversation.messages].reverse().find((m) => this._isNew(m)) : null;
+    const who = newest ? newest.from_name || this._nodeName(newest.from) : "";
+    return html`<button class="scroll-down ${who ? "extended" : ""}" title=${t(this.hass, "messages.scroll_down")} @click=${() => this._scrollDown()}>
+      <ha-icon icon="mdi:arrow-down"></ha-icon>${who ? html`<span>${who} +${count - 1}</span>` : ""}
+    </button>`;
+  }
+
+  _mentionName(num) {
+    const node = (this.nodes || []).find((n) => n.node_id === num);
+    return node?.long_name || node?.short_name || "";
+  }
+
+  _input() {
+    return this.renderRoot.querySelector(".input-box textarea");
+  }
+
+  /* Wstawia zmieniony tekst do pola, pilnując limitu, i zostawia kursor tam, gdzie trzeba. */
+  async _setDraft(value, start, end = start) {
+    if (byteLength(value) > COMPOSER_MAX_BYTES) return;
+    this._draft = value;
+    await this.updateComplete;
+    const input = this._input();
+    if (!input) return;
+    input.focus();
+    input.setSelectionRange(start, end);
+    this._cursor = end;
+    this._growInput();
+  }
+
+  _format(mark) {
+    const input = this._input();
+    if (!input) return;
+    const next = toggleWrap(this._draft, input.selectionStart, input.selectionEnd, mark);
+    this._setDraft(next.value, next.start, next.end);
+  }
+
+  _insertLink() {
+    const { start, end, url } = this._link;
+    this._link = null;
+    if (!/^https?:\/\/\S+$/.test(url.trim())) return;
+    const label = this._draft.slice(start, end) || url.trim();
+    const text = `[${label}](${url.trim()})`;
+    this._setDraft(this._draft.slice(0, start) + text + this._draft.slice(end), start + text.length);
+  }
+
+  _pickMention(mention, candidate) {
+    const text = `@${candidate.id} `;
+    this._setDraft(this._draft.slice(0, mention.start) + text + this._draft.slice(this._cursor), mention.start + text.length);
+  }
+
+  /* Podpowiedzi po „@” nad polem pisania. */
+  _renderMentions() {
+    const mention = this._focused ? mentionAt(this._draft || "", this._cursor) : null;
+    const found = mention ? mentionCandidates(this.nodes, mention.query) : [];
+    if (!found.length) return "";
+    return html`<div class="mentions">
+      ${found.map((c) => html`<button @pointerdown=${(e) => e.preventDefault()} @click=${() => this._pickMention(mention, c)}>
+        <b>${c.short}</b><span>${c.name}</span>
+      </button>`)}
+    </div>`;
+  }
+
+  _renderFormatBar() {
+    if (this._link) {
+      return html`<div class="link-row">
+        <input type="url" placeholder=${t(this.hass, "messages.link_hint")} .value=${this._link.url}
+          @input=${(e) => (this._link = { ...this._link, url: e.target.value })}
+          @keydown=${(e) => { if (e.key === "Enter") this._insertLink(); }} />
+        <button class="schedule-chip" @click=${() => this._insertLink()}>${t(this.hass, "messages.insert")}</button>
+        <button class="schedule-chip" @click=${() => (this._link = null)}>✕</button>
+      </div>`;
+    }
+    if (!this._focused || !this._draft) return "";
+    const button = (icon, key, action) => html`<button title=${t(this.hass, `messages.${key}`)} @pointerdown=${(e) => e.preventDefault()} @click=${action}>
+      <ha-icon icon=${icon}></ha-icon>
+    </button>`;
+    return html`<div class="format-bar">
+      ${button("mdi:format-bold", "format_bold", () => this._format("**"))}
+      ${button("mdi:format-italic", "format_italic", () => this._format("*"))}
+      ${button("mdi:format-strikethrough", "format_strike", () => this._format("~~"))}
+      ${button("mdi:code-tags", "format_code", () => this._format("`"))}
+      ${button("mdi:link", "format_link", () => {
+        const input = this._input();
+        this._link = { start: input.selectionStart, end: input.selectionEnd, url: "" };
+      })}
+    </div>`;
+  }
+
+  _sameGroup(older, newer) {
+    return Boolean(older) && older.direction === newer.direction
+      && (newer.direction === "out" || older.from === newer.from)
+      && Math.abs(newer.ts - older.ts) <= GROUPING_WINDOW_MS
+      && new Date(older.ts).toDateString() === new Date(newer.ts).toDateString();
+  }
+
+  /* „Dziś”, „Wczoraj” albo data nad pierwszą wiadomością dnia. */
+  _renderDate(older, message) {
+    const day = new Date(message.ts);
+    if (older && new Date(older.ts).toDateString() === day.toDateString()) return "";
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const label = day.toDateString() === new Date().toDateString() ? t(this.hass, "messages.today")
+      : day.toDateString() === yesterday.toDateString() ? t(this.hass, "messages.yesterday")
+        : day.toLocaleDateString(this.hass.language);
+    return html`<div class="date-separator"><span>${label}</span></div>`;
+  }
+
+  /* Nagłówek grupy: znacznik węzła, nazwa i godzina; własne po prawej, w odwrotnej kolejności. */
+  _renderSender(conversation, message) {
+    const own = message.direction === "out";
+    const name = own ? this._mentionName(message.from) || t(this.hass, "messages.you") : message.from_name || this._nodeName(message.from);
+    const when = new Date(message.ts).toLocaleTimeString(this.hass.language, { hour: "2-digit", minute: "2-digit" });
+    return html`<div class="sender">
+      ${this._renderChip(message.from)}
+      <span class="sender-name">${name}</span>
+      <span class="when" title=${new Date(message.ts).toLocaleString(this.hass.language)}>${when}</span>
+      ${!own && conversation.kind === "channel" && isMuted(this._mutes, this._senderMuteKey(conversation, message))
+        ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
+        : ""}
+    </div>`;
   }
 
   /* Klawiatura telefonu i rosnące pole zmniejszają wątek — kto czytał na dole, zostaje na dole. */
@@ -271,11 +416,12 @@ class MeshMessagesTab extends LitElement {
   /* Tekst wiadomości z klikalnymi linkami (nowa karta, bez przekazywania źródła);
      przy szukaniu trafienia są zaznaczone. */
   _renderText(text, query = "") {
-    return html`${splitLinks(text).map((part) =>
+    const plain = (piece) => splitLinks(piece).map((part) =>
       part.type === "link"
         ? html`<a class="msg-link" href=${part.value} target="_blank" rel="noopener noreferrer" @click=${(e) => e.stopPropagation()}>${this._highlight(part.value, query)}</a>`
         : this._highlight(part.value, query)
-    )}`;
+    );
+    return html`${formatted(text, plain, (num) => this._mentionName(num))}`;
   }
 
   _highlight(text, query) {
@@ -670,7 +816,7 @@ class MeshMessagesTab extends LitElement {
     const quoted = this._findById(conversation, message.reply_id);
     return html`<button class="quote" @click=${(e) => { e.stopPropagation(); if (quoted) { this._scrollTo(quoted); } }}>
       ${quoted
-        ? html`<b>${this._senderName(quoted)}</b><span>${quoted.text}</span>`
+        ? html`<b>${this._senderName(quoted)}</b><span>${plainText(quoted.text, (n) => this._mentionName(n))}</span>`
         : html`<span>${t(this.hass, "messages.quote_missing")}</span>`}
     </button>`;
   }
@@ -902,7 +1048,7 @@ class MeshMessagesTab extends LitElement {
     return html`<div class="split-note">${t(this.hass, key, vars)}</div>`;
   }
 
-  _renderMessage(conversation, message) {
+  _renderMessage(conversation, message, grouped = false) {
     const key = this._messageKey(message);
     const meta = [];
     // Dymek jest krótki: przy połączeniu bezpośrednim pokazuje sygnał (SNR i RSSI), a po
@@ -929,18 +1075,9 @@ class MeshMessagesTab extends LitElement {
     }
 
     return html`
-      <div class="bubble-row ${message.direction}" data-key=${key}>
+      <div class="bubble-row ${message.direction} ${grouped ? "grouped" : ""}" data-key=${key}>
         ${this._bar === key ? this._renderQuickBar(conversation, message) : ""}
-          ${message.direction === "in"
-            ? html`<div class="sender">
-                ${this._renderChip(message.from)}
-                ${message.from_name || this._nodeName(message.from)}
-                <span class="when">${new Date(message.ts).toLocaleString(this.hass.language)}</span>
-                ${conversation.kind === "channel" && isMuted(this._mutes, this._senderMuteKey(conversation, message))
-                  ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
-                  : ""}
-              </div>`
-            : ""}
+        ${grouped ? "" : this._renderSender(conversation, message)}
         <div
           class="bubble"
           style="cursor: pointer;${this._bubbleStyle(message)}"
@@ -960,9 +1097,6 @@ class MeshMessagesTab extends LitElement {
               this._info = { id: message.id, ts: message.ts };
             }}
           >
-            <span title=${new Date(message.ts).toLocaleString(this.hass.language)}>
-              ${formatRelative(this.hass, message.ts)}
-            </span>
             ${meta.length ? html`<span class="dot">·</span><span>${meta.map((m, i) => (i ? html` · ${m}` : m))}</span>` : ""}
             ${message.internet
               ? html`<span class="dot">·</span><span>${t(this.hass, "messages.internet")}</span>`
@@ -1420,11 +1554,14 @@ class MeshMessagesTab extends LitElement {
         thread.scrollTop = thread.scrollHeight;
       }
       this._stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+      this._away = !this._stick;
       this._forceBottom = false;
     } else if (!searching && (changed.has("messages") || this._forceBottom) && (this._atBottom || this._forceBottom)) {
       thread.scrollTop = thread.scrollHeight;
       this._forceBottom = false;
     }
+    this._stick = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
+    this._away = !this._stick;
     this._scheduleRead();
   }
 
@@ -1437,7 +1574,7 @@ class MeshMessagesTab extends LitElement {
   /* Plakietka jak na liście czatów w aplikacji: numer kanału albo krótka nazwa węzła. */
   _renderBadge(conversation) {
     if (conversation.kind !== "channel") return this._renderChip(conversation.key.slice(3));
-    return html`<span class="chip index">${conversation.channelIndex}</span>`;
+    return html`<span class="chip index ${conversation.channelIndex ? "other" : ""}">${conversation.channelIndex}</span>`;
   }
 
   /* Kłódka kanału: zamknięta przy własnym kluczu, otwarta bez klucza albo z kluczem domyślnym. */
@@ -1464,6 +1601,7 @@ class MeshMessagesTab extends LitElement {
       last && conversation.kind === "channel" && last.direction === "in"
         ? (this.nodes || []).find((node) => node.node_id === last.from)?.short_name || last.from_name || ""
         : "";
+    const draft = ((this._selected === conversation.key ? this._draft : this._drafts?.get(conversation.key)) || "").trim();
     return html`
       <button
         class="conversation ${active && conversation.key === active.key ? "active" : ""}"
@@ -1474,11 +1612,7 @@ class MeshMessagesTab extends LitElement {
       >
         <span class="conversation-top">
           ${this._renderBadge(conversation)} ${this._renderLock(conversation)}
-          <span class="conversation-name">${conversation.name}</span>
-          ${isMuted(this._mutes, conversation.key)
-            ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
-            : ""}
-          ${unreadBadge(this._counts?.get(conversation.key))}
+          <span class="conversation-name" style=${this._nameColor(conversation)}>${conversation.name}</span>
           <span class="conversation-time">${this._shortTime(last?.ts)}</span>
           <span
             class="conversation-menu"
@@ -1492,9 +1626,27 @@ class MeshMessagesTab extends LitElement {
             <ha-icon icon="mdi:dots-vertical"></ha-icon>
           </span>
         </span>
-        ${last ? html`<span class="conversation-last">${sender ? `${sender}: ` : ""}${last.text}</span>` : ""}
+        <span class="conversation-bottom">
+          <span class="conversation-last ${draft ? "draft" : ""}">${draft
+            ? t(this.hass, "messages.draft", { text: draft })
+            : last ? `${sender ? `${sender}: ` : ""}${plainText(last.text, (n) => this._mentionName(n))}` : ""}</span>
+          ${isMuted(this._mutes, conversation.key)
+            ? html`<ha-icon class="muted-icon" icon="mdi:volume-off" title=${t(this.hass, "messages.muted")}></ha-icon>`
+            : ""}
+          ${unreadBadge(this._counts?.get(conversation.key))}
+        </span>
       </button>
     `;
+  }
+
+  /* Kolory nazw jak w aplikacji: główny kanał w kolorze motywu, pozostałe na czerwono, węzeł w swoim kolorze. */
+  _nameColor(conversation) {
+    if (conversation.kind === "channel") {
+      return conversation.channelIndex === 0 ? "color: var(--primary-color)" : "color: var(--error-color, #db4437)";
+    }
+    const num = Number(conversation.key.slice(3)) >>> 0;
+    // jaśniej niż znacznik, żeby ciemne kolory były czytelne
+    return `color: color-mix(in srgb, rgb(${(num >> 16) & 255},${(num >> 8) & 255},${num & 255}) 60%, var(--primary-text-color))`;
   }
 
   _renderSection(kind, title, conversations, active) {
@@ -1572,16 +1724,20 @@ class MeshMessagesTab extends LitElement {
           ${active?.kind === "channel" && this._notes[active.channelIndex]
             ? html`<div class="gap-bar"><ha-icon icon="mdi:note-text-outline"></ha-icon><span>${this._notes[active.channelIndex]}</span></div>`
             : ""}
+          <div class="thread-wrap">
           <div class="thread" @scroll=${(e) => this._onThreadScroll(e)}>
             ${active && active.messages.length
-              ? active.messages.map((message) => [
+              ? active.messages.map((message, index) => [
+                  this._renderDate(active.messages[index - 1], message),
                   this._messageKey(message) === divider
                     ? html`<div class="new-divider"><span>${t(this.hass, "messages.new_below")}</span></div>`
                     : "",
-                  this._renderMessage(active, message),
+                  this._renderMessage(active, message, this._messageKey(message) !== divider && this._sameGroup(active.messages[index - 1], message)),
                 ])
               : html`<div class="empty-state">${t(this.hass, "messages.no_messages")}</div>`}
             ${this._renderWaiting(active)}
+          </div>
+          ${this._renderScrollDown(active)}
           </div>
 
           ${draftImages.length
@@ -1594,7 +1750,7 @@ class MeshMessagesTab extends LitElement {
                 <ha-icon icon="mdi:reply"></ha-icon>
                 <div>
                   <b>${this._senderName(this._replyFor(active))}</b>
-                  <span>${this._replyFor(active).text}</span>
+                  <span>${plainText(this._replyFor(active).text, (n) => this._mentionName(n))}</span>
                 </div>
                 <button title=${t(this.hass, "messages.reply_cancel")} @click=${() => (this._replyTo = null)}>✕</button>
               </div>`
@@ -1607,7 +1763,8 @@ class MeshMessagesTab extends LitElement {
               ></mtsw-quick-chat>`
             : ""}
           <div class="composer">
-            ${(this._outbox && (this._draft || "").trim()) || parts > 1
+            ${this._renderMentions()}
+            ${(this._outbox && (this._draft || "").trim()) || parts > 1 || (this._focused && this._draft) || this._link
               ? html`<div class="composer-row">
                   ${this._outbox && (this._draft || "").trim()
                     ? html`<button class="schedule-chip" @click=${() => this._openLater(active)}>
@@ -1615,6 +1772,7 @@ class MeshMessagesTab extends LitElement {
                       </button>`
                     : ""}
                   <span class="split-hint">${parts > 1 ? t(this.hass, "msgstatus.split_hint", { n: parts }) : ""}</span>
+                  ${this._renderFormatBar()}
                 </div>`
               : ""}
             <div class="input-box ${remaining <= 0 ? "full" : ""}">
@@ -1642,7 +1800,12 @@ class MeshMessagesTab extends LitElement {
                     e.target.value = value;
                   }
                   this._draft = value;
+                  this._cursor = e.target.selectionStart;
                 }}
+                @focus=${(e) => { this._focused = true; this._cursor = e.target.selectionStart; }}
+                @blur=${() => (this._focused = false)}
+                @keyup=${(e) => (this._cursor = e.target.selectionStart)}
+                @click=${(e) => (this._cursor = e.target.selectionStart)}
                 @keydown=${(e) => this._onKeyDown(e, active)}
               ></textarea>
               ${remaining <= COUNTER_VISIBLE_WITHIN_BYTES
@@ -2273,6 +2436,93 @@ class MeshMessagesTab extends LitElement {
         .input-box.full .counter {
           color: var(--error-color, #db4437);
         }
+
+        .thread-wrap {
+          position: relative;
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .thread-wrap .thread { min-height: 0; }
+
+        .scroll-down {
+          position: absolute;
+          inset-inline-end: 16px;
+          bottom: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          width: 56px;
+          height: 56px;
+          border: 1px solid var(--primary-color);
+          border-radius: 16px;
+          background: var(--card-background-color);
+          color: var(--primary-color);
+          box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+          font: inherit;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .scroll-down.extended { width: auto; max-width: calc(100% - 32px); padding: 0 16px; }
+        .scroll-down.extended span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .date-separator {
+          align-self: center;
+          flex-shrink: 0;
+          margin: 4px 0;
+          padding: 4px 12px;
+          border-radius: 16px;
+          background: var(--secondary-background-color);
+          color: var(--secondary-text-color);
+          font-size: 12px;
+          font-weight: 500;
+        }
+
+        .bubble-row.grouped { margin-top: -6px; }
+        .bubble-row .sender { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+        .bubble-row.out .sender { flex-direction: row-reverse; }
+        .sender-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .meta .dot:first-child { display: none; }
+        .meta:empty { display: none; }
+        .mention { font-weight: 700; }
+        .text code { font-family: monospace; background: rgba(127, 127, 127, 0.2); border-radius: 4px; padding: 0 3px; }
+
+        .conversation-bottom { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+        .conversation-bottom .conversation-last { flex: 1; min-width: 0; text-align: start; }
+        .conversation-last.draft { color: var(--primary-color); }
+        .chip.index.other { background: var(--error-color, #db4437); color: #fff; }
+
+        .format-bar, .link-row { display: flex; align-items: center; gap: 4px; }
+        .link-row { flex: 1; }
+        .format-bar button {
+          width: 34px;
+          height: 30px;
+          display: grid;
+          place-items: center;
+          border: none;
+          border-radius: 15px;
+          background: var(--secondary-background-color);
+          color: var(--primary-text-color);
+          cursor: pointer;
+          --mdc-icon-size: 18px;
+        }
+        .link-row input {
+          flex: 1;
+          min-width: 0;
+          padding: 8px 10px;
+          border-radius: 20px;
+          border: 1px solid var(--divider-color);
+          background: var(--secondary-background-color);
+          color: var(--primary-text-color);
+          font-size: 16px;
+        }
+
+        .mentions { display: flex; flex-direction: column; max-height: 200px; overflow-y: auto; border-radius: 12px; background: var(--card-background-color); border: 1px solid var(--divider-color); }
+        .mentions button { display: flex; gap: 10px; padding: 8px 12px; border: none; background: none; color: var(--primary-text-color); font: inherit; text-align: start; cursor: pointer; }
 
         .new-divider {
           display: flex;
