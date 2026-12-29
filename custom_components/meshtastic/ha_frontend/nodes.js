@@ -28,6 +28,7 @@ import "./remote-admin.js";
 import "./node-watch.js";
 import "./share.js";
 import "./node-menu.js";
+import "./horizon.js";
 import { isMuted } from "./message-tools.js";
 import { buildTraceView, hasValidPosition, renderTracerouteMapAction, UNKNOWN_SNR } from "./traceroute-layer.js";
 import { screenStyles } from "./health-metrics.js";
@@ -127,6 +128,7 @@ class MeshNodesTab extends LitElement {
       _screen: { state: true },
       _expanded: { state: true },
       _neighborWindow: { state: true },
+      _meshView: { state: true },
       _onlineSheet: { state: true },
     };
   }
@@ -739,6 +741,16 @@ class MeshNodesTab extends LitElement {
     if (!node.is_gateway) askPresenceOnOpen(this.hass, this.entryId, node.node_id);
   }
 
+  /* Panorama dla jednego węzła: bramka i ten węzeł (aplikacja też pokazuje tylko jego). */
+  _renderMeshView() {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const nodes = (this.nodes || []).filter((n) => n.is_gateway || n.node_id === this._meshView);
+    return html`<div class="mesh-view">
+      <button class="mesh-view-close" aria-label=${pl ? "Zamknij" : "Close"} @click=${() => (this._meshView = null)}><ha-icon icon="mdi:close"></ha-icon></button>
+      <mtsw-horizon-tab .hass=${this.hass} .nodes=${nodes} .focus=${this._meshView}></mtsw-horizon-tab>
+    </div>`;
+  }
+
   /* Przytrzymanie karty (dotyk) albo prawy przycisk myszy otwiera menu węzła. Ruch palca
      (przewijanie) przerywa odliczanie. */
   _pressStart(e, node) {
@@ -881,6 +893,16 @@ class MeshNodesTab extends LitElement {
           },
         }
       );
+    }
+    // jak w aplikacji: tylko dla węzła z pozycją; u nas widok sieci to panorama terenu z bramki
+    if (validPoint(node)) {
+      items.push({
+        icon: "mdi:image-filter-center-focus",
+        label: tr("Otwórz widok sieci", "Open mesh view"),
+        run: () => {
+          this._meshView = node.node_id;
+        },
+      });
     }
     if (admin) {
       items.push(
@@ -2016,6 +2038,7 @@ class MeshNodesTab extends LitElement {
 
     return html`
       <mtsw-node-menu .hass=${this.hass}></mtsw-node-menu>
+      ${this._meshView ? this._renderMeshView() : ""}
       <div class="master">
       <div class="tab-content">
         ${this._renderCounts(nodes)}
@@ -2131,6 +2154,9 @@ class MeshNodesTab extends LitElement {
         .sort-bar button { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
         .sort-bar button.on { border-color: var(--primary-color); color: var(--primary-text-color); }
         .node-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 900px; margin: 0 auto; }
+        .mesh-view { position: fixed; inset: var(--header-height, 56px) 0 0 0; z-index: 1500; overflow: auto; background: var(--primary-background-color, var(--card-background-color)); }
+        .mesh-view mtsw-horizon-tab { height: auto; overflow: visible; padding-bottom: 72px; }
+        .mesh-view-close { position: sticky; top: 8px; float: right; z-index: 1; margin: 8px; width: 40px; height: 40px; border: 1px solid var(--divider-color); border-radius: 50%; background: var(--card-background-color); color: var(--primary-text-color); cursor: pointer; }
         @media (pointer: coarse) {
           .node-card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
         }

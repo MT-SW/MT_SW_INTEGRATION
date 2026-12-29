@@ -11,7 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
-- Przytrzymanie węzła na liście (prawy przycisk myszy na komputerze) otwiera menu węzła jak w aplikacji.
+- Przytrzymanie węzła na liście (prawy przycisk myszy na komputerze) otwiera menu węzła jak w aplikacji; „Otwórz widok sieci” pokazuje panoramę terenu w stronę węzła.
 - Ustawienia ułożone jak w aplikacji: działy „Konfiguracja”, „Kopia zapasowa i przywracanie”, „Zarządzanie” i „Zaawansowane”; na każdym ekranie radia i modułów karty i pola w kolejności z aplikacji; „Funkcje MT_SW” podzielone na te same działy. SOS w Funkcjach MT_SW otwiera od razu ustawienia (kanały, węzły, wiadomość, powtarzanie, odbiór, historia, przytrzymanie). Wyszukiwarka ustawień znajduje nasze funkcje; „Mesh Link Planer” otwiera od razu planer; usunięte martwe skróty i przycisk zgłoszeń przez GitHub.
 - SOS: brakujące opcje z aplikacji — osobne treści dla adresatów, powiadomienie o odpowiedzi, alarm po drugim SOS, ciche godziny, syrena / dzwonek / cichy, usuwanie i zapis historii, „Dotyk” i 1 s, wybór kart z przyciskiem SOS.
 - Jeden wygląd ustawień: działy w kartach, takie same listy wyboru, pola i przyciski na telefonie i komputerze; kopia konfiguracji jako dwa wiersze; czyszczenie bazy węzłów na własnej stronie.
@@ -313,7 +313,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
-- Holding a node in the list (right click on a computer) opens the node menu as in the app.
+- Holding a node in the list (right click on a computer) opens the node menu as in the app; “Open mesh view” shows the terrain panorama facing the node.
 - Settings laid out like the app: “Configuration”, “Backup and restore”, “Administration” and “Advanced” sections; on every radio and module screen the cards and fields follow the app's order; “Funkcje MT_SW” split into the same sections. SOS in Funkcje MT_SW opens its settings directly (channels, nodes, message, repeating, receiving, history, hold time). The settings search finds our features; “Mesh Link Planner” opens the planner; dead shortcuts and the GitHub report button are removed.
 - SOS: the missing options from the app — a text per recipient, notification of answers, alarm after a second SOS, quiet hours, siren / bell / silent, history removal and export, “Tap” and 1 s, choice of tabs with the SOS button.
 - One look for the settings: sections in cards, the same dropdowns, fields and buttons on phone and computer; configuration backup as two rows; node database cleanup on its own page.

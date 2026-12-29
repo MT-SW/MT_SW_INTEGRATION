@@ -145,6 +145,8 @@ class MeshHorizonTab extends LitElement {
     return {
       hass: { type: Object },
       nodes: { type: Array },
+      // otwarcie z menu węzła: od razu policz i ustaw widok na ten węzeł
+      focus: { type: Number },
       _lat: { type: String },
       _lon: { type: String },
       _antenna: { type: Number },
@@ -214,7 +216,25 @@ class MeshHorizonTab extends LitElement {
 
   updated(changed) {
     if (changed.has("nodes") && !this._lat) this._useGateway();
+    this._applyFocus();
     this._draw();
+  }
+
+  _applyFocus() {
+    if (!this.focus || this._focused === this.focus || !this.hass || !this._gateway()) return;
+    const node = (this.nodes || []).find((n) => n.node_id === this.focus);
+    if (!node || typeof node.latitude !== "number" || typeof node.longitude !== "number") return;
+    this._focused = this.focus;
+    const from = this._gateway();
+    const to = { lat: node.latitude, lon: node.longitude };
+    const here = { lat: from.latitude, lon: from.longitude };
+    const km = distanceM(here, to) / 1000;
+    // teren liczymy co najmniej do tego węzła (w granicach listy wyboru)
+    this._radius = [5, 10, 15, 25, 40, 60].find((v) => v >= km) || 60;
+    this._nodesTo = Math.max(this._nodesTo, Math.ceil(km));
+    this._heading = Math.round(bearingDeg(here, to)) % 360;
+    this._fov = 60;
+    this.updateComplete.then(() => this._compute());
   }
 
   async _compute() {
