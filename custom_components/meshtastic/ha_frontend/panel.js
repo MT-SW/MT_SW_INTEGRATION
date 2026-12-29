@@ -16,6 +16,7 @@ import { setSignalPresetFromConfig, setLnaGain } from "./signal-quality.js";
 
 import "./views.js";
 import "./sos.js";
+import "./help.js";
 import "./messages.js";
 import "./nodes.js";
 import "./map.js";
@@ -781,8 +782,21 @@ class MeshtasticPanel extends LitElement {
     this._blank = false;
     this.requestUpdate();
     await this.updateComplete;
+    this._scrollAllUp();
+  }
+
+  /* Na telefonie przewija się nie okno, tylko któryś z kontenerów Home Assistanta: idziemy w górę przez wszystkie. */
+  _scrollAllUp() {
+    let el = this.renderRoot.querySelector(".layout");
+    while (el) {
+      if (el.scrollTop) el.scrollTop = 0;
+      el.shadowRoot?.querySelectorAll("*").forEach((child) => {
+        if (child.scrollTop) child.scrollTop = 0;
+      });
+      el = el.assignedSlot || el.parentElement || el.getRootNode?.().host;
+    }
     window.scrollTo(0, 0);
-    this.renderRoot.querySelector(".layout")?.scrollTo(0, 0);
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
   }
 
   _selectTab(tab) {
@@ -898,6 +912,7 @@ class MeshtasticPanel extends LitElement {
               )}
             </select>`
           : ""}
+        <mtsw-help slot="actionItems" .hass=${this.hass}></mtsw-help>
         <mtsw-sos
           slot="actionItems"
           .hass=${this.hass}
