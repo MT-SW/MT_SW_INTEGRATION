@@ -619,6 +619,7 @@ class MeshSettingsTelemetry extends ModuleConfigPanel {
               .checked=${d.power_screen_enabled === true}
               @change=${(e) => this._updateField("power_screen_enabled", e.detail.checked)}></mesh-toggle>
           </div>
+          <mesh-mtsw-config kind="local_stats" .hass=${this.hass} .wsCommand=${this.wsCommand}></mesh-mtsw-config>
         </div>
         <mesh-save-bar .dirty=${this._dirty} .saving=${this._saving}
           @save=${this._save} @discard=${this._resetDraft}></mesh-save-bar>

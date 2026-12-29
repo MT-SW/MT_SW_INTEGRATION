@@ -29,6 +29,7 @@ class MeshMtswConfig extends LitElement {
   static get styles() {
     return [css`
       :host { display: block; margin-top: 16px; }
+      .locked { opacity: 0.5; }
       .note { color: var(--secondary-text-color); font-size: 13px; }
       .error { color: var(--error-color); font-size: 13px; }
       button {
@@ -59,8 +60,8 @@ class MeshMtswConfig extends LitElement {
 
   async _load() {
     const result = await this._call();
-    // brak wyniku = tego widoku nie obsługujemy (np. zdalne radio) — nic nie pokazujemy
-    this._state = result && result.error !== "local-only" ? result : null;
+    // pola widać zawsze; brak wyniku albo zdalne radio = wyszarzone z wyjaśnieniem, jak w aplikacji
+    this._state = !result || result.error === "local-only" ? { ok: true, supported: false } : result;
     this._draft = result && result.config ? { ...result.config } : null;
   }
 
@@ -71,16 +72,15 @@ class MeshMtswConfig extends LitElement {
   }
 
   render() {
-    if (this._state === null) return html``;
     const tr = (key) => t(this.hass, key);
     let body;
     if (this._state === undefined) {
-      body = html`<div class="note">${tr("mtsw.reading")}</div>`;
+      body = html`${this._renderForm(tr, true)}<div class="note">${tr("mtsw.reading")}</div>`;
     } else if (this._state.ok && this._state.supported === false) {
       // okienko widać zawsze, ale bez v3 nic w nim nie można zmienić
-      body = html`${this._renderForm(tr, true)}<div class="note">${tr("mtsw.needs_v3")}</div>`;
+      body = html`<div class="note">${tr(this.kind === "local_stats" ? "local_stats.needs_v3" : "presence.needs_fw")}</div>${this._renderForm(tr, true)}`;
     } else if (!this._draft) {
-      body = html`<button ?disabled=${this._busy} @click=${() => this._load()}>${tr("mtsw.retry")}</button>`;
+      body = html`${this._renderForm(tr, true)}<button ?disabled=${this._busy} @click=${() => this._load()}>${tr("mtsw.retry")}</button>`;
     } else {
       body = this._renderForm(tr);
     }
@@ -115,6 +115,11 @@ class MeshMtswConfig extends LitElement {
   }
 
   _renderForm(tr, locked = false) {
+    if (locked) return html`<div class="locked">${this._renderFields(tr, true)}</div>`;
+    return this._renderFields(tr, false);
+  }
+
+  _renderFields(tr, locked) {
     if (this.kind === "local_stats") return this._renderLocalStats(tr, locked);
     return html`<mesh-toggle
       .label=${tr("presence.title")}
