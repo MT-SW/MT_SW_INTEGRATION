@@ -211,7 +211,7 @@ def _build_node_sensors(
                 translation_key="node_role",
                 name="Role",
                 icon="mdi:card-account-details",
-                value_fn=lambda device: device.coordinator.data[device.node_id].get("user", {}).get("role", None),
+                value_fn=lambda device: helpers.node_role(device.coordinator.data[device.node_id].get("user", {})),
             ),
             gateway=gateway,
             node_id=node_id,
@@ -369,6 +369,12 @@ def _build_device_sensors(
     return entities
 
 
+def _packet_counter(device: MeshtasticSensor, name: str) -> int | None:
+    """Licznik ze statystyk węzła; protobuf pomija zero. Bez statystyk — nieznany."""
+    stats = device.coordinator.data[device.node_id].get("localStats")
+    return stats.get(name, 0) if stats else None
+
+
 def _build_local_stats_sensors(
     nodes: Mapping[int, Mapping[str, Any]], runtime_data: MeshtasticData
 ) -> Iterable[MeshtasticSensor]:
@@ -387,9 +393,7 @@ def _build_local_stats_sensors(
                     name="Packets sent",
                     icon="mdi:call-made",
                     state_class=SensorStateClass.MEASUREMENT,
-                    value_fn=lambda device: device.coordinator.data[device.node_id]
-                    .get("localStats", {})
-                    .get("numPacketsTx", None),
+                    value_fn=lambda device: _packet_counter(device, "numPacketsTx"),
                 ),
                 gateway=gateway,
                 node_id=node_id,
@@ -406,9 +410,7 @@ def _build_local_stats_sensors(
                     name="Packets received",
                     icon="mdi:call-received",
                     state_class=SensorStateClass.MEASUREMENT,
-                    value_fn=lambda device: device.coordinator.data[device.node_id]
-                    .get("localStats", {})
-                    .get("numPacketsRx", None),
+                    value_fn=lambda device: _packet_counter(device, "numPacketsRx"),
                 ),
                 gateway=gateway,
                 node_id=node_id,
@@ -425,9 +427,7 @@ def _build_local_stats_sensors(
                     name="Malformed Packets received",
                     icon="mdi:call-missed",
                     state_class=SensorStateClass.MEASUREMENT,
-                    value_fn=lambda device: device.coordinator.data[device.node_id]
-                    .get("localStats", {})
-                    .get("numPacketsRxBad", None),
+                    value_fn=lambda device: _packet_counter(device, "numPacketsRxBad"),
                 ),
                 gateway=gateway,
                 node_id=node_id,
@@ -444,9 +444,7 @@ def _build_local_stats_sensors(
                     name="Duplicate Packets received",
                     icon="mdi:call-split",
                     state_class=SensorStateClass.MEASUREMENT,
-                    value_fn=lambda device: device.coordinator.data[device.node_id]
-                    .get("localStats", {})
-                    .get("numRxDupe", None),
+                    value_fn=lambda device: _packet_counter(device, "numRxDupe"),
                 ),
                 gateway=gateway,
                 node_id=node_id,
@@ -463,9 +461,7 @@ def _build_local_stats_sensors(
                     name="Packets relayed",
                     icon="mdi:call-missed",
                     state_class=SensorStateClass.MEASUREMENT,
-                    value_fn=lambda device: device.coordinator.data[device.node_id]
-                    .get("localStats", {})
-                    .get("numTxRelay", None),
+                    value_fn=lambda device: _packet_counter(device, "numTxRelay"),
                 ),
                 gateway=gateway,
                 node_id=node_id,
@@ -482,9 +478,7 @@ def _build_local_stats_sensors(
                     name="Packets relay canceled",
                     icon="mdi:call-missed",
                     state_class=SensorStateClass.MEASUREMENT,
-                    value_fn=lambda device: device.coordinator.data[device.node_id]
-                    .get("localStats", {})
-                    .get("numTxRelayCanceled", None),
+                    value_fn=lambda device: _packet_counter(device, "numTxRelayCanceled"),
                 ),
                 gateway=gateway,
                 node_id=node_id,

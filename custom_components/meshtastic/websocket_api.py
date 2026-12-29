@@ -45,7 +45,7 @@ from . import (
 from .aiomeshtastic.interface import TelemetryType
 from .api import EventMeshtasticApiTelemetryType
 from .const import CONF_OPTION_FILTER_NODES, DOMAIN
-from .helpers import panel_enabled, preset_channel_name
+from .helpers import node_role, panel_enabled, preset_channel_name
 from .planner_proxy import async_register_planner_proxy
 from .node_action_errors import classify_node_action_error
 from .aiomeshtastic.gateway_position import valid_coordinates
@@ -187,7 +187,7 @@ def _gateway_payload(entry: ConfigEntry) -> Mapping[str, Any]:
         "is_unmessagable": bool(user.get("isUnmessagable")),
         "has_public_key": bool(user.get("publicKey")),
         "hw_model": user.get("hwModel"),
-        "role": user.get("role"),
+        "role": node_role(user),
         # Dostępność = żywe łącze z radiem, a nie stan koordynatora statystyk —
         # panel działa niezależnie od warstwy statystyk.
         "available": bool(node_id is not None and _client_connected(client)),
@@ -535,7 +535,7 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "short_name": user.get("shortName"),
         "hw_model": user.get("hwModel"),
         # domyślna rola (CLIENT) nie jest wysyłana przez radio
-        "role": user.get("role") or ("CLIENT" if user.get("longName") else None),
+        "role": node_role(user),
         "is_gateway": node_id == gateway_id,
         "is_tracked": node_id in tracked,
         "is_favorite": bool(node.get("isFavorite")),

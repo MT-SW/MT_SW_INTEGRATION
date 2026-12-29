@@ -297,3 +297,14 @@ async def fetch_meshtastic_hardware_names(hass: HomeAssistant) -> typing.Mapping
     _hardware_names_cache = device_hardware_names
     _hardware_names_cache_at = now
     return device_hardware_names
+
+
+def node_role(user: typing.Mapping[str, typing.Any]) -> str | None:
+    """
+    Rola węzła; domyślnej (Client) protobuf nie zapisuje.
+
+    Węzeł, który się jeszcze nie przedstawił, ma zastępcze dane (hwModel UNSET) — jego rola jest nieznana.
+    """
+    if user.get("role"):
+        return user["role"]
+    return "CLIENT" if user and user.get("hwModel") != "UNSET" else None
