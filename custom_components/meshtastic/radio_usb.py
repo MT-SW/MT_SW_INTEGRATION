@@ -168,6 +168,23 @@ async def async_current_options(hass: HomeAssistant) -> dict[str, str]:
     return {}
 
 
+async def async_stop(hass: HomeAssistant) -> None:
+    """Zatrzymuje dodatek po przerwanym dodawaniu, żeby nie szukał radia w kółko."""
+    from aiohasupervisor import SupervisorError
+    from homeassistant.components.hassio import AddonError, AddonManager, AddonState, get_supervisor_client
+
+    try:
+        for repository in await get_supervisor_client(hass).store.repositories_list():
+            if _normalize(repository.source) != _normalize(REPOSITORY_URL):
+                continue
+            manager = AddonManager(hass, _LOGGER, ADDON_NAME, f"{repository.slug}_{ADDON_SLUG}")
+            if (await manager.async_get_addon_info()).state == AddonState.RUNNING:
+                _LOGGER.info("Adding the radio was abandoned, stopping the add-on")
+                await manager.async_stop_addon()
+    except (SupervisorError, AddonError) as err:
+        _LOGGER.warning("Could not stop the add-on: %s", err)
+
+
 async def async_prepare(hass: HomeAssistant, device: str, firmware: str) -> str:
     """Instaluje, ustawia i uruchamia dodatek, czeka na radio. Zwraca nazwę hosta dodatku."""
     from aiohasupervisor import SupervisorError
@@ -201,7 +218,8 @@ async def async_prepare(hass: HomeAssistant, device: str, firmware: str) -> str:
         if info.state == AddonState.NOT_RUNNING:
             _LOGGER.info("Starting the add-on")
             await _async_start(hass, manager)
-        elif changed:
+        else:
+            # Także bez zmian: ponowna próba ma zacząć szukanie od nowa.
             _LOGGER.info("Restarting the add-on")
             await manager.async_restart_addon()
     except (SupervisorError, AddonError, TimeoutError) as err:

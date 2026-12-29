@@ -159,7 +159,7 @@
       "already_in_progress": "This radio is already being added"
     },
     "progress": {
-      "radio_usb_install": "Installing and starting the MT_SW_Radio_USB app and waiting for the radio. The first time may take a few minutes. Keep this window open."
+      "radio_usb_install": "Installing and starting the MT_SW_Radio_USB app and waiting for the radio. The first time may take a few minutes. Keep this window open. To cancel, close this window (X) - the app is stopped and you can start again."
     }
   },
   "options": {

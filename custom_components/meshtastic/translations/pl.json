@@ -159,7 +159,7 @@
       "already_in_progress": "Dodawanie tego radia już trwa"
     },
     "progress": {
-      "radio_usb_install": "Instaluję i uruchamiam dodatek MT_SW_Radio_USB i czekam na radio. Pierwszy raz może potrwać kilka minut. Nie zamykaj tego okna."
+      "radio_usb_install": "Instaluję i uruchamiam dodatek MT_SW_Radio_USB i czekam na radio. Pierwszy raz może potrwać kilka minut. Nie zamykaj tego okna. Żeby przerwać, zamknij to okno (X) – dodatek się zatrzyma i możesz zacząć od nowa."
     }
   },
   "options": {

@@ -208,6 +208,15 @@ announce() {
     [[ "$status" == *" 200"* ]] || info "Could not announce the radio to Home Assistant. Add it in the integration instead."
 }
 
+# After a few failures wait for the user instead of looping forever.
+count_failure() {
+    attempt=$((attempt + 1))
+    if [[ $attempt -ge 5 ]]; then
+        blocked=true
+        echo "Stopped trying after $attempt attempts. Change the settings in the Configuration tab, then restart the app (or plug the radio in again)."
+    fi
+}
+
 # Restarts a daemon that stopped listening or stopped running.
 watch_node() {
     local switches limit=90
@@ -221,6 +230,7 @@ watch_node() {
         listening_at=$SECONDS
         if [[ "$ready" == false ]]; then
             ready=true
+            attempt=0
             info "Radio listening on TCP port 4403."
             if [[ -n "$radio_id" && ! -s /data/radio.id ]]; then
                 printf '%s\n' "$radio_id" > /data/radio.id
@@ -235,6 +245,7 @@ watch_node() {
         echo "Radio daemon is not responding. Restarting it."
         stop_node
         retry_at=$((SECONDS + 10))
+        count_failure
     fi
 }
 
@@ -404,10 +415,10 @@ while true; do
         wait "$pid" || code=$?
         pid=""
         sleep 1
-        attempt=$((attempt + 1))
-        delay=$((attempt < 5 ? attempt * 15 : 300))
+        delay=$(((attempt + 1) * 15))
         retry_at=$((SECONDS + delay))
-        echo "Radio daemon stopped with exit code $code (attempt $attempt). Retrying in $delay seconds."
+        echo "Radio daemon stopped with exit code $code (attempt $((attempt + 1)) of 5)."
+        count_failure
     fi
     if [[ -n "$found" && -z "$pid" && "$blocked" == false && $SECONDS -ge $retry_at ]]; then
         if ! check_radio; then
@@ -426,7 +437,8 @@ while true; do
             active_at=$SECONDS
             last_switches=""
         else
-            retry_at=$((SECONDS + 60))
+            retry_at=$((SECONDS + 15))
+            count_failure
         fi
     fi
     if [[ -n "$pid" ]]; then watch_node; fi

@@ -508,6 +508,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user", menu_options=["manual_tcp", "manual_bluetooth", "manual_serial", "radio_usb"]
         )
 
+    @callback
+    def async_remove(self) -> None:
+        """Okno zamknięte: HA przerywa zadanie; bez dodanego radia zatrzymujemy też dodatek."""
+        if self._radio_usb_options is None or any(
+            radio_usb.is_own_host(entry.data.get(CONF_CONNECTION_TCP_HOST))
+            for entry in self.hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        ):
+            return
+        self.hass.async_create_task(radio_usb.async_stop(self.hass))
+
     async def async_step_radio_usb(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Radio USB obsługiwane przez dodatek: wybór modelu i wersji, instalacja i oczekiwanie na radio."""
         if not radio_usb.supported(self.hass):

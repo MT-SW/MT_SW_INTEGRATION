@@ -49,6 +49,8 @@ Radia ze swoim oprogramowaniem (port szeregowy) dodaje się bez dodatku, wyborem
 
 Zgłaszając problem, ustaw poziom logów `debug`, uruchom dodatek ponownie, odczekaj 2 minuty i przyślij cały log. Log zawiera wersje, listę urządzeń USB, profil radia i błędy sprzętu, bez numerów seryjnych i treści.
 
+**Przerwanie szukania:** przy dodawaniu radia zamknij okno (X). W dodatku przyciski „Zatrzymaj” i „Uruchom ponownie” działają w każdej chwili. Po 5 nieudanych próbach dodatek przestaje próbować i czeka na zmianę ustawień i restart.
+
 Dodatek sam restartuje zawieszone radio i trzyma kopię ostatnich dobrych ustawień – uszkodzone przywraca.
 
 Kopię ustawień radia robi kopia zapasowa Home Assistanta z zaznaczonym dodatkiem.
@@ -101,6 +103,8 @@ Radios with their own firmware (serial port) are added without this app, with "S
 - `Different USB radio detected` – plug in the previous radio, or restart the app to use the new one.
 
 To report a problem, set the log level to `debug`, restart the app, wait 2 minutes and send the whole log. It holds versions, the USB device list, the radio profile and hardware errors, without serial numbers or contents.
+
+**Cancel searching:** while adding the radio, close the window (X). In the app, Stop and Restart work at any time. After 5 failed attempts the app stops trying and waits for a settings change and restart.
 
 The app restarts a hung radio by itself and keeps a copy of the last good settings, restoring damaged ones.
 
