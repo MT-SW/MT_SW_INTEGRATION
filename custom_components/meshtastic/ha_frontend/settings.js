@@ -1934,18 +1934,18 @@ class MeshSettingsActions extends LitElement {
         danger: false,
       },
       {
+        id: "reboot_ota",
+        name: PL("Reboot to OTA"),
+        desc: PL("Reboot into OTA update mode"),
+        icon: "mdi:cellphone-arrow-down",
+        danger: false,
+      },
+      {
         id: "shutdown",
         name: PL("Shutdown"),
         desc: PL("Power off the radio device"),
         icon: "mdi:power",
         danger: false,
-      },
-      {
-        id: "reset_nodedb",
-        name: PL("Reset NodeDB"),
-        desc: PL("Clear the mesh node database"),
-        icon: "mdi:database-remove",
-        danger: true,
       },
       {
         id: "factory_reset_config",
@@ -1962,11 +1962,11 @@ class MeshSettingsActions extends LitElement {
         danger: true,
       },
       {
-        id: "reboot_ota",
-        name: PL("Reboot to OTA"),
-        desc: PL("Reboot into OTA update mode"),
-        icon: "mdi:cellphone-arrow-down",
-        danger: false,
+        id: "reset_nodedb",
+        name: PL("Reset NodeDB"),
+        desc: PL("Clear the mesh node database"),
+        icon: "mdi:database-remove",
+        danger: true,
       },
     ];
   }
