@@ -16,8 +16,9 @@ import time
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
-from homeassistant.components import websocket_api
+from homeassistant.components import persistent_notification, websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 
 from .aiomeshtastic.packet import heard_time
 from .const import DOMAIN, LOGGER
@@ -61,6 +62,23 @@ DELIVERY_WAIT_SECONDS = 90
 POLL_SECONDS = 2
 MAX_HISTORY = 50
 MAX_SEEN = 200
+DAY_MS = 24 * 60 * 60 * 1000
+# sygnał alarmu, od najcichszego do najgłośniejszego (SosAlarmStyle w aplikacji)
+STYLES = ("silent", "bell", "siren")
+# karty panelu, na których może być przycisk SOS na górnym pasku
+BAR_TABS = ["radio", "messages", "nodes", "health", "map", "settings"]
+ANSWER_NOTICES = {
+    "pl": {
+        "seen": "widział Twoje SOS",
+        "coming": "jedzie do Ciebie",
+        "calling_help": "wzywa pomoc",
+    },
+    "en": {
+        "seen": "has seen your SOS",
+        "coming": "is coming to you",
+        "calling_help": "is calling for help",
+    },
+}
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "channels": [0],
@@ -77,6 +95,17 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "confirm_to_sender": True,
     "only_chosen": False,
     "alarm_nodes": [],
+    "target_messages": {},  # własna treść dla celu: „c0” = kanał, „n123” = węzeł
+    "notify_on_answer": True,
+    "repeat_gate": False,
+    "repeat_gate_minutes": 10,
+    "quiet_enabled": False,
+    "quiet_from": 22 * 60,
+    "quiet_to": 7 * 60,
+    "quiet_exceptions": [],
+    "alarm_styles": {},  # numer węzła (tekst) -> sygnał
+    "keep_days": 0,  # 0 = historii nie usuwamy
+    "bar_tabs": BAR_TABS,
 }
 
 _NODE_LIST = vol.All([int], vol.Length(max=20))
@@ -90,12 +119,25 @@ CONFIG_SCHEMA = vol.Schema(
         vol.Optional("repeat_count"): vol.All(int, vol.Range(min=0, max=100)),
         vol.Optional("stop_when_delivered"): bool,
         vol.Optional("stop_on_answer"): bool,
-        vol.Optional("hold_seconds"): vol.All(int, vol.Range(min=2, max=10)),
+        vol.Optional("hold_seconds"): vol.All(int, vol.Range(min=0, max=10)),
         vol.Optional("receive_alarm"): bool,
         vol.Optional("sound"): bool,
         vol.Optional("confirm_to_sender"): bool,
         vol.Optional("only_chosen"): bool,
         vol.Optional("alarm_nodes"): _NODE_LIST,
+        vol.Optional("target_messages"): vol.All(
+            {vol.Match(r"^(c[0-7]|n\d{1,10})$"): vol.All(str, vol.Length(max=150))}, vol.Length(max=40)
+        ),
+        vol.Optional("notify_on_answer"): bool,
+        vol.Optional("repeat_gate"): bool,
+        vol.Optional("repeat_gate_minutes"): vol.All(int, vol.Range(min=1, max=60)),
+        vol.Optional("quiet_enabled"): bool,
+        vol.Optional("quiet_from"): vol.All(int, vol.Range(min=0, max=1439)),
+        vol.Optional("quiet_to"): vol.All(int, vol.Range(min=0, max=1439)),
+        vol.Optional("quiet_exceptions"): _NODE_LIST,
+        vol.Optional("alarm_styles"): vol.All({vol.Match(r"^\d{1,10}$"): vol.In(STYLES)}, vol.Length(max=20)),
+        vol.Optional("keep_days"): vol.All(int, vol.Range(min=0, max=365)),
+        vol.Optional("bar_tabs"): [vol.In(BAR_TABS)],
     }
 )
 
@@ -134,6 +176,15 @@ def build_text(message: str, position: tuple[float, float] | None) -> str:
     return f"\U0001f514 {SOS_TAG}{body} \x07"
 
 
+def in_quiet_hours(config: dict[str, Any], minute: int) -> bool:
+    start, end = config["quiet_from"], config["quiet_to"]
+    if not config["quiet_enabled"] or start == end:
+        return False
+    if start < end:
+        return start <= minute < end
+    return minute >= start or minute < end
+
+
 class Sos:
     def __init__(self, hass: HomeAssistant, store: Any, entry: Any) -> None:
         self._hass = hass
@@ -147,6 +198,8 @@ class Sos:
         self.state: dict[str, Any] = dict(_IDLE_STATE)
         self.alert: dict[str, Any] | None = None
         self._task: asyncio.Task | None = None
+        # kiedy przyszło ostatnie SOS od węzła („alarm dopiero po drugim”), tylko w pamięci
+        self._last_sos: dict[int, float] = {}
 
     # ── zapis ─────────────────────────────────────────────────────────
 
@@ -162,7 +215,14 @@ class Sos:
     def dump(self) -> dict[str, Any]:
         return {"config": self.config, "history": self.history, "answers": self.answers, "seen": self._seen}
 
+    def prune_history(self) -> None:
+        days = self.config["keep_days"]
+        if days > 0:
+            cutoff = time.time() * 1000 - days * DAY_MS
+            self.history = [item for item in self.history if item.get("ts", 0) >= cutoff]
+
     def public(self) -> dict[str, Any]:
+        self.prune_history()
         return {
             "config": self.config,
             "state": self.state,
@@ -183,8 +243,17 @@ class Sos:
 
     # ── wysyłanie ─────────────────────────────────────────────────────
 
+    def _language(self) -> str:
+        return "pl" if str(self._hass.config.language).startswith("pl") else "en"
+
     def _text(self, key: str) -> str:
-        return TEXTS["pl" if str(self._hass.config.language).startswith("pl") else "en"][key]
+        return TEXTS[self._language()][key]
+
+    def _text_for(self, config: dict[str, Any], target: dict[str, int]) -> str:
+        """Treść dla jednego adresata: jego własna, ogólna albo domyślna."""
+        key = f"n{target['destination_id']}" if "destination_id" in target else f"c{target['channel_index']}"
+        own = config["target_messages"].get(key, "").strip()
+        return own or config["message"].strip() or self._text("default")
 
     def _client(self) -> Any:
         return getattr(getattr(self._entry, "runtime_data", None), "client", None)
@@ -291,11 +360,10 @@ class Sos:
                 if not targets:
                     answered = True
                     break
-                text = build_text(config["message"].strip() or self._text("default"), position)
                 sent: list[tuple[int, bool]] = []
                 queued = 0
                 for target in targets:
-                    ids = await self._send(text, target)
+                    ids = await self._send(build_text(self._text_for(config, target), position), target)
                     if ids is None:
                         continue
                     queued += 1
@@ -369,17 +437,41 @@ class Sos:
                 return
             self.answers = [{"ts": now, "node": sender, "name": name, "answer": answer}, *self.answers][:MAX_HISTORY]
             LOGGER.info("SOS: przyszła odpowiedź na nasze SOS")
+            if self.config["notify_on_answer"]:
+                persistent_notification.async_create(
+                    self._hass,
+                    f"{name} {ANSWER_NOTICES[self._language()][answer]}",
+                    title="SOS",
+                    notification_id=f"{DOMAIN}_sos_answer_{sender}",
+                )
             self._hass.bus.async_fire(EVENT_MESHTASTIC_SOS, {**event, "kind": "answer", "answer": answer})
             self._changed()
             return
 
         chosen = not self.config["only_chosen"] or sender in self.config["alarm_nodes"]
-        alarm = self.config["receive_alarm"] and chosen
+        moment = dt_util.now()
+        quiet = sender not in self.config["quiet_exceptions"] and in_quiet_hours(
+            self.config, moment.hour * 60 + moment.minute
+        )
+        # notujemy każde SOS, także wyciszone, więc następne od tego węzła liczy się jako drugie
+        last = self._last_sos.get(sender)
+        self._last_sos[sender] = time.monotonic()
+        waits = self.config["repeat_gate"] and (
+            last is None or time.monotonic() - last > self.config["repeat_gate_minutes"] * 60
+        )
+        alarm = self.config["receive_alarm"] and chosen and not quiet and not waits
         position = self._sender_position(sender)
         record = {"ts": now, "node": sender, "name": name, "text": clean(text), "alarm": alarm, **position}
         self.history = [record, *self.history][:MAX_HISTORY]
+        self.prune_history()
         if alarm:
-            self.alert = {**record, "id": key}
+            style = "siren"
+            if sender in self.config["alarm_nodes"]:
+                style = self.config["alarm_styles"].get(str(sender), "siren")
+            # trwającej syreny nie zastępuje cichszy sygnał
+            if self.alert is not None:
+                style = max(style, self.alert.get("style", "siren"), key=STYLES.index)
+            self.alert = {**record, "id": key, "style": style}
         LOGGER.warning("SOS: odebrano (alarm w panelu: %s)", alarm)
         self._hass.bus.async_fire(EVENT_MESHTASTIC_SOS, {**event, "kind": "sos", "alarm": alarm, **position})
         self._changed()

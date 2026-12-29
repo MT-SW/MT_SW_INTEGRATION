@@ -765,7 +765,11 @@ class MeshtasticPanel extends LitElement {
     const where = (e.detail && e.detail.where) || "";
     const [kind, name] = where.split(":");
     if (kind === "sos-test") {
-      this.renderRoot.querySelector("mtsw-sos")?.testAlarm();
+      this.renderRoot.querySelector("mtsw-sos")?.testAlarm(name);
+      return;
+    }
+    if (kind === "sos-open") {
+      this.renderRoot.querySelector("mtsw-sos")?.openPanel();
       return;
     }
     if (kind === "sos-settings") {
@@ -930,6 +934,7 @@ class MeshtasticPanel extends LitElement {
           .entryId=${this._primaryEntryId}
           .channels=${this._channels[this._primaryEntryId] || []}
           .nodes=${this._nodes}
+          .tab=${this._activeTab}
         ></mtsw-sos>
         <ha-icon-button
           slot="actionItems"

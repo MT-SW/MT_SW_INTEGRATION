@@ -24,7 +24,16 @@ const STRINGS = {
     sReceive: "Odbiór SOS", receiveNote: "SOS wysłany z aplikacji MT_SW lub z panelu (ma ukryty znacznik, więc zwykły tekst ze słowem SOS się nie liczy) włącza w otwartym panelu alarm na cały ekran, dopóki go nie potwierdzisz.",
     onlyChosenNote: "Gdy włączysz, tylko SOS od węzłów z listy poniżej włącza pełny alarm. SOS od innych zapisuje się w historii.", alarmNodes: "Węzły, od których włącza się pełny alarm",
     sHistory: "Historia odebranych SOS", historyNote: "Ostatnie 50 odebranych SOS (próby alarmu się nie zapisują). Pozycja to ostatnia znana pozycja nadawcy.", historyEmpty: "Nie odebrano jeszcze żadnego SOS.", historyClear: "Wyczyść historię",
-    sHold: "Przytrzymanie przycisku", seconds: "{n} s",
+    sHold: "Przytrzymanie przycisku", seconds: "{n} s", tap: "Dotyk", tapSend: "Dotknij, aby wysłać",
+    targetsNote: "Dla każdego wybranego kanału lub węzła możesz ustawić inną treść (puste = treść powyżej).", messageFor: "Treść dla: {n}",
+    notifyAnswer: "Powiadom mnie, gdy ktoś odpowie na SOS",
+    gate: "Alarm dopiero po drugim SOS", gateNote: "Dodatkowa opcja, domyślnie wyłączona. Gdy włączysz, pierwszy SOS od węzła przychodzi tylko jako zwykła wiadomość, a pełny alarm włącza się, gdy ten sam węzeł wyśle kolejny w wybranym czasie. Głównym zabezpieczeniem przed przypadkowym SOS nadal jest czas przytrzymania przycisku.", minutes: "{n} min",
+    styleTitle: "Sygnał alarmu dla węzłów z listy", styleNote: "Przy każdym węźle z listy wybierz sygnał: syrena (głośny alarm i wibracja), dzwonek (łagodniejszy dźwięk i wibracja) albo cichy (tylko okno na ekranie, bez dźwięku i wibracji). Inne węzły dają syrenę.", siren: "Syrena", bell: "Dzwonek", silent: "Cichy", trySignal: "Albo sprawdź jeden z sygnałów:",
+    quietSwitch: "Ciche godziny", quietNote: "W ciche godziny pełny alarm włącza się tylko po SOS od węzłów z listy wyjątków poniżej (przy pustej liście od nikogo). Inne SOS przychodzą jako zwykła wiadomość i zapisują się w historii. Godziny liczy zegar Home Assistanta.", quietFrom: "Od", quietTo: "Do", quietNodes: "Wyjątki w ciche godziny",
+    keepTitle: "Usuwaj stare wpisy automatycznie", keepNever: "Nigdy", keepDays: "Po {n} dniach", historyExport: "Zapisz historię do pliku",
+    sBar: "Przycisk SOS na górnym pasku", barNote: "Czerwony przycisk SOS na górnym pasku otwiera okno SOS. Wybierz karty, na których ma być widoczny.", barShow: "Pokazuj przycisk SOS na górnym pasku",
+    bar_radio: "Radio", bar_messages: "Wiadomości", bar_nodes: "Węzły", bar_health: "Zdrowie sieci", bar_map: "Mapa", bar_settings: "Ustawienia",
+    open: "Otwórz SOS",
     title: "SOS", warning: "SOS w panelu nie zastępuje numeru alarmowego 112. Wiadomość dojdzie tylko, gdy ktoś jest w zasięgu sieci i ma włączone radio.",
     to: "Wyślę do", nobody: "Nie wybrano żadnego adresata. Wybierz go w ustawieniach SOS.", channel: "kanał",
     hold: "Przytrzymaj {s} s, aby wysłać SOS", holding: "Trzymaj…", stop: "Przerwij powtarzanie", stopNote: "Wysłanych wiadomości nie da się cofnąć.",
@@ -34,7 +43,7 @@ const STRINGS = {
     settings: "Ustawienia SOS", channels: "Kanały", nodes: "Węzły (wiadomość prywatna)", add: "Dodaj węzeł…", message: "Własna treść (puste = „SOS! Potrzebuję pomocy.”)",
     position: "Dołącz pozycję radia podłączonego do HA", repeat: "Powtarzaj co (minuty, 0 = raz)", count: "Ile razy (0 = bez limitu)", stopDelivered: "Przestań po potwierdzeniu dostarczenia", stopAnswer: "Przestań, gdy ktoś odpowie", holdSetting: "Czas przytrzymania (sekundy)",
     receive: "Alarm po odebraniu SOS", sound: "Dźwięk alarmu", onlyChosen: "Alarm tylko od wybranych węzłów", chosen: "Wybrane węzły", confirm: "Po potwierdzeniu wyślij nadawcy „SOS odebrany”",
-    test: "Sprawdź alarm (nic nie wysyła)", history: "Odebrane SOS", clear: "Wyczyść listę", quiet: "(bez alarmu)",
+    test: "Sprawdź alarm (nic nie wysyła)", history: "Odebrane SOS", clear: "Wyczyść listę", quiet: "Alarm wyciszony przez ustawienia",
     alarm: "Odebrano SOS", testName: "Próba alarmu", seen: "Potwierdzam", coming: "Jadę do Ciebie", help: "Wzywam pomoc", map: "Pokaż na mapie", enableSound: "Włącz dźwięk",
     close: "Zamknij", failed: "Nie udało się. Szczegóły w logu.", replyFailed: "Alarm zamknięty, ale odpowiedź do nadawcy nie wyszła.",
   },
@@ -51,7 +60,16 @@ const STRINGS = {
     sReceive: "Receiving an SOS", receiveNote: "An SOS sent by the MT_SW app or the panel (it carries a hidden mark, so an ordinary text with the word SOS does not count) raises a full-screen alarm in the open panel until you confirm it.",
     onlyChosenNote: "When on, only an SOS from the nodes in the list below sets off the full alarm. An SOS from others is saved in the history.", alarmNodes: "Nodes whose SOS sets off the full alarm",
     sHistory: "History of received SOS", historyNote: "The last 50 received SOS (alarm tests are not saved). The position is the last known position of the sender.", historyEmpty: "No SOS has been received yet.", historyClear: "Clear the history",
-    sHold: "Holding the button", seconds: "{n} s",
+    sHold: "Holding the button", seconds: "{n} s", tap: "Tap", tapSend: "Tap to send",
+    targetsNote: "You can set a different text for each chosen channel or node below (empty = the text above).", messageFor: "Text for: {n}",
+    notifyAnswer: "Notify me when someone answers the SOS",
+    gate: "Alarm only after a second SOS", gateNote: "Extra option, off by default. When on, the first SOS from a node only arrives as an ordinary message; the full alarm goes off when the same node sends another one within the chosen time. The main safeguard against an accidental SOS is still the hold time of the button.", minutes: "{n} min",
+    styleTitle: "Alarm sound for the nodes in the list", styleNote: "For each node in the list choose the sound: siren (loud alarm and vibration), bell (a gentler sound and vibration) or silent (only the window on the screen, no sound or vibration). Other nodes give the siren.", siren: "Siren", bell: "Bell", silent: "Silent", trySignal: "Or try one signal:",
+    quietSwitch: "Quiet hours", quietNote: "In the quiet hours the full alarm goes off only for an SOS from the nodes in the exceptions list below (with an empty list, from nobody). Other SOS arrive as an ordinary message and are saved in the history. The hours follow the Home Assistant clock.", quietFrom: "From", quietTo: "To", quietNodes: "Exceptions in the quiet hours",
+    keepTitle: "Remove old entries by themselves", keepNever: "Never", keepDays: "After {n} days", historyExport: "Save the history to a file",
+    sBar: "SOS button in the top bar", barNote: "The red SOS button in the top bar opens the SOS window. Choose the tabs where it is shown.", barShow: "Show the SOS button in the top bar",
+    bar_radio: "Radio", bar_messages: "Messages", bar_nodes: "Nodes", bar_health: "Network health", bar_map: "Map", bar_settings: "Settings",
+    open: "Open SOS",
     title: "SOS", warning: "SOS in this panel does not replace the emergency number 112. A message arrives only if someone is within reach of the network with a radio switched on.",
     to: "It will go to", nobody: "No recipient is chosen. Choose one in the SOS settings.", channel: "channel",
     hold: "Hold {s} s to send SOS", holding: "Keep holding…", stop: "Stop repeating", stopNote: "Messages already sent cannot be taken back.",
@@ -61,7 +79,7 @@ const STRINGS = {
     settings: "SOS settings", channels: "Channels", nodes: "Nodes (direct message)", add: "Add a node…", message: "Own text (empty = “SOS! I need help.”)",
     position: "Include the position of the radio connected to HA", repeat: "Repeat every (minutes, 0 = once)", count: "How many times (0 = no limit)", stopDelivered: "Stop once delivery is confirmed", stopAnswer: "Stop when someone answers", holdSetting: "Hold time (seconds)",
     receive: "Alarm on a received SOS", sound: "Alarm sound", onlyChosen: "Alarm only for chosen nodes", chosen: "Chosen nodes", confirm: "On confirming, tell the sender the SOS was seen",
-    test: "Test the alarm (sends nothing)", history: "Received SOS", clear: "Clear the list", quiet: "(no alarm)",
+    test: "Test the alarm (sends nothing)", history: "Received SOS", clear: "Clear the list", quiet: "Alarm kept quiet by a setting",
     alarm: "SOS received", testName: "Alarm test", seen: "Confirm", coming: "I am coming", help: "Calling for help", map: "Show on map", enableSound: "Turn sound on",
     close: "Close", failed: "That did not work. Details are in the log.", replyFailed: "The alarm is closed, but the answer to the sender was not sent.",
   },
@@ -77,16 +95,20 @@ function wakeAudio() {
 }
 window.addEventListener("pointerdown", wakeAudio, { capture: true, passive: true });
 
-function beep() {
-  if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+const BAR_TABS = ["radio", "messages", "nodes", "health", "map", "settings"];
+
+/* Syrena jest głośna i szorstka, dzwonek to łagodny dwudźwięk; „cichy” nie woła tej funkcji. */
+function beep(style = "siren") {
+  const bell = style === "bell";
+  if (navigator.vibrate) navigator.vibrate(bell ? [200] : [400, 150, 400]);
   if (!audio || audio.state !== "running") return;
-  [880, 660, 880].forEach((frequency, index) => {
+  (bell ? [1047, 784] : [880, 660, 880]).forEach((frequency, index) => {
     const oscillator = audio.createOscillator();
     const gain = audio.createGain();
     const start = audio.currentTime + index * 0.3;
-    oscillator.type = "square";
+    oscillator.type = bell ? "sine" : "square";
     oscillator.frequency.value = frequency;
-    gain.gain.value = 0.3;
+    gain.gain.value = bell ? 0.15 : 0.3;
     oscillator.connect(gain).connect(audio.destination);
     oscillator.start(start);
     oscillator.stop(start + 0.25);
@@ -111,10 +133,11 @@ class MtswSos extends LitElement {
       entryId: { type: String },
       channels: { type: Array },
       nodes: { type: Array },
+      tab: { type: String },
       _data: { type: Object },
       _open: { type: Boolean },
       _holding: { type: Boolean },
-      _test: { type: Boolean },
+      _test: { type: String },
       _error: { type: String },
     };
   }
@@ -135,7 +158,7 @@ class MtswSos extends LitElement {
     this._subscriptions.forEach((subscription) => subscription.then((unsubscribe) => unsubscribe && unsubscribe()));
     this._subscriptions.clear();
     this._release();
-    this._ring(false);
+    this._ring(null);
   }
 
   _text(key) {
@@ -147,7 +170,12 @@ class MtswSos extends LitElement {
     const subscription = this.hass.connection
       .subscribeMessage(
         (event) => {
-          if (event && event.kind === "sos") this._data = { ...this._data, [entryId]: event.message };
+          if (!event || event.kind !== "sos") return;
+          // ktoś wzywa pomoc w odpowiedzi na nasze SOS: jeden dzwonek, jak w aplikacji
+          const before = this._data[entryId];
+          const latest = event.message.answers[0];
+          if (before && latest && latest.answer === "calling_help" && event.message.config.notify_on_answer && latest.ts !== (before.answers[0] || {}).ts) beep("bell");
+          this._data = { ...this._data, [entryId]: event.message };
         },
         { type: "meshtastic/subscribe_messages", entry_id: entryId }
       )
@@ -172,22 +200,29 @@ class MtswSos extends LitElement {
     const alert = this._alert();
     // alarm zasłania przycisk, więc trwające przytrzymanie nie może po cichu wysłać SOS
     if (alert) this._release();
-    this._ring(Boolean(alert && (alert.test || this._data[alert.entryId].config.sound)));
+    let style = null;
+    if (alert && alert.test) style = alert.style;
+    else if (alert && this._data[alert.entryId].config.sound) style = alert.style || "siren";
+    this._ring(style === "silent" ? null : style);
   }
 
-  _ring(on) {
-    if (on && !this._ringTimer) {
-      wakeAudio();
-      beep();
-      this._ringTimer = setInterval(() => {
-        beep();
-        this.requestUpdate();
-      }, 1500);
-    } else if (!on && this._ringTimer) {
-      clearInterval(this._ringTimer);
-      this._ringTimer = null;
+  _ring(style) {
+    if ((style || null) === (this._ringStyle || null)) return;
+    clearInterval(this._ringTimer);
+    this._ringStyle = style || null;
+    if (!style) {
       if (navigator.vibrate) navigator.vibrate(0);
+      return;
     }
+    wakeAudio();
+    beep(style);
+    this._ringTimer = setInterval(
+      () => {
+        beep(style);
+        this.requestUpdate();
+      },
+      style === "bell" ? 2500 : 1500
+    );
   }
 
   async _call(data, entryId = this.entryId) {
@@ -208,14 +243,14 @@ class MtswSos extends LitElement {
   }
 
   _alert() {
-    if (this._test) return { test: true, name: this._text("testName"), text: "SOS" };
+    if (this._test) return { test: true, style: this._test, name: this._text("testName"), text: "SOS" };
     const found = Object.entries(this._data).find(([, value]) => value && value.alert);
     return found ? { ...found[1].alert, entryId: found[0] } : null;
   }
 
   async _answer(alert, reply) {
     if (alert.test) {
-      this._test = false;
+      this._test = null;
       return;
     }
     const result = await this._call({ action: "ack", reply }, alert.entryId);
@@ -255,9 +290,9 @@ class MtswSos extends LitElement {
   }
 
   /* Próba alarmu z ekranu ustawień: nic nie wysyła. */
-  testAlarm() {
+  testAlarm(style) {
     this._open = false;
-    this._test = true;
+    this._test = style || "siren";
   }
 
   _renderState(state) {
@@ -285,6 +320,8 @@ class MtswSos extends LitElement {
       ${state.running
         ? html`<button class="big" @click=${() => this._call({ action: "cancel" })}>${this._text("stop")}</button>
             <div class="note">${this._text("stopNote")}</div>`
+        : !config.hold_seconds
+        ? html`<button class="big" ?disabled=${!targets.length} @click=${() => this._call({ action: "start" })}>${this._text("tapSend")}</button>`
         : html`<button class="big ${this._holding ? "holding" : ""}" style="--hold:${config.hold_seconds}s" ?disabled=${!targets.length}
             @pointerdown=${(e) => e.button === 0 && this._press(config.hold_seconds)}
             @pointerup=${() => this._release()}
@@ -326,8 +363,11 @@ class MtswSos extends LitElement {
     const data = this._data[this.entryId];
     const alert = this._alert();
     const running = Object.values(this._data).some((value) => value && value.state.running);
+    const tabs = (data && data.config.bar_tabs) || BAR_TABS;
+    // podczas wysyłania przycisk zostaje, żeby dało się przerwać
+    const shown = running || !this.tab || tabs.includes(this.tab);
     return html`
-      <button class="trigger ${running ? "running" : ""}" @click=${() => this.openPanel()}>SOS</button>
+      ${shown ? html`<button class="trigger ${running ? "running" : ""}" @click=${() => this.openPanel()}>SOS</button>` : ""}
       ${alert ? this._renderAlarm(alert) : ""}
       ${this._open && !alert && data ? this._renderPanel(data) : ""}
     `;
@@ -445,6 +485,70 @@ class MtswSosSettings extends LitElement {
     return html`<h4>${title}</h4><div class="card">${body}</div>`;
   }
 
+  _openSos() {
+    this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: "sos-open" }, bubbles: true, composed: true }));
+  }
+
+  _tryAlarm(style) {
+    this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: `sos-test:${style}` }, bubbles: true, composed: true }));
+  }
+
+  /* Historia do pliku CSV, te same kolumny co w aplikacji. */
+  _exportHistory() {
+    const safe = (value) => (/^[=+\-@]/.test(value) ? `'${value}` : value);
+    const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
+    const rows = this._data.history.map((h) =>
+      [
+        new Date(h.ts).toISOString(),
+        safe(h.name || ""),
+        `!${(h.node >>> 0).toString(16).padStart(8, "0")}`,
+        safe(h.text || ""),
+        h.latitude ?? "",
+        h.longitude ?? "",
+        h.alarm ? "yes" : "no",
+      ].map(quote).join(",")
+    );
+    const csv = `\uFEFFtime_utc,sender,sender_node,text,latitude,longitude,alarm\n${rows.join("\n")}\n`;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = "sos_history.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  _targetFields(channels) {
+    const config = this._data.config;
+    const targets = [
+      ...config.channels.map((i) => [`c${i}`, channelName(channels, i, this._text("channel"))]),
+      ...config.nodes.map((n) => [`n${n}`, nodeName(this._nodes || [], n)]),
+    ];
+    if (!targets.length) return "";
+    return html`<p>${this._text("targetsNote")}</p>
+      ${targets.map(([key, name]) => html`<label class="stack">${this._text("messageFor", name)}<input class="field" type="text" maxlength="150" .value=${config.target_messages[key] || ""}
+        @change=${(e) => this._set({ target_messages: { ...this._data.config.target_messages, [key]: e.target.value } })} /></label>`)}`;
+  }
+
+  _alarmStyles() {
+    const config = this._data.config;
+    if (!config.alarm_nodes.length) return "";
+    return html`<p class="label">${this._text("styleTitle")}</p>
+      <p>${this._text("styleNote")}</p>
+      ${config.alarm_nodes.map((num) => html`<p class="label">${nodeName(this._nodes || [], num)}</p>
+        <div class="chips">${["siren", "bell", "silent"].map((style) =>
+          this._chip(this._text(style), (config.alarm_styles[num] || "siren") === style, () =>
+            this._set({ alarm_styles: { ...this._data.config.alarm_styles, [num]: style } })))}</div>`)}`;
+  }
+
+  _timeSelect(label, key) {
+    const value = this._data.config[key];
+    const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const options = this._choices(Array.from({ length: 48 }, (_, i) => i * 30), value);
+    return html`<label class="switch"><span>${label}</span>
+      <select @change=${(e) => this._set({ [key]: Number(e.target.value) })}>
+        ${options.map((m) => html`<option value=${m} ?selected=${m === value}>${clock(m)}</option>`)}
+      </select></label>`;
+  }
+
   _nodeChooser(key) {
     const chosen = this._data.config[key];
     const nodes = this._nodes || [];
@@ -481,6 +585,7 @@ class MtswSosSettings extends LitElement {
     return html`
       <p>${this._text("intro")}</p>
       <p>${this._text("warning")}</p>
+      <button class="primary open" @click=${() => this._openSos()}>${this._text("open")}</button>
       ${!config.channels.length && !config.nodes.length ? html`<p class="error">${this._text("noTargets")}</p>` : ""}
       ${this._error ? html`<p class="error">${this._text("failed")}</p>` : ""}
       ${this._section(this._text("sChannels"), html`
@@ -490,6 +595,7 @@ class MtswSosSettings extends LitElement {
       ${this._section(this._text("sNodes"), html`<p>${this._text("nodesNote")}</p>${this._nodeChooser("nodes")}`)}
       ${this._section(this._text("sMessage"), html`
         <label class="stack">${this._text("messageLabel")}<textarea class="field" rows="2" maxlength="150" .value=${config.message} @change=${(e) => this._set({ message: e.target.value })}></textarea></label>
+        ${this._targetFields(channels)}
         ${this._switch(this._text("position"), "include_position")}`)}
       ${this._section(this._text("sRepeat"), html`
         <div class="chips">${this._choices([0, 1, 2, 5, 10, 15, 30], config.repeat_minutes).map((m) =>
@@ -502,7 +608,8 @@ class MtswSosSettings extends LitElement {
               </div>
               ${config.repeat_count === 0 ? html`<p>${this._text("unlimitedNote")}</p>` : ""}
               ${this._switch(this._text("stopDelivered"), "stop_when_delivered")}
-              ${this._switch(this._text("stopAnswer"), "stop_on_answer")}`
+              ${this._switch(this._text("stopAnswer"), "stop_on_answer")}
+              ${this._switch(this._text("notifyAnswer"), "notify_on_answer")}`
           : ""}`)}
       ${this._section(this._text("sReceive"), html`
         <p>${this._text("receiveNote")}</p>
@@ -511,19 +618,50 @@ class MtswSosSettings extends LitElement {
         ${this._switch(this._text("confirm"), "confirm_to_sender")}
         ${this._switch(this._text("onlyChosen"), "only_chosen")}
         <p>${this._text("onlyChosenNote")}</p>
+        ${this._switch(this._text("gate"), "repeat_gate")}
+        <p>${this._text("gateNote")}</p>
+        ${config.repeat_gate
+          ? html`<div class="chips">${this._choices([2, 5, 10, 15, 30], config.repeat_gate_minutes).map((m) =>
+              this._chip(this._text("minutes", m), config.repeat_gate_minutes === m, () => this._set({ repeat_gate_minutes: m })))}</div>`
+          : ""}
         <p class="label">${this._text("alarmNodes")}</p>
         ${this._nodeChooser("alarm_nodes")}
-        <button class="primary" @click=${() => this.dispatchEvent(new CustomEvent("mtsw-goto", { detail: { where: "sos-test" }, bubbles: true, composed: true }))}>${this._text("test")}</button>`)}
+        ${this._alarmStyles()}
+        ${this._switch(this._text("quietSwitch"), "quiet_enabled")}
+        <p>${this._text("quietNote")}</p>
+        ${config.quiet_enabled
+          ? html`${this._timeSelect(this._text("quietFrom"), "quiet_from")}${this._timeSelect(this._text("quietTo"), "quiet_to")}
+              <p class="label">${this._text("quietNodes")}</p>
+              ${this._nodeChooser("quiet_exceptions")}`
+          : ""}
+        <button class="primary" @click=${() => this._tryAlarm("siren")}>${this._text("test")}</button>
+        <p>${this._text("trySignal")}</p>
+        <div class="chips">${["siren", "bell", "silent"].map((style) => this._chip(this._text(style), false, () => this._tryAlarm(style)))}</div>`)}
       ${this._section(this._text("sHistory"), html`
         <p>${this._text("historyNote")}</p>
+        <p class="label">${this._text("keepTitle")}</p>
+        <div class="chips">${this._choices([0, 7, 30, 90, 365], config.keep_days).map((d) =>
+          this._chip(d === 0 ? this._text("keepNever") : this._text("keepDays", d), config.keep_days === d, () => this._set({ keep_days: d })))}</div>
         ${this._data.history.length
           ? html`${this._data.history.map((h) => html`<div class="entry">${new Date(h.ts).toLocaleString(this.hass.language)} — <b>${h.name}</b> ${h.alarm ? "" : this._text("quiet")}<br />${h.text}
                 ${h.latitude != null ? html`<br /><a href=${`https://www.openstreetmap.org/?mlat=${h.latitude}&mlon=${h.longitude}#map=15/${h.latitude}/${h.longitude}`} target="_blank" rel="noopener noreferrer">${this._text("map")}</a>` : ""}</div>`)}
+              <button class="plain" @click=${() => this._exportHistory()}>${this._text("historyExport")}</button>
               <button class="plain" @click=${() => this._call({ action: "clear_history" })}>${this._text("historyClear")}</button>`
           : html`<p>${this._text("historyEmpty")}</p>`}`)}
       ${this._section(this._text("sHold"), html`
-        <div class="chips">${this._choices([2, 3, 5], config.hold_seconds).map((n) =>
-          this._chip(this._text("seconds", n), config.hold_seconds === n, () => this._set({ hold_seconds: n })))}</div>`)}
+        <div class="chips">${this._choices([0, 1, 2, 3, 5], config.hold_seconds).map((n) =>
+          this._chip(n === 0 ? this._text("tap") : this._text("seconds", n), config.hold_seconds === n, () => this._set({ hold_seconds: n })))}</div>`)}
+      ${this._section(this._text("sBar"), html`
+        <p>${this._text("barNote")}</p>
+        <label class="switch"><span>${this._text("barShow")}</span><input type="checkbox" role="switch" .checked=${config.bar_tabs.length > 0}
+          @change=${(e) => this._set({ bar_tabs: e.target.checked ? [...BAR_TABS] : [] })} /></label>
+        ${config.bar_tabs.length
+          ? html`<div class="chips">${BAR_TABS.map((tab) => this._chip(this._text(`bar_${tab}`), config.bar_tabs.includes(tab), () => {
+              // ostatniej karty nie da się tu odznaczyć; całość wyłącza przełącznik wyżej
+              const next = config.bar_tabs.includes(tab) ? config.bar_tabs.filter((x) => x !== tab) : [...config.bar_tabs, tab];
+              if (next.length) this._set({ bar_tabs: next });
+            }))}</div>`
+          : ""}`)}
     `;
   }
 
