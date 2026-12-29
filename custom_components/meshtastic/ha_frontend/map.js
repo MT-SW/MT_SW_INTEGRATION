@@ -546,7 +546,8 @@ class MeshMapTab extends LitElement {
   }
 
   async _ensureMap() {
-    if (this._map) {
+    // Po błędzie nie próbujemy w kółko: requestUpdate z obsługi błędu wywołuje updated, a ono znów tę funkcję.
+    if (this._map || this._error) {
       return;
     }
     const container = this.querySelector(".map-canvas");
@@ -564,6 +565,10 @@ class MeshMapTab extends LitElement {
       console.error("MT_SW: Leaflet nie wstał", err);
       this._error = t(this.hass, "map.load_failed");
       this.requestUpdate();
+      return;
+    }
+    // w czasie wczytywania mogło przyjść drugie wywołanie i zbudować mapę, albo zakładka zniknęła
+    if (this._map || !container.isConnected) {
       return;
     }
 
