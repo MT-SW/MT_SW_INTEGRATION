@@ -160,6 +160,8 @@ async def _send_text(client: MeshtasticApiClient, text: str, **kwargs: Any) -> N
 
 _SERVICE_CANT_HANDLE_RESPONSE = object()
 _service_handlers: dict[str, dict[str, Callable[[ServiceCall], Awaitable[ServiceResponse]]]] = defaultdict(dict)
+# numery węzłów wczytanych bramek (entry_id -> numer)
+_gateway_nums: dict[str, int] = {}
 
 SUPPORTED_SERVICES = {
     SERVICE_SEND_TEXT: SupportsResponse.OPTIONAL,
@@ -218,6 +220,7 @@ async def async_register_gateway(hass: HomeAssistant, entry: MeshtasticConfigEnt
     await async_setup_services(hass)
 
     client = entry.runtime_data.client
+    _gateway_nums[entry.entry_id] = (await client.async_get_own_node())["num"]
 
     # register gateway specific handlers for service
     await _setup_service_send_text_handler(hass, entry, client)
@@ -232,9 +235,59 @@ async def async_register_gateway(hass: HomeAssistant, entry: MeshtasticConfigEnt
 async def async_unregister_gateway(hass: HomeAssistant, entry: MeshtasticConfigEntry) -> None:
     if entry.entry_id in _service_handlers:
         del _service_handlers[entry.entry_id]
+    _gateway_nums.pop(entry.entry_id, None)
 
     if not _service_handlers:
         await async_remove_services(hass)
+
+
+def _is_sender(
+    hass: HomeAssistant, gateway_node: Any, client: MeshtasticApiClient, from_id: str
+) -> bool:
+    """Czy pole „od” wskazuje tę bramkę: numer, identyfikator !…, urządzenie albo jego encja."""
+    if not from_id:
+        return True
+    if from_id.startswith("!"):
+        return (gateway_node.get("user") or {}).get("id") == from_id
+    if from_id.isnumeric():
+        return int(from_id) == gateway_node["num"]
+    device_registry = dr.async_get(hass)
+    entity = None if from_id.isalnum() else er.async_get(hass).async_get(from_id)
+    device_id = entity.device_id if entity is not None else from_id
+    device = device_registry.async_get(device_id) if device_id else None
+    if device is not None:
+        return _node_num_of(device, client) == gateway_node["num"]
+    if from_id.isalnum():
+        msg = f"No device found with id {from_id}"
+        raise ServiceValidationError(msg)
+    # tekst, który nie wskazuje bramki: przy jednej nie ma pomyłki, przy kilku lepiej odmówić
+    return len(_gateway_nums) <= 1
+
+
+def _belongs_to_other_gateway(
+    hass: HomeAssistant, gateway_node: Any, client: MeshtasticApiClient, call: ServiceCall
+) -> bool:
+    """Bez pola „od” bramkę wskazuje encja kanału, a gdy jej nie ma — urządzenie adresata."""
+    channel = str(call.data.get(ATTR_SERVICE_DATA_CHANNEL, ""))
+    if channel and not channel.isnumeric():
+        entity = er.async_get(hass).async_get(channel)
+        if entity is None or entity.config_entry_id not in _gateway_nums:
+            return False
+        owner = hass.config_entries.async_get_entry(entity.config_entry_id)
+        return owner.runtime_data.client is not client
+
+    to = str(call.data.get(ATTR_SERVICE_DATA_TO, ""))
+    if to.isnumeric() or not to.isalnum():
+        return False
+    device_registry = dr.async_get(hass)
+    device = device_registry.async_get(to)
+    if device is None or not device.via_device_id:
+        return False
+    via = device_registry.async_get(device.via_device_id)
+    if via is None:
+        return False
+    via_num = _node_num_of(via, client)
+    return via_num != gateway_node["num"] and via_num in _gateway_nums.values()
 
 
 async def _build_default_handler(  # noqa: PLR0915
@@ -272,18 +325,11 @@ async def _build_default_handler(  # noqa: PLR0915
         return await async_current_channel_index(client, index, getattr(channel_entity, "channel_identity", None))
 
     async def handle_service_call(call: ServiceCall) -> ServiceResponse | object:  # noqa: PLR0912
-        if ATTR_SERVICE_DATA_FROM in call.data:
-            from_id = call.data[ATTR_SERVICE_DATA_FROM]
-            if from_id.startswith("!"):
-                if (gateway_node.get("user") or {}).get("id") != from_id:
-                    return _SERVICE_CANT_HANDLE_RESPONSE
-            elif from_id.isnumeric():
-                if int(from_id) != gateway_node["num"]:
-                    return _SERVICE_CANT_HANDLE_RESPONSE
-            elif from_id.isalnum():
-                node_id = _convert_device_id_to_node_id(from_id)
-                if node_id != gateway_node["num"]:
-                    return _SERVICE_CANT_HANDLE_RESPONSE
+        if from_id := call.data.get(ATTR_SERVICE_DATA_FROM):
+            if not _is_sender(hass, gateway_node, client, from_id):
+                return _SERVICE_CANT_HANDLE_RESPONSE
+        elif _belongs_to_other_gateway(hass, gateway_node, client, call):
+            return _SERVICE_CANT_HANDLE_RESPONSE
         try:
             if ATTR_SERVICE_DATA_TO in call.data:
                 to = call.data[ATTR_SERVICE_DATA_TO]
@@ -454,29 +500,12 @@ async def _setup_service_send_text_handler(
 async def _setup_service_set_fixed_position_handler(
     hass: HomeAssistant, entry: MeshtasticConfigEntry, client: MeshtasticApiClient
 ) -> None:
-    device_registry = dr.async_get(hass)
     gateway_node = await client.async_get_own_node()
 
-    def _convert_device_id_to_node_id(device_id: str) -> int:
-        device = device_registry.async_get(device_id)
-        if device is None:
-            msg = f"No device found with id {device_id}"
-            raise ServiceValidationError(msg)
-        return _node_num_of(device, client)
-
     async def handle_service_call(call: ServiceCall) -> ServiceResponse | object:
-        if ATTR_SERVICE_DATA_FROM in call.data:
-            from_id = call.data[ATTR_SERVICE_DATA_FROM]
-            if from_id.startswith("!"):
-                if (gateway_node.get("user") or {}).get("id") != from_id:
-                    return _SERVICE_CANT_HANDLE_RESPONSE
-            elif from_id.isnumeric():
-                if int(from_id) != gateway_node["num"]:
-                    return _SERVICE_CANT_HANDLE_RESPONSE
-            elif from_id.isalnum():
-                node_id = _convert_device_id_to_node_id(from_id)
-                if node_id != gateway_node["num"]:
-                    return _SERVICE_CANT_HANDLE_RESPONSE
+        from_id = call.data.get(ATTR_SERVICE_DATA_FROM)
+        if from_id and not _is_sender(hass, gateway_node, client, from_id):
+            return _SERVICE_CANT_HANDLE_RESPONSE
 
         await client.set_fixed_position(
             latitude=call.data[ATTR_SERVICE_SET_FIXED_POSITION_DATA_LATITUDE],
