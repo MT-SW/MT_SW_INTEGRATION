@@ -43,8 +43,14 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Poprawka pustej małej mapy w szczegółach węzła na telefonie.
 - Kliknięcie w liczbę aktywnych węzłów na karcie pokazuje jej opis.
 - Nazwy i opisy pól w ustawieniach takie jak w aplikacji; poprawiona ostatnia wydana wersja oprogramowania w szczegółach węzła.
+- Ikonka „i” obok SOS z objaśnieniem sygnału, skoków i baterii.
+- Zdrowie sieci: nowe Podsumowanie jak w aplikacji; w szczegółach węzła dłuższa, przewijana lista odczytów i wybór czasu trzymania statystyk (do 60 dni, dla administratora).
+- Metryki w szczegółach węzła: wykres z legendą i przewijana lista odczytów.
+- Ocena sygnału i kolory ocen w Zdrowiu sieci jak w aplikacji; przyciski przybliżania mapy w stylu aplikacji.
 
 ### Poprawione błędy
+- Zdrowie sieci: Środowisko i Ruch nie pokazują już „brak danych”, gdy dane są; drugie kliknięcie zakładki wraca do listy.
+- Lista węzłów: równy układ SNR, RSSI i oceny; ocena nie jest zaniżana przez szum innego węzła. Na telefonie ponowne kliknięcie zakładki przewija do góry.
 - Encje kanałów i powiadomienia trzymają się swojego kanału po zmianie kolejności kanałów na radiu.
 
 ## 2.8.22
@@ -278,8 +284,14 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Node list: gateway first, then favourites and most recently heard; list and details side by side on wide screens.
 - Network health like in the app; new layout for settings, remote contacts, GPIO and map bars; signal rating, public key and firmware version for nodes.
 - Side menu on a computer; new radio card with gauges and bars; settings menu with icons; coloured badges in messages.
+- An “i” icon next to SOS explains signal, hops and battery.
+- Network health: new Summary like in the app; node details have a longer, scrollable list of readings and a choice of how long statistics are kept (up to 60 days, admins).
+- Node detail metrics: chart with a legend and a scrollable list of readings.
+- Signal rating and rating colours in Network health follow the app; map zoom buttons match the app style.
 
 ### Fixed
+- Network health: Environment and Traffic no longer show “no data” when there is data; a second tap on the tab returns to the list.
+- Node list: evenly spaced SNR, RSSI and rating; the rating is no longer lowered by another node’s noise floor. On a phone, tapping the tab again scrolls to the top.
 - Channel entities and notifications stay on their channel when channels are reordered on the radio.
 - Radio update like the app: stable, alpha or local file, connected or other device, model and version, release notes, settings backup on the server with restore, erase after update (not over the network).
 - Key backup and restore, new private key, admin keys, time zone from Home Assistant.
