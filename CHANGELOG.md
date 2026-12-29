@@ -22,6 +22,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - Wiadomości jak w aplikacji: liczba nieprzeczytanych przy każdym kanale i rozmowie oraz na zakładce „Wiadomości”, linia „Nowe wiadomości poniżej” z otwarciem rozmowy w tym miejscu, nowe pole pisania (rośnie do trzech linii, licznik pod koniec miejsca, przycisk „Zaplanuj” nad polem). Na telefonie Enter z klawiatury robi nową linię, wysyła przycisk.
 - Czat jak w aplikacji: okrągły przycisk „na dół” (od 10 nowych z nazwą i liczbą), daty „Dziś” i „Wczoraj”, jeden nagłówek dla kolejnych wiadomości tej samej osoby, pasek pogrubienia, kursywy, przekreślenia, kodu i linku, oznaczanie przez „@”, na liście kolory kanałów i węzłów oraz „Szkic”.
 - Czat: przesunięcie dymka palcem w prawo to odpowiedź, zaznaczanie wielu wiadomości (kopiowanie i usuwanie), pigułka „Nowe poniżej” przy czytaniu starszych i nazwy po „@” już w polu pisania.
+- Usunięte wiadomości i rozmowy znikają z otwartego panelu od razu, bez odświeżania.
 - Jeden wygląd ustawień: działy w kartach, takie same listy wyboru, pola i przyciski na telefonie i komputerze; kopia konfiguracji jako dwa wiersze; czyszczenie bazy węzłów na własnej stronie.
 - Panel trzyma historię domyślnie 60 dni (było 30). Zapisane dotąd 30 dni zmienia się raz na 60; inne wartości i późniejszy wybór 30 zostają.
 - Szczegóły węzła: „Jakość sygnału” jak w aplikacji — wykres i jedna lista z pakietami, statystykami węzła (w miejsce dawnej kategorii „Pakiety”) i raportami Wi‑Fi; można poprosić węzeł o statystyki i zapisać je do pliku.
@@ -334,6 +335,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - Messages like the app: unread count on every channel and conversation and on the “Messages” tab, a “New messages below” line with the chat opening there, a new input field (grows to three lines, counter near the limit, “Schedule” button above). On a phone the keyboard Enter makes a new line; the button sends.
 - Chat like the app: a round scroll-to-bottom button (name and count from 10 new), “Today” and “Yesterday” dates, one header for consecutive messages of the same person, a bold, italic, strikethrough, code and link bar, “@” mentions, channel and node colours and “Draft” on the list.
 - Chat: swipe a bubble right to reply, select several messages (copy and delete), a “New below” pill while reading older ones, and names after “@” already in the input field.
+- Deleted messages and conversations disappear from the open panel right away, without reloading.
 - One look for the settings: sections in cards, the same dropdowns, fields and buttons on phone and computer; configuration backup as two rows; node database cleanup on its own page.
 - The panel now keeps history for 60 days by default (was 30). A saved value of 30 days is changed to 60 once; other values and a later choice of 30 stay.
 - Node details: “Signal quality” like in the app — a chart and one list with packets, node statistics (replacing the former “Packets” category) and Wi‑Fi reports; you can request statistics from the node and save them to a file.

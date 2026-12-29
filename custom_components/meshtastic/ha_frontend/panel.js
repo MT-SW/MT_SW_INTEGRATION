@@ -8,7 +8,7 @@
  * i pobieranie danych przez WebSocket API integracji.
  */
 
-import { unreadCounts, unreadBadge, unreadBadgeStyles } from "./unread.js";
+import { conversationKey, unreadCounts, unreadBadge, unreadBadgeStyles } from "./unread.js";
 import { showWhatsNew } from "./whats-new.js";
 import { applyNode } from "./display-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
@@ -475,6 +475,15 @@ class MeshtasticPanel extends LitElement {
     }
     if (event.kind === "read") {
       this._read = incoming;
+      return;
+    }
+    // usunięte mają zniknąć z otwartego panelu od razu
+    if (event.kind === "deleted") {
+      this._messages = this._messages.filter((m) => !(m.id === incoming.id && m.ts === incoming.ts));
+      return;
+    }
+    if (event.kind === "conversation_deleted") {
+      this._messages = this._messages.filter((m) => conversationKey(m) !== incoming.key);
       return;
     }
     if (event.kind === "sos") {

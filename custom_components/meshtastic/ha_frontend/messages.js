@@ -1225,7 +1225,9 @@ class MeshMessagesTab extends LitElement {
             class="meta"
             title=${t(this.hass, "messages.show_details")}
             @click=${(e) => {
-              // dotknięcie linijki pod tekstem od razu otwiera szczegóły (bez paska reakcji)
+              // dotknięcie linijki pod tekstem od razu otwiera szczegóły (bez paska reakcji);
+              // przy zaznaczaniu zaznacza dymek
+              if (this._picked.size) return;
               e.stopPropagation();
               this._bar = null;
               this._info = { id: message.id, ts: message.ts };
