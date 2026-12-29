@@ -58,6 +58,18 @@ function niceStep(wanted) {
 const TICKS_Y = 5;
 const TICKS_X = 5;
 
+/* Wybór serii pod wykresem, zapamiętany w tej przeglądarce (klucz wykresu -> seria -> pokazana). */
+const CHOICES_KEY = "mtsw-chart-series";
+
+function loadChoices() {
+  try {
+    return JSON.parse(localStorage.getItem(CHOICES_KEY)) || {};
+  } catch (err) {
+    return {};
+  }
+}
+let choices = loadChoices();
+
 class MeshLineChart extends LitElement {
   static get properties() {
     return {
@@ -83,6 +95,12 @@ class MeshLineChart extends LitElement {
       emptyLabel: { type: String },
       /* czas zaznaczonego odczytu (z listy pod wykresem) */
       selected: { type: Number },
+      /* Nazwa wykresu z kilkoma seriami: legenda staje się przełącznikami, a wybór jest pamiętany.
+         Seria może mieć: axis "right" (druga oś), unit (własna jednostka), off (domyślnie ukryta),
+         range [od, do] (stała oś od-do, poszerzana przez dane) i window [od, do] (okno stałej szerokości,
+         przesuwane za danymi — ciśnienie). */
+      choiceKey: { type: String },
+      _choices: { state: true },
     };
   }
 
@@ -98,6 +116,36 @@ class MeshLineChart extends LitElement {
     this.fit = false;
     this.language = "pl";
     this.emptyLabel = "";
+    this.choiceKey = "";
+    this._choices = choices;
+  }
+
+  _on(s) {
+    if (!this.choiceKey) return true;
+    const stored = (choices[this.choiceKey] || {})[s.key];
+    return stored === undefined ? !s.off : stored;
+  }
+
+  _visible() {
+    const shown = this.series.filter((s) => this._on(s));
+    // same domyślnie ukryte serie nie mogą dać pustego wykresu przy pierwszym otwarciu
+    if (!shown.length && !choices[this.choiceKey]) return this.series;
+    return shown;
+  }
+
+  _toggle(s) {
+    const shown = this._visible().includes(s);
+    choices = { ...choices, [this.choiceKey]: { ...(choices[this.choiceKey] || {}), [s.key]: !shown } };
+    try {
+      localStorage.setItem(CHOICES_KEY, JSON.stringify(choices));
+    } catch (err) {
+      console.warn("MT_SW: nie udało się zapisać wyboru serii", err);
+    }
+    this._choices = choices;
+  }
+
+  _unitOf(s) {
+    return s.unit === undefined ? this.unit : s.unit;
   }
 
   _prepared() {
@@ -178,6 +226,68 @@ class MeshLineChart extends LitElement {
     return out;
   }
 
+  /* Zakres i etykiety jednej osi dla podanych serii. */
+  _axis(points, list) {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const p of points) {
+      for (const s of list) {
+        const v = p[s.key];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          lo = Math.min(lo, v);
+          hi = Math.max(hi, v);
+        }
+      }
+    }
+    if (!Number.isFinite(lo)) {
+      return null;
+    }
+    const range = list.find((s) => s.range)?.range;
+    const windowed = list.length === 1 ? list[0].window : null;
+    let min = 0;
+    let max = 0;
+    let decimals = null;
+    if (windowed) {
+      const width = windowed[1] - windowed[0];
+      if (hi - lo > width) [min, max] = [lo, hi];
+      else if (lo < windowed[0]) [min, max] = [lo, lo + width];
+      else if (hi > windowed[1]) [min, max] = [hi - width, hi];
+      else [min, max] = windowed;
+    } else if (range) {
+      [min, max] = [Math.min(range[0], lo), Math.max(range[1], hi)];
+    } else if (this.fit) {
+      // Zapas nad i pod danymi; płaska linia dostaje symetryczny przedział.
+      const pad = hi === lo ? Math.abs(hi) * 0.05 || 1 : (hi - lo) * 0.12;
+      min = lo - pad;
+      max = hi + pad;
+      // Wielkości nieujemne (wilgotność, napięcie...) nie schodzą poniżej zera.
+      if (lo >= 0 && min < 0) {
+        min = 0;
+      }
+    } else {
+      // Zawsze zostaw trochę powietrza nad najwyższą wartością i zaokrąglij
+      // oś do równej liczby, żeby podziałki były czytelne (0, 25, 50, 75, 100).
+      max = niceStep((Math.max(0, hi) * 1.04) / (TICKS_Y - 1)) * (TICKS_Y - 1);
+    }
+    const span = max - min;
+    if (this.fit || windowed) {
+      // Liczba miejsc po przecinku zależy od rozpiętości osi, nie od wartości.
+      decimals = span >= 20 ? 0 : span >= 2 ? 1 : span >= 0.2 ? 2 : 3;
+    } else {
+      const step = span / (TICKS_Y - 1);
+      decimals = Math.abs(step - Math.round(step)) < 1e-9 ? 0 : Math.abs(step * 10 - Math.round(step * 10)) < 1e-9 ? 1 : 2;
+    }
+    const units = new Set(list.map((s) => this._unitOf(s)));
+    return {
+      min,
+      max,
+      unit: units.size === 1 ? [...units][0] : "",
+      format: (v) => v.toFixed(decimals),
+      // oś jednej serii ma jej kolor, żeby było widać, czyja to skala
+      color: list.length === 1 && this.series.length > 1 ? ` style="fill:${esc(list[0].color)}"` : "",
+    };
+  }
+
   _buildSvg() {
     const rawPoints = this._prepared();
     if (rawPoints.length < 2) {
@@ -194,60 +304,17 @@ class MeshLineChart extends LitElement {
     const tsMax = points[points.length - 1].ts;
     const tsSpan = Math.max(1, tsMax - tsMin);
 
-    let vMin = 0;
-    let vMax = 0;
-    if (this.fit) {
-      let lo = Infinity;
-      let hi = -Infinity;
-      for (const p of points) {
-        for (const s of this.series) {
-          const v = p[s.key];
-          if (typeof v === "number" && Number.isFinite(v)) {
-            lo = Math.min(lo, v);
-            hi = Math.max(hi, v);
-          }
-        }
-      }
-      if (!Number.isFinite(lo)) {
-        return "";
-      }
-      // Zapas nad i pod danymi; płaska linia dostaje symetryczny przedział.
-      const pad = hi === lo ? Math.abs(hi) * 0.05 || 1 : (hi - lo) * 0.12;
-      vMin = lo - pad;
-      vMax = hi + pad;
-      // Wielkości nieujemne (wilgotność, napięcie...) nie schodzą poniżej zera.
-      if (lo >= 0 && vMin < 0) {
-        vMin = 0;
-      }
-    } else {
-      for (const p of points) {
-        for (const s of this.series) {
-          if (typeof p[s.key] === "number" && p[s.key] > vMax) {
-            vMax = p[s.key];
-          }
-        }
-      }
-      // Zawsze zostaw trochę powietrza nad najwyższą wartością i zaokrąglij
-      // oś do równej liczby, żeby podziałki były czytelne (0, 25, 50, 75, 100).
-      vMax = niceStep((vMax * 1.04) / (TICKS_Y - 1)) * (TICKS_Y - 1);
+    const visible = this._visible();
+    const axes = {};
+    for (const side of ["left", "right"]) {
+      const list = visible.filter((s) => (s.axis === "right") === (side === "right"));
+      const axis = list.length ? this._axis(points, list) : null;
+      if (axis) axes[side] = axis;
     }
-    const vSpan = vMax - vMin;
-
-    const axisStep = (vMax - vMin) / (TICKS_Y - 1);
-    const axisDecimals = Math.abs(axisStep - Math.round(axisStep)) < 1e-9 ? 0 : Math.abs(axisStep * 10 - Math.round(axisStep * 10)) < 1e-9 ? 1 : 2;
-    let formatValue = (v) => (this.fit ? String(v) : v.toFixed(axisDecimals));
-    if (this.fit) {
-      // Liczba miejsc po przecinku zależy od rozpiętości osi, nie od wartości.
-      let decimals = 3;
-      if (vSpan >= 20) {
-        decimals = 0;
-      } else if (vSpan >= 2) {
-        decimals = 1;
-      } else if (vSpan >= 0.2) {
-        decimals = 2;
-      }
-      formatValue = (v) => v.toFixed(decimals);
+    if (!axes.left && !axes.right) {
+      return "";
     }
+    const axisOf = (s) => (s.axis === "right" ? axes.right : axes.left);
     const longSpan = tsSpan > 24 * 3600 * 1000;
     const formatTime = (ts) =>
       longSpan
@@ -259,32 +326,39 @@ class MeshLineChart extends LitElement {
           })
         : new Date(ts).toLocaleTimeString(this.language, { hour: "2-digit", minute: "2-digit" });
 
-    const ticks = Array.from({ length: TICKS_Y }, (_, i) => vMin + (vSpan * i) / (TICKS_Y - 1));
-    const tickLabels = ticks.map((v) => `${formatValue(v)}${this.unit}`);
-    // W trybie fit etykiety mają jednostkę i miejsca po przecinku (np. "1013.2 hPa"),
-    // więc lewy margines rośnie z ich długością.
-    const padLeft = Math.max(PADDING.left, 12 + 6.5 * Math.max(...tickLabels.map((label) => label.length)));
+    const labelsOf = (axis) =>
+      axis
+        ? Array.from({ length: TICKS_Y }, (_, i) => `${axis.format(axis.min + ((axis.max - axis.min) * i) / (TICKS_Y - 1))}${axis.unit}`)
+        : [];
+    const leftLabels = labelsOf(axes.left);
+    const rightLabels = labelsOf(axes.right);
+    // Etykiety mają jednostkę i miejsca po przecinku (np. "1013.2 hPa"), więc marginesy rosną z ich długością.
+    const margin = (labels) => 12 + 6.5 * Math.max(0, ...labels.map((label) => label.length));
+    const padLeft = axes.left ? Math.max(PADDING.left, margin(leftLabels)) : PADDING.right;
+    const padRight = axes.right ? Math.max(PADDING.left, margin(rightLabels)) : PADDING.right;
     // Rysujemy w prawdziwych pikselach (szerokość pudełka), a nie w stałym układzie rozciąganym na cały panel:
     // dzięki temu napisy mają swój rozmiar i nie rosną razem z szerokością ekranu.
     const WIDTH = this._width || DEFAULT_WIDTH;
-    const innerW = WIDTH - padLeft - PADDING.right;
+    const innerW = WIDTH - padLeft - padRight;
 
     const x = (ts) => padLeft + ((ts - tsMin) / tsSpan) * innerW;
-    const y = (v) => PADDING.top + innerH - ((v - vMin) / vSpan) * innerH;
+    const y = (v, axis) => PADDING.top + innerH - ((v - axis.min) / (axis.max - axis.min)) * innerH;
 
     const parts = [];
     parts.push(
       `<svg width="${WIDTH}" height="${this.height}" viewBox="0 0 ${WIDTH} ${this.height}" role="img">`
     );
 
-    ticks.forEach((v, i) => {
-      const gy = y(v).toFixed(1);
-      parts.push(
-        `<line class="grid" x1="${padLeft}" x2="${WIDTH - PADDING.right}" y1="${gy}" y2="${gy}"/>`,
-        `<text class="axis" x="${padLeft - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">` +
-          `${esc(tickLabels[i])}</text>`
-      );
-    });
+    for (let i = 0; i < TICKS_Y; i += 1) {
+      const gy = PADDING.top + innerH - (innerH * i) / (TICKS_Y - 1);
+      parts.push(`<line class="grid" x1="${padLeft}" x2="${WIDTH - padRight}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}"/>`);
+      if (axes.left) {
+        parts.push(`<text class="axis" x="${padLeft - 6}" y="${(gy + 4).toFixed(1)}" text-anchor="end"${axes.left.color}>${esc(leftLabels[i])}</text>`);
+      }
+      if (axes.right) {
+        parts.push(`<text class="axis" x="${WIDTH - padRight + 6}" y="${(gy + 4).toFixed(1)}" text-anchor="start"${axes.right.color}>${esc(rightLabels[i])}</text>`);
+      }
+    }
 
     // Etykiety czasu mają ok. 80-110 px: na wąskim wykresie jest ich mniej, żeby na siebie nie nachodziły.
     const ticksX = Math.max(2, Math.min(TICKS_X, Math.floor(innerW / (longSpan ? 120 : 90))));
@@ -299,17 +373,14 @@ class MeshLineChart extends LitElement {
       );
     }
 
-    // Przerwa w danych (np. restart integracji) przerywa linię zamiast ciągnąć
-    // fałszywą prostą przez dziurę.
-    const gaps = [];
-    for (let i = 1; i < points.length; i += 1) {
-      gaps.push(points[i].ts - points[i - 1].ts);
-    }
-    gaps.sort((a, b) => a - b);
-    const median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
-    const maxGap = Math.max(median * 4, 10 * 60 * 1000);
-
-    for (const s of this.series) {
+    for (const s of visible) {
+      const axis = axisOf(s);
+      if (!axis) continue;
+      // Przerwa w danych (np. restart integracji) przerywa linię zamiast ciągnąć fałszywą prostą przez
+      // dziurę. Liczona dla każdej serii osobno: na wspólnym wykresie serie przychodzą w różnym tempie.
+      const times = points.filter((p) => typeof p[s.key] === "number").map((p) => p.ts);
+      const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+      const maxGap = Math.max((gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0) * 4, 10 * 60 * 1000);
       let d = "";
       let prevTs = null;
       const dots = [];
@@ -319,7 +390,7 @@ class MeshLineChart extends LitElement {
           continue;
         }
         const cx = x(p.ts).toFixed(1);
-        const cy = y(v).toFixed(1);
+        const cy = y(v, axis).toFixed(1);
         d += `${prevTs === null || p.ts - prevTs > maxGap ? "M" : "L"}${cx},${cy} `;
         prevTs = p.ts;
         dots.push(`<circle class="dot" cx="${cx}" cy="${cy}" r="2.5" fill="${esc(s.color)}"/>`);
@@ -327,7 +398,8 @@ class MeshLineChart extends LitElement {
       if (d) {
         // wypełnienie pod każdym ciągłym odcinkiem linii
         const bottom = (PADDING.top + innerH).toFixed(1);
-        for (const piece of d.trim().split("M").filter(Boolean)) {
+        // przy kilku seriach wypełnienia zlewałyby się w jedną plamę
+        for (const piece of visible.length > 1 ? [] : d.trim().split("M").filter(Boolean)) {
           const xy = piece.trim().split(/ ?L/);
           if (xy.length < 2) continue;
           const first = xy[0].split(",")[0];
@@ -343,7 +415,7 @@ class MeshLineChart extends LitElement {
     }
 
     parts.push("</svg>");
-    this._geom = { width: WIDTH, points, padLeft, innerW, tsMin, tsSpan, formatValue, formatTime };
+    this._geom = { width: WIDTH, points, padLeft, innerW, tsMin, tsSpan, axisOf, formatTime };
     return parts.join("");
   }
 
@@ -440,12 +512,12 @@ class MeshLineChart extends LitElement {
     }
     this._near = best.ts;
     const px = ((g.padLeft + ((best.ts - g.tsMin) / g.tsSpan) * g.innerW) / g.width) * rect.width;
-    const rows = this.series
-      .filter((s) => typeof best[s.key] === "number")
+    const rows = this._visible()
+      .filter((s) => typeof best[s.key] === "number" && g.axisOf(s))
       .map(
         (s) =>
           `<div><span class="swatch" style="background:${esc(s.color)}"></span>${esc(s.label)}: ` +
-          `<b>${esc(g.formatValue(best[s.key]))}${esc(this.unit)}</b></div>`
+          `<b>${esc(Number(best[s.key].toFixed(2)))}${esc(this._unitOf(s))}</b></div>`
       )
       .join("");
     tip.innerHTML = `<div class="tip-time">${esc(g.formatTime(best.ts))}</div>${rows}`;
@@ -461,11 +533,12 @@ class MeshLineChart extends LitElement {
     return html`
       ${hasData
         ? html`<div class="legend">
-            ${this.series.map(
-              (s) => html`<span class="legend-item">
-                <span class="swatch" style="background:${s.color}"></span>${s.label}
-              </span>`
-            )}
+            ${this.series.map((s) => {
+              const swatch = html`<span class="swatch" style="background:${s.color}"></span>${s.label}`;
+              if (!this.choiceKey || this.series.length < 2) return html`<span class="legend-item">${swatch}</span>`;
+              const on = this._visible().includes(s);
+              return html`<button class="legend-item pick ${on ? "on" : ""}" aria-pressed=${on} @click=${() => this._toggle(s)}>${swatch}</button>`;
+            })}
           </div>`
         : html`<div class="chart-empty">${this.emptyLabel}</div>`}
       <div
@@ -575,6 +648,25 @@ class MeshLineChart extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 6px;
+      }
+
+      .pick {
+        appearance: none;
+        border: 1px solid var(--divider-color);
+        border-radius: 14px;
+        padding: 5px 10px;
+        background: none;
+        color: var(--secondary-text-color);
+        font: inherit;
+        cursor: pointer;
+        opacity: 0.55;
+      }
+
+      .pick.on {
+        opacity: 1;
+        color: var(--primary-text-color);
+        background: color-mix(in srgb, var(--primary-color) 18%, transparent);
+        border-color: var(--primary-color);
       }
 
       .swatch {

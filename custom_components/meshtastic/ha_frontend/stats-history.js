@@ -144,7 +144,7 @@ export function buildResourceCharts(rows, tr) {
       const raw = row[res.id];
       const value = res.id === "cpu" ? raw : raw && raw.pct;
       if (isNumber(value)) {
-        points.push({ ts: row.ts, value });
+        points.push({ ts: row.ts, [`res.${res.id}`]: value });
       }
     }
     if (points.length >= 2) {
@@ -152,7 +152,7 @@ export function buildResourceCharts(rows, tr) {
         id: res.id,
         unit: " %",
         points,
-        series: [{ key: "value", label: tr(res.labelKey), color: res.color }],
+        series: [{ key: `res.${res.id}`, label: tr(res.labelKey), color: res.color }],
       });
     }
   }

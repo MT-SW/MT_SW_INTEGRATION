@@ -58,6 +58,10 @@ const MORE_CHARTS = [
     "environment",
     [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`oneWireTemperature.${i}`, [`Temp. ${i + 1}`, `Temp. ${i + 1}`]])
   ),
+  chart("voc_nox", "", "air", [
+    ["pmVocIdx", ["Indeks VOC", "VOC index"]],
+    ["pmNoxIdx", ["Indeks NOx", "NOx index"]],
+  ]),
   chart("co2", " ppm", "air", [["co2", ["CO2", "CO2"]]]),
   chart("pm", " µg/m³", "air", [
     ["pm10Standard", ["PM1.0", "PM1.0"]],
@@ -86,6 +90,7 @@ const MORE_CHARTS = [
   // firmware podaje obciążenie pomnożone przez 100
   chart("host_load", "", "host", [1, 5, 15].map((m) => [`load${m}`, [`Obciążenie ${m} min`, `Load ${m} min`], 0.01])),
   chart("pax", "", "pax", [
+    ["total", ["PAX razem", "PAX total"]],
     ["ble", ["PAX BLE", "PAX BLE"]],
     ["wifi", ["PAX WiFi", "PAX WiFi"]],
   ]),
@@ -245,4 +250,132 @@ export function buildTelemetryCharts(hist, tr, { pl = true, minPoints = 2 } = {}
     }
   }
   return charts;
+}
+
+/* Kilka serii na jednym wykresie, układ jak w aplikacji. Każdy widok to lista wykresów: z których
+   wykresów jednej wielkości się składa, które idą na prawą oś i które serie są na starcie ukryte.
+   Wykres, którego żadna grupa nie obejmuje, zostaje osobno. */
+const EXTRA_OFF = ["environment.windGust", "environment.windLull", "environment.windDirection", "environment.rainfall1h",
+  "environment.rainfall24h", "environment.whiteLux", "environment.irLux", "environment.distance", "environment.weight",
+  "environment.gasResistance"];
+const AIR_ON = ["air.aqi", "air.pmVocIdx", "air.pmNoxIdx", "air.co2"];
+
+const GROUPS = {
+  device: [{ id: "device", parts: ["battery", "airtime", "voltage"], right: ["voltage"], ranges: { battery: [0, 100], airtime: [0, 100] } }],
+  environment: [
+    {
+      id: "weather",
+      parts: ["pressure", "temperature", "humidity", "iaq", "light", "uv", "wind", "wind_direction", "radiation",
+        "soil_temperature", "soil_moisture", "one_wire", "distance", "weight", "rain", "gas"],
+      right: "all-but-pressure",
+      off: (key) => EXTRA_OFF.includes(key),
+    },
+    { id: "env_power", parts: ["current", "voltage"], right: ["voltage"] },
+  ],
+  power: [{ id: "channel", parts: ["current", "voltage"], right: ["voltage"] }],
+  signal: [{ id: "signal", parts: ["noise", "rssi", "snr"], right: ["snr"] }],
+  air: [
+    {
+      id: "air",
+      parts: ["aqi", "voc_nox", "co2", "pm", "particles"],
+      right: ["co2"],
+      // jak w aplikacji: indeksy i CO2, a PM2.5 tylko wtedy, gdy nie ma AQI
+      off: (key, keys) => !(AIR_ON.includes(key) || (key === "air.pm25Standard" && !keys.includes("air.aqi"))),
+    },
+  ],
+  resources: [
+    { id: "host", parts: ["host_load", "host_memory"], right: ["host_memory"] },
+    { id: "usage", parts: ["cpu", "heap", "flash", "psram"], right: [], ranges: { cpu: [0, 100], heap: [0, 100], flash: [0, 100], psram: [0, 100] } },
+  ],
+};
+
+/* Punkty kilku wykresów na wspólnej osi czasu. */
+function mergePoints(list) {
+  const byTime = new Map();
+  for (const points of list) {
+    for (const point of points) byTime.set(point.ts, { ...byTime.get(point.ts), ...point });
+  }
+  return [...byTime.values()].sort((a, b) => a.ts - b.ts);
+}
+
+/**
+ * @param {string} view nazwa widoku w szczegółach węzła
+ * @param {Array} charts wykresy jednej wielkości (z buildTelemetryCharts i buildResourceCharts)
+ */
+export function combineCharts(view, charts) {
+  const used = new Set();
+  const out = [];
+  for (const group of GROUPS[view] || []) {
+    const parts = group.parts.map((id) => charts.find((c) => c.id === id)).filter(Boolean);
+    if (!parts.length) continue;
+    parts.forEach((c) => used.add(c));
+    const series = parts.flatMap((c) =>
+      c.series.map((s) => ({
+        ...s,
+        unit: c.unit,
+        axis: group.right === "all-but-pressure" ? (c.id === "pressure" ? "left" : "right") : group.right.includes(c.id) ? "right" : "left",
+        range: group.ranges?.[c.id],
+        window: c.id === "pressure" ? [950, 1050] : undefined,
+      }))
+    );
+    const keys = series.map((s) => s.key);
+    // wykresy jednej wielkości mają własne kolory, razem mogłyby się powtórzyć
+    const free = [...PALETTE, "#FFD54F"];
+    const taken = new Set();
+    for (const s of series) {
+      s.off = Boolean(group.off?.(s.key, keys));
+      if (taken.has(s.color)) s.color = free.find((color) => !taken.has(color)) || s.color;
+      taken.add(s.color);
+    }
+    out.push({ id: group.id, unit: "", points: mergePoints(parts.map((c) => c.points)), series });
+  }
+  return [...out, ...charts.filter((c) => !used.has(c))];
+}
+
+/* AQI z PM2.5 metodą NowCast (EPA): średnie godzinowe z 12 godzin, świeższe ważą więcej. Liczone
+   dla każdego odczytu z tego, co było przed nim; wymaga danych w 2 z 3 ostatnich godzin. */
+const AQI_STEPS = [[0, 9, 0, 50], [9.1, 35.4, 51, 100], [35.5, 55.4, 101, 150], [55.5, 125.4, 151, 200], [125.5, 225.4, 201, 300], [225.5, 325.4, 301, 500]];
+
+function pm25ToAqi(value) {
+  const c = Math.max(0, value);
+  const [cLow, cHigh, low, high] = [...AQI_STEPS].reverse().find((step) => c >= step[0]);
+  return c > cHigh ? high : Math.round(((high - low) / (cHigh - cLow)) * (c - cLow) + low);
+}
+
+function hourOf(ts) {
+  const d = new Date(ts);
+  d.setMinutes(0, 0, 0);
+  return d.getTime();
+}
+
+export function aqiChart(points) {
+  const readings = (points || [])
+    .map((p) => ({ ts: p.ts, pm: fieldValue(p, "pm25Standard") }))
+    .filter((r) => isNumber(r.ts) && r.pm !== null)
+    .sort((a, b) => a.ts - b.ts);
+  const out = [];
+  let start = 0;
+  readings.forEach((reading, index) => {
+    const now = hourOf(reading.ts);
+    while (readings[start].ts < now - 11 * 3600e3) start += 1;
+    const hours = new Map();
+    for (let i = start; i <= index; i += 1) {
+      const ago = Math.round((now - hourOf(readings[i].ts)) / 3600e3);
+      const sum = hours.get(ago) || [0, 0];
+      hours.set(ago, [sum[0] + readings[i].pm, sum[1] + 1]);
+    }
+    if ([0, 1, 2].filter((h) => hours.has(h)).length < 2) return;
+    const means = [...hours].map(([ago, [sum, count]]) => [ago, sum / count]);
+    const max = Math.max(...means.map(([, v]) => v));
+    const min = Math.min(...means.map(([, v]) => v));
+    const factor = max <= 0 ? 1 : Math.max(0.5, 1 - (max - min) / max);
+    let total = 0;
+    let weights = 0;
+    for (const [ago, value] of means) {
+      total += factor ** ago * value;
+      weights += factor ** ago;
+    }
+    out.push({ ts: reading.ts, "air.aqi": pm25ToAqi(total / weights) });
+  });
+  return out.length ? { id: "aqi", unit: "", points: out, series: [{ key: "air.aqi", label: "AQI", color: "#9575CD" }] } : null;
 }

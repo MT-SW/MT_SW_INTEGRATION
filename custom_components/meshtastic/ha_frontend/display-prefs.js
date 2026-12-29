@@ -34,6 +34,16 @@ export function setNodePref(nodeId, key, value) {
   window.dispatchEvent(new CustomEvent("mtsw-display-prefs"));
 }
 
+/* Własne napisy węzła (nazwy kanałów zasilania); pusty napis usuwa. */
+export function setNodeText(nodeId, key, value) {
+  prefs = { ...prefs, [nodeId]: { ...nodePrefs(nodeId), [key]: String(value).trim() } };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(prefs));
+  } catch (err) {
+    console.warn("MT_SW: nie udało się zapisać nazwy", err);
+  }
+}
+
 /* Przybliżony stan jednego ogniwa z napięcia (1–100), jak w aplikacji. */
 function percentFromVoltage(volts) {
   if (!(volts > 0)) return null;

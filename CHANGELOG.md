@@ -11,6 +11,10 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 ### Ulepszenia
+- Wykresy w szczegółach węzła jak w aplikacji: kilka odczytów na jednym wykresie z dwiema osiami; dotknięcie nazwy pod wykresem włącza lub chowa odczyt, a wybór jest pamiętany.
+- Metryki środowiskowe z przełącznikiem Pogoda / Zasilanie; zasilanie z wyborem kanału i własnymi nazwami kanałów (w tej przeglądarce).
+- Jakość powietrza: AQI wyliczane z PM2.5 oraz indeksy VOC i NOx; PAX z linią „razem”.
+- Zakresy czasu w szczegółach węzła jak w aplikacji: domyślnie 24 h i tylko te, do których sięgają dane.
 - Sąsiedzi węzła w jednym oknie: minimapa tylko z węzłem i sąsiadami, lista z SNR i historia zgłoszeń (zamiast widoku na dużej mapie).
 - Szczegóły węzła: Śledzenie trasy na górze jak w aplikacji; zasoby i statystyki hosta w jednym miejscu; kliknięcie pola (np. temperatury) otwiera okno z wykresem i listą odczytów, która nie rozwija się już sama.
 - Wykresy dla wszystkich pozostałych odczytów: wiatr, deszcz, światło, UV, promieniowanie, odległość, waga, gleba, IAQ, opór gazu, czujniki 1-Wire, kanały zasilania 4–8.
@@ -291,6 +295,10 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 ### Improved
+- Charts in node details like in the app: several readings on one chart with two axes; tapping a name under the chart shows or hides a reading and the choice is remembered.
+- Environment metrics with a Weather / Power switch; power with a channel selector and your own channel names (in this browser).
+- Air quality: AQI computed from PM2.5, plus VOC and NOx indexes; PAX with a total line.
+- Time ranges in node details like in the app: 24 h by default and only those the data reaches.
 - A node's neighbours in one window: a minimap with only the node and its neighbours, the list with SNR and the history of reports (instead of the view on the big map).
 - Node details: Traceroute at the top as in the app; resources and host metrics in one place; clicking a field (e.g. temperature) opens a window with its chart and list of readings, which no longer unrolls by itself.
 - Charts for all the remaining readings: wind, rain, light, UV, radiation, distance, weight, soil, IAQ, gas resistance, 1-Wire sensors, power channels 4–8.

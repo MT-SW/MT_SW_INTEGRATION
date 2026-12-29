@@ -12,10 +12,10 @@ import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import "./chart.js";
 import { t } from "./i18n.js";
 import { signalBadge, signalLevel } from "./signal-quality.js";
-import { applyPoints, nodePrefs, swapBattery } from "./display-prefs.js";
+import { applyPoints, nodePrefs, setNodeText, swapBattery } from "./display-prefs.js";
 import { renderMetricInfo, metricInfoStyles } from "./metric-info.js";
 import { csvSafe } from "./planner/planner-format.js";
-import { buildTelemetryCharts } from "./telemetry-charts.js";
+import { aqiChart, buildTelemetryCharts, combineCharts } from "./telemetry-charts.js";
 import { buildResourceRows, buildResourceCharts } from "./stats-history.js";
 
 const H = 3600e3;
@@ -99,6 +99,7 @@ const EMBEDDED = [
   { id: "environment", pl: "Środowisko", en: "Environment", kinds: { environment: "environment_metrics" } },
   { id: "air", pl: "Jakość powietrza", en: "Air quality", kinds: { air: "air_quality_metrics" } },
   { id: "pax", pl: "PAX", en: "PAX", kinds: { pax: "paxcounter" } },
+  { id: "power", pl: "Zasilanie (kanały)", en: "Power channels", charts: ["voltage", "current"], kinds: { power: "power_metrics" } },
 ];
 const metricById = (id, embed) =>
   (embed && EMBEDDED.find((m) => m.id === id)) || METRICS.find((m) => m.id === id) || EMBEDDED.find((m) => m.id === id);
@@ -135,6 +136,8 @@ class MtswHealthMetrics extends LitElement {
       _info: { state: true },
       _sel: { state: true },
       _field: { state: true },
+      _envPower: { state: true },
+      _channel: { state: true },
       _asked: { state: true },
     };
   }
@@ -143,6 +146,8 @@ class MtswHealthMetrics extends LitElement {
     super();
     this._type = "line";
     this._field = null;
+    this._envPower = false;
+    this._channel = null;
     this._problems = false;
     this._more = false;
     this.nodes = [];
@@ -383,6 +388,15 @@ class MtswHealthMetrics extends LitElement {
     const r = (k) => this._ranged(h[k]);
     const options = { pl: this._pl(), minPoints };
     switch (m.id) {
+      case "air": {
+        const points = r("air");
+        const aqi = aqiChart(points);
+        return [...(aqi ? [aqi] : []), ...buildTelemetryCharts({ air: points }, tr, options)];
+      }
+      case "pax": {
+        const points = r("pax").map((p) => ({ ...p, total: Number(p.ble || 0) + Number(p.wifi || 0) }));
+        return buildTelemetryCharts({ pax: points }, tr, options);
+      }
       case "resources":
         return [
           ...buildResourceCharts(buildResourceRows({ stats: r("stats"), extended: r("extended") }), tr),
@@ -405,6 +419,67 @@ class MtswHealthMetrics extends LitElement {
         return buildTelemetryCharts(ranged, tr, options).filter((c) => !m.charts || m.charts.includes(c.id));
       }
     }
+  }
+
+  /* Numery kanałów zasilania, które mają odczyty. */
+  _channels(charts) {
+    const found = charts.flatMap((c) => c.series.map((s) => /^power\.ch(\d)/.exec(s.key)?.[1])).filter(Boolean);
+    return [...new Set(found.map(Number))].sort((a, b) => a - b);
+  }
+
+  _chosenChannel(channels) {
+    return channels.includes(this._channel) ? this._channel : channels[0];
+  }
+
+  _channelName(number) {
+    return nodePrefs(this._detail.node_id)[`ch${number}`] || `${this._pl() ? "Kanał" : "Channel"} ${number}`;
+  }
+
+  /* Wykresy w szczegółach węzła: kilka serii razem, jak w aplikacji. */
+  _views(charts) {
+    if (!this.embed) return charts;
+    const id = metricById(this._metric, this.embed).id;
+    if (id === "power") {
+      const channel = this._chosenChannel(this._channels(charts));
+      const own = charts
+        .map((c) => ({
+          ...c,
+          series: c.series
+            .filter((s) => s.key.startsWith(`power.ch${channel}`))
+            .map((s) => ({ ...s, label: c.id === "voltage" ? (this._pl() ? "Napięcie" : "Voltage") : this._pl() ? "Prąd" : "Current" })),
+        }))
+        .filter((c) => c.series.length);
+      return combineCharts(id, own);
+    }
+    const views = combineCharts(id, charts);
+    if (id !== "environment") return views;
+    // jeden pakiet, dwa wykresy: pogoda i zasilanie (napięcie i prąd czujnika)
+    const weather = views.filter((v) => v.id !== "env_power");
+    const power = views.filter((v) => v.id === "env_power");
+    return power.length && (this._envPower || !weather.length) ? power : weather;
+  }
+
+  /* Przełączniki nad wykresem: pogoda / zasilanie albo kanał zasilania. */
+  _viewBar(charts) {
+    const pl = this._pl();
+    const id = metricById(this._metric, this.embed).id;
+    const chip = (on, label, action) => html`<button class="chip ${on ? "on" : ""}" @click=${action}>${label}</button>`;
+    if (id === "environment") {
+      const power = charts.filter((c) => c.id === "voltage" || c.id === "current").length;
+      if (!power || power === charts.length) return "";
+      return html`<div class="bar scroll">
+        ${chip(!this._envPower, pl ? "Pogoda" : "Weather", () => { this._envPower = false; this._sel = null; })}
+        ${chip(this._envPower, pl ? "Zasilanie" : "Power", () => { this._envPower = true; this._sel = null; })}
+      </div>`;
+    }
+    if (id !== "power") return "";
+    const channels = this._channels(charts);
+    const chosen = this._chosenChannel(channels);
+    if (chosen === undefined) return "";
+    return html`<div class="bar scroll">${channels.map((n) => chip(n === chosen, this._channelName(n), () => { this._channel = n; this._sel = null; }))}</div>
+      <label class="chname">${pl ? "Nazwa kanału" : "Channel name"}
+        <input maxlength="24" .value=${nodePrefs(this._detail.node_id)[`ch${chosen}`] || ""} placeholder="${pl ? "Kanał" : "Channel"} ${chosen}"
+          @change=${(e) => { setNodeText(this._detail.node_id, `ch${chosen}`, e.target.value); this.requestUpdate(); }}></label>`;
   }
 
   _stats(chart) {
@@ -619,7 +694,7 @@ class MtswHealthMetrics extends LitElement {
         c.points.forEach((p) => {
           if (!isNum(p[s.key]) || !p.ts) return;
           if (!byTime.has(p.ts)) byTime.set(p.ts, []);
-          byTime.get(p.ts).push({ label: s.label, color: s.color, value: p[s.key], unit: c.unit || "" });
+          byTime.get(p.ts).push({ label: s.label, color: s.color, value: p[s.key], unit: s.unit ?? c.unit ?? "" });
         })
       )
     );
@@ -668,7 +743,8 @@ class MtswHealthMetrics extends LitElement {
   _renderField() {
     if (!this._field) return "";
     const pl = this._pl();
-    const chart = this._hist ? this._charts(1).find((c) => c.id === this._field) : null;
+    const single = this._hist ? this._charts(1) : [];
+    const chart = single.find((c) => c.id === this._field) || this._views(single).find((c) => c.id === this._field) || null;
     const title = this.embed?.title || (chart ? chart.series.map((s) => s.label).join(", ") : "");
     return html`<div class="field-back" @click=${(e) => e.target === e.currentTarget && this._closeField()}>
       <div class="field-win" role="dialog">
@@ -679,10 +755,9 @@ class MtswHealthMetrics extends LitElement {
         ${!this._loading && !chart ? html`<p class="hint">${this._tr("nodata")}</p>` : ""}
         ${chart
           ? html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
-                <mesh-line-chart .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
+                <mesh-line-chart .choiceKey=${this.embed && chart.series.length > 1 ? chart.id : ""} .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
                   .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
                   .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
-                <div class="legend">${chart.series.map((s) => html`<span><i style="background:${s.color}"></i>${s.label}</span>`)}</div>
               </div>
               <div class="records">${this._records([chart])}</div>`
           : ""}
@@ -698,8 +773,13 @@ class MtswHealthMetrics extends LitElement {
   }
 
   _rangeBar() {
-    return html`<div class="bar scroll">${RANGES.map(
-      ([label], i) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
+    // w szczegółach węzła jak w aplikacji: tylko zakresy, do których sięgają dane (1 h i „Wszystko” zawsze)
+    const oldest = Math.min(Date.now(), ...Object.values(this._hist || {}).map((points) => points[0]?.ts || Date.now()));
+    const offered = RANGES.map(([label, ms], i) => ({ label, ms, i })).filter(
+      (range) => !this.embed || range.i === 0 || range.ms === null || range.i === this._range || Date.now() - oldest >= range.ms
+    );
+    return html`<div class="bar scroll">${offered.map(
+      ({ label, i }) => html`<button class="chip ${i === this._range ? "on" : ""}" @click=${() => (this._range = i)}>${label}</button>`
     )}</div>`;
   }
 
@@ -744,8 +824,9 @@ class MtswHealthMetrics extends LitElement {
       ${this._loading ? html`<p class="hint">…</p>` : ""}
       ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
       ${m.id === "traffic" && charts.length ? html`<p class="hint">${this._tr("note_traffic")}</p>` : ""}
+      ${this.embed ? this._viewBar(charts) : ""}
       ${this.embed
-        ? charts.map((c) => this._embedChart(c))
+        ? this._views(charts).map((c) => this._embedChart(c))
         : charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
       ${this._retentionPicker()}
       ${this._renderField()}
@@ -755,10 +836,9 @@ class MtswHealthMetrics extends LitElement {
   /* W szczegółach węzła jak w aplikacji: wykres z legendą, pod nim przewijana lista odczytów. */
   _embedChart(chart) {
     return html`<div class="scard" @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
-      <mesh-line-chart .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${180} .fit=${!chart.derivative}
+      <mesh-line-chart .choiceKey=${chart.series.length > 1 ? chart.id : ""} .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${220} .fit=${!chart.derivative}
         .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
         .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
-      <div class="legend">${chart.series.map((s) => html`<span><i style="background:${s.color}"></i>${s.label}</span>`)}</div>
       ${this._listButton(chart)}
     </div>`;
   }
@@ -773,6 +853,10 @@ class MtswHealthMetrics extends LitElement {
     this._metric = this.embed.metric;
     this._field = this.embed.field || null;
     this._sel = null;
+    // w szczegółach węzła domyślnie ostatnia doba, jak w aplikacji
+    this._range = 1;
+    this._envPower = false;
+    this._channel = null;
     this._open(this.embed.node);
   }
 
@@ -911,6 +995,8 @@ class MtswHealthMetrics extends LitElement {
       .shead span { color: var(--primary-text-color); }
       .shead b { font-size: 22px; }
       .scard > small { color: var(--secondary-text-color); }
+      .chname { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--secondary-text-color); margin: 4px 0; }
+      .chname input { flex: 1; min-width: 0; max-width: 220px; font: inherit; color: var(--primary-text-color); background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 8px; }
       .states { display: flex; height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid var(--divider-color); margin-top: 6px; }
       .states i { display: block; height: 100%; }
       .gauge { display: block; width: min(280px, 100%); margin: 8px auto; }
