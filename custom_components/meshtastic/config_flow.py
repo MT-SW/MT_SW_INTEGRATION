@@ -20,7 +20,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
 )
 
-from . import CONF_OPTION_WEB_CLIENT, CURRENT_CONFIG_VERSION_MINOR
+from . import CONF_OPTION_WEB_CLIENT, CURRENT_CONFIG_VERSION_MINOR, radio_usb
 from .aiomeshtastic import TcpConnection
 from .api import (
     MeshtasticApiClient,
@@ -76,6 +76,7 @@ if TYPE_CHECKING:
     from habluetooth import BluetoothServiceInfo
     from homeassistant.components import zeroconf
     from homeassistant.components.usb import UsbServiceInfo
+    from homeassistant.helpers.service_info.hassio import HassioServiceInfo
     from homeassistant.components.zeroconf import ZeroconfServiceInfo
     from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
     from homeassistant.core import HomeAssistant
@@ -356,6 +357,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # czy krok wyboru węzłów ma dociągnąć pełną bazę (połączenie bez węzłów)
         self._load_nodes_on_node_step = False
 
+        # MT_SW_Radio_USB: instalacja dodatku w tle
+        self._radio_usb_task: asyncio.Task | None = None
+        self._radio_usb_host: str | None = None
+        self._radio_usb_error: str | None = None
+
     async def _handle_connection_user_input(
         self, errors: dict[str, str], user_input: dict[str, Any] | None = None, *, no_full_load: bool = False
     ) -> ConfigFlowResult | None:
@@ -399,7 +405,88 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self,
         user_input: dict[str, Any] | None = None,  # noqa: ARG002
     ) -> FlowResult:
-        return self.async_show_menu(step_id="user", menu_options=["manual_tcp", "manual_bluetooth", "manual_serial"])
+        return self.async_show_menu(
+            step_id="user", menu_options=["manual_tcp", "manual_bluetooth", "manual_serial", "radio_usb"]
+        )
+
+    async def async_step_radio_usb(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        """Radio USB obsługiwane przez dodatek: instalacja, start i oczekiwanie na radio."""
+        if not radio_usb.supported(self.hass):
+            return self.async_abort(reason="radio_usb_no_supervisor")
+        # Już dodane: nie sprawdzamy portu, żeby nie rozłączyć działającego połączenia.
+        if any(
+            radio_usb.is_own_host(entry.data.get(CONF_CONNECTION_TCP_HOST))
+            for entry in self.hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        ):
+            return self.async_abort(reason="already_configured")
+        if self._radio_usb_task is None:
+            # eager_start=False: krok postępu musi być pokazany, zanim zadanie się skończy
+            self._radio_usb_task = self.hass.async_create_task(
+                radio_usb.async_prepare(self.hass), eager_start=False
+            )
+        if not self._radio_usb_task.done():
+            return self.async_show_progress(
+                step_id="radio_usb",
+                progress_action="radio_usb_install",
+                progress_task=self._radio_usb_task,
+            )
+
+        task, self._radio_usb_task = self._radio_usb_task, None
+        try:
+            self._radio_usb_host = task.result()
+        except radio_usb.RadioUsbError as err:
+            self._radio_usb_error = err.reason
+        except Exception:  # noqa: BLE001
+            _LOGGER.warning("Unexpected exception", exc_info=True)
+            self._radio_usb_error = "unknown"
+        else:
+            return self.async_show_progress_done(next_step_id="radio_usb_connect")
+        return self.async_show_progress_done(next_step_id="radio_usb_retry")
+
+    async def async_step_radio_usb_retry(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        if user_input is not None:
+            return await self.async_step_radio_usb()
+        return self.async_show_form(
+            step_id="radio_usb_retry",
+            data_schema=vol.Schema({}),
+            errors={"base": self._radio_usb_error or "unknown"},
+        )
+
+    async def async_step_radio_usb_connect(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        errors: dict[str, str] = {}
+        self.data = {CONF_CONNECTION_TYPE: ConnectionType.TCP.value}
+        res = await self._handle_connection_user_input(
+            errors,
+            {CONF_CONNECTION_TCP_HOST: self._radio_usb_host, CONF_CONNECTION_TCP_PORT: radio_usb.PORT},
+        )
+        if res is not None:
+            return res
+        self._radio_usb_error = errors.get("base", "cannot_connect")
+        return await self.async_step_radio_usb_retry()
+
+    async def async_step_hassio(self, discovery_info: HassioServiceInfo) -> ConfigFlowResult:
+        """Ogłoszenie uruchomionego dodatku MT_SW_Radio_USB (np. zainstalowanego ręcznie)."""
+        if not radio_usb.is_own_addon(discovery_info.slug):
+            return self.async_abort(reason="not_meshtastic_device")
+        host = radio_usb.hostname_from_slug(discovery_info.slug)
+        # Bez łączenia się z radiem: ma jedno miejsce dla klienta.
+        if any(
+            entry.data.get(CONF_CONNECTION_TCP_HOST) == host
+            for entry in self.hass.config_entries.async_entries(DOMAIN, include_disabled=True, include_ignore=True)
+        ):
+            return self.async_abort(reason="already_configured")
+        if self._async_in_progress(include_uninitialized=True):
+            return self.async_abort(reason="already_in_progress")
+        await self.async_set_unique_id(discovery_info.slug)
+        self._abort_if_unique_id_configured()
+        self._radio_usb_host = host
+        self.context["title_placeholders"] = {"name": radio_usb.ADDON_NAME}
+        return await self.async_step_radio_usb_confirm()
+
+    async def async_step_radio_usb_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return await self.async_step_radio_usb_connect()
+        return self.async_show_form(step_id="radio_usb_confirm", data_schema=vol.Schema({}))
 
     async def async_step_manual_tcp(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         self.data[CONF_CONNECTION_TYPE] = ConnectionType.TCP.value

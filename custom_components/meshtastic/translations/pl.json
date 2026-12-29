@@ -5,7 +5,8 @@
         "menu_options": {
           "manual_tcp": "TCP/IP",
           "manual_bluetooth": "Bluetooth",
-          "manual_serial": "Port szeregowy"
+          "manual_serial": "Port szeregowy",
+          "radio_usb": "MT_SW_Radio_USB (radio MeshTadpole)"
         }
       },
       "manual_tcp": {
@@ -100,6 +101,17 @@
         "data_description": {
           "mode": "Najczęściej wybierany jest pierwszy wariant. Wybierając „Tylko panel”, pominiesz wybór węzłów i encji powiadomień."
         }
+      },
+      "radio_usb": {
+        "title": "MT_SW_Radio_USB"
+      },
+      "radio_usb_retry": {
+        "title": "MT_SW_Radio_USB",
+        "description": "Naciśnij „Zatwierdź”, żeby spróbować ponownie. Szczegóły są w logu dodatku i w logu Home Assistanta."
+      },
+      "radio_usb_confirm": {
+        "title": "MT_SW_Radio_USB",
+        "description": "Dodatek widzi radio USB. Naciśnij „Zatwierdź”, żeby je dodać."
       }
     },
     "error": {
@@ -109,10 +121,21 @@
       "invalid_node": "Nieprawidłowy węzeł",
       "invalid_connection_type": "Nieprawidłowy typ połączenia",
       "reconfigure_not_possible": "Rekonfiguracja obecnie niemożliwa",
-      "port_in_use": "Port jest już zajęty"
+      "port_in_use": "Port jest już zajęty",
+      "radio_usb_repository": "Nie udało się dodać repozytorium dodatku. Sprawdź internet.",
+      "radio_usb_install": "Nie udało się zainstalować dodatku. Sprawdź internet i wolne miejsce.",
+      "radio_usb_unavailable": "Dodatek nie działa na tym komputerze (potrzebny 64-bitowy system).",
+      "radio_usb_start": "Nie udało się uruchomić dodatku.",
+      "radio_usb_no_radio": "Nie widać radia. Przykręć antenę, wepnij radio do USB i spróbuj ponownie."
     },
     "abort": {
-      "already_configured": "To radio jest już skonfigurowane"
+      "already_configured": "To radio jest już skonfigurowane",
+      "radio_usb_no_supervisor": "To radio wymaga Home Assistant OS. Na tym systemie nie da się go dodać.",
+      "not_meshtastic_device": "To nie jest radio obsługiwane przez MT_SW",
+      "already_in_progress": "Dodawanie tego radia już trwa"
+    },
+    "progress": {
+      "radio_usb_install": "Instaluję i uruchamiam dodatek MT_SW_Radio_USB i czekam na radio. Pierwszy raz może potrwać kilka minut. Nie zamykaj tego okna."
     }
   },
   "options": {

@@ -5,7 +5,8 @@
         "menu_options": {
           "manual_tcp": "TCP/IP",
           "manual_bluetooth": "Bluetooth",
-          "manual_serial": "Serial"
+          "manual_serial": "Serial",
+          "radio_usb": "MT_SW_Radio_USB (MeshTadpole radio)"
         }
       },
       "manual_tcp": {
@@ -100,6 +101,17 @@
         "data_description": {
           "mode": "Most people pick the first option. With “Panel only” you skip choosing nodes and notify entities."
         }
+      },
+      "radio_usb": {
+        "title": "MT_SW_Radio_USB"
+      },
+      "radio_usb_retry": {
+        "title": "MT_SW_Radio_USB",
+        "description": "Select “Submit” to try again. Details are in the app log and the Home Assistant log."
+      },
+      "radio_usb_confirm": {
+        "title": "MT_SW_Radio_USB",
+        "description": "The app can see the USB radio. Select “Submit” to add it."
       }
     },
     "error": {
@@ -109,10 +121,21 @@
       "invalid_node": "Invalid node",
       "invalid_connection_type": "Invalid connection type",
       "reconfigure_not_possible": "Reconfiguration currently not possible",
-      "port_in_use": "Port already in use"
+      "port_in_use": "Port already in use",
+      "radio_usb_repository": "Could not add the app repository. Check the internet connection.",
+      "radio_usb_install": "Could not install the app. Check the internet connection and free space.",
+      "radio_usb_unavailable": "The app cannot run on this computer (a 64-bit system is required).",
+      "radio_usb_start": "Could not start the app.",
+      "radio_usb_no_radio": "Radio not found. Attach the antenna, plug the radio into USB and try again."
     },
     "abort": {
-      "already_configured": "This radio is already configured"
+      "already_configured": "This radio is already configured",
+      "radio_usb_no_supervisor": "This radio needs Home Assistant OS. It cannot be added on this system.",
+      "not_meshtastic_device": "Not a radio supported by MT_SW",
+      "already_in_progress": "This radio is already being added"
+    },
+    "progress": {
+      "radio_usb_install": "Installing and starting the MT_SW_Radio_USB app and waiting for the radio. The first time may take a few minutes. Keep this window open."
     }
   },
   "options": {

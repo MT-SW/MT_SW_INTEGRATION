@@ -4,6 +4,7 @@
   "after_dependencies": [
     "bluetooth",
     "bluetooth_adapters",
+    "hassio",
     "zeroconf",
     "usb",
     "logbook",
