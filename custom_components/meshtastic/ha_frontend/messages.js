@@ -1637,7 +1637,8 @@ class MeshMessagesTab extends LitElement {
 
   /* Po wysłaniu czyścimy pole tej rozmowy, z której poszedł tekst — także gdy otwarta jest już inna. */
   _clearDraft(key) {
-    if (this._selected === key) {
+    // _activeKey: rozmowa otwarta sama (bez kliknięcia) nie ma ustawionego _selected.
+    if (this._selected === key || this._activeKey === key) {
       this._draft = "";
     } else if (this._drafts) {
       this._drafts.delete(key);
@@ -1945,6 +1946,8 @@ class MeshMessagesTab extends LitElement {
                     e.target.value = value;
                   }
                   this._draft = value;
+                  // Pisanie przypina rozmowę: nowa wiadomość gdzie indziej nie może jej przełączyć.
+                  if (!this._selected) this._selected = active.key;
                   this._cursor = e.target.selectionStart;
                 }}
                 @focus=${(e) => { this._focused = true; this._cursor = e.target.selectionStart; }}
