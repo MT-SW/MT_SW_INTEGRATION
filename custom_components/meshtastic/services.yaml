@@ -40,6 +40,13 @@ send_text:
       selector:
         number:
           mode: box
+    hop_limit:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 7
+          mode: box
 
 
 send_direct_message:
@@ -68,6 +75,13 @@ send_direct_message:
       required: false
       selector:
         number:
+          mode: box
+    hop_limit:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 7
           mode: box
 
 broadcast_channel_message:
@@ -98,6 +112,13 @@ broadcast_channel_message:
       required: false
       selector:
         number:
+          mode: box
+    hop_limit:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 7
           mode: box
 
 

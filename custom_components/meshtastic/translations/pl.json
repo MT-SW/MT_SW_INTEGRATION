@@ -476,6 +476,10 @@
         "emoji": {
           "name": "Emoji",
           "description": "Kod Unicode emotikony reakcji (używany razem z ID odpowiedzi, aby wysłać reakcję)."
+        },
+        "hop_limit": {
+          "name": "Limit skoków",
+          "description": "Ile skoków może przejść ta wiadomość (0–7). Puste: tak jak w ustawieniach radia."
         }
       }
     },
@@ -502,6 +506,10 @@
         "emoji": {
           "name": "Emoji",
           "description": "Kod Unicode emotikony reakcji (używany razem z ID odpowiedzi, aby wysłać reakcję)."
+        },
+        "hop_limit": {
+          "name": "Limit skoków",
+          "description": "Ile skoków może przejść ta wiadomość (0–7). Puste: tak jak w ustawieniach radia."
         }
       }
     },
@@ -528,6 +536,10 @@
         "emoji": {
           "name": "Emoji",
           "description": "Kod Unicode emotikony reakcji (używany razem z ID odpowiedzi, aby wysłać reakcję)."
+        },
+        "hop_limit": {
+          "name": "Limit skoków",
+          "description": "Ile skoków może przejść ta wiadomość (0–7). Puste: tak jak w ustawieniach radia."
         }
       }
     },
