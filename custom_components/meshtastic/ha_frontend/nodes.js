@@ -583,9 +583,9 @@ class MeshNodesTab extends LitElement {
     return html`
       ${info && (info.snr !== null || info.rssi !== null)
         ? html`<div class="stat-row signal">
-            ${info.snr !== null ? html`<span>SNR: ${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)}</span>` : ""}
-            ${info.rssi !== null ? html`<span>RSSI: ${signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`)}</span>` : ""}
-            <span class="quality">${signalBadge(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor))}</span>
+            <span>${info.snr !== null ? html`SNR ${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)}` : ""}</span>
+            <span>${info.rssi !== null ? html`RSSI ${signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`)}` : ""}</span>
+            <span class="quality">${info.snr !== null ? signalBadge(this.hass, signalQuality(info.snr, null, getSignalPreset())) : ""}</span>
           </div>`
         : ""}
       ${inHops
@@ -1667,7 +1667,7 @@ class MeshNodesTab extends LitElement {
   _signalFields(node, field) {
     const info = signalInfo(node);
     if (!info) return "";
-    const quality = signalBadge(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset(), node.noise_floor));
+    const quality = signalBadge(this.hass, signalQuality(info.snr, info.rssi, getSignalPreset()));
     return html`${info.snr === null || info.snr === undefined ? "" : field("mdi:waveform", "SNR", html`${signalValue(this.hass, "snr", info.snr, `${info.snr.toFixed(2)} dB`)} · ${quality}`)}
     ${info.rssi === null || info.rssi === undefined ? "" : field("mdi:access-point", "RSSI", signalValue(this.hass, "rssi", info.rssi, `${info.rssi} dBm`))}`;
   }
@@ -2509,8 +2509,9 @@ class MeshNodesTab extends LitElement {
         .stat-row b { color: var(--primary-text-color); font-weight: 600; }
         .stat-row .r { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
         .stat-row.sensors { justify-content: flex-start; }
-        .stat-row.signal { justify-content: flex-start; column-gap: 16px; }
-        .stat-row .quality { margin-inline-start: auto; }
+        .stat-row.signal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; white-space: nowrap; font-size: 13px; }
+        .stat-row.signal > :nth-child(2) { text-align: center; }
+        .stat-row.signal > .quality { justify-self: end; }
         .stat-row .place { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
         .stat-row.resources { justify-content: flex-end; }
         .relay { border: 1px solid var(--divider-color); border-radius: 8px; padding: 1px 8px; background: var(--secondary-background-color); color: var(--primary-text-color); font-weight: 600; font-size: 12px; }
