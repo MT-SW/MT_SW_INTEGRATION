@@ -601,6 +601,8 @@ class MeshMessagesTab extends LitElement {
     }
     this._sending = true;
     this._error = null;
+    // własna wiadomość ma być widoczna także po przewinięciu w górę
+    this._forceBottom = true;
 
     const payload = { type: "meshtastic/send_message", entry_id: this.entryId, text, ...extra };
     if (conversation.kind === "channel") {
@@ -1247,6 +1249,9 @@ class MeshMessagesTab extends LitElement {
         this._draft = drafts.get(this._selected) || "";
       }
     }
+    // Czy przed odświeżeniem widok stał na dole — tylko wtedy nowe wiadomości go przewijają.
+    const thread = this.renderRoot && this.renderRoot.querySelector(".thread");
+    this._atBottom = !thread || thread.scrollHeight - thread.scrollTop - thread.clientHeight < 60;
   }
 
   /* Po wysłaniu czyścimy pole tej rozmowy, z której poszedł tekst — także gdy otwarta jest już inna. */
@@ -1282,8 +1287,11 @@ class MeshMessagesTab extends LitElement {
     if (changed.has("messages") || changed.has("_selected") || changed.has("selectKey") || changed.has("_open")) {
       const thread = this.renderRoot && this.renderRoot.querySelector(".thread");
       // w trakcie przeglądania trafień nowe wiadomości nie zrzucają widoku na dół
-      if (thread && !(this._search && this._search.index !== null && !changed.has("_selected"))) {
+      const opened = changed.has("_selected") || changed.has("selectKey") || changed.has("_open");
+      const searching = this._search && this._search.index !== null && !changed.has("_selected");
+      if (thread && !searching && (opened || this._atBottom || this._forceBottom)) {
         thread.scrollTop = thread.scrollHeight;
+        this._forceBottom = false;
       }
     }
   }
