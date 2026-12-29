@@ -50,6 +50,7 @@ from .const import (
     CONF_OPTION_TCP_PROXY,
     CONF_OPTION_TCP_PROXY_ENABLE,
     CONF_OPTION_TCP_PROXY_ENABLE_DEFAULT,
+    CONF_OPTION_TCP_PROXY_PASSWORD,
     CONF_OPTION_TCP_PROXY_PORT,
     CONF_OPTION_TCP_PROXY_PORT_DEFAULT,
     CONF_OPTION_WEB_CLIENT_ENABLE,
@@ -72,6 +73,7 @@ from .const import (
     ConfigOptionNotifyPlatformNodes,
     ConnectionType,
 )
+from .meshtastic_tcp.auth import PASSWORD_MAX_BYTES, PASSWORD_MIN_BYTES
 from .helpers import device_config_entry_ids, node_identity_key
 from .identity import node_signature
 
@@ -247,6 +249,33 @@ def _build_meshtastic_web_schema(
     )
 
 
+# zastępuje w formularzu zapisane hasło, żeby nie trafiało do przeglądarki
+_PASSWORD_UNCHANGED = "__**password_not_changed**__"  # noqa: S105
+
+
+def _resolve_proxy_password(proxy: dict[str, Any], kept: str | None) -> tuple[dict[str, Any], str | None]:
+    """Opcje proxy z właściwym hasłem i ewentualny błąd pola; puste pole znaczy bez hasła."""
+    password = proxy.get(CONF_OPTION_TCP_PROXY_PASSWORD)
+    proxy = {key: value for key, value in proxy.items() if key != CONF_OPTION_TCP_PROXY_PASSWORD}
+    if not password:
+        return proxy, None
+    if password == _PASSWORD_UNCHANGED:
+        if not kept:
+            return proxy, "password_missing"
+        password = kept
+    valid = PASSWORD_MIN_BYTES <= len(password.encode()) <= PASSWORD_MAX_BYTES
+    return {**proxy, CONF_OPTION_TCP_PROXY_PASSWORD: password}, None if valid else "password_length"
+
+
+def _proxy_password_field(options: dict[str, Any]) -> dict[Any, Any]:
+    suggested = _PASSWORD_UNCHANGED if options.get(CONF_OPTION_TCP_PROXY_PASSWORD) else ""
+    return {
+        vol.Optional(CONF_OPTION_TCP_PROXY_PASSWORD, description={"suggested_value": suggested}): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="new-password")
+        )
+    }
+
+
 def _build_meshtastic_tcp_schema(
     options: dict[str, Any],
 ) -> vol.Schema:
@@ -260,6 +289,7 @@ def _build_meshtastic_tcp_schema(
                 CONF_OPTION_TCP_PROXY_PORT,
                 default=options.get(CONF_OPTION_TCP_PROXY_PORT, CONF_OPTION_TCP_PROXY_PORT_DEFAULT),
             ): cv.positive_int,
+            **_proxy_password_field(options),
         }
     )
 
@@ -875,11 +905,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_tcp_proxy(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            kept = self.options.get(CONF_OPTION_TCP_PROXY, {}).get(CONF_OPTION_TCP_PROXY_PASSWORD)
+            user_input, password_error = _resolve_proxy_password(user_input, kept)
+            # hasło zostaje na wypadek ponownego pokazania formularza
+            self.options[CONF_OPTION_TCP_PROXY] = user_input
+            if password_error:
+                errors[CONF_OPTION_TCP_PROXY_PASSWORD] = password_error
             if not await validate_tcp_proxy_port(self.hass, None, {CONF_OPTION_TCP_PROXY: user_input}):
                 errors[CONF_OPTION_TCP_PROXY_PORT] = "port_in_use"
 
             if not errors:
-                self.options[CONF_OPTION_TCP_PROXY] = user_input
                 return await self._finish_steps()
 
         schema = _build_meshtastic_tcp_schema(user_input or {})
@@ -1115,14 +1150,23 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         )
 
     async def async_step_tcp_proxy(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        return await self._port_step(
-            "tcp_proxy",
-            CONF_OPTION_TCP_PROXY,
-            CONF_OPTION_TCP_PROXY_PORT,
-            CONF_OPTION_TCP_PROXY_PORT_DEFAULT,
-            validate_tcp_proxy_port,
-            user_input,
+        errors: dict[str, str] = {}
+        current = self._option(CONF_OPTION_TCP_PROXY)
+        if user_input is not None:
+            entered, password_error = _resolve_proxy_password(user_input, current.get(CONF_OPTION_TCP_PROXY_PASSWORD))
+            new = {k: v for k, v in current.items() if k != CONF_OPTION_TCP_PROXY_PASSWORD} | entered
+            if password_error:
+                errors[CONF_OPTION_TCP_PROXY_PASSWORD] = password_error
+            if not await validate_tcp_proxy_port(self.hass, self.config_entry, {CONF_OPTION_TCP_PROXY: new}):
+                errors[CONF_OPTION_TCP_PROXY_PORT] = "port_in_use"
+            if not errors:
+                self._save(CONF_OPTION_TCP_PROXY, new)
+                return await self.async_step_init()
+        port = (user_input or current).get(CONF_OPTION_TCP_PROXY_PORT, CONF_OPTION_TCP_PROXY_PORT_DEFAULT)
+        schema = vol.Schema(
+            {vol.Required(CONF_OPTION_TCP_PROXY_PORT, default=port): cv.port, **_proxy_password_field(current)}
         )
+        return self.async_show_form(step_id="tcp_proxy", data_schema=schema, errors=errors)
 
     # --- urządzenia (tylko zbieranie danych) --------------------------------
 

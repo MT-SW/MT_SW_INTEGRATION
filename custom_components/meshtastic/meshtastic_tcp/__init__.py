@@ -8,6 +8,7 @@ from ..const import (  # noqa: TID252
     CONF_OPTION_TCP_PROXY,
     CONF_OPTION_TCP_PROXY_ENABLE,
     CONF_OPTION_TCP_PROXY_ENABLE_DEFAULT,
+    CONF_OPTION_TCP_PROXY_PASSWORD,
     CONF_OPTION_TCP_PROXY_PORT,
     CONF_OPTION_TCP_PROXY_PORT_DEFAULT,
     LOGGER,
@@ -29,7 +30,11 @@ async def async_setup_tcp_proxy(
         return False
 
     tcp_proxy_port = tcp_proxy_config.get(CONF_OPTION_TCP_PROXY_PORT, CONF_OPTION_TCP_PROXY_PORT_DEFAULT)
-    server = MeshtasticTcpProxy(entry.runtime_data.client._interface, port=tcp_proxy_port)  # noqa: SLF001
+    server = MeshtasticTcpProxy(
+        entry.runtime_data.client._interface,  # noqa: SLF001
+        port=tcp_proxy_port,
+        password=tcp_proxy_config.get(CONF_OPTION_TCP_PROXY_PASSWORD),
+    )
     try:
         await server.start()
     except Exception as e:  # noqa: BLE001

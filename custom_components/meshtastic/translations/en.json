@@ -95,7 +95,11 @@
         "description": "Experimental: You can enable MT_SW tcp proxy if you like to interact with your gateway manually as well. Note that LoRa radios only allow one single connection, so this integration will pose as a radio and the tcp client will connect to home assistant rather directly to the device. Connecting directly to the radio will interrupt the home assistant connection. Using python cli, use 'meshtastic --host homeassistant:port'",
         "data": {
           "enable": "Enable TCP Proxy",
-          "port": "TCP Port"
+          "port": "TCP Port",
+          "password": "Password (optional)"
+        },
+        "data_description": {
+          "password": "8 to 32 characters (non-ASCII letters count double). Empty means no password. With a password a program must send it before it can use the radio: the Android app asks for it like a lockdown passphrase. It is the password of this access, not of the radio. Programs that cannot send one (such as the command line tool) cannot connect. The connection is not encrypted — use it only on a trusted network or over a VPN."
         }
       },
       "features": {
@@ -134,7 +138,9 @@
       "radio_usb_start": "Could not start the app.",
       "radio_usb_no_radio": "Radio not found. Attach the antenna, plug the radio into USB and try again.",
       "invalid_pin": "The PIN must be six digits.",
-      "pairing_failed": "The radio did not pair with this PIN. Check that its pairing mode is Fixed PIN and that the PIN is the same."
+      "pairing_failed": "The radio did not pair with this PIN. Check that its pairing mode is Fixed PIN and that the PIN is the same.",
+      "password_length": "The password must be 8 to 32 characters long.",
+      "password_missing": "There is no saved password. Enter one or clear the field."
     },
     "abort": {
       "already_configured": "This radio is already configured",
@@ -174,7 +180,7 @@
           "stats": "Home Assistant devices and entities for the selected nodes. When off they stay as unavailable.",
           "panel": "The sidebar app. When off its history stays on disk.",
           "web_client": "WARNING: anyone with access to your Home Assistant can then control the gateway.",
-          "tcp_proxy": "WARNING: anyone on your network who reaches the port can control the gateway."
+          "tcp_proxy": "WARNING: without a password anyone on your network who reaches the port can control the gateway. Set the password under “Access for other programs”."
         }
       },
       "notify": {
@@ -202,10 +208,12 @@
         "title": "Access for other programs",
         "description": "The TCP proxy shares the radio with other programs through Home Assistant. Turn it on under “Enabled parts”.",
         "data": {
-          "port": "TCP proxy port"
+          "port": "TCP proxy port",
+          "password": "Password (optional)"
         },
         "data_description": {
-          "port": "Default 4403."
+          "port": "Default 4403.",
+          "password": "8 to 32 characters (non-ASCII letters count double). Empty means no password. With a password a program must send it before it can use the radio: the Android app asks for it like a lockdown passphrase. It is the password of this access, not of the radio. Programs that cannot send one (such as the command line tool) cannot connect. The connection is not encrypted — use it only on a trusted network or over a VPN."
         }
       },
       "devices": {
@@ -429,7 +437,9 @@
       "option_invalid": "Option configuration invalid",
       "port_in_use": "The port is already in use",
       "name_in_use": "An area with this name already exists",
-      "same_device": "This is the same node. Choose another one."
+      "same_device": "This is the same node. Choose another one.",
+      "password_length": "The password must be 8 to 32 characters long.",
+      "password_missing": "There is no saved password. Enter one or clear the field."
     },
     "abort": {
       "not_loaded": "The integration has not started yet.",

@@ -16,7 +16,14 @@ from custom_components.meshtastic.aiomeshtastic.connection.streaming import Stre
 from custom_components.meshtastic.aiomeshtastic.protobuf import mesh_pb2
 from custom_components.meshtastic.const import LOGGER
 
+from .auth import PasswordGate, lockdown_auth_of, lockdown_status
+
 _LOGGER = LOGGER.getChild(__name__.removeprefix(f"{LOGGER.name}."))
+
+# czas na wpisanie hasła; aplikacje wysyłają zapamiętane od razu
+_AUTH_TIMEOUT_S = 180.0
+# Android po odblokowaniu sam ponawia prośbę o konfigurację, iOS czeka na odpowiedź na pierwszą
+_CONFIG_REPEAT_GRACE_S = 2.0
 
 
 class ClientProxyTransport(StreamingClientTransport):
@@ -74,8 +81,112 @@ class ClientProxyTransport(StreamingClientTransport):
         return True
 
 
+# Hasło dla klientów: wg oryginału meshtastic/home-assistant (MIT, Yevhen Fastiuk).
+class LockedClientProxyTransport(ClientProxyTransport):
+    """
+    A client that has to send the proxy's password first.
+
+    Until then nothing it sends is handed on, and nothing the radio sends reaches it.
+    """
+
+    def __init__(
+        self, reader: StreamReader, writer: StreamWriter, gate: PasswordGate, interface: MeshInterface
+    ) -> None:
+        super().__init__(reader, writer)
+        self._gate = gate
+        self._interface = interface
+        self._address = str(writer.transport.get_extra_info("peername", (None, None))[0])
+        self._locked = True
+        # the client's unanswered configuration request, and when to hand it on if it is not repeated
+        self._held_config: tuple[bytes, mesh_pb2.ToRadio] | None = None
+        self._held_until = 0.0
+        self._pending_read: asyncio.Task[tuple[bytes, mesh_pb2.ToRadio] | None] | None = None
+
+    async def read_to_radio_packet(self) -> tuple[bytes, mesh_pb2.ToRadio] | None:
+        if self._locked:
+            with self._gate.waiting(self._address):
+                async with asyncio.timeout(_AUTH_TIMEOUT_S):
+                    await self._unlock()
+
+        packet = await self._read_unlocked()
+        if packet is None or (auth := lockdown_auth_of(packet[1])) is None:
+            return packet
+        # meant for the proxy, so the radio never sees it
+        if auth.lock_now:
+            disconnect = mesh_pb2.ToRadio(disconnect=True)
+            return disconnect.SerializeToString(), disconnect
+        await super().write_from_radio_packet(self._gate.check(self._address, auth))
+        return None
+
+    async def write_from_radio_packet(self, from_radio: mesh_pb2.FromRadio) -> None:
+        # the radio's own lockdown state would replace the proxy's: DISABLED makes the apps forget the password
+        if not self._locked and not from_radio.HasField("lockdown_status"):
+            await super().write_from_radio_packet(from_radio)
+
+    async def _disconnect(self) -> None:
+        if self._pending_read is not None:
+            self._pending_read.cancel()
+        await super()._disconnect()
+
+    async def _read_unlocked(self) -> tuple[bytes, mesh_pb2.ToRadio] | None:
+        if self._held_config is None and self._pending_read is None:
+            return await super().read_to_radio_packet()
+
+        # a read cut short would lose the start of a frame, so it carries on past the held request
+        if self._pending_read is None:
+            self._pending_read = asyncio.create_task(super().read_to_radio_packet(), name="tcp_proxy_pending_read")
+        if self._held_config is not None:
+            remaining = max(0.0, self._held_until - asyncio.get_running_loop().time())
+            done, _ = await asyncio.wait({self._pending_read}, timeout=remaining)
+            if not done:
+                held, self._held_config = self._held_config, None
+                return held
+        packet = await self._pending_read
+        self._pending_read = None
+        if packet is not None and packet[1].HasField("want_config_id"):
+            self._held_config = None
+        return packet
+
+    async def _unlock(self) -> None:
+        send = super().write_from_radio_packet
+        while True:
+            packet = await super().read_to_radio_packet()
+            await asyncio.sleep(0)  # a burst that is already buffered must not hold the event loop
+            if packet is None:
+                continue
+            to_radio = packet[1]
+
+            if to_radio.HasField("disconnect"):
+                raise ConnectionAbortedError
+            if to_radio.HasField("want_config_id"):
+                node_num = self._interface.my_node_num()
+                if node_num is None:
+                    # the apps address the password to this node number, so they cannot answer without it
+                    raise ConnectionAbortedError
+                self._held_config = packet
+                await send(mesh_pb2.FromRadio(my_info=mesh_pb2.MyNodeInfo(my_node_num=node_num)))
+                await send(lockdown_status(mesh_pb2.LockdownStatus.State.LOCKED, reason="needs_auth"))
+            elif to_radio.HasField("heartbeat"):
+                # PhoneAPI answers a heartbeat with its queue status, locked or not
+                await send(mesh_pb2.FromRadio(queueStatus=mesh_pb2.QueueStatus()))
+            elif (auth := lockdown_auth_of(to_radio)) is not None:
+                answer = self._gate.check(self._address, auth)
+                await send(answer)
+                if answer.lockdown_status.state == mesh_pb2.LockdownStatus.State.UNLOCKED:
+                    self._held_until = asyncio.get_running_loop().time() + _CONFIG_REPEAT_GRACE_S
+                    self._locked = False
+                    return
+
+
 class MeshtasticTcpProxy:
-    def __init__(self, interface: MeshInterface, host: str | None = None, port: int | None = None) -> None:
+    def __init__(
+        self,
+        interface: MeshInterface,
+        host: str | None = None,
+        port: int | None = None,
+        password: str | None = None,
+    ) -> None:
+        self._gate = PasswordGate(password) if password else None
         self._client_queues: set[asyncio.Queue] = set()
         self._clients = {}
         self._forward_task = None
@@ -110,6 +221,10 @@ class MeshtasticTcpProxy:
         if self._server:
             self._server.close()
 
+        # po zmianie hasła lub wyłączeniu nikt nie może zostać na starych zasadach
+        for writer in list(self._clients.values()):
+            writer.close()
+
         if self._should_stop:
             await self._interface.stop()
             self._should_stop = False
@@ -122,7 +237,11 @@ class MeshtasticTcpProxy:
         queue = asyncio.Queue(maxsize=1000)
         self._client_queues.add(queue)
         self._clients[queue] = writer
-        client_connection = ClientProxyTransport(reader, writer)
+        client_connection = (
+            ClientProxyTransport(reader, writer)
+            if self._gate is None
+            else LockedClientProxyTransport(reader, writer, self._gate, self._interface)
+        )
         disconnect_event = asyncio.Event()
         try:
             peer = writer.transport.get_extra_info("peername", (None, None, None, None))

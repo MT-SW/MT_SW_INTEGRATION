@@ -95,7 +95,11 @@
         "description": "Eksperymentalne: możesz włączyć proxy TCP MT_SW, jeśli chcesz też ręcznie wchodzić w interakcję z bramą. Pamiętaj, że radia LoRa pozwalają tylko na jedno połączenie, więc ta integracja będzie udawać radio, a klient TCP połączy się z Home Assistant zamiast bezpośrednio z urządzeniem. Bezpośrednie połączenie z radiem przerwie połączenie Home Assistant. W kliencie CLI Pythona użyj 'meshtastic --host homeassistant:port'",
         "data": {
           "enable": "Włącz proxy TCP",
-          "port": "Port TCP"
+          "port": "Port TCP",
+          "password": "Hasło (opcjonalne)"
+        },
+        "data_description": {
+          "password": "Od 8 do 32 znaków (polskie litery liczą się podwójnie). Puste pole — bez hasła. Z hasłem program musi je podać, zanim zacznie korzystać z radia: aplikacja na Androida poprosi o nie jak o hasło blokady. To hasło tego dostępu, a nie radia. Programy, które nie umieją go wysłać (np. narzędzie z wiersza poleceń), nie połączą się. Połączenie nie jest szyfrowane — używaj tylko w zaufanej sieci lub przez VPN."
         }
       },
       "features": {
@@ -134,7 +138,9 @@
       "radio_usb_start": "Nie udało się uruchomić dodatku.",
       "radio_usb_no_radio": "Nie widać radia. Przykręć antenę, wepnij radio do USB i spróbuj ponownie.",
       "invalid_pin": "PIN musi mieć sześć cyfr.",
-      "pairing_failed": "Radio nie sparowało się z tym PIN-em. Sprawdź, czy ma parowanie stałym PIN-em i czy PIN się zgadza."
+      "pairing_failed": "Radio nie sparowało się z tym PIN-em. Sprawdź, czy ma parowanie stałym PIN-em i czy PIN się zgadza.",
+      "password_length": "Hasło musi mieć od 8 do 32 znaków.",
+      "password_missing": "Nie ma zapisanego hasła. Wpisz hasło albo wyczyść pole."
     },
     "abort": {
       "already_configured": "To radio jest już skonfigurowane",
@@ -174,7 +180,7 @@
           "stats": "Urządzenia i encje w Home Assistant dla wybranych węzłów. Po wyłączeniu zostają jako niedostępne.",
           "panel": "Aplikacja w pasku bocznym. Po wyłączeniu historia zostaje na dysku.",
           "web_client": "UWAGA: każdy z dostępem do Home Assistanta może wtedy sterować bramką.",
-          "tcp_proxy": "UWAGA: każdy w Twojej sieci, kto dotrze do portu, może sterować bramką."
+          "tcp_proxy": "UWAGA: bez hasła każdy w Twojej sieci, kto dotrze do portu, może sterować bramką. Hasło ustawisz w „Dostęp dla innych programów”."
         }
       },
       "notify": {
@@ -202,10 +208,12 @@
         "title": "Dostęp dla innych programów",
         "description": "Proxy TCP udostępnia radio innym programom przez Home Assistanta. Włączasz je w „Włączone części”.",
         "data": {
-          "port": "Port proxy TCP"
+          "port": "Port proxy TCP",
+          "password": "Hasło (opcjonalne)"
         },
         "data_description": {
-          "port": "Domyślnie 4403."
+          "port": "Domyślnie 4403.",
+          "password": "Od 8 do 32 znaków (polskie litery liczą się podwójnie). Puste pole — bez hasła. Z hasłem program musi je podać, zanim zacznie korzystać z radia: aplikacja na Androida poprosi o nie jak o hasło blokady. To hasło tego dostępu, a nie radia. Programy, które nie umieją go wysłać (np. narzędzie z wiersza poleceń), nie połączą się. Połączenie nie jest szyfrowane — używaj tylko w zaufanej sieci lub przez VPN."
         }
       },
       "devices": {
@@ -429,7 +437,9 @@
       "option_invalid": "Nieprawidłowa konfiguracja opcji",
       "port_in_use": "Port jest już zajęty",
       "name_in_use": "Obszar o tej nazwie już istnieje",
-      "same_device": "To ten sam węzeł. Wybierz inny."
+      "same_device": "To ten sam węzeł. Wybierz inny.",
+      "password_length": "Hasło musi mieć od 8 do 32 znaków.",
+      "password_missing": "Nie ma zapisanego hasła. Wpisz hasło albo wyczyść pole."
     },
     "abort": {
       "not_loaded": "Integracja jeszcze się nie uruchomiła.",
