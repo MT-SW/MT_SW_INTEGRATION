@@ -393,6 +393,8 @@ async def _setup_service_send_direct_message_handler(
                 return _SERVICE_CANT_HANDLE_RESPONSE
         # dopiero teraz: radio wcześniejszej bramki może być adresatem z innej bramki
         if to_node_id == gateway_node["num"]:
+            if len(_gateway_nums) > 1:
+                return _SERVICE_CANT_HANDLE_RESPONSE  # wyśle to druga bramka
             msg = "Can't send direct message to oneself"
             raise ServiceValidationError(msg)
 
