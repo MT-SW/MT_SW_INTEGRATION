@@ -8,7 +8,7 @@
  */
 
 import "./components.js";
-import { deviceImageUrl, deviceImageFailed, hasDeviceModel } from "./device-images.js";
+import { deviceImageUrl, deviceImageFailed, deviceByTarget, hasDeviceModel } from "./device-images.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { controlStyles } from "./styles.js";
 
@@ -457,20 +457,26 @@ class MeshSettingsOta extends LitElement {
     const tag = this._cat.version.replace("firmware-", "");
     const version = (this._cat.file.match(/\d+\.\d+\.\d+(\.[0-9a-f]+)?/) || tag.match(/\d+\.\d+\.\d+(\.[0-9a-f]+)?/) || [""])[0];
     const number = (v) => (String(v).match(/(\d+)\.(\d+)\.(\d+)/) || []).slice(1).map(Number);
+    // jak w aplikacji: po ręcznym wyborze modelu góra ekranu pokazuje wybrane urządzenie
+    const picked = this._channel === "local" ? "" : this._cat.file ? this._model(this._cat.file) : this._cat.model;
+    const manual = Boolean(picked) && this._norm(picked) !== this._norm(device.pio_env);
+    const target = manual ? picked : device.pio_env;
+    const shown = target ? deviceByTarget(target) : null;
+    const running = this._other ? "" : device.firmware;
     let state = "";
     if (this._channel === "local") state = this._tx("Źródło: Plik lokalny", "Source: Local file");
-    else if (version && device.firmware) {
-      const [mine, theirs] = [number(device.firmware), number(version)];
+    else if (version && running) {
+      const [mine, theirs] = [number(running), number(version)];
       const diff = mine.map((n, i) => (theirs[i] || 0) - n).find((d) => d) || 0;
       state = diff < 0
         ? this._tx(`Wersja ${version} jest starsza niż to oprogramowanie`, `Version ${version} is older than this firmware`)
-        : version === device.firmware ? this._tx("Masz tę wersję", "You have this version")
+        : version === running ? this._tx("Masz tę wersję", "You have this version")
           : this._tx(`Dostępna wersja ${version}`, `Version ${version} available`);
     }
     return html`<div class="card head">
-      ${this._renderDevicePicture(device)}
-      <div class="name">${device.pio_env || device.model || "—"}</div>
-      <div>Firmware ${device.firmware || "—"}</div>
+      ${this._renderDevicePicture(manual || this._other ? "" : device.model, shown)}
+      <div class="name">${shown?.name || device.model || "—"}</div>
+      <div>Firmware ${running || "—"}</div>
       <div class="gold">${state}</div>
       <button class="link" @click=${() => { this._advanced = !this._advanced; }}>
         ${this._tx("Zaawansowane", "Advanced")} ${this._advanced ? "▴" : "▾"}
@@ -479,9 +485,10 @@ class MeshSettingsOta extends LitElement {
   }
 
   /* Jak w aplikacji na ekranie aktualizacji: sama większa płytka, bez kółka i powiększania. */
-  _renderDevicePicture(device) {
-    return hasDeviceModel(device.model)
-      ? html`<img class="device-picture" src=${deviceImageUrl(device.model, true)} alt=${device.model} @error=${deviceImageFailed} />`
+  _renderDevicePicture(model, shown) {
+    const src = hasDeviceModel(model) ? deviceImageUrl(model, true) : shown?.image;
+    return src
+      ? html`<img class="device-picture" src=${src} alt=${shown?.name || model} @error=${deviceImageFailed} />`
       : html`<ha-icon icon="mdi:chip"></ha-icon>`;
   }
 
