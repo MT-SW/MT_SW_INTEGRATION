@@ -127,7 +127,9 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         self._removal_worker = None
         await super().async_shutdown()
 
-        for remove_listener in self._remove_event_listeners:
+        # wyłączenie woła i integracja, i Home Assistant — każdy nasłuch odpinamy tylko raz
+        while self._remove_event_listeners:
+            remove_listener = self._remove_event_listeners.pop()
             try:
                 remove_listener()
             except Exception:  # noqa: BLE001
