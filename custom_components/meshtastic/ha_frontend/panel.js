@@ -143,8 +143,30 @@ class MeshtasticPanel extends LitElement {
     };
   }
 
+  /* Po powrocie z tła (telefon, zminimalizowana przeglądarka) dane i subskrypcje pobieramy od nowa. */
+  async _resync() {
+    if (!this.hass || !this.isConnected) return;
+    await this._refreshing; // nie ścigamy się z trwającym odświeżeniem
+    this._unsubscribeMessages();
+    this._unsubscribeNodesNow();
+    this._configEntryId = null;
+    await this._refresh();
+  }
+
   connectedCallback() {
     super.connectedCallback();
+    // Home Assistant po 5 minutach w tle wyjmuje panel z ekranu; pamiętamy, gdzie siedział
+    this._host = this.parentElement;
+    document.removeEventListener("visibilitychange", this._onRevive);
+    this._onVisibility = () => {
+      if (document.hidden) {
+        this._hiddenAt = Date.now();
+      } else if (this._hiddenAt && Date.now() - this._hiddenAt > 5000) {
+        this._hiddenAt = 0;
+        this._resync();
+      }
+    };
+    document.addEventListener("visibilitychange", this._onVisibility);
     window.addEventListener("location-changed", this._onLocationChanged);
     this.addEventListener("mtsw-refresh", this._onRefreshRequest);
     this.addEventListener("mtsw-config-saved", this._onConfigSaved);
@@ -159,6 +181,8 @@ class MeshtasticPanel extends LitElement {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    document.removeEventListener("visibilitychange", this._onVisibility);
+    this._watchForBlankScreen();
     window.removeEventListener("mtsw-display-prefs", this._onDisplayPrefs);
     if (this._onReconnect) {
       this._readyConnection.removeEventListener?.("ready", this._onReconnect);
@@ -174,6 +198,24 @@ class MeshtasticPanel extends LitElement {
     this._stopPolling();
     this._unsubscribeMessages();
     this._unsubscribeNodesNow();
+  }
+
+  /* Starsze wersje Home Assistanta po powrocie zostawiają pusty ekran (panel usunięty i nie utworzony
+     od nowa) — wtedy sami odświeżamy stronę. Gdy HA odtworzy panel, nic nie robimy. */
+  _watchForBlankScreen() {
+    const host = this._host;
+    if (!host || !document.hidden) return;
+    this._onRevive = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", this._onRevive);
+      setTimeout(() => {
+        if (host.isConnected && !host.firstElementChild) {
+          console.warn("MT_SW: po powrocie z tła panel był pusty, odświeżam stronę");
+          window.location.reload();
+        }
+      }, 3000);
+    };
+    document.addEventListener("visibilitychange", this._onRevive);
   }
 
   updated(changed) {
@@ -224,16 +266,35 @@ class MeshtasticPanel extends LitElement {
     }
   }
 
-  async _refresh() {
+  /* Jedno odświeżenie naraz — dwa równoległe zakładałyby podwójne subskrypcje. Prośba złożona
+     w trakcie (np. po zmianie radia) powoduje jeszcze jeden przebieg zaraz po nim. */
+  _refresh() {
+    if (this._refreshing) {
+      this._refreshAgain = true;
+    } else {
+      this._refreshing = (async () => {
+        do {
+          this._refreshAgain = false;
+          await this._refreshAll();
+        } while (this._refreshAgain && this.isConnected);
+      })().finally(() => {
+        this._refreshing = null;
+      });
+    }
+    return this._refreshing;
+  }
+
+  async _refreshAll() {
     if (!this.hass) {
       return;
     }
     try {
       const result = await this.hass.callWS({ type: "meshtastic/gateways" });
       this._gateways = result.gateways || [];
+      if (!this.isConnected) return;
     } catch (err) {
+      // chwilowy brak połączenia: zostawiamy to, co już widać, spróbujemy w następnym cyklu
       console.error("MT_SW: nie udało się pobrać bramek", err);
-      this._gateways = [];
       return;
     }
 
@@ -416,12 +477,17 @@ class MeshtasticPanel extends LitElement {
   /* Historię pobieramy raz, potem utrzymuje ją subskrypcja — odpytywanie
      co 10 s przewijałoby czat pod palcami przy każdym odświeżeniu. */
   async _ensureSubscription(entryId) {
-    if (this._subscribedEntryId === entryId && this._unsubscribe) {
+    const session = ((this._gateways || []).find((g) => g.entry_id === entryId) || {}).session || null;
+    if (this._subscribedEntryId === entryId && this._messagesSession === session && this._unsubscribe) {
       return;
     }
     this._unsubscribeMessages();
+    if (this._messagesEntry !== entryId) {
+      this._messagesEntry = entryId;
+      this._messages = [];
+    }
     if (!this._onReconnect) {
-      this._onReconnect = () => this._reloadMessages();
+      this._onReconnect = () => this._resync();
       this._readyConnection = this.hass.connection;
       this._readyConnection.addEventListener?.("ready", this._onReconnect);
     }
@@ -435,7 +501,6 @@ class MeshtasticPanel extends LitElement {
       this._read = result.read_state || null;
     } catch (err) {
       console.warn("MT_SW: nie udało się pobrać historii wiadomości", err);
-      this._messages = [];
       return;
     }
 
@@ -445,24 +510,9 @@ class MeshtasticPanel extends LitElement {
         { type: "meshtastic/subscribe_messages", entry_id: entryId }
       );
       this._subscribedEntryId = entryId;
+      this._messagesSession = session;
     } catch (err) {
       console.warn("MT_SW: subskrypcja wiadomości nie powiodła się", err);
-    }
-  }
-
-  /* Po zerwaniu i powrocie połączenia z HA subskrypcja wraca sama, ale wiadomości z przerwy
-     trzeba dociągnąć. */
-  async _reloadMessages() {
-    const entryId = this._subscribedEntryId;
-    if (!entryId) return;
-    try {
-      const result = await this.hass.callWS({ type: "meshtastic/messages", entry_id: entryId });
-      if (entryId === this._subscribedEntryId) {
-        this._messages = result.messages || [];
-        this._read = result.read_state || null;
-      }
-    } catch (err) {
-      console.warn("MT_SW: nie udało się dociągnąć wiadomości", err);
     }
   }
 
