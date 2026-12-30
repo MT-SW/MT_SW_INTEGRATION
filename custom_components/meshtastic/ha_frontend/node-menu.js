@@ -145,4 +145,4 @@ class MtswNodeMenu extends LitElement {
   }
 }
 
-customElements.define("mtsw-node-menu", MtswNodeMenu);
+if (!customElements.get("mtsw-node-menu")) customElements.define("mtsw-node-menu", MtswNodeMenu);

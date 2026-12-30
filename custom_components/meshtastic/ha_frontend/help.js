@@ -145,4 +145,4 @@ class MtswHelp extends LitElement {
   }
 }
 
-customElements.define("mtsw-help", MtswHelp);
+if (!customElements.get("mtsw-help")) customElements.define("mtsw-help", MtswHelp);
