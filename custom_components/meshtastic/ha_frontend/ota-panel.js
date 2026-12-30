@@ -499,7 +499,8 @@ class MeshSettingsOta extends LitElement {
 
   /* Jak w aplikacji na ekranie aktualizacji: sama większa płytka, bez kółka i powiększania. */
   _renderDevicePicture(model, shown) {
-    const src = hasDeviceModel(model) ? deviceImageUrl(model, true) : shown?.image;
+    // jak w aplikacji: cel kompilacji rozróżnia płytki o wspólnym modelu; zwykły widok bez „-duzy”
+    const src = !shown?.known && hasDeviceModel(model) ? deviceImageUrl(model) : shown?.image;
     return src
       ? html`<img class="device-picture" src=${src} alt=${shown?.name || model} @error=${deviceImageFailed} />`
       : html`<ha-icon icon="mdi:chip"></ha-icon>`;

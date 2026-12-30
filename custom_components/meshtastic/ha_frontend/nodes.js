@@ -2116,8 +2116,8 @@ class MeshNodesTab extends LitElement {
     return html`<div class="field wide device">
       <button class="device-avatar" title=${enlarge} aria-label=${enlarge}
         style="--node:rgb(${(node.node_id >>> 16) & 255},${(node.node_id >>> 8) & 255},${node.node_id & 255})"
-        @click=${() => { this._devicePicture = node.hw_model; }}>
-        <img src=${deviceImageUrl(node.hw_model)} alt=${node.hw_model} @error=${deviceImageFailed} />
+        @click=${() => { this._devicePicture = { model: node.hw_model, target: node.pio_env }; }}>
+        <img src=${deviceImageUrl(node.hw_model, false, node.pio_env)} alt=${node.hw_model} @error=${deviceImageFailed} />
         <ha-icon icon="mdi:magnify-plus-outline"></ha-icon>
       </button>
       <span><small>${t(this.hass, "radio.hw_model")}</small><b>${node.hw_model}</b></span>
@@ -2142,7 +2142,7 @@ class MeshNodesTab extends LitElement {
 
     return html`
       ${this._devicePicture
-        ? html`<mesh-device-viewer .model=${this._devicePicture} .label=${pl ? "Zamknij" : "Close"}
+        ? html`<mesh-device-viewer .model=${this._devicePicture.model} .target=${this._devicePicture.target} .label=${pl ? "Zamknij" : "Close"}
             @close=${() => { this._devicePicture = null; }}></mesh-device-viewer>`
         : ""}
       <div class="scrim detail" @click=${() => this._closeDetail()}>

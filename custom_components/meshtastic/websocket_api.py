@@ -363,6 +363,9 @@ class _NodePayloadContext:
             self.gateway_signs = bool((entry.runtime_data.client.metadata or {}).get("hasXeddsa"))
         except Exception:  # noqa: BLE001 - metadata jest best-effort, nie może zerwać listy węzłów
             self.gateway_signs = False
+        # cel kompilacji radia bramki rozróżnia płytki o wspólnym modelu (obrazek w szczegółach węzła)
+        info = getattr(getattr(entry.runtime_data.client, "interface", None), "_connected_node_info", None)
+        self.gateway_target = getattr(info, "pio_env", "") or ""
         try:
             self.tracked = set(entry.runtime_data.coordinator.data or {})
         except Exception:  # noqa: BLE001 - warstwa statystyk nie może zepsuć panelu
@@ -583,6 +586,7 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         # domyślna rola (CLIENT) nie jest wysyłana przez radio
         "role": node_role(user),
         "is_gateway": node_id == gateway_id,
+        "pio_env": context.gateway_target if node_id == gateway_id else "",
         "is_tracked": node_id in tracked,
         "is_favorite": bool(node.get("isFavorite")),
         "is_ignored": bool(node.get("isIgnored")),
