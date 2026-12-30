@@ -55,23 +55,20 @@ async def releases(hass: Any, source: str) -> list[dict[str, Any]]:
     """Wersje z oznaczeniem alfa i opisem wydania."""
     if source == "ours":
         return [
-            {"name": r["tag_name"], "alpha": bool(r.get("prerelease")), "notes": r.get("body") or ""}
+            {"name": r["tag_name"], "alpha": False, "notes": r.get("body") or ""}
             for r in await _json(hass, OURS)
             if any(_usable(a["name"]) for a in r["assets"])
         ]
-    info: dict[str, tuple[bool, str]] = {}
-    try:
-        data = (await _json(hass, ORIGINAL_NOTES)).get("releases", {})
-        for kind in ("alpha", "stable"):
-            for release in data.get(kind, []):
-                info[str(release.get("id", "")).removeprefix("v")] = (kind == "alpha", release.get("release_notes") or "")
-    except (aiohttp.ClientError, TimeoutError, ValueError, AttributeError):
-        pass  # bez opisów lista nadal działa, wszystko jako stabilne
+    # Kanały i ich zawartość jak w aplikacji (lista wydań z serwera), z tego tylko wersje mające pliki do pobrania.
+    data = (await _json(hass, ORIGINAL_NOTES)).get("releases", {})
+    available = set(await versions(hass, source))
     out = []
-    for name in await versions(hass, source):
-        alpha, notes = info.get(name.removeprefix("firmware-"), (False, ""))
-        out.append({"name": name, "alpha": alpha, "notes": notes})
-    return out
+    for kind in ("stable", "alpha"):
+        for release in data.get(kind, []):
+            name = "firmware-" + str(release.get("id", "")).removeprefix("v")
+            if name in available:
+                out.append({"name": name, "alpha": kind == "alpha", "notes": release.get("release_notes") or ""})
+    return sorted(out, key=lambda item: _version_key(item["name"]), reverse=True)
 
 
 async def files(hass: Any, source: str, version: str) -> list[dict[str, Any]]:

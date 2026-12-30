@@ -8,7 +8,7 @@
  */
 
 import "./components.js";
-import { deviceImageUrl, deviceImageFailed, deviceByTarget, hasDeviceModel } from "./device-images.js";
+import { deviceImageUrl, deviceImageFailed, deviceByTarget, deviceArchitecture, deviceModels, hasDeviceModel } from "./device-images.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { controlStyles } from "./styles.js";
 
@@ -255,7 +255,7 @@ class MeshSettingsOta extends LitElement {
       if (version) {
         const res = await this._ws("ota_catalog", { source, version });
         const own = this._norm(this._status?.device?.pio_env);
-        const wanted = this._cat.model || own;
+        const wanted = this._picksModel ? this._cat.model || (this._other ? "" : own) : own;
         const match = res.files.find((f) => this._norm(this._model(f.name)) === wanted);
         this._cat = { ...this._cat, files: res.files, file: match?.name || "" };
       }
@@ -263,7 +263,15 @@ class MeshSettingsOta extends LitElement {
   }
 
   get _versions() {
-    return (this._cat.versions || []).filter((v) => v.alpha === (this._channel === "alpha"));
+    // nasze wydania mają jeden kanał (jak w aplikacji)
+    const all = this._cat.versions || [];
+    return this._cat.source === "ours" ? all : all.filter((v) => v.alpha === (this._channel === "alpha"));
+  }
+
+  /* Jak w aplikacji: model wybiera się przy naszym oprogramowaniu i przy innym urządzeniu; oryginalne idzie
+     na model podłączonego radia. */
+  get _picksModel() {
+    return this._other || this._cat.source === "ours";
   }
 
   _model(file) {
@@ -428,9 +436,9 @@ class MeshSettingsOta extends LitElement {
     `;
   }
 
-  _segments(items, value, pick) {
+  _segments(items, value, pick, off = []) {
     return html`<div class="segments">
-      ${items.map(([id, label]) => html`<button class=${id === value ? "on" : ""} @click=${() => pick(id)}>${id === value ? "✓ " : ""}${label}</button>`)}
+      ${items.map(([id, label]) => html`<button class=${id === value ? "on" : ""} ?disabled=${off.includes(id)} @click=${() => pick(id)}>${id === value ? "✓ " : ""}${label}</button>`)}
     </div>`;
   }
 
@@ -461,7 +469,7 @@ class MeshSettingsOta extends LitElement {
     const version = (this._cat.file.match(/\d+\.\d+\.\d+/) || tag.match(/\d+\.\d+\.\d+/) || [""])[0];
     const number = (v) => (String(v).match(/(\d+)\.(\d+)\.(\d+)/) || []).slice(1).map(Number);
     // jak w aplikacji: po ręcznym wyborze modelu góra ekranu pokazuje wybrane urządzenie
-    const picked = this._channel === "local" ? "" : this._cat.file ? this._model(this._cat.file) : this._cat.model;
+    const picked = this._channel === "local" || !this._picksModel ? "" : this._cat.model;
     const manual = Boolean(picked) && this._norm(picked) !== this._norm(device.pio_env);
     const target = manual ? picked : device.pio_env;
     const shown = target ? deviceByTarget(target) : null;
@@ -526,21 +534,24 @@ class MeshSettingsOta extends LitElement {
     const files = this._status?.files || [];
     const local = this._channel === "local";
     const c = this._cat;
-    const models = [...new Set(c.files.map((f) => this._model(f.name)))];
-    const current = c.file ? this._model(c.file) : "";
+    const own = this._norm(this._status?.device?.pio_env);
+    const groups = local || !this._picksModel ? [] : deviceModels(this._other ? "" : deviceArchitecture(own));
+    const current = c.model || (this._other ? "" : own);
     const notes = this._versions.find((v) => v.name === c.version)?.notes;
     const tcp = this._status?.connection_type === "tcp";
     return html`
       ${this._header()}
       ${this._advanced ? this._renderAdvanced(busy) : ""}
-      ${this._segments([["stable", this._tx("Stabilna", "Stable")], ["alpha", "Alpha"], ["local", this._tx("Plik lokalny", "Local file")]], this._channel, (v) => this._setChannel(v))}
+      ${this._segments([["stable", this._tx("Stabilna", "Stable")], ["alpha", "Alpha"], ["local", this._tx("Plik lokalny", "Local file")]], c.source === "ours" && !local ? "stable" : this._channel,
+        (v) => this._setChannel(v), c.source === "ours" ? ["alpha"] : [])}
       ${this._segments([["original", this._tx("Oryginalne", "Original")], ["ours", this._tx("Nasze MT_SW", "Our MT_SW")]], local ? "" : c.source, (source) => {
-        if (local) this._channel = "stable";
+        if (local || source === "ours") this._channel = "stable";
         this._catalog({ source, version: "" });
       })}
       ${this._segments([[false, this._tx("Podłączone urządzenie", "Connected device")], [true, this._tx("Inne urządzenie", "Other device")]], this._other, (v) => {
         this._other = v;
         this._address = "";
+        this._catalog({ model: "" });
       })}
       ${this._other
         ? this._card(this._tx("Inne urządzenie", "Other device"), html`
@@ -571,22 +582,27 @@ class MeshSettingsOta extends LitElement {
             </label>`)}
           `
         : html`<div class="row two">
-            <label class="select">${this._tx("Model urządzenia", "Device model")}
+            ${this._picksModel ? html`<label class="select">${this._tx("Model urządzenia", "Device model")}
               <select ?disabled=${busy} @change=${(e) => {
-                const file = c.files.find((f) => this._model(f.name) === e.target.value)?.name || "";
-                this._cat = { ...c, model: this._norm(e.target.value), file };
+                const model = e.target.value;
+                const file = c.files.find((f) => this._norm(this._model(f.name)) === model)?.name || "";
+                this._cat = { ...c, model, file };
               }}>
-                <option value="">${this._tx("Wybierz model", "Pick a model")}</option>
-                ${models.map((m) => html`<option value=${m} ?selected=${m === current}>${m}</option>`)}
+                <option value="" ?selected=${!current}>${this._tx("Wybierz model", "Pick a model")}</option>
+                ${groups.map(([brand, list]) => html`<optgroup label=${brand}>
+                  ${list.map((m) => html`<option value=${m.target} ?selected=${m.target === current}>${m.name}</option>`)}
+                </optgroup>`)}
               </select>
-            </label>
+            </label>` : ""}
             <label class="select">${this._tx("Wersja firmware", "Firmware version")}
               <select ?disabled=${busy} @change=${(e) => this._catalog({ version: e.target.value })}>
                 ${this._versions.length ? "" : html`<option>${this._busy ? this._tx("Wczytywanie…", "Loading…") : "—"}</option>`}
                 ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${c.source === "ours" ? v.name : shortVersion(v.name)}</option>`)}
               </select>
             </label>
-          </div>`}
+          </div>
+          ${current || !this._picksModel ? (c.files.length && !c.file && !busy
+            ? html`<p class="help">${this._tx("W tej wersji nie ma pliku dla tego urządzenia.", "This version has no file for this device.")}</p>` : "") : ""}`}
       ${this._other ? "" : html`
         ${tcp
           ? this._card("", html`<p class="help">${this._tx("Kasowanie podczas aktualizacji jest niedostępne przy połączeniu przez sieć — usunęłoby Wi-Fi w radiu.",
