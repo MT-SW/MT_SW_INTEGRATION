@@ -8,6 +8,7 @@
  */
 
 import "./components.js";
+import { deviceImageUrl, deviceImageFailed, hasDeviceModel } from "./device-images.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { controlStyles } from "./styles.js";
 
@@ -116,6 +117,7 @@ class MeshSettingsOta extends LitElement {
       _busy: { type: String, state: true },
       _error: { type: String, state: true },
       _notice: { type: String, state: true },
+      _devicePicture: { state: true },
     };
   }
 
@@ -138,6 +140,7 @@ class MeshSettingsOta extends LitElement {
     this._busy = "";
     this._error = "";
     this._notice = "";
+    this._devicePicture = null;
     this._timer = null;
   }
 
@@ -467,7 +470,7 @@ class MeshSettingsOta extends LitElement {
           : this._tx(`Dostępna wersja ${version}`, `Version ${version} available`);
     }
     return html`<div class="card head">
-      <ha-icon icon="mdi:chip"></ha-icon>
+      ${this._renderDevicePicture(device)}
       <div class="name">${device.pio_env || device.model || "—"}</div>
       <div>Firmware ${device.firmware || "—"}</div>
       <div class="gold">${state}</div>
@@ -475,6 +478,25 @@ class MeshSettingsOta extends LitElement {
         ${this._tx("Zaawansowane", "Advanced")} ${this._advanced ? "▴" : "▾"}
       </button>
     </div>`;
+  }
+
+  /* Obrazek radia jak w szczegółach węzła i w aplikacji: kółko w kolorze węzła z lupką, dotknięcie powiększa. */
+  _renderDevicePicture(device) {
+    if (!hasDeviceModel(device.model)) {
+      return html`<ha-icon icon="mdi:chip"></ha-icon>`;
+    }
+    const enlarge = this._tx("Powiększ obrazek urządzenia", "Enlarge the device picture");
+    const id = Number(device.node_id) || 0;
+    return html`<button class="device-avatar" title=${enlarge} aria-label=${enlarge}
+        style="--node:rgb(${(id >>> 16) & 255},${(id >>> 8) & 255},${id & 255})"
+        @click=${() => { this._devicePicture = device.model; }}>
+        <img src=${deviceImageUrl(device.model)} alt=${device.model} @error=${deviceImageFailed} />
+        <ha-icon icon="mdi:magnify-plus-outline"></ha-icon>
+      </button>
+      ${this._devicePicture
+        ? html`<mesh-device-viewer .model=${this._devicePicture} .label=${this._tx("Zamknij", "Close")}
+            @close=${() => { this._devicePicture = null; }}></mesh-device-viewer>`
+        : ""}`;
   }
 
   _renderAdvanced(busy) {
@@ -634,6 +656,9 @@ class MeshSettingsOta extends LitElement {
       mesh-toggle { margin-bottom: 12px; }
       .head { text-align: center; }
       .head ha-icon { --mdc-icon-size: 48px; color: var(--secondary-text-color); }
+      .head .device-avatar { position: relative; display: block; margin: 0 auto 8px; width: 96px; height: 96px; padding: 14px; box-sizing: border-box; border: none; border-radius: 50%; background: color-mix(in srgb, var(--node) 50%, transparent); cursor: pointer; }
+      .device-avatar img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .head .device-avatar ha-icon { position: absolute; right: -2px; bottom: -2px; --mdc-icon-size: 18px; padding: 5px; border-radius: 50%; background: var(--card-background-color); color: var(--secondary-text-color); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
       .name { font-size: 22px; font-weight: 600; margin: 8px 0 2px; }
       .gold { color: var(--primary-color); font-weight: 600; margin-top: 4px; }
       .help { font-size: 13px; color: var(--secondary-text-color); }

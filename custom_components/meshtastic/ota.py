@@ -579,6 +579,7 @@ def _device(interface: Any) -> dict[str, Any]:
         "pio_env": getattr(info, "pio_env", "") or "",
         "firmware": getattr(metadata, "firmware_version", "") or "",
         "model": (node.get("user") or {}).get("hwModel", ""),
+        "node_id": node.get("num", 0),
     }
 
 
