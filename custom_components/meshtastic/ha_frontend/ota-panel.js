@@ -479,7 +479,7 @@ class MeshSettingsOta extends LitElement {
     return html`<div class="card head">
       ${this._renderDevicePicture(manual || this._other ? "" : device.model, shown)}
       <div class="name">${shown?.name || device.model || "—"}</div>
-      <div>Firmware ${running || "—"}</div>
+      <div>${this._tx("Wersja oprogramowania", "Firmware version")} ${running || "—"}</div>
       <div class="gold">${state}</div>
       <button class="link" @click=${() => { this._advanced = !this._advanced; }}>
         ${this._tx("Zaawansowane", "Advanced")} ${this._advanced ? "▴" : "▾"}
