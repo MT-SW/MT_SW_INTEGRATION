@@ -43,11 +43,17 @@ def get_nodes(entry: MeshtasticConfigEntry) -> typing.Mapping[int, typing.Mappin
     if not entry.runtime_data.coordinator.data:
         return {}
 
-    return {
-        node_num: node_info
-        for node_num, node_info in entry.runtime_data.coordinator.data.items()
-        if node_num in filter_node_nums or node_identity_key(node_num, node_info) in configured_identity_keys
-    }
+    # Ten sam węzeł bywa w bazie radia pod starym i nowym numerem. Encje powstają z tożsamości,
+    # więc bierzemy go raz (ten, który odzywał się ostatnio) — inaczej HA odrzuca duplikaty.
+    newest: dict[str, tuple[int, typing.Mapping[str, Any]]] = {}
+    for node_num, node_info in entry.runtime_data.coordinator.data.items():
+        identity_key = node_identity_key(node_num, node_info)
+        if node_num not in filter_node_nums and identity_key not in configured_identity_keys:
+            continue
+        kept = newest.get(identity_key)
+        if kept is None or (node_info.get("lastHeard") or 0) > (kept[1].get("lastHeard") or 0):
+            newest[identity_key] = (node_num, node_info)
+    return dict(newest.values())
 
 
 def preset_channel_name(lora: Any) -> str:

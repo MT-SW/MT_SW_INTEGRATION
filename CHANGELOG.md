@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Poprawione błędy w logu:** węzeł widziany pod starym i nowym numerem nie tworzy zdublowanych encji; przeładowanie integracji i aktualizacja panelu przy otwartej stronie nie zgłaszają już błędów.
 - **Usunięte pozorne ustawienia:** pola, których radio z MT_SW_FIRMWARE nie używa (wyjście JSON w MQTT, „Zawsze wskazuj północ”, potrójne kliknięcie, włącznik GPS zastąpiony trybem GPS, włącznik i źródło wejściowe wiadomości predefiniowanych). Strona „Ekran” widoczna tylko dla radia z ekranem dotykowym.
 - **Jeszcze bliżej aplikacji:** w Snifferze jeden wybór (wyłączony / radio / MQTT) z ostrzeżeniem; w czyszczeniu bazy kolejka jako plakietki; w Meshbeacon starsza wiadomość tekstowa; w konfiguracji urządzenia spis plików z pamięci radia; zakładki logów jak w aplikacji.
 - **Ustawienia jak w aplikacji:** Import i Eksport konfiguracji wprost na liście ustawień; Sniffer z ikonami zapisu, ustawień i kosza u góry; czyszczenie bazy węzłów z przełącznikami i suwakami; zakładki w Debugowaniu; w „Użytkowniku” ID węzła, model sprzętu i wiadomość statusu; w wiadomościach predefiniowanych brakujące zdarzenia enkodera i poprawione pola.
@@ -330,6 +331,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Log errors fixed:** a node seen under both its old and new number no longer creates duplicate entities; reloading the integration and updating the panel with the page open no longer report errors.
 - **Removed settings that did nothing:** fields a radio with MT_SW_FIRMWARE does not use (MQTT JSON output, “Always point north”, triple click, the GPS switch replaced by GPS mode, the canned message switch and input source). The “Screen” page shows only for a radio with a touch screen.
 - **Closer to the app:** one Sniffer source choice (off / radio / MQTT) with a warning; cleanup queue as node chips; legacy text message in Meshbeacon; radio file list in Device settings; log tabs like the app.
 - **Settings like the app:** Import and Export configuration right on the settings list; Sniffer with save, settings and delete icons on top; node database cleanup with switches and sliders; tabs in Debugging; node ID, hardware model and status message under “User”; missing encoder events and fixed fields in canned messages.
