@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Czas aktywności na liście węzłów:** szary dla węzłów niesłyszanych od 2 godzin lub dłużej.
 - **Obrazki urządzeń:** przełącznik w Funkcjach MT_SW (jak w aplikacji) — urządzenie w obudowie albo sama płytka (RAK4631, Heltec V3, T114).
 - **Panel po powrocie z tła:** dane pobierają się od nowa po powrocie do aplikacji lub przeglądarki, a gdy Home Assistant zostawi pusty ekran, strona odświeża się sama.
 - **Poprawione błędy w logu:** węzeł widziany pod starym i nowym numerem nie tworzy zdublowanych encji; przeładowanie integracji i aktualizacja panelu przy otwartej stronie nie zgłaszają już błędów.
@@ -333,6 +334,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Last heard in the node list:** grey for nodes not heard for 2 hours or more.
 - **Device pictures:** a switch in MT_SW features (as in the app) — the device in its case or the bare board (RAK4631, Heltec V3, T114).
 - **Panel after returning from the background:** data is loaded again when you come back to the app or browser, and if Home Assistant leaves a blank screen the page reloads itself.
 - **Log errors fixed:** a node seen under both its old and new number no longer creates duplicate entities; reloading the integration and updating the panel with the page open no longer report errors.

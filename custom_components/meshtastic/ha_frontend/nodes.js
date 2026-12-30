@@ -732,7 +732,7 @@ class MeshNodesTab extends LitElement {
           ${typeof node.latitude === "number" ? html`<ha-icon class="row-icon" icon="mdi:earth" title=${t(this.hass, "nodes.positioned_hint")}></ha-icon>` : ""}
           </div>
             <div class="sub-line">
-              <span class="heard" title=${this._absoluteTime(node.last_heard)}
+              <span class="heard ${node.is_gateway || node.last_heard > Date.now() / 1000 - 7200 ? "" : "old"}" title=${this._absoluteTime(node.last_heard)}
                 ><ha-icon icon="mdi:access-point"></ha-icon>${this._formatLastHeard(node.last_heard)}</span
               >
               ${node.uptime_seconds > 0
@@ -2936,6 +2936,7 @@ class MeshNodesTab extends LitElement {
         .head-main .name-line > :not(.name) { flex: none; }
         .sub-line { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
         .sub-line .heard { color: var(--primary-color); }
+        .sub-line .heard.old { color: var(--secondary-text-color); }
         .node-head .chip { font-size: 15px; padding: 7px 12px; min-width: 44px; text-align: center; }
         .node-desc { display: flex; align-items: center; font-size: 14px; font-weight: 500; }
         .stat-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; font-size: 13px; color: var(--secondary-text-color); }
