@@ -455,7 +455,39 @@ const DRAWING_OF_TARGET = {
 };
 const UNKNOWN = "unknown";
 
-const url = (name) => new URL(`./devices/${name}.svg`, import.meta.url).href;
+/* Jak w aplikacji: dla urządzeń narysowanych w obu wersjach pokazujemy obudowę (domyślnie) albo samą płytkę.
+   Wybór zapamiętany w tej przeglądarce. */
+const PICTURE_KEY = "mtsw-device-pictures";
+
+export function boardPictures() {
+  try {
+    return localStorage.getItem(PICTURE_KEY) === "board";
+  } catch (err) {
+    return false;
+  }
+}
+
+export function setBoardPictures(board) {
+  try {
+    localStorage.setItem(PICTURE_KEY, board ? "board" : "case");
+  } catch (err) {
+    console.warn("MT_SW: nie udało się zapisać wyboru obrazków urządzeń", err);
+  }
+  console.info("MT_SW: obrazki urządzeń", board ? "jako płytki" : "w obudowie");
+  window.dispatchEvent(new CustomEvent("mtsw-display-prefs"));
+}
+
+/* Który z dwóch rysunków jednego urządzenia; gdy mamy tylko jeden, zostaje on. */
+function chosenDrawing(name) {
+  const full = name.endsWith("-duzy") ? "-duzy" : "";
+  const board = name.slice(0, name.length - full.length).replace(/[-_]case$/, "");
+  const wanted = boardPictures() ? [board] : [`${board}-case`, `${board}_case`];
+  const found = wanted.find((n) => DRAWINGS.has(n));
+  if (!found) return name;
+  return full && DRAWINGS.has(`${found}-duzy`) ? `${found}-duzy` : found;
+}
+
+const url = (name) => new URL(`./devices/${chosenDrawing(name)}.svg`, import.meta.url).href;
 
 export const hasDeviceModel = (model) => Boolean(model) && model !== "UNSET";
 

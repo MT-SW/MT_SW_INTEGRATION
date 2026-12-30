@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Obrazki urządzeń:** przełącznik w Funkcjach MT_SW (jak w aplikacji) — urządzenie w obudowie albo sama płytka (RAK4631, Heltec V3, T114).
 - **Panel po powrocie z tła:** dane pobierają się od nowa po powrocie do aplikacji lub przeglądarki, a gdy Home Assistant zostawi pusty ekran, strona odświeża się sama.
 - **Poprawione błędy w logu:** węzeł widziany pod starym i nowym numerem nie tworzy zdublowanych encji; przeładowanie integracji i aktualizacja panelu przy otwartej stronie nie zgłaszają już błędów.
 - **Usunięte pozorne ustawienia:** pola, których radio z MT_SW_FIRMWARE nie używa (wyjście JSON w MQTT, „Zawsze wskazuj północ”, potrójne kliknięcie, włącznik GPS zastąpiony trybem GPS, włącznik i źródło wejściowe wiadomości predefiniowanych). Strona „Ekran” widoczna tylko dla radia z ekranem dotykowym.
@@ -332,6 +333,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Device pictures:** a switch in MT_SW features (as in the app) — the device in its case or the bare board (RAK4631, Heltec V3, T114).
 - **Panel after returning from the background:** data is loaded again when you come back to the app or browser, and if Home Assistant leaves a blank screen the page reloads itself.
 - **Log errors fixed:** a node seen under both its old and new number no longer creates duplicate entities; reloading the integration and updating the panel with the page open no longer report errors.
 - **Removed settings that did nothing:** fields a radio with MT_SW_FIRMWARE does not use (MQTT JSON output, “Always point north”, triple click, the GPS switch replaced by GPS mode, the canned message switch and input source). The “Screen” page shows only for a radio with a touch screen.

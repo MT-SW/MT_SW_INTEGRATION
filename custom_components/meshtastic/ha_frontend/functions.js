@@ -15,6 +15,7 @@ import "./report.js";
 import "./chat-settings.js";
 import "./keys-settings.js";
 import "./nodedb-panel.js";
+import "./device-picture-settings.js";
 
 /* page: podstrona tutaj; where: przejście (tab:, map: albo settings:).
    Działy i kolejność jak na ekranie „Funkcje MT_SW” w aplikacji. */
@@ -22,12 +23,14 @@ const STORAGE = { page: "storage", icon: "mdi:database", pl: ["Dane, logi i diag
 
 const NODEDB = { page: "nodedb", icon: "mdi:broom", pl: ["Wyczyść bazę węzłów", "Usuwanie starych i nieznanych węzłów z radia, także automatycznie"], en: ["Clean node database", "Removing old and unknown nodes from the radio, also automatically"] };
 
+const PICTURES = { page: "pictures", icon: "mdi:cube-outline", pl: ["Obrazki urządzeń", "W obudowie albo sama płytka"], en: ["Device pictures", "In a case or the bare board"] };
+
 const SECTIONS = [
   { pl: "Przełączniki", en: "Switches", rows: [
     { page: "messages", icon: "mdi:message-cog", pl: ["Wiadomości i kanały", "Obrazki, uzupełnianie z sieci, kto widzi klucze"], en: ["Messages and channels", "Images, filling in from the internet, who sees the keys"] },
     { page: "report", icon: "mdi:chart-bar", pl: ["Raport tygodniowy", "Podsumowanie sieci co tydzień"], en: ["Weekly report", "A summary of the network every week"] },
   ] },
-  { pl: "Wygląd, dane i asystent", en: "Look, data and assistant", rows: [STORAGE, NODEDB] },
+  { pl: "Wygląd, dane i asystent", en: "Look, data and assistant", rows: [PICTURES, STORAGE, NODEDB] },
   { pl: "Planowanie sieci", en: "Network planning", rows: [
     { where: "map:planner", icon: "mdi:map-marker-path", pl: ["Mesh Link Planer", "Łącze radiowe między dwoma punktami, na mapie"], en: ["Mesh Link Planner", "Radio link between two points, on the map"] },
     { where: "map:horizon", icon: "mdi:image-filter-hdr", pl: ["Panorama terenu", "Sylwetka terenu dookoła z węzłami"], en: ["Terrain panorama", "Skyline around you with nodes"] },
@@ -104,6 +107,8 @@ class MtswFunctionsTab extends LitElement {
         return html`<mesh-settings-chat .wsCommand=${this.wsCommand}></mesh-settings-chat>
           <mtsw-history-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-history-settings>
           <mesh-settings-keys .wsCommand=${this.wsCommand}></mesh-settings-keys>`;
+      case "pictures":
+        return html`<mtsw-device-pictures .hass=${this.hass}></mtsw-device-pictures>`;
       case "report":
         return html`<mtsw-report-settings .hass=${this.hass} .entryId=${this.entryId}></mtsw-report-settings>`;
       default:
