@@ -22,6 +22,8 @@ kafle `tile.openstreetmap.org`, bez klucza), a kafle są pobierane z `referrerPo
 Budowanie: `pnpm install`, zbudowanie `packages/sdk-kmp` (Gradle, JDK), potem w `apps/web`
 `vite build`; zawartość `apps/web/dist/` kopiuje się do `static/`.
 
+Po każdej przebudowie uruchom `python3 scripts/web_device_images.py`: wstawia nasze obrazki urządzeń (te same co w panelu, licencje w `static/devices/LICENSE.md`) zamiast obrazków wyjściowego klienta.
+
 Integracja wysyła pliki klienta z nagłówkami COOP/COEP (izolacja cross-origin),
 bo klient trzyma bazę w SQLite na OPFS. Bez izolacji działa dalej, tylko bez
 trwałej bazy.
@@ -47,6 +49,8 @@ Map: in the map component the `mapStyle` is inlined (standard OpenStreetMap map,
 
 Build: `pnpm install`, build `packages/sdk-kmp` (Gradle, JDK), then `vite build` in
 `apps/web`; copy `apps/web/dist/` into `static/`.
+
+After every rebuild run `python3 scripts/web_device_images.py`: it puts our device pictures (the same as in the panel, licences in `static/devices/LICENSE.md`) in place of the upstream ones.
 
 The integration serves the client files with COOP/COEP headers (cross-origin
 isolation) because the client keeps its database in SQLite on OPFS. Without
