@@ -269,11 +269,43 @@ export function deviceImageUrl(model, full = false) {
   return url(full && LARGE.has(name) ? `${name}-duzy` : name);
 }
 
+/* Cele spoza listy aplikacji, które są tą samą albo bliźniaczą płytką -> [nazwa, obrazek]. */
+const ALIASES = {
+  "heltec-v4-r8": ["Heltec V4 R8", "heltec_v4_r8_base"],
+  "feather-diy": ["Feather DIY", "diy"],
+  "radiomaster-900-bandit": ["RadioMaster 900 Bandit", "radiomaster_900_bandit_nano"],
+  "radiomaster-900-bandit-micro": ["RadioMaster 900 Bandit Micro", "radiomaster_900_bandit_nano"],
+  "rak4631-eth-gw": ["RAK4631 Ethernet", "rak4631"],
+  "t-deck-pro-v1-1": ["LILYGO T-Deck Pro", "tdeck_pro"],
+  "wio-sdk-wm1110": ["Wio WM1110 SDK", "wio-tracker-wm1110"],
+  "elecrow-adv1-43-50-70-v15": ["CrowPanel Advance 4.3/5.0/7.0", "crowpanel_5_0"],
+};
+
+/* Końcówki nazw, które oznaczają tylko inny ekran albo wariant tej samej płytki. */
+const VARIANT = /-(inkhud|tft|oled|eink)$/;
+
 /* Urządzenie po nazwie celu kompilacji, np. z nazwy pliku firmware: { name, image }. */
 export function deviceByTarget(target) {
-  const key = String(target || "").toLowerCase().replace(/_/g, "-");
-  const [name, image] = Object.hasOwn(BY_TARGET, key) ? BY_TARGET[key] : [target, ""];
-  return { name, image: url(image ? (LARGE.has(image) ? `${image}-duzy` : image) : UNKNOWN) };
+  let key = String(target || "").toLowerCase().replace(/_/g, "-");
+  const variants = [];
+  let found = null;
+  while (key) {
+    const entry = (Object.hasOwn(BY_TARGET, key) && BY_TARGET[key]) || (Object.hasOwn(ALIASES, key) && ALIASES[key]);
+    if (entry && entry[1]) {
+      found = entry;
+      break;
+    }
+    const variant = key.match(VARIANT);
+    if (!variant) break;
+    variants.unshift(variant[1]);
+    key = key.slice(0, variant.index);
+  }
+  if (!found) return { name: target, image: url(UNKNOWN) };
+  const [name, image] = found;
+  return {
+    name: variants.length ? `${name} (${variants.join(", ")})` : name,
+    image: url(LARGE.has(image) ? `${image}-duzy` : image),
+  };
 }
 
 export function deviceImageFailed(event) {
