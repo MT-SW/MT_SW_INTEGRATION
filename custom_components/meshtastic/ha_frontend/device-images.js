@@ -9,6 +9,7 @@
  */
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import { zoomAt, MIN_SCALE, MAX_SCALE } from "./image-viewer.js";
 
 /* model z radia (hwModel) -> nazwa pliku; z device_hardware.json aplikacji */
 const BY_MODEL = {
@@ -588,14 +589,20 @@ export function deviceImageFailed(event) {
   if (img.src !== fallback) img.src = fallback;
 }
 
-/* Obrazek na cały ekran jak w aplikacji; zamyka go dotknięcie, krzyżyk albo Escape. */
+const BUTTON_STEP = 1.5;
+const WHEEL_STEP = 1.2;
+
+/* Obrazek na cały ekran jak w aplikacji: powiększanie przyciskami, dwoma palcami i kółkiem myszy, przesuwanie
+   przeciąganiem. Zamyka go tylko krzyżyk albo Escape. */
 class MeshDeviceViewer extends LitElement {
   static get properties() {
-    return { model: { type: String }, target: { type: String }, label: { type: String } };
+    return { model: { type: String }, target: { type: String }, label: { type: String }, _view: { state: true } };
   }
 
   constructor() {
     super();
+    this._view = { scale: 1, x: 0, y: 0 };
+    this._pointers = new Map();
     this._onKey = (event) => {
       if (event.key === "Escape") this._close();
     };
@@ -615,20 +622,97 @@ class MeshDeviceViewer extends LitElement {
     this.dispatchEvent(new CustomEvent("close"));
   }
 
+  /* Punkt liczony od środka pola z obrazkiem. */
+  _fromCenter(clientX, clientY) {
+    const box = this.renderRoot.querySelector(".stage").getBoundingClientRect();
+    return { x: clientX - box.left - box.width / 2, y: clientY - box.top - box.height / 2 };
+  }
+
+  /* Zmiana wielkości wokół punktu i przesunięcie; obrazek nie ucieka poza pole. */
+  _move(factor, around = { x: 0, y: 0 }, pan = { x: 0, y: 0 }) {
+    const next = zoomAt(this._view, factor, around.x, around.y);
+    const stage = this.renderRoot.querySelector(".stage");
+    const maxX = (stage.clientWidth * (next.scale - 1)) / 2;
+    const maxY = (stage.clientHeight * (next.scale - 1)) / 2;
+    this._view = {
+      scale: next.scale,
+      x: Math.min(maxX, Math.max(-maxX, next.x + pan.x)),
+      y: Math.min(maxY, Math.max(-maxY, next.y + pan.y)),
+    };
+  }
+
+  _onWheel(event) {
+    event.preventDefault();
+    this._move(event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP, this._fromCenter(event.clientX, event.clientY));
+  }
+
+  _onPointerDown(event) {
+    this._pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  }
+
+  _onPointerMove(event) {
+    const previous = this._pointers.get(event.pointerId);
+    if (!previous) return;
+    const before = [...this._pointers.values()];
+    this._pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const after = [...this._pointers.values()];
+    if (after.length === 1) {
+      this._move(1, undefined, { x: event.clientX - previous.x, y: event.clientY - previous.y });
+    } else if (after.length === 2) {
+      const span = ([a, b]) => Math.hypot(a.x - b.x, a.y - b.y);
+      const middle = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const was = middle(before);
+      const now = middle(after);
+      if (span(before) > 0) {
+        this._move(span(after) / span(before), this._fromCenter(was.x, was.y), { x: now.x - was.x, y: now.y - was.y });
+      }
+    }
+  }
+
+  _onPointerUp(event) {
+    this._pointers.delete(event.pointerId);
+  }
+
   render() {
-    return html`<div class="shade" @click=${() => this._close()}>
-      <button aria-label=${this.label || ""} title=${this.label || ""}><ha-icon icon="mdi:close"></ha-icon></button>
-      <img src=${deviceImageUrl(this.model, true, this.target)} alt=${this.model || ""} @error=${deviceImageFailed} />
+    const { scale, x, y } = this._view;
+    const pl = (this.label || "").startsWith("Z");
+    const zoomIn = pl ? "Powiększ" : "Zoom in";
+    const zoomOut = pl ? "Pomniejsz" : "Zoom out";
+    return html`<div class="shade">
+      <button class="close" aria-label=${this.label || ""} title=${this.label || ""} @click=${() => this._close()}>
+        <ha-icon icon="mdi:close"></ha-icon>
+      </button>
+      <div class="stage" @wheel=${this._onWheel} @pointerdown=${this._onPointerDown} @pointermove=${this._onPointerMove}
+        @pointerup=${this._onPointerUp} @pointercancel=${this._onPointerUp}>
+        <!-- powiększamy rozmiar, nie samą klatkę, żeby rysunek został ostry -->
+        <img src=${deviceImageUrl(this.model, true, this.target)} alt=${this.model || ""} draggable="false"
+          style="width:${scale * 100}%;height:${scale * 100}%;transform:translate(calc(-50% + ${x}px), calc(-50% + ${y}px))"
+          @error=${deviceImageFailed} />
+      </div>
+      <div class="zoom">
+        <button aria-label=${zoomIn} title=${zoomIn} ?disabled=${scale >= MAX_SCALE} @click=${() => this._move(BUTTON_STEP)}>
+          <ha-icon icon="mdi:plus"></ha-icon>
+        </button>
+        <button aria-label=${zoomOut} title=${zoomOut} ?disabled=${scale <= MIN_SCALE} @click=${() => this._move(1 / BUTTON_STEP)}>
+          <ha-icon icon="mdi:minus"></ha-icon>
+        </button>
+      </div>
     </div>`;
   }
 
   static get styles() {
     return css`
       .shade { position: fixed; inset: 0; z-index: 1600; box-sizing: border-box; background: var(--card-background-color);
-        padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); cursor: pointer; }
-      img { display: block; width: 100%; height: 100%; object-fit: contain; }
-      button { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; width: 40px; height: 40px;
-        border: none; border-radius: 50%; background: none; color: var(--primary-text-color); cursor: pointer; }
+        padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+      .stage { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
+      img { position: absolute; left: 50%; top: 50%; max-width: none; object-fit: contain; pointer-events: none; }
+      button { width: 40px; height: 40px; border: none; border-radius: 50%; background: var(--secondary-background-color);
+        color: var(--primary-text-color); cursor: pointer; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      .close { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; }
+      .zoom { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex;
+        flex-direction: column; gap: 8px; }
     `;
   }
 }
