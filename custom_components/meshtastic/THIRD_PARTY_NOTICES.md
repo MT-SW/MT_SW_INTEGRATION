@@ -222,3 +222,12 @@ SOFTWARE.
 
 Dodatek przy instalacji pobiera oficjalny obraz z programem `meshtasticd` i plikami ustawień radii (GPL-3.0-or-later, tekst: `LICENSES/GPL-3.0.txt`; kod: https://github.com/meshtastic/firmware/tree/54e0d8d0ab2ff56b3a9ce967e53f79e49af560fb oraz próbna 2.8.4: https://github.com/meshtastic/firmware/tree/518d1da). Nie ma go w tym repozytorium. Pozostałe składniki: `mt_sw_radio_usb/NOTICE.md`.
 Both 2.7.26 and the trial 2.8.4 (https://github.com/meshtastic/firmware/tree/518d1da) are included. The app downloads the official image with `meshtasticd` and its radio profiles (GPL-3.0-or-later) during installation; it is not stored in this repository. Other components: `mt_sw_radio_usb/NOTICE.md`.
+
+## Obrazki urządzeń / Device pictures (`ha_frontend/devices/`)
+
+Nie są na licencji MIT. / Not covered by the MIT licence. Szczegóły / Details: `ha_frontend/devices/LICENSE.md`.
+
+- Własne rysunki MT_SW / Our own drawings: GPL-3.0-or-later, Copyright (c) 2026 MT_SW (`LICENSES/GPL-3.0.txt`).
+- `seeed-sensecap-indicator.svg`: na podstawie modelu Seeed Studio / based on a Seeed Studio model, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+- `m5stack_cardputer.svg`: na podstawie modelu M5Stack / based on an M5Stack model, MIT, Copyright (c) 2021 M5Stack (`ha_frontend/devices/LICENSE-M5Stack.txt`).
+- Kształty liter / Letter shapes: Roboto (Apache-2.0).

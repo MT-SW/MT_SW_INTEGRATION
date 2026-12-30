@@ -14,6 +14,7 @@
 
 import { PL } from "./pl-settings.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
+import { deviceImageUrl, deviceImageFailed, hasDeviceImage, hasDeviceModel } from "./device-images.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatUptime, formatRelative, formatHops } from "./i18n.js";
 import { viaInfo, relayLabel, relayNodes, signalInfo } from "./hops.js";
@@ -130,6 +131,7 @@ class MeshNodesTab extends LitElement {
       _selectedTs: { type: Number },
       _mtsw: { type: Boolean },
       _screen: { state: true },
+      _devicePicture: { state: true },
       _expanded: { state: true },
       _neighborWindow: { state: true },
       _meshView: { state: true },
@@ -758,7 +760,9 @@ class MeshNodesTab extends LitElement {
           : ""}
         ${this._renderExtraLine(node)}
         <div class="node-foot">
-          <span><ha-icon icon="mdi:radio-handheld"></ha-icon>${node.hw_model || "—"}</span>
+          <span>${hasDeviceImage(node.hw_model)
+            ? html`<img class="device-thumb" src=${deviceImageUrl(node.hw_model)} alt="" loading="lazy" decoding="async" @error=${deviceImageFailed} />`
+            : html`<ha-icon icon="mdi:radio-handheld"></ha-icon>`}${node.hw_model || "—"}</span>
           <span><ha-icon icon="mdi:account-outline"></ha-icon>${this._roleName(node.role)}</span>
           <span class="hex"><ha-icon icon="mdi:fingerprint"></ha-icon>${node.node_hex}</span>
         </div>
@@ -1242,6 +1246,7 @@ class MeshNodesTab extends LitElement {
      bramka -> przeskok -> ... -> cel. SNR dotyczy odcinków, więc jest ich
      o jeden mniej niż węzłów; wartości są w czwartych częściach decybela. */
   _closeDetail() {
+    this._devicePicture = null;
     this._detail = null;
     this._manage = null;
     this._traceroute = null;
@@ -2104,6 +2109,21 @@ class MeshNodesTab extends LitElement {
     return (String(this.firmware || "").match(/\d+\.\d+\.\d+/) || [""])[0];
   }
 
+  /* Jak w aplikacji: obrazek w kółku w kolorze węzła z lupką; dotknięcie powiększa. */
+  _renderDevice(node) {
+    const pl = (this.hass.language || "").startsWith("pl");
+    const enlarge = pl ? "Powiększ obrazek urządzenia" : "Enlarge the device picture";
+    return html`<div class="field wide device">
+      <button class="device-avatar" title=${enlarge} aria-label=${enlarge}
+        style="--node:rgb(${(node.node_id >>> 16) & 255},${(node.node_id >>> 8) & 255},${node.node_id & 255})"
+        @click=${() => { this._devicePicture = node.hw_model; }}>
+        <img src=${deviceImageUrl(node.hw_model)} alt=${node.hw_model} @error=${deviceImageFailed} />
+        <ha-icon icon="mdi:magnify-plus-outline"></ha-icon>
+      </button>
+      <span><small>${t(this.hass, "radio.hw_model")}</small><b>${node.hw_model}</b></span>
+    </div>`;
+  }
+
   _renderDetail() {
     const node = this._current();
     if (node?.is_gateway) this._loadLatestFirmware();
@@ -2121,6 +2141,10 @@ class MeshNodesTab extends LitElement {
     const admin = this.hass.user && this.hass.user.is_admin;
 
     return html`
+      ${this._devicePicture
+        ? html`<mesh-device-viewer .model=${this._devicePicture} .label=${pl ? "Zamknij" : "Close"}
+            @close=${() => { this._devicePicture = null; }}></mesh-device-viewer>`
+        : ""}
       <div class="scrim detail" @click=${() => this._closeDetail()}>
         <div class="dialog node-detail ${this._screen ? "with-screen" : ""}" @click=${(e) => e.stopPropagation()}>
           ${this._renderScreen(node)}
@@ -2136,7 +2160,9 @@ class MeshNodesTab extends LitElement {
             <section class="sec">
               <h3>${pl ? "Szczegóły" : "Details"}</h3>
               <div class="fields">
-                ${field("mdi:radio-handheld", t(this.hass, "radio.hw_model"), node.hw_model, true)}
+                ${hasDeviceModel(node.hw_model)
+                  ? this._renderDevice(node)
+                  : field("mdi:radio-handheld", t(this.hass, "radio.hw_model"), node.hw_model, true)}
                 ${field("mdi:account-outline", pl ? "Krótka nazwa" : "Short name", node.short_name)}
                 ${field("mdi:account-cog-outline", t(this.hass, "radio.role"), this._roleName(node.role))}
                 ${field("mdi:text", t(this.hass, "nodes.status_message"), this._statusText(node), true)}
@@ -2925,6 +2951,12 @@ class MeshNodesTab extends LitElement {
         .stat-row.signal { justify-content: flex-start; gap: 4px 40px; }
         .stat-row.packets { justify-content: flex-end; font-size: 12px; }
         .node-foot ha-icon { --mdc-icon-size: 14px; }
+        .device-thumb { width: 18px; height: 18px; object-fit: contain; vertical-align: middle; margin-right: 2px; }
+        .field.device { flex-direction: row; align-items: center; gap: 16px; }
+        .field.device > span { display: flex; flex-direction: column; min-width: 0; }
+        .device-avatar { position: relative; flex: none; width: 80px; height: 80px; padding: 12px; box-sizing: border-box; border: none; border-radius: 50%; background: color-mix(in srgb, var(--node) 50%, transparent); cursor: pointer; }
+        .device-avatar img { display: block; width: 100%; height: 100%; object-fit: contain; }
+        .device-avatar ha-icon { position: absolute; right: -2px; bottom: -2px; --mdc-icon-size: 18px; padding: 5px; border-radius: 50%; background: var(--card-background-color); color: var(--secondary-text-color); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
         .dialog.node-detail { width: min(720px, 100%); max-height: 92vh; border-radius: 24px; background: var(--primary-background-color, var(--card-background-color)); }
         .node-detail .dialog-header { gap: 10px; justify-content: flex-start; }
         .node-detail .title { flex: 1; display: flex; flex-direction: column; font-size: 20px; min-width: 0; }
