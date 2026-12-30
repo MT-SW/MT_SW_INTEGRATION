@@ -466,15 +466,17 @@ class MeshSettingsOta extends LitElement {
     const target = manual ? picked : device.pio_env;
     const shown = target ? deviceByTarget(target) : null;
     const running = device.firmware ? shortVersion(device.firmware) : "";
+    // nasze wydanie nazywamy jak na liście, np. „v2(2.8.2)”; porównujemy po trzech liczbach
+    const label = this._cat.source === "ours" ? this._cat.version : version;
     let state = "";
     if (this._channel === "local") state = this._tx("Źródło: Plik lokalny", "Source: Local file");
     else if (version && running) {
       const [mine, theirs] = [number(running), number(version)];
       const diff = mine.map((n, i) => (theirs[i] || 0) - n).find((d) => d) || 0;
       state = diff < 0
-        ? this._tx(`Wersja ${version} jest starsza niż to oprogramowanie`, `Version ${version} is older than this firmware`)
+        ? this._tx(`Wersja ${label} jest starsza niż to oprogramowanie`, `Version ${label} is older than this firmware`)
         : version === running ? this._tx("Masz tę wersję", "You have this version")
-          : this._tx(`Dostępna wersja ${version}`, `Version ${version} available`);
+          : this._tx(`Dostępna wersja ${label}`, `Version ${label} available`);
     }
     return html`<div class="card head">
       ${this._renderDevicePicture(manual || this._other ? "" : device.model, shown)}
@@ -581,7 +583,7 @@ class MeshSettingsOta extends LitElement {
             <label class="select">${this._tx("Wersja firmware", "Firmware version")}
               <select ?disabled=${busy} @change=${(e) => this._catalog({ version: e.target.value })}>
                 ${this._versions.length ? "" : html`<option>${this._busy ? this._tx("Wczytywanie…", "Loading…") : "—"}</option>`}
-                ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${shortVersion(v.name)}</option>`)}
+                ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${c.source === "ours" ? v.name : shortVersion(v.name)}</option>`)}
               </select>
             </label>
           </div>`}
