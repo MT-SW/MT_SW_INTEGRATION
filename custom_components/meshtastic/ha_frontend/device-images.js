@@ -710,10 +710,10 @@ class MeshDeviceViewer extends LitElement {
       button { border: none; background: transparent; color: var(--primary-text-color); font: inherit; cursor: pointer; }
       button:disabled { opacity: 0.4; cursor: default; }
       .close { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; width: 40px; height: 40px; padding: 0; }
-      /* te same przyciski co na mapie */
-      .zoom { position: absolute; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex;
+      /* kształt jak na mapie, tło żółtawe i dalej od brzegu, żeby było je widać na telefonie */
+      .zoom { position: absolute; right: 28px; bottom: calc(48px + env(safe-area-inset-bottom, 0px)); display: flex;
         flex-direction: column; padding: 3px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-        background: color-mix(in srgb, var(--card-background-color, #fff) 82%, transparent); }
+        background: color-mix(in srgb, var(--primary-color) 40%, var(--card-background-color, #fff)); }
       .zoom button { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; font-weight: 700; line-height: 44px; }
     `;
   }
