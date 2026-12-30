@@ -95,6 +95,9 @@ const TEXT = {
   },
 };
 
+/* Sam numer z trzech liczb, bez dopisków; nazwa bez numeru zostaje, jaka jest. */
+const shortVersion = (v) => (String(v || "").match(/\d+\.\d+\.\d+/) || [String(v || "").replace("firmware-", "")])[0];
+
 class MeshSettingsOta extends LitElement {
   static get properties() {
     return {
@@ -455,14 +458,14 @@ class MeshSettingsOta extends LitElement {
     const device = this._status?.device || {};
     // wydania mają nazwy typu „v2”, więc numer bierzemy z nazwy pliku dla modelu
     const tag = this._cat.version.replace("firmware-", "");
-    const version = (this._cat.file.match(/\d+\.\d+\.\d+(\.[0-9a-f]+)?/) || tag.match(/\d+\.\d+\.\d+(\.[0-9a-f]+)?/) || [""])[0];
+    const version = (this._cat.file.match(/\d+\.\d+\.\d+/) || tag.match(/\d+\.\d+\.\d+/) || [""])[0];
     const number = (v) => (String(v).match(/(\d+)\.(\d+)\.(\d+)/) || []).slice(1).map(Number);
     // jak w aplikacji: po ręcznym wyborze modelu góra ekranu pokazuje wybrane urządzenie
     const picked = this._channel === "local" ? "" : this._cat.file ? this._model(this._cat.file) : this._cat.model;
     const manual = Boolean(picked) && this._norm(picked) !== this._norm(device.pio_env);
     const target = manual ? picked : device.pio_env;
     const shown = target ? deviceByTarget(target) : null;
-    const running = this._other ? "" : device.firmware;
+    const running = device.firmware ? shortVersion(device.firmware) : "";
     let state = "";
     if (this._channel === "local") state = this._tx("Źródło: Plik lokalny", "Source: Local file");
     else if (version && running) {
@@ -578,7 +581,7 @@ class MeshSettingsOta extends LitElement {
             <label class="select">${this._tx("Wersja firmware", "Firmware version")}
               <select ?disabled=${busy} @change=${(e) => this._catalog({ version: e.target.value })}>
                 ${this._versions.length ? "" : html`<option>${this._busy ? this._tx("Wczytywanie…", "Loading…") : "—"}</option>`}
-                ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${v.name.replace("firmware-", "")}</option>`)}
+                ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${shortVersion(v.name)}</option>`)}
               </select>
             </label>
           </div>`}

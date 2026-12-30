@@ -2062,7 +2062,7 @@ class MeshNodesTab extends LitElement {
       <div class="fields">
         ${/mtsw/i.test(version) ? field("mdi:source-fork", pl ? "Edycja firmware" : "Firmware edition", "MT_SW_FIRMWARE", true) : ""}
         ${field("mdi:chip", pl ? "Obecnie zainstalowana wersja" : "Installed version", version, true)}
-        ${this._latestFirmware ? field("mdi:update", pl ? "Ostatnia wydana wersja MT_SW_FIRMWARE" : "Latest MT_SW_FIRMWARE release", this._latestFirmware, true) : ""}
+        ${this._latestFirmware ? field("mdi:update", pl ? "Ostatnia wydana wersja MT_SW_FIRMWARE" : "Latest MT_SW_FIRMWARE release", (this._latestFirmware.match(/\d+\.\d+\.\d+/) || [this._latestFirmware])[0], true) : ""}
       </div>
     </section>`;
   }
