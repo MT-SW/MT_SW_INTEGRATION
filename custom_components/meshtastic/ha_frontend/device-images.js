@@ -692,10 +692,10 @@ class MeshDeviceViewer extends LitElement {
       </div>
       <div class="zoom">
         <button aria-label=${zoomIn} title=${zoomIn} ?disabled=${scale >= MAX_SCALE} @click=${() => this._move(BUTTON_STEP)}>
-          <ha-icon icon="mdi:plus"></ha-icon>
+          +
         </button>
         <button aria-label=${zoomOut} title=${zoomOut} ?disabled=${scale <= MIN_SCALE} @click=${() => this._move(1 / BUTTON_STEP)}>
-          <ha-icon icon="mdi:minus"></ha-icon>
+          −
         </button>
       </div>
     </div>`;
@@ -707,12 +707,14 @@ class MeshDeviceViewer extends LitElement {
         padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
       .stage { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
       img { position: absolute; left: 50%; top: 50%; max-width: none; object-fit: contain; pointer-events: none; }
-      button { width: 40px; height: 40px; border: none; border-radius: 50%; background: var(--secondary-background-color);
-        color: var(--primary-text-color); cursor: pointer; }
+      button { border: none; background: transparent; color: var(--primary-text-color); font: inherit; cursor: pointer; }
       button:disabled { opacity: 0.4; cursor: default; }
-      .close { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; }
-      .zoom { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex;
-        flex-direction: column; gap: 8px; }
+      .close { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; width: 40px; height: 40px; padding: 0; }
+      /* te same przyciski co na mapie */
+      .zoom { position: absolute; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex;
+        flex-direction: column; padding: 3px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        background: color-mix(in srgb, var(--card-background-color, #fff) 82%, transparent); }
+      .zoom button { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; font-weight: 700; line-height: 44px; }
     `;
   }
 }
