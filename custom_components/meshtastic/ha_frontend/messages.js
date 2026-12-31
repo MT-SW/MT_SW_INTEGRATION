@@ -1264,7 +1264,7 @@ class MeshMessagesTab extends LitElement {
               this._info = { id: message.id, ts: message.ts };
             }}
           >
-            ${message.direction === "out" ? this._renderAck(message) : this._renderDiagnostics(conversation, message)}
+            ${message.direction === "out" && !message.internet ? this._renderAck(message) : this._renderDiagnostics(conversation, message)}
           </div>
         </div>
         </div>
