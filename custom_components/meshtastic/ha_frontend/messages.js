@@ -436,7 +436,7 @@ class MeshMessagesTab extends LitElement {
     const name = own ? this._mentionName(message.from) || t(this.hass, "messages.you") : message.from_name || this._nodeName(message.from);
     const when = new Date(message.ts).toLocaleTimeString(this.hass.language, { hour: "2-digit", minute: "2-digit" });
     return html`<div class="sender">
-      ${this._renderChip(message.from)}
+      ${this._renderChip(message.from, true)}
       <span class="sender-name">${name}</span>
       <span class="when" title=${new Date(message.ts).toLocaleString(this.hass.language)}>${when}</span>
       ${!own && conversation.kind === "channel" && isMuted(this._mutes, this._senderMuteKey(conversation, message))
@@ -610,7 +610,7 @@ class MeshMessagesTab extends LitElement {
     const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
     const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
     const node = (this.nodes || []).find((n) => n.node_id === num);
-    if (clickable) {
+    if (clickable && node) {
       return html`<button class="chip link" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}"
         title=${node?.long_name || ""} @click=${(e) => openNode(e, num)}>${node?.short_name || num.toString(16).padStart(8, "0").slice(-4)}</button>`;
     }
@@ -1732,8 +1732,8 @@ class MeshMessagesTab extends LitElement {
   }
 
   /* Plakietka jak na liście czatów w aplikacji: numer kanału albo krótka nazwa węzła. */
-  _renderBadge(conversation) {
-    if (conversation.kind !== "channel") return this._renderChip(conversation.key.slice(3));
+  _renderBadge(conversation, clickable = false) {
+    if (conversation.kind !== "channel") return this._renderChip(conversation.key.slice(3), clickable);
     return html`<span class="chip index ${conversation.channelIndex ? "other" : ""}">${conversation.channelIndex}</span>`;
   }
 
@@ -1831,7 +1831,7 @@ class MeshMessagesTab extends LitElement {
       <button class="pane-back" title=${pl ? "Czaty" : "Chats"} @click=${() => { this._open = false; this._bar = null; }}>
         <ha-icon icon="mdi:arrow-left"></ha-icon>
       </button>
-      ${this._renderBadge(conversation)} ${this._renderLock(conversation)}
+      ${this._renderBadge(conversation, true)} ${this._renderLock(conversation)}
       <span class="pane-title">${conversation.name}</span>
       <button title=${t(this.hass, "messages.search")} @click=${() => this._toggleSearch(conversation)}>
         <ha-icon icon="mdi:magnify"></ha-icon>
@@ -2130,6 +2130,8 @@ class MeshMessagesTab extends LitElement {
         .pane-header button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: none; border-radius: 50%; background: none; color: var(--primary-text-color); cursor: pointer; }
         .pane-title { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .pane-header .pane-back { display: none; }
+        .pane-header button.chip.link { width: 4em; height: auto; display: inline-block; border-radius: 12px; }
+        button.chip.link { border: none; cursor: pointer; font-family: inherit; }
 
         /* Telefon jak aplikacja: najpierw lista czatów, po dotknięciu sama rozmowa. */
         @media (max-width: 700px) {
@@ -2141,7 +2143,7 @@ class MeshMessagesTab extends LitElement {
           .pane-header .pane-back { display: grid; }
           .pane-header { gap: 4px; padding: 6px 4px; }
           .pane-header button { width: 36px; height: 36px; }
-          .pane-header .chip { display: none; }
+          .pane-header .chip, .pane-header button.chip.link { display: none; }
         }
 
         .pane {
