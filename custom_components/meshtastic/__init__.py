@@ -131,6 +131,7 @@ _filter_apply_in_progress: set[str] = set()
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    await debug_logs.async_restore_debug_capture(hass)
     component = hass.data[DATA_COMPONENT] = EntityComponent[MeshtasticEntity](LOGGER, DOMAIN, hass, SCAN_INTERVAL)
 
     await component.async_setup(config)

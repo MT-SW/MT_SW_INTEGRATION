@@ -35,6 +35,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
+from homeassistant.helpers.storage import Store
 from homeassistant.components import websocket_api
 
 from .const import CONF_CONNECTION_TYPE, DOMAIN, ConnectionType
@@ -368,6 +369,24 @@ class _BufferHandler(logging.Handler):
 _active_entries: set[str] = set()
 _handler: _BufferHandler | None = None
 _previous_logger_level: int | None = None  # ustawione, gdy włączyliśmy zbieranie DEBUG
+# wybór przełącznika w panelu; pamiętany, żeby po restarcie log debugowania był od samego startu
+_debug_wanted = False
+
+
+def _capture_store(hass: HomeAssistant) -> Store:
+    return Store(hass, 1, "meshtastic.debug_capture")
+
+
+async def async_restore_debug_capture(hass: HomeAssistant) -> None:
+    """Przed uruchomieniem wpisów: włącz DEBUG, jeśli był włączony przed restartem."""
+    global _debug_wanted  # noqa: PLW0603
+    try:
+        _debug_wanted = bool((await _capture_store(hass).async_load() or {}).get("enabled"))
+    except Exception:  # noqa: BLE001
+        _LOGGER.warning("Could not load the debug log switch", exc_info=True)
+        return
+    if _debug_wanted:
+        set_debug_capture(enabled=True)
 
 
 def _strip_stale_handlers(logger: logging.Logger) -> None:
@@ -380,6 +399,8 @@ def _strip_stale_handlers(logger: logging.Logger) -> None:
 def _install_integration_handler(entry_id: str) -> None:
     global _handler  # noqa: PLW0603
     _active_entries.add(entry_id)
+    if _debug_wanted:
+        set_debug_capture(enabled=True)
     logger = logging.getLogger(ROOT_LOGGER_NAME)
     if _handler is not None and _handler in logger.handlers:
         return
@@ -623,7 +644,10 @@ async def ws_debug_logs_firmware_api(hass: HomeAssistant, connection: websocket_
 @websocket_api.async_response
 async def ws_debug_logs_capture_debug(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Zbieraj w logu integracji także poziom DEBUG."""
+    global _debug_wanted  # noqa: PLW0603
+    _debug_wanted = msg["enabled"]
     set_debug_capture(enabled=msg["enabled"])
+    await _capture_store(hass).async_save({"enabled": _debug_wanted})
     connection.send_result(msg["id"], _integration_status())
 
 

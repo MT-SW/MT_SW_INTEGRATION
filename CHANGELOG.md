@@ -11,6 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 - **Radio na USB:** przy dodawaniu można wgrać własne oprogramowanie (program na Linuksa); dodatek 1.0.8.
+- **Logi debugowania:** przełącznik w panelu zostaje włączony po restarcie, więc log obejmuje także start integracji.
 - **Po restarcie:** bateria, napięcie, zajętość kanału i inne odczyty pokazują ostatnią wartość; jeśli przez 3 godziny nie przyjdą nowe, znikają.
 - **Przełączanie urządzenia:** zakładka wczytuje się od nowa; wcześniej np. Ustawienia mogły pokazywać poprzednie urządzenie, a zapisać w nowym.
 - **Kilka urządzeń:** wykresy na karcie Radio pokazują dane właściwego urządzenia i wypełniają się także, gdy nie zbierasz dla niego żadnych węzłów.
@@ -347,6 +348,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 - **USB radio:** you can upload your own firmware (a Linux program) when adding it; add-on 1.0.8.
+- **Debug logs:** the switch in the panel stays on after a restart, so the log covers the integration start.
 - **After a restart:** battery, voltage, channel usage and other readings show the last value; if nothing new arrives within 3 hours they disappear.
 - **Switching devices:** the tab reloads; before, Settings could show the previous device and save to the new one.
 - **Several devices:** charts on the Radio tab show each device's own data and fill in even when you collect no nodes for it.
