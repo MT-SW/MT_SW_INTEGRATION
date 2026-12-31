@@ -11,7 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 - **Radio na USB:** przy dodawaniu można wgrać własne oprogramowanie (program na Linuksa); dodatek 1.0.8.
-- **Dwa radia:** wykresy na karcie Radio pokazują dane właściwego radia (wcześniej obie karty rysowały to samo).
+- **Dwa radia:** wykresy na karcie Radio pokazują dane właściwego radia i wypełniają się także, gdy dla radia nie zbierasz żadnych urządzeń.
 - **Plakietki węzłów klikalne:** nadawcy wiadomości, przekaźniki („przez”) i węzły, które odebrały wiadomość, otwierają szczegóły węzła; w wiadomościach „przez” zamiast „via”.
 - **Telefon:** po powrocie do panelu na iPhonie powiększony ekran sam wraca do normalnego; zawieszone odświeżanie po powrocie z tła samo rusza od nowa.
 - **Plakietki i skoki:** węższe plakietki węzłów, a przy skokach w wiadomościach króliczek, ten sam co na liście węzłów.
@@ -345,7 +345,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 - **USB radio:** you can upload your own firmware (a Linux program) when adding it; add-on 1.0.8.
-- **Two radios:** charts on the Radio tab show each radio's own data (both cards used to draw the same one).
+- **Two radios:** charts on the Radio tab show each radio's own data and fill in even when you collect no devices for that radio.
 - **Clickable node badges:** sender, relay and receiving-node badges open the node details.
 - **Phone:** an enlarged screen on iPhone returns to normal when you come back, and a stuck refresh after returning from the background restarts by itself.
 - **Badges and hops:** narrower node badges and the same rabbit as in the node list for hops in messages.

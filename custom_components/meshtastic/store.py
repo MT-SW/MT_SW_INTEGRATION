@@ -164,6 +164,8 @@ _MERGED_FIELD_MAX_AGE_MS = 24 * 3600 * 1000
 # SENT < ACK: późne niejawne potwierdzenie nie zdejmuje potwierdzenia adresata
 _ACK_RANK = {"SENT": 1, "ACK": 2, "NAK": 2}
 MAX_RELAYS_PER_MESSAGE = 20
+# starszy odczyt z radia nie trafia już na wykres jako bieżący
+_SAMPLE_MAX_AGE_MS = 3600 * 1000
 
 _STORES: dict[str, PanelStore] = {}
 
@@ -1588,10 +1590,15 @@ class PanelStore:
 
     @callback
     def _sample_gateway(self, _now: Any = None) -> None:
-        """Dopisz próbkę telemetrii bramki z danych koordynatora."""
+        """
+        Dopisz próbkę telemetrii bramki do wykresów na karcie Radio.
+
+        Panel nie zależy od zbierania danych: koordynator ma tylko węzły wybrane do zbierania, więc bez
+        nich (np. drugie radio) wykresy były puste. Bierzemy więc to, co przyszło z samego radia.
+        """
         self._sync_gateway_position()
         data = getattr(self._entry, "runtime_data", None)
-        if data is None or not data.coordinator.data:
+        if data is None:
             return
 
         gateway_node = data.gateway_node or {}
@@ -1599,12 +1606,19 @@ class PanelStore:
         if node_id is None:
             return
 
-        node_data = data.coordinator.data.get(node_id) or {}
-        device_metrics = node_data.get("deviceMetrics") or {}
-        local_stats = {
-            **(node_data.get("localStats") or {}),
-            **(node_data.get("localStatsExtended") or {}),
-        }
+        node_data = (data.coordinator.data or {}).get(node_id) or {}
+        saved = self._node_state.get(str(node_id), {}).get("telemetry", {})
+        oldest = _now_ms() - _SAMPLE_MAX_AGE_MS
+
+        def current(key: str) -> dict[str, Any]:
+            entry = saved.get(key) or {}
+            if entry.get("ts", 0) >= oldest:
+                return entry.get("data") or {}
+            return node_data.get(key) or {}
+
+        local_stats = {**current("localStats"), **current("localStatsExtended")}
+        # zajętość kanału i pasma są też w LocalStats, gdy radio nie przysłało metryk urządzenia
+        device_metrics = {**local_stats, **current("deviceMetrics")}
 
         point: dict[str, Any] = {"ts": _now_ms()}
         for key, source, field in (
