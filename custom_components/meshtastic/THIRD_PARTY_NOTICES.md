@@ -231,7 +231,3 @@ Nie są na licencji MIT. / Not covered by the MIT licence. Szczegóły / Details
 - `seeed-sensecap-indicator.svg`: na podstawie modelu Seeed Studio / based on a Seeed Studio model, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 - `m5stack_cardputer.svg`: na podstawie modelu M5Stack / based on an M5Stack model, MIT, Copyright (c) 2021 M5Stack (`ha_frontend/devices/LICENSE-M5Stack.txt`).
 - Kształty liter / Letter shapes: Roboto (Apache-2.0).
-
-## Material Symbols — cruelty_free (ikona skoków / hop icon)
-
-Copyright Google LLC, Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). `ha_frontend/messages.js`.

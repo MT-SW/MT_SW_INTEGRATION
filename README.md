@@ -393,7 +393,6 @@ MT_SW jest darmowe i tworzy je społeczność, po godzinach. Jeśli chcesz pomó
 - Daring-Designs/meshtastic-ui-ha (MIT) — z tego projektu pochodzi zakładka Ustawienia; pozostałe zakładki panelu są własne
 - „Uzupełnij z sieci” czyta (tylko na życzenie) publiczne strony: MeshView, lorastats.pl, MeshMap (meshtastic.liamcottle.net), PotatoMesh. Działa jak w aplikacji MT_SW; kod jest własny.
 - Dodatek MT_SW_Radio_USB powstał na podstawie [bruschill/ha-meshtasticd](https://github.com/bruschill/ha-meshtasticd) (MIT); przy instalacji pobiera program `meshtasticd` (GPL-3.0)
-- Ikona skoków (króliczek): Material Symbols „cruelty_free” od Google (Apache-2.0)
 - Kody QR tworzy biblioteka [segno](https://github.com/heuer/segno) (BSD-3-Clause), instalowana przez Home Assistanta; działa lokalnie
 - Obrazki urządzeń: własne rysunki MT_SW (GPL-3.0-or-later); SenseCAP Indicator na podstawie modelu Seeed Studio (CC BY-SA 4.0), Cardputer na podstawie modelu M5Stack (MIT) — szczegóły w [devices/LICENSE.md](custom_components/meshtastic/ha_frontend/devices/LICENSE.md)
 
