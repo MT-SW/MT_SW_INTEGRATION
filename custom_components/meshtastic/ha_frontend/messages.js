@@ -10,6 +10,7 @@ import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatHops } from "./i18n.js";
 import { relayNodes } from "./hops.js";
+import { openNode } from "./open-node.js";
 import { signalValue } from "./signal-quality.js";
 import { splitLinks, imageUrls, canEmbed } from "./link-preview.js";
 import { preparePhoto } from "./photo.js";
@@ -603,12 +604,16 @@ class MeshMessagesTab extends LitElement {
     return `background:linear-gradient(180deg, color-mix(in srgb, ${node} 22%, var(--card-background-color)), color-mix(in srgb, ${node} 6%, var(--card-background-color)));color:var(--primary-text-color);border:1px solid color-mix(in srgb, ${node} 70%, transparent)`;
   }
 
-  _renderChip(nodeId) {
+  _renderChip(nodeId, clickable = false) {
     const num = Number(nodeId) >>> 0;
     if (!num) return "";
     const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
     const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
     const node = (this.nodes || []).find((n) => n.node_id === num);
+    if (clickable) {
+      return html`<button class="chip link" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}"
+        title=${node?.long_name || ""} @click=${(e) => openNode(e, num)}>${node?.short_name || num.toString(16).padStart(8, "0").slice(-4)}</button>`;
+    }
     return html`<span class="chip" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}"
       >${node?.short_name || num.toString(16).padStart(8, "0").slice(-4)}</span
     >`;
@@ -1173,7 +1178,7 @@ class MeshMessagesTab extends LitElement {
                   (i) => html`<i class=${i + 1 === Math.min(hops, 7) ? `lit bar${i}` : ""}></i>`
                 )}</span>`
               : ""}
-            ${relay ? html`<span>${t(this.hass, "nodes.via")}</span>${this._renderChip(relay.node_id)}` : ""}
+            ${relay ? html`<span>${t(this.hass, "nodes.via")}</span>${this._renderChip(relay.node_id, true)}` : ""}
           </span>`;
       }
     }
@@ -2385,6 +2390,7 @@ class MeshMessagesTab extends LitElement {
         .meta .signed-icon { color: var(--primary-color); }
         .meta .hops { display: inline-flex; align-items: center; gap: 6px; }
         .meta .chip { margin: 0; }
+        .meta button.chip { cursor: pointer; font-family: inherit; }
         .hop-bars { display: inline-flex; align-items: center; gap: 2px; }
         .hop-bars i { width: 4px; height: 10px; border-radius: 1px; background: currentColor; opacity: 0.3; }
         .hop-bars i.lit { width: 5px; height: 14px; opacity: 1; }

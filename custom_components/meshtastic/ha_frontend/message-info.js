@@ -18,6 +18,7 @@
  */
 
 import { relayNodes } from "./hops.js";
+import { openNode } from "./open-node.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { t, resolveLanguage } from "./i18n.js";
@@ -82,7 +83,12 @@ class MeshMessageInfo extends LitElement {
     const value = Number(num) >>> 0;
     const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
     const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
-    return html`<span class="nchip" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}">${label}</span>`;
+    const style = `background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}`;
+    // węzła spoza listy nie ma dokąd otworzyć
+    if (!(this.nodes || []).some((n) => n.node_id === value)) {
+      return html`<span class="nchip" style=${style}>${label}</span>`;
+    }
+    return html`<button class="nchip" style=${style} @click=${(e) => openNode(e, value)}>${label}</button>`;
   }
 
   /* Przekaźnik znamy tylko po ostatnim bajcie numeru; węzeł dobieramy jak w aplikacji. */
@@ -367,7 +373,8 @@ class MeshMessageInfo extends LitElement {
       .note { text-align: center; }
       .gateways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 16px; }
       .nchip { display: inline-block; flex: none; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; white-space: nowrap; border-radius: 14px; padding-block: 9px; font-weight: 700; background: var(--secondary-background-color); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
-      .gateways span.nchip { border: 1px solid rgba(255, 255, 255, 0.35); }
+      button.nchip { cursor: pointer; font-family: inherit; font-size: inherit; border: none; color: inherit; }
+      .gateways .nchip { border: 1px solid rgba(255, 255, 255, 0.35); }
       .relay { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
     `;
   }

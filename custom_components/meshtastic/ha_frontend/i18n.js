@@ -290,7 +290,7 @@ const STRINGS = {
     "nodes.gateway": "Bramka",
     "nodes.col.name": "Nazwa",
     "nodes.col.short_name": "Skrót",
-    "nodes.via": "via",
+    "nodes.via": "przez",
     "hops.direct": "bezpośrednio",
     "channel.role.PRIMARY": "Podstawowy",
     "channel.role.SECONDARY": "Wtórny",

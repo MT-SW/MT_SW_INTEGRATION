@@ -155,6 +155,11 @@ class MeshtasticPanel extends LitElement {
     this._onCloseTraceroute = () => {
       this._traceView = null;
     };
+    this._onOpenNode = (event) => {
+      this._openNodeId = event.detail.nodeId;
+      this._selectTab("nodes");
+      this.requestUpdate();
+    };
     this._onOpenDm = (event) => {
       this._dmKey = `dm:${event.detail.nodeId}`;
       this._selectTab("messages");
@@ -193,6 +198,7 @@ class MeshtasticPanel extends LitElement {
     this.addEventListener("mtsw-refresh", this._onRefreshRequest);
     this.addEventListener("mtsw-config-saved", this._onConfigSaved);
     this.addEventListener("mtsw-open-dm", this._onOpenDm);
+    this.addEventListener("mtsw-open-node", this._onOpenNode);
     this.addEventListener("mtsw-show-traceroute", this._onShowTraceroute);
     this.addEventListener("mtsw-traceroute-close", this._onCloseTraceroute);
     this.addEventListener("mtsw-node-patch", this._onNodePatch);
@@ -215,6 +221,7 @@ class MeshtasticPanel extends LitElement {
     this.removeEventListener("mtsw-refresh", this._onRefreshRequest);
     this.removeEventListener("mtsw-config-saved", this._onConfigSaved);
     this.removeEventListener("mtsw-open-dm", this._onOpenDm);
+    this.removeEventListener("mtsw-open-node", this._onOpenNode);
     this.removeEventListener("mtsw-show-traceroute", this._onShowTraceroute);
     this.removeEventListener("mtsw-traceroute-close", this._onCloseTraceroute);
     this.removeEventListener("mtsw-node-patch", this._onNodePatch);
@@ -951,6 +958,8 @@ class MeshtasticPanel extends LitElement {
           .hass=${this.hass}
           .entryId=${entryId}
           .nodes=${this._nodes}
+          .openNodeId=${this._openNodeId ?? null}
+          @mtsw-node-opened=${() => (this._openNodeId = null)}
           .firmware=${((this._gateways || []).find((g) => g.entry_id === entryId) || {}).firmware_version}
         ></mesh-nodes-tab>`;
       case "health":

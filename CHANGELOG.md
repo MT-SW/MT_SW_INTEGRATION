@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Plakietki węzłów klikalne:** przekaźniki („przez”) i węzły, które odebrały wiadomość, otwierają szczegóły węzła; w wiadomościach „przez” zamiast „via”.
 - **Telefon:** po powrocie do panelu na iPhonie powiększony ekran sam wraca do normalnego; zawieszone odświeżanie po powrocie z tła samo rusza od nowa.
 - **Plakietki i skoki:** węższe plakietki węzłów, a przy skokach w wiadomościach króliczek, ten sam co na liście węzłów.
 - **Dół dymków w wiadomościach:** jak w aplikacji — SNR i RSSI albo liczba skoków z kreskami i plakietką przekaźnika, a pod własnymi ikona i stan w kolorze.
@@ -341,6 +342,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Clickable node badges:** relay and receiving-node badges open the node details.
 - **Phone:** an enlarged screen on iPhone returns to normal when you come back, and a stuck refresh after returning from the background restarts by itself.
 - **Badges and hops:** narrower node badges and the same rabbit as in the node list for hops in messages.
 - **Bottom of message bubbles:** as in the app — SNR and RSSI, or hop count with bars and a relay badge; your own show a coloured status icon and text.

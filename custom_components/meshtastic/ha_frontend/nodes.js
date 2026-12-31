@@ -100,6 +100,7 @@ const FILTERS = [
 class MeshNodesTab extends LitElement {
   static get properties() {
     return {
+      openNodeId: { type: Number },
       hass: { type: Object },
       entryId: { type: String },
       nodes: { type: Array },
@@ -621,7 +622,12 @@ class MeshNodesTab extends LitElement {
     return html`${word}
     ${pool.length
       ? pool.slice(0, 2).map(
-          (n) => html`<span class="relay node" style=${this._chipStyle(n)}>${n.short_name || n.node_hex}</span>`
+          (n) => html`<button class="relay node" style=${this._chipStyle(n)} title=${this._displayName(n)}
+            @pointerdown=${(e) => e.stopPropagation()}
+            @click=${(e) => {
+              e.stopPropagation();
+              this._openDetail(n);
+            }}>${n.short_name || n.node_hex}</button>`
         )
       : html`<span class="relay">${relayLabel(this.nodes, node, relay)}</span>`}`;
   }
@@ -689,6 +695,15 @@ class MeshNodesTab extends LitElement {
   }
 
   updated() {
+    // szczegóły zamówione plakietką z innego miejsca panelu
+    if (this.openNodeId != null) {
+      const wanted = (this.nodes || []).find((n) => n.node_id === this.openNodeId);
+      if (wanted) {
+        this.openNodeId = null;
+        this.dispatchEvent(new CustomEvent("mtsw-node-opened"));
+        this._openDetail(wanted);
+      }
+    }
     if (this.hass && this.entryId && this._mutesFor !== this.entryId) {
       this._mutesFor = this.entryId;
       this._loadMutes();
@@ -2948,7 +2963,7 @@ class MeshNodesTab extends LitElement {
         .stat-row.signal > .quality { justify-self: end; }
         .stat-row .place { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
         .stat-row.resources { justify-content: flex-end; }
-        .relay.node { display: inline-block; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+        .relay.node { cursor: pointer; font-family: inherit; display: inline-block; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; white-space: nowrap; vertical-align: middle; }
         .relay { border: 1px solid var(--divider-color); border-radius: 8px; padding: 1px 8px; background: var(--secondary-background-color); color: var(--primary-text-color); font-weight: 600; font-size: 12px; }
         .stat-row.signal { justify-content: flex-start; gap: 4px 40px; }
         .stat-row.packets { justify-content: flex-end; font-size: 12px; }
