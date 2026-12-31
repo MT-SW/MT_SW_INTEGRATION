@@ -287,7 +287,9 @@ const BY_TARGET = {
 /* wszystkie nasze rysunki i cele dzielące jeden rysunek; tabele odtwarza scripts/device_images.py */
 const DRAWINGS = new Set([
   "CDEBYTE_EoRa-S3",
+  "CDEBYTE_EoRa-S3-duzy",
   "axiometa-genesis-mini",
+  "axiometa-genesis-mini-duzy",
   "canaryone",
   "chatter-2",
   "crowpanel_2_4",
@@ -296,15 +298,19 @@ const DRAWINGS = new Set([
   "crowpanel_5_0",
   "crowpanel_7_0",
   "diy",
+  "diy-duzy",
   "feather_diy",
+  "feather_diy-duzy",
   "hackaday-communicator",
   "heltec-capsule-sensor-v3",
   "heltec-hru-3601",
   "heltec-ht62-esp32c3-sx1262",
+  "heltec-ht62-esp32c3-sx1262-duzy",
   "heltec-mesh-node-t114",
   "heltec-mesh-node-t114-case",
   "heltec-mesh-pocket-v2",
   "heltec-mesh-solar",
+  "heltec-mesh-solar-duzy",
   "heltec-mesh-tower-v2",
   "heltec-meshnode-t1",
   "heltec-rc52",
@@ -312,10 +318,14 @@ const DRAWINGS = new Set([
   "heltec-t096",
   "heltec-t096-duzy",
   "heltec-v1",
+  "heltec-v1-duzy",
   "heltec-v2_0",
+  "heltec-v2_0-duzy",
   "heltec-v2_1",
+  "heltec-v2_1-duzy",
   "heltec-v3",
   "heltec-v3-case",
+  "heltec-v3-duzy",
   "heltec-vision-master-e213",
   "heltec-vision-master-e290",
   "heltec-vision-master-t190",
@@ -323,14 +333,20 @@ const DRAWINGS = new Set([
   "heltec-wireless-paper-v1_0",
   "heltec-wireless-paper-v1_0-duzy",
   "heltec-wireless-tracker",
+  "heltec-wireless-tracker-duzy",
   "heltec-wsl-v3",
+  "heltec-wsl-v3-duzy",
   "heltec_mesh_pocket",
   "heltec_rc32",
   "heltec_rcc6",
   "heltec_v4",
+  "heltec_v4-duzy",
   "heltec_v4_r8_base",
+  "heltec_v4_r8_base-duzy",
   "heltec_wireless_tracker_v2",
+  "heltec_wireless_tracker_v2-duzy",
   "hydra",
+  "hydra-duzy",
   "lilygo-tlora-pager",
   "m5_c6l",
   "m5stack-core",
@@ -342,56 +358,72 @@ const DRAWINGS = new Set([
   "m5stack_cardputer",
   "makerfabs-nomad-terminal",
   "meshnology_w10",
+  "meshnology_w10-duzy",
   "meshnology_w12",
+  "meshnology_w12-duzy",
   "meshnology_w15",
   "meshpager-x2",
   "meshstick-1262",
   "meshtastic-dr-dev",
+  "meshtastic-dr-dev-duzy",
   "meshtasticd_tux",
   "meteor_pro",
   "mini-epaper-s3",
   "muzi_base",
+  "muzi_base-duzy",
   "muzi_r1_neo",
   "nano-g1",
   "nano-g1-explorer",
   "nano-g2-ultra",
   "nodara",
   "pico",
+  "pico-duzy",
   "pico2w",
   "pico2w-duzy",
   "picomputer-s3",
   "portduino",
   "portduino-duzy",
   "promicro",
+  "promicro-duzy",
   "radiomaster-900-bandit",
   "radiomaster_900_bandit_micro",
   "radiomaster_900_bandit_nano",
   "rak-wismesh-tap-v2",
   "rak-wismeshtap",
   "rak11200",
+  "rak11200-duzy",
   "rak11310",
+  "rak11310-duzy",
   "rak2560",
   "rak3172",
   "rak3172-duzy",
   "rak3401",
+  "rak3401-duzy",
   "rak4631",
+  "rak4631-duzy",
   "rak4631_case",
   "rak6421",
+  "rak6421-duzy",
   "rak_3312",
+  "rak_3312-duzy",
   "rak_wismesh_dongle",
   "rak_wismesh_pocket",
   "rak_wismesh_tag",
   "rp2040-lora",
+  "rp2040-lora-duzy",
   "rpi-pico2",
   "rpi-pico2-duzy",
   "rpipicow",
+  "rpipicow-duzy",
   "seeed-sensecap-indicator",
   "seeed-xiao-s3",
+  "seeed-xiao-s3-duzy",
   "seeed_mesh_tracker_x1",
   "seeed_solar",
   "seeed_wio_tracker_l1_pro_1w",
   "seeed_wio_tracker_l2",
   "seeed_xiao_nrf52_kit",
+  "seeed_xiao_nrf52_kit-duzy",
   "seeed_xiao_rp2040",
   "seeed_xiao_rp2040-duzy",
   "seeed_xiao_rp2350",
@@ -399,6 +431,7 @@ const DRAWINGS = new Set([
   "station-g1",
   "station-g2",
   "station-g3",
+  "station-g3-duzy",
   "t-connect-pro",
   "t-deck",
   "t-echo",
@@ -412,9 +445,14 @@ const DRAWINGS = new Set([
   "t5s3_epaper_v2",
   "tbeam",
   "tbeam-1w",
+  "tbeam-1w-duzy",
   "tbeam-bpf",
+  "tbeam-bpf-duzy",
+  "tbeam-duzy",
   "tbeam-s3-core",
+  "tbeam-s3-core-duzy",
   "tbeam0_7",
+  "tbeam0_7-duzy",
   "tdeck_pro",
   "techo_lite",
   "thinknode_g3",
@@ -427,15 +465,23 @@ const DRAWINGS = new Set([
   "thinknode_m8",
   "thinknode_m9",
   "tlora-c6",
+  "tlora-c6-duzy",
   "tlora-t3s3-epaper",
   "tlora-t3s3-epaper-duzy",
   "tlora-t3s3-v1",
+  "tlora-t3s3-v1-duzy",
   "tlora-v1",
+  "tlora-v1-duzy",
   "tlora-v1_3",
+  "tlora-v1_3-duzy",
   "tlora-v2",
   "tlora-v2-1-1_6",
+  "tlora-v2-1-1_6-duzy",
   "tlora-v2-1-1_8",
+  "tlora-v2-1-1_8-duzy",
+  "tlora-v2-duzy",
   "tlora-v3-3-0-tcxo",
+  "tlora-v3-3-0-tcxo-duzy",
   "tracker-t1000-e",
   "tracksenger",
   "tracksenger-lcd",
@@ -445,8 +491,10 @@ const DRAWINGS = new Set([
   "wio-e5",
   "wio-e5-duzy",
   "wio-tracker-wm1110",
+  "wio-tracker-wm1110-duzy",
   "wio_tracker_l1_case",
   "wio_tracker_l1_eink",
+  "wio_tracker_l1_eink-duzy",
   "wismesh_pod",
   "xiao_nrf54l15",
   "xiao_nrf54l15-duzy"
@@ -499,6 +547,20 @@ export function deviceImageUrl(model, full = false, target = "") {
   // cel kompilacji radia rozróżnia płytki o wspólnym modelu
   const name = (target && deviceByTarget(target).drawing) || (hasDeviceImage(model) ? BY_MODEL[model] : UNKNOWN);
   return url(full && DRAWINGS.has(`${name}-duzy`) ? `${name}-duzy` : name);
+}
+
+/* Dwa widoki pełnego ekranu, jak w aplikacji: samo urządzenie i rysunek z opisami pinów i części (described).
+   Płytkę w obudowie opisujemy na rysunku samej płytki. */
+const FRONT_AND_BACK = new Set(["heltec-t096", "heltec-wireless-paper-v1_0", "tlora-t3s3-epaper"]);
+
+export function devicePictures(model, target = "") {
+  const name = (target && deviceByTarget(target).drawing) || (hasDeviceImage(model) ? BY_MODEL[model] : UNKNOWN);
+  const board = name.replace(/[-_]case$/, "");
+  const labelled = !FRONT_AND_BACK.has(board) && DRAWINGS.has(`${board}-duzy`);
+  return {
+    alone: deviceImageUrl(model, !labelled, target),
+    described: labelled ? new URL(`./devices/${board}-duzy.svg`, import.meta.url).href : "",
+  };
 }
 
 /* Cele spoza listy aplikacji, które są tą samą albo bliźniaczą płytką -> [nazwa, obrazek]. */
@@ -593,15 +655,16 @@ const BUTTON_STEP = 1.5;
 const WHEEL_STEP = 1.2;
 
 /* Obrazek na cały ekran jak w aplikacji: powiększanie przyciskami, dwoma palcami i kółkiem myszy, przesuwanie
-   przeciąganiem. Zamyka go tylko krzyżyk albo Escape. */
+   przeciąganiem. Zamyka go tylko krzyżyk albo Escape. Gdzie mamy opisy, przycisk z listą je pokazuje i chowa. */
 class MeshDeviceViewer extends LitElement {
   static get properties() {
-    return { model: { type: String }, target: { type: String }, label: { type: String }, _view: { state: true } };
+    return { model: { type: String }, target: { type: String }, label: { type: String }, _view: { state: true }, _labels: { state: true } };
   }
 
   constructor() {
     super();
     this._view = { scale: 1, x: 0, y: 0 };
+    this._labels = false;
     this._pointers = new Map();
     this._onKey = (event) => {
       if (event.key === "Escape") this._close();
@@ -639,6 +702,12 @@ class MeshDeviceViewer extends LitElement {
       x: Math.min(maxX, Math.max(-maxX, next.x + pan.x)),
       y: Math.min(maxY, Math.max(-maxY, next.y + pan.y)),
     };
+  }
+
+  _toggleLabels() {
+    this._labels = !this._labels;
+    this._view = { scale: 1, x: 0, y: 0 };
+    console.info("MT_SW: opisy na rysunku urządzenia", this._labels ? "pokazane" : "ukryte");
   }
 
   _onWheel(event) {
@@ -679,6 +748,12 @@ class MeshDeviceViewer extends LitElement {
     const pl = (this.label || "").startsWith("Z");
     const zoomIn = pl ? "Powiększ" : "Zoom in";
     const zoomOut = pl ? "Pomniejsz" : "Zoom out";
+    const { alone, described } = devicePictures(this.model, this.target);
+    const labels = this._labels && Boolean(described);
+    const listTitle = pl ? (labels ? "Ukryj opisy" : "Pokaż opisy") : labels ? "Hide labels" : "Show labels";
+    const note = pl
+      ? "Opisy poglądowe: powinny się zgadzać, ale niektóre elementy mogą się różnić i mogą się zdarzyć błędy."
+      : "For guidance only: the descriptions should be right, but some details may differ and there may be mistakes.";
     return html`<div class="shade">
       <button class="close" aria-label=${this.label || ""} title=${this.label || ""} @click=${() => this._close()}>
         <ha-icon icon="mdi:close"></ha-icon>
@@ -686,11 +761,23 @@ class MeshDeviceViewer extends LitElement {
       <div class="stage" @wheel=${this._onWheel} @pointerdown=${this._onPointerDown} @pointermove=${this._onPointerMove}
         @pointerup=${this._onPointerUp} @pointercancel=${this._onPointerUp}>
         <!-- powiększamy rozmiar, nie samą klatkę, żeby rysunek został ostry -->
-        <img src=${deviceImageUrl(this.model, true, this.target)} alt=${this.model || ""} draggable="false"
-          style="width:${scale * 100}%;height:${scale * 100}%;transform:translate(calc(-50% + ${x}px), calc(-50% + ${y}px))"
-          @error=${deviceImageFailed} />
+        <div class="picture ${labels ? "labels" : ""}"
+          style="width:${scale * 100}%;height:${scale * 100}%;transform:translate(calc(-50% + ${x}px), calc(-50% + ${y}px))">
+          <div class="layer alone"><img src=${alone} alt=${this.model || ""} draggable="false" @error=${deviceImageFailed} /></div>
+          ${described
+            ? html`<div class="layer described" aria-hidden=${labels ? "false" : "true"}>
+                <img src=${described} alt="" draggable="false" @error=${deviceImageFailed} />
+                <p>${note}</p>
+              </div>`
+            : ""}
+        </div>
       </div>
       <div class="zoom">
+        ${described
+          ? html`<button aria-label=${listTitle} title=${listTitle} aria-pressed=${labels ? "true" : "false"} @click=${() => this._toggleLabels()}>
+              <ha-icon icon="mdi:format-list-bulleted"></ha-icon>
+            </button>`
+          : ""}
         <button aria-label=${zoomIn} title=${zoomIn} ?disabled=${scale >= MAX_SCALE} @click=${() => this._move(BUTTON_STEP)}>
           +
         </button>
@@ -707,7 +794,15 @@ class MeshDeviceViewer extends LitElement {
         background: color-mix(in srgb, var(--primary-color) 22%, var(--card-background-color, #fff));
         padding: calc(56px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
       .stage { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
-      img { position: absolute; left: 50%; top: 50%; max-width: none; object-fit: contain; pointer-events: none; }
+      .picture { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+      .layer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+        transition: opacity 0.35s, transform 0.35s; }
+      .layer img { flex: 1; width: 100%; min-height: 0; object-fit: contain; }
+      .layer p { margin: 8px 64px 0; text-align: center; font-size: 12px; color: var(--primary-text-color); }
+      .described { opacity: 0; transform: translateY(15%) scale(0.85); }
+      .labels .described { opacity: 1; transform: none; }
+      .labels .alone { opacity: 0; transform: scale(0.85); }
+      .zoom button[aria-pressed="true"] { color: var(--primary-color); }
       button { border: none; background: transparent; color: var(--primary-text-color); font: inherit; cursor: pointer; }
       button:disabled { opacity: 0.4; cursor: default; }
       .close { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; width: 40px; height: 40px; padding: 0; }

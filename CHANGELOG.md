@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Opisy pinów i części:** w pełnym widoku obrazka urządzenia przycisk z listą pokazuje opisy (tam, gdzie je mamy), z uwagą, że są poglądowe. Nowe rysunki z aplikacji.
 - **Obrazek urządzenia na pełnym ekranie:** powiększanie przyciskami, dwoma palcami i kółkiem myszy oraz przesuwanie, jak w aplikacji.
 - **Czas aktywności na liście węzłów:** szary dla węzłów niesłyszanych od 2 godzin lub dłużej.
 - **Obrazki urządzeń:** przełącznik w Funkcjach MT_SW (jak w aplikacji) — urządzenie w obudowie albo sama płytka (RAK4631, Heltec V3, T114).
@@ -335,6 +336,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Pin and part labels:** in the full-screen device picture a list button shows the descriptions (where we have them), with a note that they are for guidance only. New drawings from the app.
 - **Full-screen device picture:** zoom with buttons, two fingers or the mouse wheel and drag to move, as in the app.
 - **Last heard in the node list:** grey for nodes not heard for 2 hours or more.
 - **Device pictures:** a switch in MT_SW features (as in the app) — the device in its case or the bare board (RAK4631, Heltec V3, T114).
