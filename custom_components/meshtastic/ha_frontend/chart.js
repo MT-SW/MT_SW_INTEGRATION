@@ -93,6 +93,8 @@ class MeshLineChart extends LitElement {
       fit: { type: Boolean },
       language: { type: String },
       emptyLabel: { type: String },
+      /* stała największa przerwa (ms), po której linia się urywa; bez niej liczona z odstępów danych */
+      maxGap: { attribute: false },
       /* czas zaznaczonego odczytu (z listy pod wykresem) */
       selected: { type: Number },
       /* Nazwa wykresu z kilkoma seriami: legenda staje się przełącznikami, a wybór jest pamiętany.
@@ -380,7 +382,7 @@ class MeshLineChart extends LitElement {
       // dziurę. Liczona dla każdej serii osobno: na wspólnym wykresie serie przychodzą w różnym tempie.
       const times = points.filter((p) => typeof p[s.key] === "number").map((p) => p.ts);
       const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
-      const maxGap = Math.max((gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0) * 4, 10 * 60 * 1000);
+      const maxGap = this.maxGap || Math.max((gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0) * 4, 10 * 60 * 1000);
       let d = "";
       let prevTs = null;
       const dots = [];

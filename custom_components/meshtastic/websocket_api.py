@@ -1886,6 +1886,22 @@ async def ws_node_history(hass, connection, msg) -> None:
         points = [{**p, "noiseFloor": p["noiseFloor"] - gain} if p.get("noiseFloor") else p for p in points]
     connection.send_result(msg["id"], {"points": points})
 
+@websocket_api.websocket_command({vol.Required("type"): f"{WS_PREFIX}/traffic", vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_traffic(hass, connection, msg) -> None:
+    """Podsumowanie sieci: liczniki pakietów naszego radia i godziny, w których słyszeliśmy węzły."""
+    store = get_store(msg["entry_id"])
+    entry = _entry_by_id(hass, msg["entry_id"])
+    if store is None or entry is None:
+        connection.send_error(msg["id"], "not_found", "Magazyn panelu nie jest załadowany")
+        return
+    own = (entry.runtime_data.gateway_node or {}).get("num")
+    points = store.thin_own(store.node_history(own, "local_stats")) if own is not None else []
+    hours = store.heard_hours()
+    _LOGGER.debug("Ruch w sieci: %d odczytów, %d godzin nasłuchu", len(points), len(hours))
+    connection.send_result(msg["id"], {"own": own, "points": points, "hours": hours})
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{WS_PREFIX}/health_series",
@@ -2867,6 +2883,7 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
         ws_retention_set,
         ws_own_interval_set,
         ws_health_series,
+        ws_traffic,
         ws_request_position,
         ws_gateway_debug,
         ws_request_neighbors,

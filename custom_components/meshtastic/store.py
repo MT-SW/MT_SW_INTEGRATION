@@ -267,6 +267,9 @@ class PanelStore:
         # „since” to chwila, od której w ogóle liczymy nowe (starsze uznajemy za przeczytane).
         self._read: dict[str, int] = {}
         self._read_since = 0
+        # „Urządzenia w okresie”: numer godziny od 1970 -> numery węzłów słyszanych w tej godzinie.
+        # Godzina bez węzłów też się liczy (coś było słychać, choćby z naszego radia).
+        self._heard: dict[int, set[int]] = {}
         # Status aktywności węzłów (MT_SW_FIRMWARE v3): numer -> {state, since, at} w ms.
         self._presence: dict[str, dict[str, Any]] = {}
         # Wersje MT_SW_FIRMWARE innych węzłów, tylko w pamięci: numer -> (wersja, kiedy sprawdzona).
@@ -318,6 +321,9 @@ class PanelStore:
         self._node_state = data.get("node_state", {})
         self._traceroutes = data.get("traceroutes", {})
         self._node_history = data.get("node_history", {})
+        saved_heard = data.get("heard_hours")
+        if isinstance(saved_heard, dict):
+            self._heard = {int(hour): set(nums) for hour, nums in saved_heard.items()}
         saved_position = data.get("gateway_position")
         self.gateway_position = saved_position if isinstance(saved_position, dict) else None
         self.auto_clean = normalize_auto(data.get("auto_clean"))
@@ -440,6 +446,7 @@ class PanelStore:
             "traceroutes": self._traceroutes,
             "node_history": self._node_history,
             "gateway_position": self.gateway_position,
+            "heard_hours": {str(hour): sorted(nums) for hour, nums in self._heard.items()},
             "auto_clean": self.auto_clean,
             "watch_since": self.watch_since,
             "retention_days": self.retention_days,
@@ -770,6 +777,7 @@ class PanelStore:
         self._traceroutes = {}
         self._node_history = {}
         self._node_state = {}
+        self._heard = {}
         self.watch_since = time.time()
         self._schedule_save()
 
@@ -1008,6 +1016,7 @@ class PanelStore:
             return
         gateway_node = getattr(getattr(self._entry, "runtime_data", None), "gateway_node", None) or {}
         local_node = gateway_node.get("num")
+        self._remember_heard(packet, local_node)
         self._remember_seen(packet, local_node)
         self._remember_via(packet, local_node)
         self._remember_status(packet, local_node)
@@ -1338,6 +1347,30 @@ class PanelStore:
         # Czas zmienia się z każdym pakietem, więc na dysk idzie nie częściej niż raz na minutę.
         if seen - previous >= 60:  # noqa: PLR2004
             self._schedule_save()
+
+    def _remember_heard(self, packet: dict[str, Any], local_node: int | None) -> None:
+        """Zanotuj, w której godzinie słyszeliśmy węzeł (do „Urządzeń w okresie” w panelu)."""
+        sender = packet.get("from")
+        if not isinstance(sender, int) or not sender:
+            return
+        hour = int(heard_time(packet.get("rxTime")) // 3600)
+        oldest = int(time.time() // 3600) - self.retention_days * 24
+        if hour < oldest:
+            return
+        nums = self._heard.get(hour)
+        if nums is None:
+            nums = self._heard[hour] = set()
+            for stale in [h for h in self._heard if h < oldest]:
+                del self._heard[stale]
+            self._schedule_save()
+        if sender != local_node and sender not in nums:
+            nums.add(sender)
+            self._schedule_save()
+
+    def heard_hours(self) -> list[list[Any]]:
+        """Godziny z nasłuchem w czasie trzymania historii: [[godzina, [węzły]], …]."""
+        oldest = int(time.time() // 3600) - self.retention_days * 24
+        return [[hour, sorted(nums)] for hour, nums in sorted(self._heard.items()) if hour >= oldest]
 
     def seen_at(self, node_id: int) -> int | None:
         """Czas (sekundy epoki) ostatniego pakietu od węzła, jaki widziała integracja."""

@@ -9,6 +9,7 @@
  */
 
 import { renderSummary, summaryStyles } from "./summary.js";
+import "./traffic-views.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { METRICS } from "./health-metrics.js";
 import { signalLevel } from "./signal-quality.js";
@@ -492,7 +493,8 @@ class MeshHealthTab extends LitElement {
         ${this._view !== "summary"
           ? html`<mtsw-health-metrics .metric=${this._view} .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes}></mtsw-health-metrics>`
           : html`
-        ${renderSummary(this.hass, this.nodes || [], this._messages || [])}
+        ${renderSummary(this.hass, this.nodes || [], this._messages || [],
+          html`<mtsw-traffic-summary .hass=${this.hass} .entryId=${this.entryId} .nodes=${this.nodes || []}></mtsw-traffic-summary>`)}
 
         <h4>${this._tr("node")}</h4>
         ${this._groupBar()}

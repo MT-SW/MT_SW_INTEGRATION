@@ -19,6 +19,8 @@ import { aqiChart, buildTelemetryCharts, combineCharts } from "./telemetry-chart
 import { buildResourceRows, buildResourceCharts } from "./stats-history.js";
 import { buildSignalCharts, signalViews, signalEntries, renderSignalList, signalCsvRows, signalListStyles } from "./signal-screen.js";
 import { renderMetricCards, metricCardStyles } from "./metric-cards.js";
+import { ratePoints, toReadings, trafficIntervals, trafficStats } from "./traffic.js";
+import { trafficUnit, UNIT_EVENT } from "./traffic-views.js";
 
 const H = 3600e3;
 const D = 24 * H;
@@ -55,16 +57,16 @@ const ACTIVITY = [
 ];
 
 const TRAFFIC_SERIES = [
-  { key: "numPacketsRx", labelKey: "nodes.packets.rx", color: "#4FC3F7" },
-  { key: "numPacketsTx", labelKey: "nodes.packets.tx", color: "#F5C839" },
-  { key: "numRxDupe", labelKey: "nodes.packets.rx_dupe", color: "#9575CD" },
-  { key: "numTxRelay", labelKey: "nodes.packets.tx_relay", color: "#81C784" },
-  { key: "numPacketsRxBad", labelKey: "nodes.packets.rx_bad", color: "#FF8A65" },
+  { key: "rx", labelKey: "nodes.packets.rx", color: "#4FC3F7" },
+  { key: "tx", labelKey: "nodes.packets.tx", color: "#F5C839" },
+  { key: "dupe", labelKey: "nodes.packets.rx_dupe", color: "#9575CD" },
+  { key: "relay", labelKey: "nodes.packets.tx_relay", color: "#81C784" },
+  { key: "bad", labelKey: "nodes.packets.rx_bad", color: "#FF8A65" },
 ];
 
 const TEXT = {
-  pl: { search: "Szukaj węzła", sort_value: "Wg wartości", sort_heard: "Wg ostatnio słyszanych", back: "Wróć", empty: "Brak węzłów.", nodata: "Brak danych", min: "min", max: "maks", last: "ostatnio", chart_empty: "Za mało danych na wykres w tym zakresie.", powered: "zasilanie", note_traffic: "Przyrost pakietów na minutę.", sort: "Sortowanie", f_activity: "Aktywność", f_any: "Wszystkie", f_fav: "Ulubione", f_fav_only: "Tylko ulubione", f_fav_no: "Bez ulubionych", f_hops: "Odległość", f_hops_all: "Dowolna", f_hops_0: "Bezpośrednio", f_hops_1: "1 skok", f_hops_2: "2 skoki", f_hops_3: "3+ skoków", f_group: "Grupa", f_group_all: "Wszystkie węzły", f_pos: "Tylko z pozycją", f_nomqtt: "Bez MQTT", f_ign: "Ukryj ignorowane", f_reset: "Wyczyść filtry", f_favtop: "Ulubione na górze", shown: "Pokazano", of: "z" },
-  en: { search: "Search node", sort_value: "By value", sort_heard: "By last heard", back: "Back", empty: "No nodes.", nodata: "No data", min: "min", max: "max", last: "latest", chart_empty: "Not enough data for a chart in this range.", powered: "powered", note_traffic: "Packets per minute.", sort: "Sorting", f_activity: "Activity", f_any: "All", f_fav: "Favorites", f_fav_only: "Favorites only", f_fav_no: "Without favorites", f_hops: "Distance", f_hops_all: "Any", f_hops_0: "Direct", f_hops_1: "1 hop", f_hops_2: "2 hops", f_hops_3: "3+ hops", f_group: "Group", f_group_all: "All nodes", f_pos: "With position only", f_nomqtt: "Hide MQTT", f_ign: "Hide ignored", f_reset: "Clear filters", f_favtop: "Favorites on top", shown: "Shown", of: "of" },
+  pl: { search: "Szukaj węzła", sort_value: "Wg wartości", sort_heard: "Wg ostatnio słyszanych", back: "Wróć", empty: "Brak węzłów.", nodata: "Brak danych", min: "min", max: "maks", last: "ostatnio", chart_empty: "Za mało danych na wykres w tym zakresie.", powered: "zasilanie", sort: "Sortowanie", f_activity: "Aktywność", f_any: "Wszystkie", f_fav: "Ulubione", f_fav_only: "Tylko ulubione", f_fav_no: "Bez ulubionych", f_hops: "Odległość", f_hops_all: "Dowolna", f_hops_0: "Bezpośrednio", f_hops_1: "1 skok", f_hops_2: "2 skoki", f_hops_3: "3+ skoków", f_group: "Grupa", f_group_all: "Wszystkie węzły", f_pos: "Tylko z pozycją", f_nomqtt: "Bez MQTT", f_ign: "Ukryj ignorowane", f_reset: "Wyczyść filtry", f_favtop: "Ulubione na górze", shown: "Pokazano", of: "z" },
+  en: { search: "Search node", sort_value: "By value", sort_heard: "By last heard", back: "Back", empty: "No nodes.", nodata: "No data", min: "min", max: "max", last: "latest", chart_empty: "Not enough data for a chart in this range.", powered: "powered", sort: "Sorting", f_activity: "Activity", f_any: "All", f_fav: "Favorites", f_fav_only: "Favorites only", f_fav_no: "Without favorites", f_hops: "Distance", f_hops_all: "Any", f_hops_0: "Direct", f_hops_1: "1 hop", f_hops_2: "2 hops", f_hops_3: "3+ hops", f_group: "Group", f_group_all: "All nodes", f_pos: "With position only", f_nomqtt: "Hide MQTT", f_ign: "Hide ignored", f_reset: "Clear filters", f_favtop: "Favorites on top", shown: "Shown", of: "of" },
 };
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -219,12 +221,15 @@ class MtswHealthMetrics extends LitElement {
       if (this.embed && this._detail) this._open(this._detail);
     };
     window.addEventListener("mtsw-display-prefs", this._onPrefs);
+    this._onUnit = () => this.requestUpdate();
+    window.addEventListener(UNIT_EVENT, this._onUnit);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     clearInterval(this._timer);
     window.removeEventListener("mtsw-display-prefs", this._onPrefs);
+    window.removeEventListener(UNIT_EVENT, this._onUnit);
   }
 
   _tr(key) {
@@ -466,11 +471,16 @@ class MtswHealthMetrics extends LitElement {
           ...buildTelemetryCharts({ host: r("host") }, tr, options),
         ];
       case "traffic": {
-        const points = r("stats");
-        const series = TRAFFIC_SERIES.map((s) => ({ key: s.key, label: tr(s.labelKey), color: s.color })).filter(
-          (s) => points.filter((p) => isNum(p[s.key])).length >= 2
-        );
-        return series.length ? [{ id: "traffic", unit: " /min", points, series, derivative: true }] : [];
+        // odcinki liczymy z całej historii, żeby pierwszy w zakresie miał poprzedni odczyt
+        const ms = RANGES[this._range][1];
+        const intervals = trafficIntervals(toReadings(h.stats)).filter((i) => ms === null || i.end >= Date.now() - ms);
+        const unit = trafficUnit();
+        const points = ratePoints(intervals).map((p) =>
+          Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === "ts" ? v : v * unit.minutes])));
+        if (points.length < minPoints) return [];
+        const series = TRAFFIC_SERIES.map((s) => ({ key: s.key, label: tr(s.labelKey), color: s.color }));
+        const suffix = this._pl() ? unit.sufPl : unit.sufEn;
+        return [{ id: "traffic", unit: ` ${suffix}`, points, series, traffic: true, maxGap: 2.5 * H }];
       }
       case "neighbors": {
         const points = r("neighbors");
@@ -572,7 +582,7 @@ class MtswHealthMetrics extends LitElement {
 
   _stats(chart) {
     return chart.series.map((s) => {
-      const vals = chart.derivative ? [] : chart.points.map((p) => p[s.key]).filter(isNum);
+      const vals = chart.derivative || chart.traffic ? [] : chart.points.map((p) => p[s.key]).filter(isNum);
       if (!vals.length) return null;
       const f = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1));
       return html`<span><i style="background:${s.color}"></i>${s.label}: ${this._tr("min")} ${f(Math.min(...vals))}, ${this._tr("max")} ${f(Math.max(...vals))}, ${this._tr("last")} ${f(vals[vals.length - 1])}${chart.unit}</span>`;
@@ -708,7 +718,7 @@ class MtswHealthMetrics extends LitElement {
     const pl = this._pl();
     const points = chart.points.map((p) => ({ ts: p.ts, v: p[s.key] })).filter((p) => isNum(p.v) && p.ts);
     const vals = points.map((p) => p.v);
-    const type = chart.derivative || !vals.length ? "line" : this._type;
+    const type = chart.derivative || chart.traffic || !vals.length ? "line" : this._type;
     const lo = vals.length ? Math.min(...vals) : 0;
     const hi = vals.length ? Math.max(...vals) : 0;
     const last = vals[vals.length - 1];
@@ -719,7 +729,7 @@ class MtswHealthMetrics extends LitElement {
       ? STATES.slice(0, 4).map((st) => (vals.filter((v) => levelOf(metric, v) === st.id).length / vals.length) * 100)
       : null;
     return html`<div class="scard" style="color:${s.color || "var(--primary-color)"}">
-      <div class="shead"><span><i></i>${s.label}</span>${vals.length && !chart.derivative ? html`<b>${f(last)}</b>` : ""}</div>
+      <div class="shead"><span><i></i>${s.label}</span>${vals.length && !chart.derivative && !chart.traffic ? html`<b>${f(last)}</b>` : ""}</div>
       ${shares
         ? html`<small>${pl ? "Czas w każdym stanie" : "Time in each state"}</small>
             <div class="states">${shares.map((share, i) => html`<i style="width:${share}%;background:${STATES[i].color}"></i>`)}</div>
@@ -730,18 +740,18 @@ class MtswHealthMetrics extends LitElement {
       ${type === "bars" ? this._bars(points) : ""}
       ${type === "heat" ? this._heat(points) : ""}
       ${type === "line"
-        ? html`<mesh-line-chart .points=${chart.points} .series=${[s]} .unit=${unit} .height=${150} .fit=${!chart.derivative}
+        ? html`<mesh-line-chart .points=${chart.points} .series=${[s]} .unit=${unit} .height=${150} .fit=${!chart.derivative && !chart.traffic} .maxGap=${chart.maxGap}
             .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
             .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>`
         : ""}
-      ${vals.length && !chart.derivative
+      ${vals.length && !chart.derivative && !chart.traffic
         ? html`<div class="minmax">
             <span><small>${this._tr("min")}</small>${f(lo)}</span>
             <span><small>${this._tr("max")}</small>${f(hi)}</span>
             <span><small>${this._tr("last")}</small>${f(last)}</span>
           </div>`
         : ""}
-      ${chart.derivative ? "" : this._listButton(chart)}
+      ${chart.derivative || chart.traffic ? "" : this._listButton(chart)}
     </div>`;
   }
 
@@ -765,7 +775,7 @@ class MtswHealthMetrics extends LitElement {
 
   _rowsByTime(charts) {
     const byTime = new Map();
-    charts.filter((c) => !c.derivative).forEach((c) =>
+    charts.filter((c) => !c.derivative && !c.traffic).forEach((c) =>
       c.series.forEach((s) =>
         c.points.forEach((p) => {
           if (!isNum(p[s.key]) || !p.ts) return;
@@ -924,6 +934,15 @@ class MtswHealthMetrics extends LitElement {
     });
   }
 
+  /* Karty ruchu jak w aplikacji; „w wybranym zakresie” liczy się od początku zakresu wykresu. */
+  _trafficCards(...kinds) {
+    if (!this._hist) return "";
+    const ms = RANGES[this._range][1];
+    const now = Date.now();
+    const stats = trafficStats(toReadings(this._hist.stats), now, ms === null ? 0 : now - ms);
+    return kinds.map((kind) => html`<mtsw-traffic-card .kind=${kind} .hass=${this.hass} .stats=${stats}></mtsw-traffic-card>`);
+  }
+
   _renderDetail() {
     const node = this._detail;
     const pl = this._pl();
@@ -953,8 +972,9 @@ class MtswHealthMetrics extends LitElement {
       )}</div>`}
       ${this._loading ? html`<p class="hint">…</p>` : ""}
       ${!this._loading && !charts.length ? html`<p class="hint">${this._tr("chart_empty")}</p>` : ""}
-      ${m.id === "traffic" && charts.length ? html`<p class="hint">${this._tr("note_traffic")}</p>` : ""}
+      ${m.id === "traffic" ? this._trafficCards("totals") : ""}
       ${charts.map((c) => c.series.map((s) => this._seriesCard(c, s)))}
+      ${m.id === "traffic" ? this._trafficCards("counters", "tendencies") : ""}
       ${this._ownIntervalPicker()}
       ${this._retentionPicker()}
       ${this._renderField()}
@@ -976,7 +996,7 @@ class MtswHealthMetrics extends LitElement {
       <div class="screen-bar">
         ${icon("mdi:arrow-left", this._tr("back"), () => this.dispatchEvent(new CustomEvent("mtsw-screen-close", { bubbles: true, composed: true })))}
         <span class="screen-title"><b>${this._name(node)}</b>
-          <small>${this._label(metric)} (${pl ? "odczyty" : "readings"}: ${count})</small></span>
+          <small>${this._label(metric)} (${pl ? "odczyty" : "readings"}: ${this._metric === "traffic" ? toReadings(this._ranged(this._hist?.stats)).length : count})</small></span>
         ${count ? icon("mdi:content-save-outline", pl ? "Zapisz CSV" : "Save CSV", () => this._saveCsv(all)) : ""}
         ${icon(this._expanded ? "mdi:format-list-bulleted" : "mdi:chart-bar", this._expanded ? (pl ? "Pokaż listę" : "Show list") : pl ? "Powiększ wykres" : "Expand chart", () => (this._expanded = !this._expanded))}
         ${icon("mdi:information-outline", pl ? "Informacja" : "Info", () => (this._info = true))}
@@ -994,7 +1014,7 @@ class MtswHealthMetrics extends LitElement {
         ${this._views(charts).map((c) => this._embedChart(c))}
       </div>
       <div class="screen-list">
-        ${signal ? this._renderSignal(signal) : this._metric === "resources" ? this._hostRecords() : this._cardList(all)}
+        ${this._metric === "traffic" ? this._trafficCards("totals", "counters", "tendencies") : signal ? this._renderSignal(signal) : this._metric === "resources" ? this._hostRecords() : this._cardList(all)}
         ${this._ownIntervalPicker()}
         ${this._retentionPicker()}
       </div>
@@ -1027,7 +1047,7 @@ class MtswHealthMetrics extends LitElement {
 
   _embedChart(chart) {
     return html`<div @mtsw-point=${(e) => this._pickPoint(e.detail, chart)}>
-      <mesh-line-chart ?legend-below=${this._metric !== "air"} .choiceKey=${chart.series.length > 1 ? chart.id : ""} .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${this._expanded ? 380 : 190} .fit=${!chart.derivative}
+      <mesh-line-chart ?legend-below=${this._metric !== "air"} .choiceKey=${chart.series.length > 1 ? chart.id : ""} .selected=${this._sel} .points=${chart.points} .series=${chart.series} .unit=${chart.unit || ""} .height=${this._expanded ? 380 : 190} .fit=${!chart.derivative && !chart.traffic} .maxGap=${chart.maxGap}
         .derivative=${!!chart.derivative} .rate=${!!chart.derivative} .language=${this.hass.language}
         .emptyLabel=${this._tr("chart_empty")}></mesh-line-chart>
     </div>`;

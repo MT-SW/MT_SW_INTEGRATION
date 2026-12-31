@@ -17,7 +17,7 @@ const step = (v, good, medium, bad) => (v >= good ? "good" : v >= medium ? "ok" 
 const etherColor = (v) => C[v < 15 ? "good" : v < 25 ? "ok" : v < 40 ? "bad" : "critical"];
 const noiseColor = (v) => C[v < -100 ? "good" : v < -90 ? "ok" : v < -80 ? "bad" : "critical"];
 
-export function renderSummary(hass, nodes, messages) {
+export function renderSummary(hass, nodes, messages, period = "") {
   const pl = ((hass && hass.language) || "pl").startsWith("pl");
   const L = (a, b) => (pl ? a : b);
   const now = Date.now() / 1000;
@@ -95,6 +95,7 @@ export function renderSummary(hass, nodes, messages) {
       <div><h3>${L("Sieć w liczbach", "Network in numbers")}</h3><p>${L(`Online: ${online} z ${nodes.length} węzłów`, `Online: ${online} of ${nodes.length} nodes`)}</p></div>
     </section>
     ${attention.length ? card(L("Wymaga uwagi", "Needs attention"), "mdi:alert-outline", html`<div class="scroll">${attention.map((a) => html`<p class="att">${a}</p>`)}</div>`) : ""}
+    ${period}
     <div class="tiles4">
       ${tile("mdi:battery-outline", avgBattery === null ? "—" : `${Math.round(avgBattery)}%`, L("Średnia bateria", "Average battery"), avgBattery === null ? C.good : C[step(avgBattery, 50, 20, 5)])}
       ${tile("mdi:signal", util.length ? `${avg(util).toFixed(1)}%` : "—", L("Zajęcie kanału", "Channel use"), util.length ? etherColor(avg(util)) : C.good)}
