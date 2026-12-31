@@ -14,9 +14,10 @@
  * Firmware podaje przekaźnik tylko jako ostatni bajt numeru węzła
  * (relay_node), więc nazwę dobieramy z bazy węzłów. Przekaźnik, którego
  * retransmisję słyszymy bezpośrednio, musi być naszym sąsiadem, dlatego
- * najpierw sprawdzamy węzły z hops_away == 0.
+ * węzeł dobieramy jak w aplikacji (hops.js).
  */
 
+import { relayNodes } from "./hops.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
 import { t, resolveLanguage } from "./i18n.js";
@@ -84,16 +85,12 @@ class MeshMessageInfo extends LitElement {
     return html`<span class="nchip" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}">${label}</span>`;
   }
 
-  /* Przekaźnik znamy tylko po ostatnim bajcie numeru — kolor bierzemy, gdy pasuje dokładnie jeden węzeł. */
+  /* Przekaźnik znamy tylko po ostatnim bajcie numeru; węzeł dobieramy jak w aplikacji. */
   _relayChip(relay) {
-    const found = (this.nodes || []).filter((n) => (n.node_id & 0xff) === relay.relay_node);
-    const node = found.find((n) => n.hops_away === 0) || (found.length === 1 ? found[0] : null);
-    // na plakietce tylko krótki tekst; przy kilku możliwych węzłach ich nazwy są pod nią
-    const names = this._relayName(relay.relay_node);
+    const [node] = relayNodes(this.nodes, null, relay.relay_node);
     const byte = relay.relay_node ? `0x${relay.relay_node.toString(16).padStart(2, "0")}` : "?";
     return html`<div class="relay">
       ${node ? this._chip(node.node_id, node.short_name || node.node_hex.slice(-4)) : html`<span class="nchip">${byte}</span>`}
-      ${!node && names !== byte ? html`<small>${names}</small>` : ""}
       <small>${this._signal(relay)}</small>
     </div>`;
   }
@@ -134,16 +131,8 @@ class MeshMessageInfo extends LitElement {
     if (!byte) {
       return t(this.hass, "messages.info.relay_unknown");
     }
-    const candidates = (this.nodes || []).filter(
-      (n) => typeof n.node_id === "number" && (n.node_id & 0xff) === byte
-    );
-    const direct = candidates.filter((n) => n.hops_away === 0);
-    const pool = direct.length ? direct : candidates;
-    if (!pool.length) {
-      return `0x${byte.toString(16).padStart(2, "0")}`;
-    }
-    const names = pool.slice(0, 3).map((n) => n.long_name || n.short_name || n.node_hex);
-    return names.join(" / ") + (pool.length > 3 ? " …" : "");
+    const [node] = relayNodes(this.nodes, null, byte);
+    return node ? node.long_name || node.short_name || node.node_hex : `0x${byte.toString(16).padStart(2, "0")}`;
   }
 
   _hops(count) {

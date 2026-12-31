@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **„Przez co doleciało”:** węzeł dobierany jak w aplikacji (najbliższy i ostatnio słyszany), więc zamiast numeru typu 0x3f widać nazwę.
 - **Plakietki z krótkimi nazwami węzłów:** wszędzie mają stałą szerokość.
 - **Opisy pinów i części:** w pełnym widoku obrazka urządzenia przycisk z listą pokazuje opisy (tam, gdzie je mamy), z uwagą, że są poglądowe. Nowe rysunki z aplikacji.
 - **Obrazek urządzenia na pełnym ekranie:** powiększanie przyciskami, dwoma palcami i kółkiem myszy oraz przesuwanie, jak w aplikacji.
@@ -337,6 +338,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Relay names:** the relaying node is picked as in the app (nearest, most recently heard), so a name shows instead of a number like 0x3f.
 - **Node short-name badges:** now a fixed width everywhere.
 - **Pin and part labels:** in the full-screen device picture a list button shows the descriptions (where we have them), with a note that they are for guidance only. New drawings from the app.
 - **Full-screen device picture:** zoom with buttons, two fingers or the mouse wheel and drag to move, as in the app.

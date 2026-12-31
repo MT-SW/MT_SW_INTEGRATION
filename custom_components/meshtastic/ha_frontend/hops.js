@@ -39,30 +39,28 @@ export function viaInfo(node) {
   return { hops, relay };
 }
 
-/**
- * Nazwy węzłów pasujących do bajtu przekaźnika (krótkie nazwy, do dwóch);
- * gdy nikt nie pasuje, sam bajt w zapisie szesnastkowym.
- */
-/* Do dwóch kandydatów na przekaźnik (ostatni bajt numeru), najpierw bezpośredni. */
+/* Przekaźnik po ostatnim bajcie numeru, dobrany jak w aplikacji (Node.getRelayNode): spośród słyszanych już węzłów
+   (bez bramki) ten z najmniejszą liczbą skoków (nieznana na końcu), a przy remisie słyszany najpóźniej.
+   Zwraca listę z tym jednym węzłem albo pustą. node to nadawca — sam sobie nie przekazuje. */
 export function relayNodes(nodes, node, byte) {
-  const candidates = (nodes || []).filter(
-    (n) =>
-      typeof n.node_id === "number" &&
-      (n.node_id & 0xff) === byte &&
-      n.node_id !== node.node_id &&
-      !n.is_gateway
-  );
-  const direct = candidates.filter((n) => n.hops_away === 0);
-  return direct.length ? direct : candidates;
+  const hops = (n) => (typeof n.hops_away === "number" && n.hops_away >= 0 ? n.hops_away : Infinity);
+  const [best] = (nodes || [])
+    .filter(
+      (n) =>
+        typeof n.node_id === "number" &&
+        (n.node_id & 0xff) === byte &&
+        n.node_id !== node?.node_id &&
+        !n.is_gateway &&
+        n.last_heard
+    )
+    .sort((x, y) => (hops(x) === hops(y) ? y.last_heard - x.last_heard : hops(x) - hops(y)));
+  return best ? [best] : [];
 }
 
+/* Krótka nazwa przekaźnika; gdy żaden węzeł nie pasuje, sam bajt w zapisie szesnastkowym. */
 export function relayLabel(nodes, node, byte) {
-  const pool = relayNodes(nodes, node, byte);
-  if (!pool.length) {
-    return `0x${byte.toString(16).padStart(2, "0")}`;
-  }
-  const names = pool.slice(0, 2).map((n) => n.short_name || n.long_name || n.node_hex);
-  return names.join(" / ") + (pool.length > 2 ? " …" : "");
+  const [best] = relayNodes(nodes, node, byte);
+  return best ? best.short_name || best.long_name || best.node_hex : `0x${byte.toString(16).padStart(2, "0")}`;
 }
 
 /**
