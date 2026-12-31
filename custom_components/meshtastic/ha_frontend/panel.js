@@ -30,6 +30,23 @@ const POLL_MS = 10000;
 const REFRESH_STUCK_MS = 30000;
 const RESYNC_WAIT_MS = 8000;
 
+/* iPhone i iPad potrafią po powrocie z tła zostawić powiększony ekran, a Home Assistant blokuje uszczypnięcie.
+   Na chwilę dokładamy do ustawień widoku skalę 1 i przywracamy poprzednie; wygląd się nie zmienia. */
+function resetZoom() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (!ios || !meta || meta.dataset.mtswZoom) return;
+  const before = meta.getAttribute("content") || "";
+  const scale = window.visualViewport?.scale;
+  if (scale > 1.01) console.info("MT_SW: cofam powiększenie ekranu, skala", scale);
+  meta.dataset.mtswZoom = "1";
+  meta.setAttribute("content", `${before}, minimum-scale=1, maximum-scale=1`);
+  setTimeout(() => {
+    meta.setAttribute("content", before);
+    delete meta.dataset.mtswZoom;
+  }, 500);
+}
+
 /* Nazwy akcji urządzenia z przeniesionego panelu ustawień -> nazwy w naszym
    backendzie (websocket_api.ws_device_action). */
 /* sekcje zapisywane bez restartu radia — po pozostałych integracja restartuje radio,
@@ -163,6 +180,7 @@ class MeshtasticPanel extends LitElement {
     this._host = this.parentElement;
     document.removeEventListener("visibilitychange", this._onRevive);
     this._onVisibility = () => {
+      if (!document.hidden) resetZoom();
       if (document.hidden) {
         this._hiddenAt = Date.now();
       } else if (this._hiddenAt && Date.now() - this._hiddenAt > 5000) {
@@ -181,6 +199,7 @@ class MeshtasticPanel extends LitElement {
     this._onDisplayPrefs = () => this._publishNodes();
     window.addEventListener("mtsw-display-prefs", this._onDisplayPrefs);
     this._startPolling();
+    resetZoom();
   }
 
   disconnectedCallback() {
