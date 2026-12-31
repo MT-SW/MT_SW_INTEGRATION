@@ -2937,7 +2937,7 @@ class MeshNodesTab extends LitElement {
         .sub-line { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
         .sub-line .heard { color: var(--primary-color); }
         .sub-line .heard.old { color: var(--secondary-text-color); }
-        .node-head .chip { font-size: 15px; padding-block: 7px; flex: none; box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; }
+        .node-head .chip { font-size: 15px; padding-block: 7px; flex: none; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; }
         .node-desc { display: flex; align-items: center; font-size: 14px; font-weight: 500; }
         .stat-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; font-size: 13px; color: var(--secondary-text-color); }
         .stat-row b { color: var(--primary-text-color); font-weight: 600; }
@@ -2948,7 +2948,7 @@ class MeshNodesTab extends LitElement {
         .stat-row.signal > .quality { justify-self: end; }
         .stat-row .place { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-inline-start: auto; }
         .stat-row.resources { justify-content: flex-end; }
-        .relay.node { display: inline-block; box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+        .relay.node { display: inline-block; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; white-space: nowrap; vertical-align: middle; }
         .relay { border: 1px solid var(--divider-color); border-radius: 8px; padding: 1px 8px; background: var(--secondary-background-color); color: var(--primary-text-color); font-weight: 600; font-size: 12px; }
         .stat-row.signal { justify-content: flex-start; gap: 4px 40px; }
         .stat-row.packets { justify-content: flex-end; font-size: 12px; }

@@ -741,7 +741,7 @@ class MtswSosSettings extends LitElement {
       .row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
       .entry { border-bottom: 1px solid var(--divider-color); padding: 6px 0; overflow-wrap: anywhere; }
       a { color: var(--primary-color); }
-      .badge { display: inline-block; flex: none; box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; border-radius: 8px; padding-block: 2px; font-weight: 600; font-size: 13px; white-space: nowrap; }
+      .badge { display: inline-block; flex: none; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; border-radius: 8px; padding-block: 2px; font-weight: 600; font-size: 13px; white-space: nowrap; }
       .buttons { display: flex; justify-content: flex-end; margin-top: 8px; }
       button.action { min-height: 40px; padding: 8px 24px; border: none; border-radius: 20px; font-weight: 500; background: var(--primary-color); color: var(--text-primary-color, #fff); }
       .center { text-align: center; }

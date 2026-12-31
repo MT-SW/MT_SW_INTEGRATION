@@ -373,7 +373,7 @@ class MeshRadioTab extends LitElement {
         .ring span { width: 98px; height: 98px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary-background-color); color: var(--c, var(--primary-text-color)); font-size: 24px; font-weight: 700; }
         .gauge { font-size: 13px; }
         .card-header.hero { border-radius: 16px; margin: 8px 12px 14px; padding: 22px 20px; font-size: 26px; background: linear-gradient(120deg, color-mix(in srgb, var(--node) 55%, transparent), color-mix(in srgb, var(--primary-color) 18%, transparent)); border: 1px solid var(--node); }
-        .card-header.hero .chip { font-size: 22px; padding-block: 8px; display: inline-block; box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; background: var(--card-background-color) !important; color: var(--primary-text-color) !important; }
+        .card-header.hero .chip { font-size: 22px; padding-block: 8px; display: inline-block; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; background: var(--card-background-color) !important; color: var(--primary-text-color) !important; }
         .box { border-top: 3px solid var(--primary-color); }
         .stat-grid.big .stat { align-items: center; }
         .stat-grid.big .stat-value { font-size: 34px; color: var(--primary-color); }

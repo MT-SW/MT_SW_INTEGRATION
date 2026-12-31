@@ -366,7 +366,7 @@ class MeshMessageInfo extends LitElement {
       .status-line { text-align: center; font-size: 16px; padding: 6px 18px 10px; }
       .note { text-align: center; }
       .gateways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 16px; }
-      .nchip { display: inline-block; flex: none; box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; white-space: nowrap; border-radius: 14px; padding-block: 9px; font-weight: 700; background: var(--secondary-background-color); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+      .nchip { display: inline-block; flex: none; box-sizing: border-box; width: 4em; padding-inline: 1px; text-align: center; overflow: hidden; white-space: nowrap; border-radius: 14px; padding-block: 9px; font-weight: 700; background: var(--secondary-background-color); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
       .gateways span.nchip { border: 1px solid rgba(255, 255, 255, 0.35); }
       .relay { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
     `;
