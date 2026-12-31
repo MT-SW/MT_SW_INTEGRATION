@@ -10,6 +10,7 @@ from datetime import timedelta
 from functools import wraps
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .aiomeshtastic.packet import NODE_MARK_DEFAULTS
@@ -28,6 +29,7 @@ from .const import CONF_OPTION_FILTER_NODES, DOMAIN, LOGGER
 from .helpers import node_identity_key
 from .identity import find_filter_successors, node_signature
 from .node_replace import number_taken_over_now, plan_node_replacements, sync_replacement_issues
+from .readings import KEEP_AFTER_START_SECONDS, LastReadings
 
 EVENT_MESHTASTIC_NODE_IDENTITY_MIGRATED = f"{DOMAIN}_node_identity_migrated"
 
@@ -111,6 +113,8 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         self._node_id_migrations: dict[int, int] = {}
         self._removal_worker: asyncio.Task | None = None
         self._removal_warned: set[int] = set()
+        self._readings: LastReadings | None = None
+        self._readings_expiry = None
         self._remove_event_listeners = []
         self._remove_event_listeners.append(
             hass.bus.async_listen(EVENT_MESHTASTIC_API_NODE_UPDATED, self._api_node_updated)
@@ -126,6 +130,11 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
             self._removal_worker.cancel()
         self._removal_worker = None
         await super().async_shutdown()
+        if self._readings_expiry is not None:
+            self._readings_expiry()
+            self._readings_expiry = None
+        if self._readings is not None:
+            await self._readings.async_save()
 
         # wyłączenie woła i integracja, i Home Assistant — każdy nasłuch odpinamy tylko raz
         while self._remove_event_listeners:
@@ -306,6 +315,8 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
             return
 
         new_metrics = data
+        if self._readings is not None:
+            self._readings.remember(node_id, metric_type, new_metrics)
         existing_metrics = self.data[node_id].get(metric_type, None)
         if existing_metrics == new_metrics:
             self._logger.debug("Received telemetry identical to existing metrics, ignoring event")
@@ -664,7 +675,21 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         }
 
         sync_replacement_issues(self.hass, self.config_entry, replacements)
-        return new_data
+        return (await self._async_readings()).fill(new_data)
+
+    async def _async_readings(self) -> LastReadings:
+        if self._readings is None:
+            readings = LastReadings(self.hass, self.config_entry.entry_id)
+            await readings.async_load()
+            self._readings = readings
+
+            async def expire(_now: object) -> None:
+                # po tym czasie odczyt bez nowych danych znika
+                self._readings_expiry = None
+                await self.async_request_refresh()
+
+            self._readings_expiry = async_call_later(self.hass, KEEP_AFTER_START_SECONDS + 1, expire)
+        return self._readings
 
     def forget_number(self, old_num: int, new_num: int) -> None:
         """Po scaleniu na życzenie użytkownika: stare encje idą za węzłem na nowy numer."""

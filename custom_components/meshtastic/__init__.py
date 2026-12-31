@@ -40,6 +40,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_loaded_integration
 
 from . import debug_logs, frontend, meshtastic_web, services
+from .readings import readings_store
 from .aiomeshtastic.packet import is_placeholder_user
 from .api import (
     ATTR_EVENT_MESHTASTIC_API_CONFIG_ENTRY_ID,
@@ -671,6 +672,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: MeshtasticConfigEntry) 
     automatic entity/device registry cleanup on removal — so it's done explicitly here.
     """
     remove_replacement_issues(hass, entry)
+    await readings_store(hass, entry.entry_id).async_remove()
     entity_registry = er.async_get(hass)
     for reg_entry in er.async_entries_for_config_entry(entity_registry, entry.entry_id):
         try:

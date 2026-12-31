@@ -11,8 +11,9 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 - **Radio na USB:** przy dodawaniu można wgrać własne oprogramowanie (program na Linuksa); dodatek 1.0.8.
-- **Przełączanie radia:** zakładka wczytuje się od nowa; wcześniej np. Ustawienia mogły pokazywać poprzednie radio, a zapisać w nowym.
-- **Dwa radia:** wykresy na karcie Radio pokazują dane właściwego radia i wypełniają się także, gdy dla radia nie zbierasz żadnych urządzeń.
+- **Po restarcie:** bateria, napięcie, zajętość kanału i inne odczyty pokazują ostatnią wartość; jeśli przez 3 godziny nie przyjdą nowe, znikają.
+- **Przełączanie urządzenia:** zakładka wczytuje się od nowa; wcześniej np. Ustawienia mogły pokazywać poprzednie urządzenie, a zapisać w nowym.
+- **Kilka urządzeń:** wykresy na karcie Radio pokazują dane właściwego urządzenia i wypełniają się także, gdy nie zbierasz dla niego żadnych węzłów.
 - **Plakietki węzłów klikalne:** nadawcy wiadomości, przekaźniki („przez”) i węzły, które odebrały wiadomość, otwierają szczegóły węzła; w wiadomościach „przez” zamiast „via”.
 - **Telefon:** po powrocie do panelu na iPhonie powiększony ekran sam wraca do normalnego; zawieszone odświeżanie po powrocie z tła samo rusza od nowa.
 - **Plakietki i skoki:** węższe plakietki węzłów, a przy skokach w wiadomościach króliczek, ten sam co na liście węzłów.
@@ -346,8 +347,9 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 ## 2.9.0
 
 - **USB radio:** you can upload your own firmware (a Linux program) when adding it; add-on 1.0.8.
-- **Switching radios:** the tab reloads; before, Settings could show the previous radio and save to the new one.
-- **Two radios:** charts on the Radio tab show each radio's own data and fill in even when you collect no devices for that radio.
+- **After a restart:** battery, voltage, channel usage and other readings show the last value; if nothing new arrives within 3 hours they disappear.
+- **Switching devices:** the tab reloads; before, Settings could show the previous device and save to the new one.
+- **Several devices:** charts on the Radio tab show each device's own data and fill in even when you collect no nodes for it.
 - **Clickable node badges:** sender, relay and receiving-node badges open the node details.
 - **Phone:** an enlarged screen on iPhone returns to normal when you come back, and a stuck refresh after returning from the background restarts by itself.
 - **Badges and hops:** narrower node badges and the same rabbit as in the node list for hops in messages.

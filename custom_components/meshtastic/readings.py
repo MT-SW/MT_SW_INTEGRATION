@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 MT_SW
+#
+# SPDX-License-Identifier: MIT
+
+"""Ostatnie odczyty węzłów: po restarcie zostają, dopóki nie dotrą nowe, najwyżej przez kilka godzin."""
+
+from __future__ import annotations
+
+import time
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN, LOGGER
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from homeassistant.core import HomeAssistant
+
+_LOGGER = LOGGER.getChild("readings")
+
+KEEP_AFTER_START_SECONDS = 3 * 3600
+_SAVE_DELAY_SECONDS = 60
+
+
+def readings_store(hass: HomeAssistant, entry_id: str) -> Store:
+    return Store(hass, 1, f"{DOMAIN}.readings.{entry_id}")
+
+
+class LastReadings:
+    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+        self._store = readings_store(hass, entry_id)
+        self._readings: dict[str, dict[str, Any]] | None = None
+        self._until = time.monotonic() + KEEP_AFTER_START_SECONDS
+
+    async def async_load(self) -> None:
+        if self._readings is not None:
+            return
+        try:
+            stored = await self._store.async_load()
+        except Exception:  # noqa: BLE001 - brak pamięci odczytów nie może zatrzymać zbierania
+            _LOGGER.warning("Could not load the last readings", exc_info=True)
+            stored = None
+        self._readings = stored if isinstance(stored, dict) else {}
+        _LOGGER.debug("Loaded last readings of %d nodes", len(self._readings))
+
+    def remember(self, node_id: int, metric_type: str, data: Mapping[str, Any]) -> None:
+        if self._readings is None or not data:
+            return
+        self._readings.setdefault(str(node_id), {})[metric_type] = dict(data)
+        self._store.async_delay_save(lambda: self._readings, _SAVE_DELAY_SECONDS)
+
+    def fill(self, nodes: dict[int, Any]) -> dict[int, Any]:
+        """Dopełnij odczyty, których radio nie oddało; po upływie czasu już nie."""
+        if self._readings is None or time.monotonic() >= self._until:
+            return nodes
+        for node_id, node in nodes.items():
+            for metric_type, data in self._readings.get(str(node_id), {}).items():
+                if metric_type not in node:
+                    node[metric_type] = dict(data)
+        return nodes
+
+    async def async_save(self) -> None:
+        if self._readings is not None:
+            await self._store.async_save(self._readings)
