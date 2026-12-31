@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Plakietki z krótkimi nazwami węzłów:** wszędzie mają stałą szerokość.
 - **Opisy pinów i części:** w pełnym widoku obrazka urządzenia przycisk z listą pokazuje opisy (tam, gdzie je mamy), z uwagą, że są poglądowe. Nowe rysunki z aplikacji.
 - **Obrazek urządzenia na pełnym ekranie:** powiększanie przyciskami, dwoma palcami i kółkiem myszy oraz przesuwanie, jak w aplikacji.
 - **Czas aktywności na liście węzłów:** szary dla węzłów niesłyszanych od 2 godzin lub dłużej.
@@ -336,6 +337,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Node short-name badges:** now a fixed width everywhere.
 - **Pin and part labels:** in the full-screen device picture a list button shows the descriptions (where we have them), with a note that they are for guidance only. New drawings from the app.
 - **Full-screen device picture:** zoom with buttons, two fingers or the mouse wheel and drag to move, as in the app.
 - **Last heard in the node list:** grey for nodes not heard for 2 hours or more.

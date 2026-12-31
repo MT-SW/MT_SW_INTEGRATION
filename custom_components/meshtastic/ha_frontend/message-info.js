@@ -88,8 +88,12 @@ class MeshMessageInfo extends LitElement {
   _relayChip(relay) {
     const found = (this.nodes || []).filter((n) => (n.node_id & 0xff) === relay.relay_node);
     const node = found.find((n) => n.hops_away === 0) || (found.length === 1 ? found[0] : null);
+    // na plakietce tylko krótki tekst; przy kilku możliwych węzłach ich nazwy są pod nią
+    const names = this._relayName(relay.relay_node);
+    const byte = relay.relay_node ? `0x${relay.relay_node.toString(16).padStart(2, "0")}` : "?";
     return html`<div class="relay">
-      ${node ? this._chip(node.node_id, node.short_name || this._relayName(relay.relay_node)) : html`<span class="nchip">${this._relayName(relay.relay_node)}</span>`}
+      ${node ? this._chip(node.node_id, node.short_name || node.node_hex.slice(-4)) : html`<span class="nchip">${byte}</span>`}
+      ${!node && names !== byte ? html`<small>${names}</small>` : ""}
       <small>${this._signal(relay)}</small>
     </div>`;
   }
@@ -373,7 +377,7 @@ class MeshMessageInfo extends LitElement {
       .status-line { text-align: center; font-size: 16px; padding: 6px 18px 10px; }
       .note { text-align: center; }
       .gateways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 16px; }
-      .nchip { display: inline-block; min-width: 56px; text-align: center; border-radius: 14px; padding: 9px 14px; font-weight: 700; background: var(--secondary-background-color); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+      .nchip { display: inline-block; flex: none; box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; white-space: nowrap; border-radius: 14px; padding-block: 9px; font-weight: 700; background: var(--secondary-background-color); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
       .gateways span.nchip { border: 1px solid rgba(255, 255, 255, 0.35); }
       .relay { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
     `;

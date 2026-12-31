@@ -2102,7 +2102,7 @@ class MeshMessagesTab extends LitElement {
         .conversation:hover { filter: brightness(1.08); }
         .conversation.active { border-color: var(--primary-color); }
         .conversation-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-        .conversation-top .chip, .pane-header .chip { font-size: 13px; padding: 5px 12px; border-radius: 12px; min-width: 44px; text-align: center; box-sizing: border-box; }
+        .conversation-top .chip, .pane-header .chip { font-size: 13px; padding: 5px 12px; border-radius: 12px; box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; }
         .chip.index { background: var(--primary-color); color: var(--text-primary-color, #000); }
         .lock { --mdc-icon-size: 20px; flex: none; }
         .lock.own { color: var(--primary-color); }
@@ -2368,7 +2368,7 @@ class MeshMessagesTab extends LitElement {
         }
 
         .bubble-row .sender { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; color: var(--secondary-text-color); font-size: 13px; }
-        .bubble-row .sender .chip { font-size: 14px; padding: 5px 14px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+        .bubble-row .sender .chip { font-size: 14px; padding: 5px 4px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
         .bubble-row .sender .when { font-size: 12px; }
         .bubble-row .bubble { border-radius: 22px; padding: 10px 16px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
         .bubble-row .bubble .meta { opacity: 1; font-size: 12px; color: var(--primary-color); flex-wrap: wrap; }
@@ -2377,7 +2377,11 @@ class MeshMessagesTab extends LitElement {
           flex: none;
           display: inline-block;
           border-radius: 8px;
-          padding: 1px 7px;
+          box-sizing: border-box;
+          width: 5.5em;
+          padding: 1px 4px;
+          text-align: center;
+          overflow: hidden;
           margin-inline-end: 4px;
           font-size: 12px;
           font-weight: 600;

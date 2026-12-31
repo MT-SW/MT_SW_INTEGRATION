@@ -493,7 +493,7 @@ class MeshNodeDbCleanup extends LitElement {
         .buttons { display: flex; gap: 8px; margin-top: 10px; }
         .buttons .wide { flex: 1; justify-content: center; }
         .node-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 40vh; overflow: auto; margin: 8px 0; }
-        .node-chip { padding: 4px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+        .node-chip { box-sizing: border-box; width: 5.5em; padding-inline: 4px; text-align: center; overflow: hidden; white-space: nowrap; padding-block: 4px; border-radius: 8px; font-size: 13px; font-weight: 600; }
         .slider { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; font-size: 14px; }
         .slider input { width: 100%; accent-color: var(--primary-color); }
 

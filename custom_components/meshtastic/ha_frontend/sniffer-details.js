@@ -152,8 +152,11 @@ export const detailStyles = css`
 
   .short-chip {
     display: inline-block;
-    min-width: 2.4em;
-    padding: 1px 7px;
+    box-sizing: border-box;
+    width: 5.5em;
+    padding: 1px 4px;
+    overflow: hidden;
+    white-space: nowrap;
     margin-right: 6px;
     border-radius: 999px;
     font-size: 11px;
