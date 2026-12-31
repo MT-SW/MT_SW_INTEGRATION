@@ -533,6 +533,7 @@ class MeshtasticApiClient:
         if packet.mesh_packet:
             event_data["rx_snr"] = packet.mesh_packet.rx_snr
             event_data["rx_rssi"] = packet.mesh_packet.rx_rssi
+            event_data["via_mqtt"] = bool(packet.mesh_packet.via_mqtt)
             event_data["xeddsa_signed"] = packet.mesh_packet.xeddsa_signed
             event_data["relay_node"] = packet.mesh_packet.relay_node
             # odpowiedź prywatna tylko kluczem kanału: panel pokazuje czerwoną kłódkę

@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Dół dymków w wiadomościach:** jak w aplikacji — SNR i RSSI albo liczba skoków z kreskami i plakietką przekaźnika, a pod własnymi ikona i stan w kolorze.
 - **„Przez co doleciało”:** węzeł dobierany jak w aplikacji (najbliższy i ostatnio słyszany), więc zamiast numeru typu 0x3f widać nazwę.
 - **Plakietki z krótkimi nazwami węzłów:** wszędzie mają stałą szerokość.
 - **Opisy pinów i części:** w pełnym widoku obrazka urządzenia przycisk z listą pokazuje opisy (tam, gdzie je mamy), z uwagą, że są poglądowe. Nowe rysunki z aplikacji.
@@ -338,6 +339,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Bottom of message bubbles:** as in the app — SNR and RSSI, or hop count with bars and a relay badge; your own show a coloured status icon and text.
 - **Relay names:** the relaying node is picked as in the app (nearest, most recently heard), so a name shows instead of a number like 0x3f.
 - **Node short-name badges:** now a fixed width everywhere.
 - **Pin and part labels:** in the full-screen device picture a list button shows the descriptions (where we have them), with a note that they are for guidance only. New drawings from the app.

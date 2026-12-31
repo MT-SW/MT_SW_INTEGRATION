@@ -9,7 +9,7 @@
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatHops } from "./i18n.js";
-import { relayLabel } from "./hops.js";
+import { relayNodes } from "./hops.js";
 import { signalValue } from "./signal-quality.js";
 import { splitLinks, imageUrls, canEmbed } from "./link-preview.js";
 import { preparePhoto } from "./photo.js";
@@ -1143,17 +1143,72 @@ class MeshMessagesTab extends LitElement {
     return combineStatuses(parts.map((part) => outgoingStatus(this.hass, part)));
   }
 
-  _renderPassed(count, title, via = "") {
-    return html`<span class="passed" title=${title}><ha-icon icon="mdi:transit-connection-variant"></ha-icon>${count}${via}</span>`;
+  /* Linijka pod odebraną wiadomością jak w aplikacji: podpis, kłódka, droga (internet, MQTT), potem przy
+     połączeniu bezpośrednim SNR i RSSI, a po skokach ich liczba, kreski i przekaźnik. */
+  _renderDiagnostics(conversation, message) {
+    const hops = message.hops_away;
+    let way;
+    if (message.internet) {
+      way = html`<ha-icon icon="mdi:cloud-download-outline"></ha-icon><span>${t(this.hass, "messages.internet")}</span>`;
+    } else {
+      const mqtt = message.via_mqtt ? html`<ha-icon icon="mdi:cloud-outline" title="MQTT"></ha-icon>` : "";
+      if (hops === 0 && !message.via_mqtt) {
+        way = html`
+          ${typeof message.rx_snr === "number"
+            ? signalValue(this.hass, "snr", message.rx_snr, `SNR: ${message.rx_snr.toFixed(2)} dB`)
+            : ""}
+          ${typeof message.rx_rssi === "number" && message.rx_rssi !== 0
+            ? signalValue(this.hass, "rssi", message.rx_rssi, `RSSI: ${message.rx_rssi} dBm`)
+            : ""}`;
+      } else {
+        const known = typeof hops === "number";
+        const [relay] = message.relay_node && hops !== 0 && !message.via_mqtt
+          ? relayNodes(this.nodes, { node_id: message.from }, message.relay_node)
+          : [];
+        way = html`${mqtt}
+          <span class="hops" title=${known ? formatHops(this.hass, hops) : ""}>
+            <ha-icon icon="mdi:transit-connection-variant"></ha-icon>${known ? hops : "?"}
+            ${known && hops > 0
+              ? html`<span class="hop-bars">${[0, 1, 2, 3, 4, 5, 6].map(
+                  (i) => html`<i class=${i + 1 === Math.min(hops, 7) ? `lit bar${i}` : ""}></i>`
+                )}</span>`
+              : ""}
+            ${relay ? html`<span>${t(this.hass, "nodes.via")}</span>${this._renderChip(relay.node_id)}` : ""}
+          </span>`;
+      }
+    }
+    return html`
+      ${message.xeddsa_signed
+        ? html`<ha-icon class="signed-icon" icon="mdi:shield-check" title=${t(this.hass, "messages.signed")}></ha-icon>`
+        : ""}
+      ${this._channelKeyOnly(conversation, message)
+        ? html`<button
+            class="key-only"
+            title=${t(this.hass, "keyonly.title")}
+            @click=${(e) => { e.stopPropagation(); this._toast(t(this.hass, "keyonly.info")); }}
+          ><ha-icon icon="mdi:lock-open-variant"></ha-icon></button>`
+        : ""}
+      ${way}
+      ${message.replayed ? html`<span>${t(this.hass, "messages.replayed")}</span>` : ""}
+    `;
   }
 
+  /* Pod własną wiadomością jak w aplikacji: ikona i opis stanu w jego kolorze. */
   _renderAck(message) {
-    if (message.direction !== "out") {
-      return html``;
-    }
     const status = this._statusOf(message);
+    const dm = message.to_node !== null && message.to_node !== undefined;
+    const icon = {
+      pending: "mdi:cloud-sync-outline",
+      sent: "mdi:cloud-check-outline",
+      ok: "mdi:check-circle-outline",
+      error: "mdi:alert-circle-outline",
+    }[status.kind];
+    let color = status.kind;
+    if (message.ack_forged && status.kind !== "error" && status.kind !== "ok") color = "warn";
+    else if (message.want_ack === false && !message.ack) color = "plain";
+    else if (status.kind === "sent") color = dm ? "network" : "ok";
     const title = status.detail ? `${status.text} — ${status.detail}` : status.text;
-    return html`<span class="ack ${status.kind}" title=${title}>${status.icon}</span>`;
+    return html`<span class="status ${color}" title=${title}><ha-icon icon=${icon}></ha-icon><span>${status.text}</span></span>`;
   }
 
   /* Podpis pod długą wiadomością, gdy nie wszystkie części są już u nas. */
@@ -1172,30 +1227,6 @@ class MeshMessagesTab extends LitElement {
 
   _renderMessage(conversation, message, grouped = false) {
     const key = this._messageKey(message);
-    const meta = [];
-    // Dymek jest krótki: przy połączeniu bezpośrednim pokazuje sygnał (SNR i RSSI), a po
-    // skokach — liczbę skoków i przekaźnik, przez który wiadomość doleciała. SNR i RSSI po
-    // skokach opisują tylko ostatni odcinek, więc zostawiamy je dla okna szczegółów.
-    const hops = message.hops_away;
-    if (hops === 0) {
-      if (typeof message.rx_snr === "number") {
-        meta.push(signalValue(this.hass, "snr", message.rx_snr, `SNR ${message.rx_snr.toFixed(1)} dB`));
-      }
-      if (typeof message.rx_rssi === "number" && message.rx_rssi !== 0) {
-        meta.push(signalValue(this.hass, "rssi", message.rx_rssi, `RSSI ${message.rx_rssi} dBm`));
-      }
-      meta.push(t(this.hass, "hops.direct"));
-    } else if (typeof hops === "number") {
-      const via = message.relay_node
-        ? ` ${t(this.hass, "nodes.via")} (${relayLabel(this.nodes, { node_id: message.from }, message.relay_node)})`
-        : "";
-      // jak w aplikacji: ikona i liczba węzłów, przez które wiadomość przeszła
-      meta.push(this._renderPassed(hops, formatHops(this.hass, hops), via));
-    }
-    if (message.direction === "out" && message.relays?.length) {
-      meta.push(this._renderPassed(message.relays.length, t(this.hass, "messages.info.relays_count")));
-    }
-
     return html`
       <div class="bubble-row ${message.direction} ${grouped ? "grouped" : ""} ${this._picked.size ? (this._picked.has(key) ? "picked" : "unpicked") : ""}" data-key=${key}>
         ${this._bar === key ? this._renderQuickBar(conversation, message) : ""}
@@ -1233,27 +1264,7 @@ class MeshMessagesTab extends LitElement {
               this._info = { id: message.id, ts: message.ts };
             }}
           >
-            ${meta.length ? html`<span class="dot">·</span><span>${meta.map((m, i) => (i ? html` · ${m}` : m))}</span>` : ""}
-            ${message.internet
-              ? html`<span class="dot">·</span><span>${t(this.hass, "messages.internet")}</span>`
-              : ""}
-            ${message.replayed
-              ? html`<span class="dot">·</span><span>${t(this.hass, "messages.replayed")}</span>`
-              : ""}
-            ${message.xeddsa_signed
-              ? html`<ha-icon class="signed-icon" icon="mdi:shield-check" title=${t(this.hass, "messages.signed")}></ha-icon>`
-              : ""}
-            ${this._channelKeyOnly(conversation, message)
-              ? html`<button
-                  class="key-only"
-                  title=${t(this.hass, "keyonly.title")}
-                  @click=${(e) => { e.stopPropagation(); this._toast(t(this.hass, "keyonly.info")); }}
-                ><ha-icon icon="mdi:lock-open-variant"></ha-icon></button>`
-              : ""}
-            ${this._renderAck(message)}
-            ${message.direction === "out"
-              ? html`<span class="delivery">${this._statusOf(message).text}</span>`
-              : ""}
+            ${message.direction === "out" ? this._renderAck(message) : this._renderDiagnostics(conversation, message)}
           </div>
         </div>
         </div>
@@ -2042,8 +2053,6 @@ class MeshMessagesTab extends LitElement {
         .later-dialog button:disabled { opacity: 0.5; }
         .bubble.waiting { opacity: 0.7; border: 1px dashed var(--divider-color); }
         .bubble.waiting .meta button { font: inherit; background: none; border: none; cursor: pointer; color: inherit; padding: 0 6px; }
-        .passed { display: inline-flex; align-items: center; gap: 2px; }
-        .passed ha-icon { --mdc-icon-size: 14px; }
         .key-only { background: none; border: none; padding: 0 2px; cursor: pointer; }
         .key-only ha-icon { color: var(--error-color); --mdc-icon-size: 14px; }
         .gap-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 12px; font-size: 13px; background: var(--secondary-background-color); }
@@ -2371,7 +2380,27 @@ class MeshMessagesTab extends LitElement {
         .bubble-row .sender .chip { font-size: 14px; padding: 5px 4px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
         .bubble-row .sender .when { font-size: 12px; }
         .bubble-row .bubble { border-radius: 22px; padding: 10px 16px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
-        .bubble-row .bubble .meta { opacity: 1; font-size: 12px; color: var(--primary-color); flex-wrap: wrap; }
+        .bubble-row .bubble .meta { opacity: 1; font-size: 11px; color: var(--secondary-text-color); flex-wrap: wrap; gap: 4px 6px; }
+        .meta ha-icon { --mdc-icon-size: 14px; flex: none; }
+        .meta .signed-icon { color: var(--primary-color); }
+        .meta .hops { display: inline-flex; align-items: center; gap: 6px; }
+        .meta .chip { margin: 0; }
+        .hop-bars { display: inline-flex; align-items: center; gap: 2px; }
+        .hop-bars i { width: 4px; height: 10px; border-radius: 1px; background: currentColor; opacity: 0.3; }
+        .hop-bars i.lit { width: 5px; height: 14px; opacity: 1; }
+        .hop-bars i.bar0 { background: #e8a33e; }
+        .hop-bars i.bar1 { background: #f49637; }
+        .hop-bars i.bar2 { background: #ff8800; }
+        .hop-bars i.bar3 { background: #f06d29; }
+        .hop-bars i.bar4 { background: #e05252; }
+        .hop-bars i.bar5 { background: #c847a8; }
+        .hop-bars i.bar6 { background: #b03cff; }
+        .status { display: inline-flex; align-items: center; gap: 3px; }
+        .status.ok { color: var(--primary-color); }
+        .status.pending { color: #3d5afe; }
+        .status.network { color: #f4212e; }
+        .status.error { color: #b03cff; }
+        .status.warn { color: #e8a33e; }
 
         .chip {
           flex: none;
@@ -2464,24 +2493,6 @@ class MeshMessagesTab extends LitElement {
           margin-top: 4px;
           font-size: 11px;
           opacity: 0.7;
-        }
-
-        .ack {
-          margin-inline-start: 4px;
-          font-weight: 700;
-        }
-
-        .ack.ok {
-          color: var(--success-color, #4caf50);
-        }
-
-        .ack.sent {
-          color: var(--secondary-text-color);
-        }
-
-        .ack.error,
-        .ack.nak {
-          color: var(--error-color, #db4437);
         }
 
         .signed-icon {

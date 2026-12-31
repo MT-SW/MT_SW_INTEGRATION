@@ -861,7 +861,7 @@ class PanelStore:
             "ack": None,
             "want_ack": data.get("want_ack", True),
         }
-        for key in ("rx_snr", "rx_rssi", "hops_away", "xeddsa_signed", "relay_node", "pki"):
+        for key in ("rx_snr", "rx_rssi", "hops_away", "via_mqtt", "xeddsa_signed", "relay_node", "pki"):
             if key in event.data:
                 message[key] = event.data[key]
         return message
