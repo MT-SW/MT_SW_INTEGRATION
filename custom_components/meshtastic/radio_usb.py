@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import platform
+import shutil
 from contextlib import suppress
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers.hassio import is_hassio
@@ -27,7 +30,12 @@ ADDON_SLUG = "mt_sw_radio_usb"
 PORT = 4403
 # Te same wartości co w schemacie mt_sw_radio_usb/config.yaml; pierwsza jest domyślna.
 DEVICES = ("auto", "meshstick", "meshtoad", "meshtadpole", "umesh_1262", "umesh_1268", "pinedio", "piggystick", "custom")
-FIRMWARES = ("stable", "alpha")
+FIRMWARES = ("stable", "alpha", "custom")
+# Własne oprogramowanie: integracja kładzie plik w /share, dodatek ma ten folder tylko do odczytu.
+FIRMWARE_FILE = Path("/share/mt_sw_radio_usb/firmware")
+_MAX_FIRMWARE = 100 * 1024 * 1024
+# Numer procesora w nagłówku programu linuksowego (ELF).
+_ELF_MACHINES = {"x86_64": 62, "aarch64": 183}
 _PORT_TIMEOUT = 120
 # Supervisor pobiera repozytorium i buduje dodatek dłużej, niż czeka jego klient.
 _REPOSITORY_TIMEOUT = 600
@@ -49,6 +57,44 @@ def supported(hass: HomeAssistant) -> bool:
 def is_own_addon(slug: str) -> bool:
     """Czy slug z Supervisora (`<skrót repozytorium>_mt_sw_radio_usb`) to nasz dodatek."""
     return slug.endswith(f"_{ADDON_SLUG}")
+
+
+def _save_firmware(hass: HomeAssistant, file_id: str) -> None:
+    from homeassistant.components.file_upload import process_uploaded_file
+
+    with process_uploaded_file(hass, file_id) as path:
+        with path.open("rb") as handle:
+            head = handle.read(20)
+        size = path.stat().st_size
+        if head.startswith(b"!<arch>\n"):
+            kind = "deb"
+        elif head.startswith(b"\x7fELF") and len(head) == 20:
+            kind = "program"
+            expected = _ELF_MACHINES.get(platform.machine())
+            if expected and int.from_bytes(head[18:20], "little") != expected:
+                raise RadioUsbError("radio_usb_file_cpu")
+        else:
+            raise RadioUsbError("radio_usb_file_type")
+        if size > _MAX_FIRMWARE:
+            raise RadioUsbError("radio_usb_file_type")
+        FIRMWARE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        temporary = FIRMWARE_FILE.with_name("firmware.tmp")
+        shutil.copyfile(path, temporary)
+        temporary.replace(FIRMWARE_FILE)
+        _LOGGER.info("Own radio firmware saved (%s, %s bytes)", kind, size)
+
+
+async def async_save_firmware(hass: HomeAssistant, file_id: str) -> None:
+    """Sprawdza i zapisuje wgrany plik z własnym oprogramowaniem radia."""
+    try:
+        await hass.async_add_executor_job(_save_firmware, hass, file_id)
+    except (OSError, ValueError) as err:
+        _LOGGER.warning("Cannot save the firmware file: %s", err)
+        raise RadioUsbError("radio_usb_file_save") from err
+
+
+async def async_has_firmware(hass: HomeAssistant) -> bool:
+    return await hass.async_add_executor_job(FIRMWARE_FILE.is_file)
 
 
 def hostname_from_slug(slug: str) -> str:

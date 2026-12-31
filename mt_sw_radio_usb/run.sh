@@ -22,6 +22,9 @@ if [[ "$firmware" == alpha ]]; then
     daemon=(env LD_LIBRARY_PATH=/opt/next/lib /opt/next/meshtasticd)
     node=/data/node-alpha
     good=/data/prefs.good-alpha
+elif [[ "$firmware" == custom ]]; then
+    node=/data/node-custom
+    good=/data/prefs.good-custom
 fi
 device=$(option device)
 device=${device:-auto}
@@ -30,6 +33,29 @@ log_level=${log_level:-info}
 info() {
     if [[ "$log_level" != warn ]]; then echo "$@"; fi
 }
+
+
+# Own firmware uploaded in the integration: a .deb package or the program itself.
+if [[ "$firmware" == custom ]]; then
+    uploaded=/share/mt_sw_radio_usb/firmware
+    own=/data/custom
+    rm -rf "$own"
+    mkdir -p "$own"
+    daemon=("$own/meshtasticd")
+    if [[ ! -s "$uploaded" ]]; then
+        echo "No firmware file. Upload it when adding the radio in the integration."
+    elif [[ "$(head -c 7 "$uploaded")" == '!<arch>' ]]; then
+        if dpkg-deb -x "$uploaded" "$own" && [[ -f "$own/usr/bin/meshtasticd" ]]; then
+            daemon=("$own/usr/bin/meshtasticd")
+            chmod 0755 "${daemon[0]}"
+            if [[ -d "$own/etc/meshtasticd/available.d" ]]; then profiles=$own/etc/meshtasticd/available.d; fi
+        else
+            echo "The firmware package has no radio program inside."
+        fi
+    else
+        cp "$uploaded" "${daemon[0]}" && chmod 0755 "${daemon[0]}"
+    fi
+fi
 
 case "$device" in
     auto) profile="" ;;
@@ -44,8 +70,8 @@ case "$device" in
     *) profile="" device=auto ;;
 esac
 
-# The trial firmware works on its own copy of the node, so going back to stable loses nothing.
-if [[ "$firmware" == alpha && ! -e "$node" && -d /data/node ]]; then
+# The trial and own firmware work on their own copy of the node, so going back to stable loses nothing.
+if [[ "$firmware" != stable && ! -e "$node" && -d /data/node ]]; then
     cp -a /data/node "$node.tmp" && mv "$node.tmp" "$node"
 fi
 mkdir -p "$node" /data/config.d

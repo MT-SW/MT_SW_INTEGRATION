@@ -1,7 +1,7 @@
 configuration:
   firmware:
     name: Radio firmware version
-    description: "stable - 2.7.26 (recommended). alpha - trial 2.8.4, may work worse; it keeps its own copy of the settings."
+    description: "stable - 2.7.26 (recommended). alpha - trial 2.8.4, may work worse; it keeps its own copy of the settings. custom - your own firmware uploaded when adding the radio in the integration."
   device:
     name: Radio model
     description: "auto - detect. If that fails, choose your model (MeshStick compatible: meshstick). custom - your own radio.yaml in addon_configs/…_mt_sw_radio_usb (indent with spaces, example in the Documentation tab)."

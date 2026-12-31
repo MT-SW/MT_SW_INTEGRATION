@@ -16,6 +16,8 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, IntegrationError
 from homeassistant.helpers.selector import (
+    FileSelector,
+    FileSelectorConfig,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -418,6 +420,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._radio_usb_error: str | None = None
         self._radio_usb_options: dict[str, str] | None = None
         self._radio_usb_custom_shown = False
+        self._radio_usb_file_done = False
 
     async def _handle_connection_user_input(
         self, errors: dict[str, str], user_input: dict[str, Any] | None = None, *, no_full_load: bool = False
@@ -534,7 +537,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._radio_usb_options = user_input
             if user_input["device"] == "custom" and not self._radio_usb_custom_shown:
                 return await self.async_step_radio_usb_custom()
+            if user_input["firmware"] == "custom" and not self._radio_usb_file_done:
+                return await self.async_step_radio_usb_firmware()
             self._radio_usb_custom_shown = False
+            self._radio_usb_file_done = False
             self._radio_usb_error = None
             # eager_start=False: krok postępu musi być pokazany, zanim zadanie się skończy
             self._radio_usb_task = self.hass.async_create_task(
@@ -571,6 +577,28 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
         self._radio_usb_custom_shown = True
         return await self.async_step_radio_usb(self._radio_usb_options)
+
+    async def async_step_radio_usb_firmware(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Wgranie własnego oprogramowania radia; bez nowego pliku zostaje poprzednio wgrany."""
+        errors: dict[str, str] = {}
+        have_file = await radio_usb.async_has_firmware(self.hass)
+        if user_input is not None:
+            try:
+                if file_id := user_input.get("firmware_file"):
+                    await radio_usb.async_save_firmware(self.hass, file_id)
+                elif not have_file:
+                    raise radio_usb.RadioUsbError("radio_usb_file_missing")
+            except radio_usb.RadioUsbError as err:
+                errors["base"] = err.reason
+            else:
+                self._radio_usb_file_done = True
+                return await self.async_step_radio_usb(self._radio_usb_options)
+        key = vol.Optional("firmware_file") if have_file else vol.Required("firmware_file")
+        return self.async_show_form(
+            step_id="radio_usb_firmware",
+            data_schema=vol.Schema({key: FileSelector(FileSelectorConfig(accept=".deb,application/octet-stream,*"))}),
+            errors=errors,
+        )
 
     async def _async_radio_usb_form(self) -> FlowResult:
         """Okno wyboru; po błędzie to samo z komunikatem i poprzednim wyborem."""

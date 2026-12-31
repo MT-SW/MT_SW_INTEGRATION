@@ -131,6 +131,13 @@
       "radio_usb_custom": {
         "title": "Your own radio.yaml file",
         "description": "Put the **radio.yaml** file in the `addon_configs/{folder}/` folder (e.g. with the Samba or file editor app). Indent with spaces, not tabs.\n\nExample (MeshStick 1262) – adjust the numbers to your radio:\n\n```yaml\nLora:\n  Module: sx1262      # radio chip\n  CS: 0               # CH341 pins wired to the radio (CS, IRQ, Reset, Busy)\n  IRQ: 6\n  Reset: 2\n  Busy: 4\n  RXen: 1             # receive enable\n  DIO2_AS_RF_SWITCH: true\n  DIO3_TCXO_VOLTAGE: true   # radio with TCXO\n  spidev: ch341       # USB adapter\n  USB_VID: 0x1A86\n  USB_PID: 0x5512\n  SX126X_MAX_POWER: 22      # maximum power in dBm\n```\n\nThe folder appears after the app is installed. If it is not there yet, submit, add the file after the first attempt and try again."
+      },
+      "radio_usb_firmware": {
+        "title": "Own radio firmware",
+        "description": "Upload the radio program built for Linux on this computer: a **.deb** package or the **meshtasticd** program itself. A .bin file for boards will not work here. The radio gets its own copy of the settings. If a file was uploaded before, you can leave the field empty.",
+        "data": {
+          "firmware_file": "Firmware file"
+        }
       }
     },
     "error": {
@@ -150,7 +157,11 @@
       "pairing_failed": "The radio did not pair with this PIN. Check that its pairing mode is Fixed PIN and that the PIN is the same.",
       "password_length": "The password must be 8 to 32 characters long.",
       "password_missing": "There is no saved password. Enter one or clear the field.",
-      "radio_usb_custom_failed": "The radio did not start with your file. Check that radio.yaml is in the right folder, is indented with spaces and has the right numbers (see the app log), then submit to try again."
+      "radio_usb_custom_failed": "The radio did not start with your file. Check that radio.yaml is in the right folder, is indented with spaces and has the right numbers (see the app log), then submit to try again.",
+      "radio_usb_file_type": "This is not a Linux program or a .deb package (or the file is too large). A .bin file for boards will not work here.",
+      "radio_usb_file_cpu": "This program is built for a different processor than this computer's.",
+      "radio_usb_file_missing": "Choose the firmware file.",
+      "radio_usb_file_save": "Could not save the file. Check free space and try again."
     },
     "abort": {
       "already_configured": "This radio is already configured",
@@ -960,7 +971,8 @@
     "radio_usb_firmware": {
       "options": {
         "stable": "Stable 2.7.26",
-        "alpha": "Trial 2.8.4 (alpha)"
+        "alpha": "Trial 2.8.4 (alpha)",
+        "custom": "Own, from a file"
       }
     }
   },

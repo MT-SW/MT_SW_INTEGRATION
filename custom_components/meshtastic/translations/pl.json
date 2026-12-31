@@ -131,6 +131,13 @@
       "radio_usb_custom": {
         "title": "Własny plik radio.yaml",
         "description": "Plik **radio.yaml** połóż w folderze `addon_configs/{folder}/` (np. przez dodatek Samba lub edytor plików). Wcięcia rób spacjami, nie tabulatorem.\n\nPrzykład (MeshStick 1262) – numery dopasuj do swojego radia:\n\n```yaml\nLora:\n  Module: sx1262      # układ radiowy\n  CS: 0               # wyprowadzenia CH341 połączone z radiem (CS, IRQ, Reset, Busy)\n  IRQ: 6\n  Reset: 2\n  Busy: 4\n  RXen: 1             # włączanie odbioru\n  DIO2_AS_RF_SWITCH: true\n  DIO3_TCXO_VOLTAGE: true   # radio z TCXO\n  spidev: ch341       # adapter USB\n  USB_VID: 0x1A86\n  USB_PID: 0x5512\n  SX126X_MAX_POWER: 22      # największa moc w dBm\n```\n\nFolder powstaje po instalacji dodatku. Jeśli go jeszcze nie ma, naciśnij „Zatwierdź”, a plik dodaj po pierwszej próbie i ponów."
+      },
+      "radio_usb_firmware": {
+        "title": "Własne oprogramowanie radia",
+        "description": "Wgraj program radia zbudowany na Linuksa dla tego komputera: paczkę **.deb** albo sam program **meshtasticd**. Plik .bin na płytki tu nie zadziała. Radio dostaje osobną kopię ustawień. Gdy plik był już wgrany, możesz zostawić pole puste.",
+        "data": {
+          "firmware_file": "Plik z oprogramowaniem"
+        }
       }
     },
     "error": {
@@ -150,7 +157,11 @@
       "pairing_failed": "Radio nie sparowało się z tym PIN-em. Sprawdź, czy ma parowanie stałym PIN-em i czy PIN się zgadza.",
       "password_length": "Hasło musi mieć od 8 do 32 znaków.",
       "password_missing": "Nie ma zapisanego hasła. Wpisz hasło albo wyczyść pole.",
-      "radio_usb_custom_failed": "Radio nie ruszyło z własnym plikiem. Sprawdź, czy radio.yaml jest we właściwym folderze, ma wcięcia spacjami i dobre numery (szczegóły w logu dodatku), potem zatwierdź, żeby spróbować ponownie."
+      "radio_usb_custom_failed": "Radio nie ruszyło z własnym plikiem. Sprawdź, czy radio.yaml jest we właściwym folderze, ma wcięcia spacjami i dobre numery (szczegóły w logu dodatku), potem zatwierdź, żeby spróbować ponownie.",
+      "radio_usb_file_type": "To nie jest program na Linuksa ani paczka .deb (albo plik jest za duży). Plik .bin na płytki tu nie zadziała.",
+      "radio_usb_file_cpu": "Ten program jest zbudowany na inny procesor niż w tym komputerze.",
+      "radio_usb_file_missing": "Wybierz plik z oprogramowaniem.",
+      "radio_usb_file_save": "Nie udało się zapisać pliku. Sprawdź wolne miejsce i spróbuj ponownie."
     },
     "abort": {
       "already_configured": "To radio jest już skonfigurowane",
@@ -968,7 +979,8 @@
     "radio_usb_firmware": {
       "options": {
         "stable": "Stabilna 2.7.26",
-        "alpha": "Próbna 2.8.4 (alpha)"
+        "alpha": "Próbna 2.8.4 (alpha)",
+        "custom": "Własna z pliku"
       }
     }
   },
