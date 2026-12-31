@@ -248,7 +248,36 @@ class MeshtasticPanel extends LitElement {
     document.addEventListener("visibilitychange", this._onRevive);
   }
 
+  /* Po zmianie radia nic z poprzedniego nie może zostać na ekranie: zakładka powstaje od nowa.
+     Inaczej Ustawienia pokazywałyby poprzednie radio, a zapis szedłby do nowo wybranego. */
+  _checkRadioSwitch() {
+    const entryId = this._primaryEntryId;
+    const previous = this._shownEntryId;
+    if (!entryId || previous === entryId) {
+      return;
+    }
+    this._shownEntryId = entryId;
+    if (!previous) {
+      return;
+    }
+    console.info("MT_SW: zmiana radia, zakładka od nowa");
+    this._traceView = null;
+    this._dmKey = null;
+    this._openNodeId = null;
+    this._outbox = null;
+    this._linkUp = null;
+    this._nodeMap = new Map();
+    this._nodes = [];
+    this._blank = true;
+    this.requestUpdate();
+    this.updateComplete.then(() => {
+      this._blank = false;
+      this.requestUpdate();
+    });
+  }
+
   updated(changed) {
+    this._checkRadioSwitch();
     // barwy aplikacji: jasny albo ciemny zestaw zależnie od motywu HA
     this.toggleAttribute("dark", Boolean(this.hass?.themes?.darkMode));
     if (!this._whatsNewShown && this.hass) {
