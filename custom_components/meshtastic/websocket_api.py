@@ -2630,6 +2630,8 @@ async def ws_ui_settings(
             {
                 vol.Optional("auto_load_images"): bool,
                 vol.Optional("keys_for_all"): bool,
+                # obrazki urządzeń: True = same płytki, False = w obudowie
+                vol.Optional("device_boards"): bool,
                 # własne grupy węzłów: nazwa grupy -> numery węzłów (do filtrowania i zbiorczego śledzenia)
                 vol.Optional("node_groups"): vol.All(
                     {vol.All(str, vol.Length(min=1, max=40)): vol.All([int], vol.Length(max=1000))},

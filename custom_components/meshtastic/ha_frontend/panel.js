@@ -16,6 +16,7 @@ import { t } from "./i18n.js";
 import { setSignalPresetFromConfig, setLnaGain } from "./signal-quality.js";
 
 import "./views.js";
+import { syncBoardPictures } from "./device-images.js";
 import "./sos.js";
 import "./help.js";
 import "./messages.js";
@@ -278,6 +279,10 @@ class MeshtasticPanel extends LitElement {
 
   updated(changed) {
     this._checkRadioSwitch();
+    if (!this._picturesSynced && this.hass) {
+      this._picturesSynced = true;
+      syncBoardPictures(this.hass);
+    }
     // barwy aplikacji: jasny albo ciemny zestaw zależnie od motywu HA
     this.toggleAttribute("dark", Boolean(this.hass?.themes?.darkMode));
     if (!this._whatsNewShown && this.hass) {

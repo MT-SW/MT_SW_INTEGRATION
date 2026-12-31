@@ -8,7 +8,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import "./components.js";
-import { boardPictures, setBoardPictures } from "./device-images.js";
+import { boardPictures, saveBoardPictures } from "./device-images.js";
 
 class MtswDevicePictures extends LitElement {
   static get properties() {
@@ -33,7 +33,7 @@ class MtswDevicePictures extends LitElement {
           .checked=${this._board}
           @change=${(e) => {
             this._board = e.detail.checked;
-            setBoardPictures(this._board);
+            saveBoardPictures(this.hass, this._board);
           }}
         ></mesh-toggle>
         <ha-icon-button .label=${pl ? "Informacja" : "Info"} @click=${() => { this._info = !this._info; }}>
@@ -42,8 +42,8 @@ class MtswDevicePictures extends LitElement {
       </div>
       ${this._info
         ? html`<p>${pl
-            ? "Obie wersje obrazka mają: RAK4631, Heltec V3 i T114. Pozostałe urządzenia mają jeden rysunek i on się nie zmienia. Wybór jest zapamiętany w tej przeglądarce."
-            : "We have both drawings for RAK4631, Heltec V3 and T114. The other devices have one drawing and it does not change. The choice is remembered in this browser."}</p>`
+            ? "Obie wersje obrazka mają: RAK4631, Heltec V3 i T114. Pozostałe urządzenia mają jeden rysunek i on się nie zmienia. Wybór jest zapisany w Home Assistancie."
+            : "We have both drawings for RAK4631, Heltec V3 and T114. The other devices have one drawing and it does not change. The choice is saved in Home Assistant."}</p>`
         : ""}
     </div>`;
   }

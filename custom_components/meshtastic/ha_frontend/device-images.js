@@ -505,7 +505,8 @@ const DRAWING_OF_TARGET = {
 const UNKNOWN = "unknown";
 
 /* Jak w aplikacji: dla urządzeń narysowanych w obu wersjach pokazujemy obudowę (domyślnie) albo samą płytkę.
-   Wybór zapamiętany w tej przeglądarce. */
+   Wybór zapisany w Home Assistancie (po restarcie i w każdej przeglądarce ten sam); kopia w przeglądarce,
+   żeby obrazki od razu były właściwe. */
 const PICTURE_KEY = "mtsw-device-pictures";
 
 export function boardPictures() {
@@ -524,6 +525,29 @@ export function setBoardPictures(board) {
   }
   console.info("MT_SW: obrazki urządzeń", board ? "jako płytki" : "w obudowie");
   window.dispatchEvent(new CustomEvent("mtsw-display-prefs"));
+}
+
+export async function saveBoardPictures(hass, board) {
+  setBoardPictures(board);
+  try {
+    await hass.callWS({ type: "meshtastic/ui_settings_set", settings: { device_boards: board } });
+  } catch (err) {
+    console.warn("MT_SW: nie udało się zapisać wyboru obrazków w Home Assistancie", err);
+  }
+}
+
+/* Przy otwarciu panelu: bierzemy wybór z Home Assistanta; dawny wybór z samej przeglądarki przenosimy tam. */
+export async function syncBoardPictures(hass) {
+  try {
+    const saved = (await hass.callWS({ type: "meshtastic/ui_settings" }))?.settings?.device_boards;
+    if (typeof saved === "boolean") {
+      if (saved !== boardPictures()) setBoardPictures(saved);
+    } else if (boardPictures()) {
+      await saveBoardPictures(hass, true);
+    }
+  } catch (err) {
+    console.warn("MT_SW: nie udało się odczytać wyboru obrazków z Home Assistanta", err);
+  }
 }
 
 /* Który z dwóch rysunków jednego urządzenia; gdy mamy tylko jeden, zostaje on. */

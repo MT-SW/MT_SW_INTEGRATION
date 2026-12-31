@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Obrazki urządzeń:** wybór „same płytki” jest zapisany w Home Assistancie i nie wraca do domyślnego po restarcie.
 - **Ruch w sieci i urządzenia:** tempo pakietów (na minutę, godzinę, dobę), wykres, tendencje i „Urządzenia w okresie” — jak w aplikacji, w zakładce Ruch i w Podsumowaniu; osobno dla każdego urządzenia, liczby przybliżone.
 - **Radio na USB:** przy dodawaniu można wgrać własne oprogramowanie (program na Linuksa); dodatek 1.0.8.
 - **Logi debugowania:** przełącznik w panelu zostaje włączony po restarcie, więc log obejmuje także start integracji.
@@ -348,6 +349,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Device pictures:** the “bare boards” choice is saved in Home Assistant and no longer resets after a restart.
 - **Network traffic and devices:** packet rate (per minute, hour, day), chart, tendencies and “Devices in the period” — as in the app, in the Traffic tab and the Summary; separate for each device, approximate numbers.
 - **USB radio:** you can upload your own firmware (a Linux program) when adding it; add-on 1.0.8.
 - **Debug logs:** the switch in the panel stays on after a restart, so the log covers the integration start.
