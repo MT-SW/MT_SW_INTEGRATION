@@ -111,6 +111,8 @@ class MeshNodeColor extends LitElement {
 
   static get styles() {
     return [css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; }
       .title { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--secondary-text-color); }
       .hint { font-size: 12px; color: var(--secondary-text-color); margin: 4px 0; }

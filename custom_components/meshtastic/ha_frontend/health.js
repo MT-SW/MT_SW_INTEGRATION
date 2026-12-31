@@ -555,6 +555,8 @@ class MeshHealthTab extends LitElement {
 
   static get styles() {
     return [summaryStyles, css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; height: var(--mtsw-tab-height, 100%); overflow: auto; }
       .viewbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
       .vb { appearance: none; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); border-radius: 16px; padding: 4px 14px; font: inherit; cursor: pointer; }

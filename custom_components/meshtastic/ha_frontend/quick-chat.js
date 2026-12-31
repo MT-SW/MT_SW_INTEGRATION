@@ -102,6 +102,8 @@ class MtswQuickChat extends LitElement {
 
   static get styles() {
     return css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; min-width: 0; }
       .row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 12px; }
       button { font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; border: 1px solid var(--divider-color); border-radius: 16px; padding: 4px 12px; background: var(--secondary-background-color); color: var(--primary-text-color); }

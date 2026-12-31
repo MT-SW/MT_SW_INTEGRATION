@@ -10,6 +10,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Telefon:** pola tekstowe nie powinny już powiększać całego ekranu na iPhonie, a zawieszone odświeżanie po powrocie z tła samo rusza od nowa.
 - **Plakietki i skoki:** węższe plakietki węzłów, a przy skokach w wiadomościach króliczek, ten sam co na liście węzłów.
 - **Dół dymków w wiadomościach:** jak w aplikacji — SNR i RSSI albo liczba skoków z kreskami i plakietką przekaźnika, a pod własnymi ikona i stan w kolorze.
 - **„Przez co doleciało”:** węzeł dobierany jak w aplikacji (najbliższy i ostatnio słyszany), więc zamiast numeru typu 0x3f widać nazwę.
@@ -340,6 +341,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Phone:** text fields should no longer zoom the whole screen on iPhone, and a stuck refresh after returning from the background restarts by itself.
 - **Badges and hops:** narrower node badges and the same rabbit as in the node list for hops in messages.
 - **Bottom of message bubbles:** as in the app — SNR and RSSI, or hop count with bars and a relay badge; your own show a coloured status icon and text.
 - **Relay names:** the relaying node is picked as in the app (nearest, most recently heard), so a name shows instead of a number like 0x3f.

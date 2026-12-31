@@ -2042,6 +2042,8 @@ class MeshMessagesTab extends LitElement {
       layoutStyles,
       emptyStateStyles,
       css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         .later-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 200; display: flex; align-items: center; justify-content: center; }
         .later-dialog { background: var(--card-background-color); color: var(--primary-text-color); border-radius: 12px; width: 92%; max-width: 420px; padding: 20px; box-sizing: border-box; max-height: 85vh; overflow-y: auto; }
         .later-dialog h3 { margin: 0 0 12px; }

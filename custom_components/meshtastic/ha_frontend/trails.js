@@ -102,6 +102,8 @@ class MtswTrails extends LitElement {
 
   static get styles() {
     return css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; padding: 8px 18px 18px; }
       h3 { margin: 14px 0 6px; }
       p { color: var(--secondary-text-color); font-size: 13px; }

@@ -1113,6 +1113,8 @@ class MtswHealthMetrics extends LitElement {
 
   static get styles() {
     return [metricInfoStyles, screenStyles, signalListStyles, metricCardStyles, css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; }
       :host([screen]) { height: 100%; min-height: 0; }
       .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }

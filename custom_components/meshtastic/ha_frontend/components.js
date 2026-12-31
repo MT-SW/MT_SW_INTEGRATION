@@ -24,6 +24,8 @@ export class MeshFormField extends LitElement {
 
   static get styles() {
     return css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host {
         display: flex;
         flex-direction: column;
@@ -72,6 +74,8 @@ export class MeshToggle extends LitElement {
 
   static get styles() {
     return css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid color-mix(in srgb, var(--secondary-text-color) 35%, transparent); border-radius: 18px; }
       :host([on]) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
       .label-area { display: flex; flex-direction: column; gap: 2px; flex: 1; }
@@ -139,6 +143,8 @@ export class MeshSelect extends LitElement {
 
   static get styles() {
     return [css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host {
         display: flex;
         flex-direction: column;
@@ -221,6 +227,8 @@ export class MeshNumberInput extends LitElement {
 
   static get styles() {
     return [css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host {
         display: flex;
         flex-direction: column;
@@ -305,6 +313,8 @@ export class MeshTextInput extends LitElement {
 
   static get styles() {
     return [css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host {
         display: flex;
         flex-direction: column;
@@ -427,6 +437,8 @@ export class MeshConfirmDialog extends LitElement {
 
   static get styles() {
     return css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       .backdrop {
         position: fixed;
         top: 0;
@@ -545,6 +557,8 @@ export class MeshSaveBar extends LitElement {
 
   static get styles() {
     return css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host {
         display: block;
       }

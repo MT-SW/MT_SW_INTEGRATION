@@ -656,6 +656,8 @@ class MeshSettingsOta extends LitElement {
 
   static get styles() {
     return [css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; }
       .wrap { max-width: 640px; margin: 0 auto; padding: 8px 12px 24px; }
       h3 { text-align: center; }

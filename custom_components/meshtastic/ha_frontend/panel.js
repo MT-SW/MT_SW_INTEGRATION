@@ -27,6 +27,8 @@ import { mtswNav } from "./settings.js";
 import "./settings.js";
 
 const POLL_MS = 10000;
+const REFRESH_STUCK_MS = 30000;
+const RESYNC_WAIT_MS = 8000;
 
 /* Nazwy akcji urządzenia z przeniesionego panelu ustawień -> nazwy w naszym
    backendzie (websocket_api.ws_device_action). */
@@ -146,7 +148,9 @@ class MeshtasticPanel extends LitElement {
   /* Po powrocie z tła (telefon, zminimalizowana przeglądarka) dane i subskrypcje pobieramy od nowa. */
   async _resync() {
     if (!this.hass || !this.isConnected) return;
-    await this._refreshing; // nie ścigamy się z trwającym odświeżeniem
+    // nie ścigamy się z trwającym odświeżeniem, ale na zawieszone nie czekamy w nieskończoność
+    await Promise.race([this._refreshing, new Promise((done) => setTimeout(done, RESYNC_WAIT_MS))]);
+    if (this._refreshing) this._refreshStarted = 0;
     this._unsubscribeMessages();
     this._unsubscribeNodesNow();
     this._configEntryId = null;
@@ -269,17 +273,24 @@ class MeshtasticPanel extends LitElement {
   /* Jedno odświeżenie naraz — dwa równoległe zakładałyby podwójne subskrypcje. Prośba złożona
      w trakcie (np. po zmianie radia) powoduje jeszcze jeden przebieg zaraz po nim. */
   _refresh() {
+    // po uśpieniu telefonu zapytanie potrafi nigdy nie wrócić — takiego już nie czekamy
+    if (this._refreshing && Date.now() - this._refreshStarted > REFRESH_STUCK_MS) {
+      console.warn("MT_SW: odświeżanie utknęło, zaczynam od nowa");
+      this._refreshing = null;
+    }
     if (this._refreshing) {
       this._refreshAgain = true;
     } else {
-      this._refreshing = (async () => {
+      this._refreshStarted = Date.now();
+      const run = (async () => {
         do {
           this._refreshAgain = false;
           await this._refreshAll();
         } while (this._refreshAgain && this.isConnected);
       })().finally(() => {
-        this._refreshing = null;
+        if (this._refreshing === run) this._refreshing = null;
       });
+      this._refreshing = run;
     }
     return this._refreshing;
   }
@@ -1069,6 +1080,8 @@ class MeshtasticPanel extends LitElement {
 
   static get styles() {
     return [unreadBadgeStyles, css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       /* Kolory i zaokrąglenia jak w aplikacji; dziedziczą je wszystkie zakładki. */
       :host {
         --primary-color: #9a6f00;

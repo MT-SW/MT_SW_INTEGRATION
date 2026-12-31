@@ -2364,6 +2364,8 @@ class MeshNodesTab extends LitElement {
       emptyStateStyles,
       screenStyles,
       css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         .sort-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
         .sort-bar button { border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--secondary-text-color); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; }
         .sort-bar button.on { border-color: var(--primary-color); color: var(--primary-text-color); }

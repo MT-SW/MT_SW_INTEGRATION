@@ -118,6 +118,8 @@ class ModuleConfigPanel extends LitElement {
       formStyles,
       saveBarStyles,
       css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .info-banner {
           background: var(--secondary-background-color);
@@ -641,6 +643,8 @@ class MeshSettingsCannedMessage extends ModuleConfigPanel {
       formStyles,
       saveBarStyles,
       css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         textarea {
           width: 100%;
@@ -1226,6 +1230,8 @@ class MeshSettingsMeshBeacon extends ModuleConfigPanel {
     return [
       ...(Array.isArray(super.styles) ? super.styles : [super.styles]),
       css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         .section-title {
           font-size: 16px;
           font-weight: 600;
@@ -1394,6 +1400,8 @@ class MeshSettingsRemoteHardware extends ModuleConfigPanel {
     return [
       ...(Array.isArray(super.styles) ? super.styles : [super.styles]),
       css`
+      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
+      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         .section-title {
           font-size: 16px;
           font-weight: 600;
