@@ -91,7 +91,7 @@ class MeshtasticPanel extends LitElement {
       _outbox: { type: Object },
       _messages: { type: Array },
       _read: { state: true },
-      _timeseries: { type: Array },
+      _timeseries: { type: Object },
       _selectedEntryId: { type: String },
       _selectedConversation: { type: String },
       _pending: { type: Object },
@@ -114,7 +114,7 @@ class MeshtasticPanel extends LitElement {
     this._channelsError = {};
     this._nodes = [];
     this._messages = [];
-    this._timeseries = [];
+    this._timeseries = {};
     // Ostatnio wybrane radio pamięta przeglądarka (osobno na każdym urządzeniu).
     try {
       this._selectedEntryId = localStorage.getItem("mtsw-selected-gateway");
@@ -343,7 +343,8 @@ class MeshtasticPanel extends LitElement {
     }
     await Promise.all([
       this._ensureNodeSubscription(entryId),
-      this._refreshTimeseries(entryId),
+      // zakładka Radio pokazuje wszystkie radia, więc każde dostaje swój wykres
+      ...(this._gateways || []).map((g) => this._refreshTimeseries(g.entry_id)),
       this._ensureSubscription(entryId),
       this._refreshConfig(entryId),
     ]);
@@ -485,9 +486,9 @@ class MeshtasticPanel extends LitElement {
   async _refreshTimeseries(entryId) {
     try {
       const result = await this.hass.callWS({ type: "meshtastic/timeseries", entry_id: entryId });
-      this._timeseries = result.points || [];
+      this._timeseries = { ...this._timeseries, [entryId]: result.points || [] };
     } catch (err) {
-      console.warn("MT_SW: nie udało się pobrać szeregu czasowego", err);
+      console.warn("MT_SW: nie udało się pobrać szeregu czasowego", entryId, err);
     }
   }
 

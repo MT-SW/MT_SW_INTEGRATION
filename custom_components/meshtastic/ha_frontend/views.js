@@ -18,7 +18,7 @@ class MeshRadioTab extends LitElement {
       gateways: { type: Array },
       channels: { type: Object },
       channelsError: { type: Object },
-      timeseries: { type: Array },
+      timeseries: { type: Object },
     };
   }
 
@@ -27,7 +27,7 @@ class MeshRadioTab extends LitElement {
     this.gateways = [];
     this.channels = {};
     this.channelsError = {};
-    this.timeseries = [];
+    this.timeseries = {};
   }
 
   _value(raw, suffix) {
@@ -186,8 +186,8 @@ class MeshRadioTab extends LitElement {
     `;
   }
 
-  _renderCharts() {
-    const points = this.timeseries || [];
+  _renderCharts(gateway) {
+    const points = (this.timeseries || {})[gateway.entry_id] || [];
     const empty = t(this.hass, "radio.chart.empty");
 
     return html`
@@ -298,7 +298,7 @@ class MeshRadioTab extends LitElement {
           ${this._renderStat("radio.tracked_nodes", gateway.tracked_nodes)}
         </div>
           </section>
-          ${this._renderCharts()}
+          ${this._renderCharts(gateway)}
           <section class="box">
             <div class="section-title">${t(this.hass, "radio.section.channels")}</div>
             ${this._renderChannels(gateway)}
