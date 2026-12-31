@@ -126,8 +126,6 @@ class MtswNodeMenu extends LitElement {
 
   static get styles() {
     return css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       .back { position: fixed; inset: 0; z-index: 2000; }
       .back.dim { background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
       .menu { position: fixed; display: flex; flex-direction: column; min-width: 240px; max-width: calc(100vw - 16px); box-sizing: border-box; overflow-y: auto; padding: 8px 0; border: 1px solid var(--divider-color); border-radius: 26px; background: var(--card-background-color); color: var(--primary-text-color); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); user-select: none; -webkit-user-select: none; }

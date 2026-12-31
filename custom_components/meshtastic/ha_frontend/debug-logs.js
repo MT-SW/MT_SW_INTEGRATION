@@ -717,8 +717,6 @@ class MeshSettingsDebugLogs extends LitElement {
     return [
       settingsStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         /* Zakładki jak w aplikacji: napis z kreską pod wybraną. */
         .segments { display: flex; margin-bottom: 12px; border-bottom: 1px solid var(--divider-color); }

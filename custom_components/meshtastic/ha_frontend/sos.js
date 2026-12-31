@@ -393,8 +393,6 @@ class MtswSos extends LitElement {
 
   static get styles() {
     return css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       button, input, select { font: inherit; }
       button { min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); cursor: pointer; }
       .trigger { min-height: 34px; margin: 0 4px; border: none; font-weight: bold; background: var(--error-color); color: var(--text-primary-color, #fff); }
@@ -724,8 +722,6 @@ class MtswSosSettings extends LitElement {
 
   static get styles() {
     return [css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; color: var(--primary-text-color); font-size: 14px; line-height: 1.5; }
       h4 { margin: 20px 16px 8px; font-weight: 600; font-size: 15px; color: var(--primary-color); }
       .card { background: var(--card-background-color); border-radius: 22px; padding: 8px 16px 14px; }

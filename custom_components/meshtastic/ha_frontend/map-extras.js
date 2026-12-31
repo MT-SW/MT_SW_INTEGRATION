@@ -387,7 +387,6 @@ export const MAP_EXTRAS_CSS = `
 .mtsw-map .x-link { border: 0; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
 .mtsw-map .x-form { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; }
 .mtsw-map .x-form label { display: flex; flex-direction: column; font-size: 12px; color: var(--secondary-text-color); }
-@media (pointer: coarse) { .mtsw-map input, .mtsw-map select, .mtsw-map textarea { font-size: 16px !important; } }
 .mtsw-map .x-form input, .mtsw-map .x-form select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font: inherit; }
 .mtsw-map .mtsw-waypoint { font-size: 22px; text-align: center; line-height: 28px; }
 `;

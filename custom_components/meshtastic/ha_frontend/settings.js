@@ -326,8 +326,6 @@ export class MeshSettingsTab extends LitElement {
       settingsStyles,
       emptyStateStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .loading {
           display: flex;
@@ -918,8 +916,6 @@ class MeshSettingsLora extends LitElement {
       formStyles,
       saveBarStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
       `,
       controlStyles, cardStyles,
@@ -1181,8 +1177,6 @@ class MeshSettingsChannels extends LitElement {
       badgeStyles,
       saveBarStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .channel-handle { flex: none; cursor: grab; touch-action: none; color: var(--secondary-text-color); }
         .channel-card.dragging { border-color: var(--primary-color); opacity: 0.8; }
@@ -1648,8 +1642,6 @@ class MeshSettingsUser extends LitElement {
       formStyles,
       saveBarStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .info-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px; }
         .info-row span { color: var(--secondary-text-color); overflow-wrap: anywhere; }
@@ -1807,8 +1799,6 @@ class MeshSettingsBackup extends LitElement {
     return [
       settingsStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .row { display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px; border: none; border-radius: 16px; background: none; color: var(--primary-text-color); font: inherit; text-align: left; cursor: pointer; }
         .row:hover { background: var(--secondary-background-color); }
@@ -1937,8 +1927,6 @@ class MeshSettingsActions extends LitElement {
       deviceActionStyles,
       dialogStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .feedback {
           margin-top: 16px;
@@ -2114,8 +2102,6 @@ class MeshSettingsStorage extends LitElement {
       deviceActionStyles,
       dialogStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .stats-grid {
           display: grid;
@@ -2362,9 +2348,7 @@ class ConfigSectionPanel extends LitElement {
       settingsStyles,
       formStyles,
       saveBarStyles,
-      css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } } :host { display: block; } `,
+      css` :host { display: block; } `,
       controlStyles, cardStyles,
     ];
   }
@@ -3095,8 +3079,6 @@ class MeshSettingsSecurity extends ConfigSectionPanel {
       formStyles,
       saveBarStyles,
       css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
         :host { display: block; }
         .key-display {
           font-family: monospace;

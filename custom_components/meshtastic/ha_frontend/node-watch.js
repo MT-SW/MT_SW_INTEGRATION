@@ -260,8 +260,6 @@ class MeshNodeWatch extends LitElement {
 
   static get styles() {
     return css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host {
         display: block;
       }

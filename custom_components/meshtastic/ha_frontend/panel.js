@@ -1080,8 +1080,6 @@ class MeshtasticPanel extends LitElement {
 
   static get styles() {
     return [unreadBadgeStyles, css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       /* Kolory i zaokrąglenia jak w aplikacji; dziedziczą je wszystkie zakładki. */
       :host {
         --primary-color: #9a6f00;

@@ -262,9 +262,7 @@ class MtswHistorySettings extends MtswHistoryBase {
   }
 
   static get styles() {
-    return [sharedStyles, css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }:host { display: block; margin-top: 12px; background: var(--card-background-color); border-radius: 22px; padding: 6px 16px; }
+    return [sharedStyles, css`:host { display: block; margin-top: 12px; background: var(--card-background-color); border-radius: 22px; padding: 6px 16px; }
       :host > .row { border: none; background: none; margin: 0; padding: 12px 0; }`,
       controlStyles,];
   }

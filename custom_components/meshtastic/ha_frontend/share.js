@@ -117,8 +117,6 @@ class MeshShare extends LitElement {
 
   static get styles() {
     return css`
-      /* iPhone powiększa cały ekran po dotknięciu pola z literami mniejszymi niż 16px i sam nie wraca */
-      @media (pointer: coarse) { input, textarea, select { font-size: 16px !important; } }
       :host { display: block; margin: 8px 0; }
       label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
       img { display: block; width: 100%; max-width: 280px; height: auto; margin: 8px 0; image-rendering: pixelated; }
