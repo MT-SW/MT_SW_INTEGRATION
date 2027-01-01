@@ -1066,6 +1066,14 @@ def _build_air_quality_metrics_sensors(
     return entities
 
 
+class MeshtasticNeighborSensor(MeshtasticSensor):
+    """Liczba sąsiadów; bez świeżej listy (ponad 8 godzin) encja jest niedostępna, a nie pokazuje zera."""
+
+    @property
+    def available(self) -> bool:
+        return super().available and "neighborInfo" in self.coordinator.data[self.node_id]
+
+
 def _build_neighbor_info_sensors(
     nodes: Mapping[int, Mapping[str, Any]], runtime_data: MeshtasticData
 ) -> Iterable[MeshtasticSensor]:
@@ -1120,7 +1128,7 @@ def _build_neighbor_info_sensors(
         }
 
     return [
-        MeshtasticSensor(
+        MeshtasticNeighborSensor(
             coordinator=coordinator,
             entity_description=MeshtasticSensorEntityDescription(
                 key="node_neighbor_count",

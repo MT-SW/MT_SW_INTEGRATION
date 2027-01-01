@@ -10,7 +10,7 @@ from datetime import timedelta
 from functools import wraps
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .aiomeshtastic.packet import NODE_MARK_DEFAULTS
@@ -354,6 +354,9 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         data: Mapping[str, Any],
         **kwargs,  # noqa: ANN003, ARG002
     ) -> None:
+        # także powtórzona ta sama lista odnawia czas, przez który ją pamiętamy
+        if self._readings is not None:
+            self._readings.remember_neighbors(node_id, data)
         existing = self.data[node_id].get("neighborInfo", {})
         if existing == data:
             self._logger.debug("Received neighbor info identical to existing one, ignoring event")
@@ -677,6 +680,9 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
         sync_replacement_issues(self.hass, self.config_entry, replacements)
         return (await self._async_readings()).fill(new_data)
 
+    async def _async_drop_old_readings(self, _now: object) -> None:
+        await self.async_request_refresh()
+
     async def _async_readings(self) -> LastReadings:
         if self._readings is None:
             readings = LastReadings(self.hass, self.config_entry.entry_id)
@@ -689,6 +695,11 @@ class MeshtasticDataUpdateCoordinator(DataUpdateCoordinator):
                 await self.async_request_refresh()
 
             self._readings_expiry = async_call_later(self.hass, KEEP_AFTER_START_SECONDS + 1, expire)
+            # zwykłe odświeżanie co godzinę przesuwa się po każdym pakiecie, więc przeterminowanych
+            # sąsiadów pilnujemy osobno
+            self.config_entry.async_on_unload(
+                async_track_time_interval(self.hass, self._async_drop_old_readings, timedelta(minutes=30))
+            )
         return self._readings
 
     def forget_number(self, old_num: int, new_num: int) -> None:
