@@ -924,9 +924,6 @@
     "button": {
       "reboot": {
         "name": "Reboot"
-      },
-      "request_neighbors": {
-        "name": "Request Neighbors"
       }
     }
   },

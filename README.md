@@ -211,7 +211,7 @@ Ustawienia → Zaawansowane → Sniffer: co naprawdę lata w sieci.
 
 Czujniki, powiadomienia i automatyzacje dla wybranych węzłów.
 
-Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wyciszony, podpisany XEdDSA, słyszany na bieżącym LoRa), device_tracker, przyciski (restart, pobranie sąsiadów), encje tekstowe, powiadomienia (notify) dla kanałów i węzłów, wpisy w logbooku, wyzwalacze i akcje urządzeń oraz usługi send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute i set_fixed_position. Encja kanału i powiadomienia trzymają się swojego kanału także po zmianie kolejności kanałów na radiu.
+Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wyciszony, podpisany XEdDSA, słyszany na bieżącym LoRa), device_tracker, przycisk restartu, encje tekstowe, powiadomienia (notify) dla kanałów i węzłów, wpisy w logbooku, wyzwalacze i akcje urządzeń oraz usługi send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute i set_fixed_position. Encja kanału i powiadomienia trzymają się swojego kanału także po zmianie kolejności kanałów na radiu.
 
 <details>
 <summary><b>Dodatkowe czujniki i akcje</b></summary>
@@ -220,7 +220,7 @@ Encje i usługi: czujniki telemetrii i statystyk, czujniki binarne (m.in. wycisz
 - Sensory Heap Total / Heap Free (port z upstream dev)
 - **state_class:** measurement dla liczników pakietów z localStats
 - reply_id w akcjach send_text / send_direct_message / broadcast_channel_message
-- **Obsługa Neighbor Info:** przycisk pobrania sąsiadów, lista sąsiadów z SNR w atrybutach i w panelu oraz linie topologii na mapie
+- **Obsługa Neighbor Info:** lista sąsiadów z SNR w atrybutach i w panelu oraz linie topologii na mapie
 - Błędy akcji na węźle (np. „brak odpowiedzi” przy żądaniu pozycji) mają czytelne polskie komunikaty i nie zaśmiecają logu Home Assistanta
 
 </details>
@@ -592,7 +592,7 @@ Settings → Advanced → Sniffer: what is really on the air.
 
 Sensors, notifications and automations for the selected nodes.
 
-Entities and services: telemetry and statistics sensors, binary sensors (e.g. muted, XEdDSA signed, heard on the current LoRa), device_tracker, buttons (reboot, request neighbors), text entities, notify entities for channels and nodes, logbook entries, device triggers and actions, and the services send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute and set_fixed_position. A channel entity and its notifications stay on their channel even when channels are reordered on the radio.
+Entities and services: telemetry and statistics sensors, binary sensors (e.g. muted, XEdDSA signed, heard on the current LoRa), device_tracker, a reboot button, text entities, notify entities for channels and nodes, logbook entries, device triggers and actions, and the services send_text, send_direct_message, broadcast_channel_message, request_telemetry, request_position, request_traceroute and set_fixed_position. A channel entity and its notifications stay on their channel even when channels are reordered on the radio.
 
 <details>
 <summary><b>Additional sensors and actions</b></summary>
@@ -601,7 +601,7 @@ Entities and services: telemetry and statistics sensors, binary sensors (e.g. mu
 - Heap Total / Heap Free sensors (ported from upstream dev)
 - **state_class:** measurement for the localStats packet counters
 - reply_id support in the send_text / send_direct_message / broadcast_channel_message actions
-- **Neighbor Info support:** a request-neighbors button, a neighbor list with SNR in attributes and in the panel, and topology lines on the map
+- **Neighbor Info support:** a neighbor list with SNR in attributes and in the panel, and topology lines on the map
 - Node action errors (e.g. "no response" to a position request) have readable Polish messages and no longer clutter the Home Assistant log
 
 </details>

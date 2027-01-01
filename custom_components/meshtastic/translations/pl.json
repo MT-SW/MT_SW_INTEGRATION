@@ -932,9 +932,6 @@
     "button": {
       "reboot": {
         "name": "Uruchom ponownie"
-      },
-      "request_neighbors": {
-        "name": "Pobierz sąsiadów"
       }
     }
   },
