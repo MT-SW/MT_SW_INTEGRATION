@@ -12,6 +12,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 - **Sąsiedzi:** liczba sąsiadów zostaje po restarcie; encja jest niedostępna dopiero po ok. 8 godzinach bez nowej listy.
 - **Zbieranie danych:** usunięty przycisk „Pobierz sąsiadów” (o sąsiadów pytasz w panelu).
+- **Zbieranie danych:** usunięta encja „Wyciszony”.
 - **Obrazki urządzeń:** wybór „same płytki” jest zapisany w Home Assistancie i nie wraca do domyślnego po restarcie.
 - **Ruch w sieci i urządzenia:** tempo pakietów (na minutę, godzinę, dobę), wykres, tendencje i „Urządzenia w okresie” — jak w aplikacji, w zakładce Ruch i w Podsumowaniu; osobno dla każdego urządzenia, liczby przybliżone.
 - **Radio na USB:** przy dodawaniu można wgrać własne oprogramowanie (program na Linuksa); dodatek 1.0.8.
@@ -353,6 +354,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 - **Neighbors:** the neighbor count survives a restart; the entity becomes unavailable only after about 8 hours without a new list.
 - **Data collection:** the “Request neighbors” button is gone (ask for neighbors in the panel).
+- **Data collection:** the “Muted” entity is gone.
 - **Device pictures:** the “bare boards” choice is saved in Home Assistant and no longer resets after a restart.
 - **Network traffic and devices:** packet rate (per minute, hour, day), chart, tendencies and “Devices in the period” — as in the app, in the Traffic tab and the Summary; separate for each device, approximate numbers.
 - **USB radio:** you can upload your own firmware (a Linux program) when adding it; add-on 1.0.8.

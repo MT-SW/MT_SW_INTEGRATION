@@ -17,6 +17,8 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 
+from homeassistant.helpers import entity_registry as er
+
 from . import helpers
 from .entity import MeshtasticNodeEntity
 from .presence_entity import async_setup_presence, saved_presence_ids
@@ -58,23 +60,6 @@ def _build_binary_sensors(
                 value_fn=lambda device: _is_powered(
                     device.coordinator.data[device.node_id].get("deviceMetrics", {}).get("batteryLevel")
                 ),
-            ),
-            gateway=gateway,
-            node_id=node_id,
-        )
-        for node_id, node_info in nodes.items()
-    ]
-
-    entities += [
-        MeshtasticBinarySensor(
-            coordinator=coordinator,
-            entity_description=MeshtasticBinarySensorEntityDescription(
-                key="node_is_muted",
-                translation_key="node_is_muted",
-                name="Muted",
-                icon="mdi:volume-off",
-                exists_fn=lambda device: True,
-                value_fn=lambda device: device.coordinator.data[device.node_id].get("isMuted", False),
             ),
             gateway=gateway,
             node_id=node_id,
@@ -130,6 +115,12 @@ async def async_setup_entry(
     saved_presence = saved_presence_ids(hass, entry)
     await helpers.setup_platform_entry(hass, entry, async_add_entities, _build_binary_sensors)
     await async_setup_presence(hass, entry, async_add_entities, saved_presence)
+
+    # dawna encja „Wyciszony” (pokazywała tylko, czy sami wyciszyliśmy węzeł) znika u wszystkich
+    registry = er.async_get(hass)
+    for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if reg_entry.domain == "binary_sensor" and reg_entry.unique_id.endswith("_node_is_muted"):
+            registry.async_remove(reg_entry.entity_id)
 
 
 async def async_unload_entry(

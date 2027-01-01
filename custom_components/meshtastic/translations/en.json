@@ -911,9 +911,6 @@
       "device_powered": {
         "name": "Powered"
       },
-      "node_is_muted": {
-        "name": "Muted"
-      },
       "node_has_xeddsa_signed": {
         "name": "Signs Packets (XEdDSA)"
       },

@@ -919,9 +919,6 @@
       "device_powered": {
         "name": "Zasilanie"
       },
-      "node_is_muted": {
-        "name": "Wyciszony"
-      },
       "node_has_xeddsa_signed": {
         "name": "Podpisuje pakiety (XEdDSA)"
       },
