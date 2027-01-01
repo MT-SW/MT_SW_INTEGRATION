@@ -213,8 +213,9 @@ export function trafficStats(readings, now, since = 0) {
     lastHour,
     today: receivedBetween(all, midnight, now),
     lastDay: receivedBetween(all, now - DAY, now),
-    inRange: inRange.length ? total(inRange, (i) => i.rx) : null,
-    firstReading: inRange.length ? inRange[0].start : null,
+    // tylko część odcinka mieszcząca się w okresie: zaczęty wcześniej policzyłby więcej, niż okres obejmuje
+    inRange: receivedBetween(inRange, since, Infinity),
+    firstReading: inRange.length ? Math.max(inRange[0].start, since) : null,
     counters: readings.length ? readings[readings.length - 1] : null,
     tendencies: trafficTendencies(inRange),
   };
@@ -261,10 +262,20 @@ function runsOf(listened, heard) {
  */
 export function presenceStats(rows, own, since, now) {
   const allListened = [...new Set(rows.map((r) => r[0]))].sort((a, b) => a - b);
-  const sinceHour = Math.floor(since / HOUR);
-  const listened = allListened.filter((h) => h >= sinceHour);
+  // od pierwszej pełnej godziny: trwająca w chwili początku okresu dałaby w „24 godzinach” 25 godzin
+  const periodHour = Math.ceil(since / HOUR);
+  const periodDays = since > 0 ? Math.floor((now - since) / DAY) : null;
+  const dropPartialDay = periodDays !== null && periodDays >= 5;
+  const times = new Map(allListened.filter((h) => h >= periodHour).map((h) => [h, new Date(h * HOUR)]));
+  // okres zahacza o jeden dzień kalendarzowy więcej, niż trwa: najstarszy, niepełny odpada („7 dni” to nie 8)
+  if (dropPartialDay) {
+    const kept = new Set([...new Set([...times.values()].map(dayKey))].slice(-periodDays));
+    times.forEach((date, h) => kept.has(dayKey(date)) || times.delete(h));
+  }
+  const listened = [...times.keys()];
   if (!listened.length) return { listenedHours: 0 };
-  const times = new Map(listened.map((h) => [h, new Date(h * HOUR)]));
+  // od kiedy naprawdę liczymy: początek okresu albo później, gdy odpadł niepełny dzień
+  const sinceHour = dropPartialDay ? listened[0] : periodHour;
   const dayOfHour = new Map(listened.map((h) => [h, dayKey(times.get(h))]));
   const listenedDays = [...new Set(dayOfHour.values())];
   const byDays = listenedDays.length >= 5;
@@ -272,7 +283,7 @@ export function presenceStats(rows, own, since, now) {
   const inPeriod = new Map();
   const everBefore = new Set();
   const justBefore = new Set();
-  const previousStart = sinceHour - (Math.floor(now / HOUR) - sinceHour);
+  const previousStart = periodHour - (Math.floor(now / HOUR) - periodHour);
   for (const [hour, nums] of rows) {
     for (const num of nums) {
       if (!num || num === own) continue;
