@@ -326,7 +326,7 @@ Przy dodawaniu radia wybierz **MT_SW_Radio_USB**. Integracja sama doda repozytor
 
 - Działa tylko na Home Assistant OS 64-bit (Raspberry Pi lub komputer x86-64). Na innym systemie zobaczysz krótki komunikat.
 - Obsługiwane radia z układem CH341: MeshStick, MeshToad, MeshTadpole, uMesh, Pinedio USB, PiggyStick i zgodne z nimi. Radio rozpoznawane jest samo; gdy się nie uda, wybierz model w konfiguracji dodatku (można też podać własny plik).
-- Przy dodawaniu integracja pyta o model radia (domyślnie automatycznie) i wersję oprogramowania: stabilna 2.7.26 (domyślna) lub próbna 2.8.4, która może działać gorzej. Można też wgrać własne oprogramowanie zbudowane na Linuksa (paczka .deb albo program meshtasticd; plik .bin na płytki nie zadziała).
+- Przy dodawaniu integracja pyta o model radia (domyślnie automatycznie) i wersję oprogramowania: stabilna 2.7.26 (domyślna) lub próbna 2.8.4, która może działać gorzej. Można też wgrać własne oprogramowanie zbudowane na Linuksa (paczka .deb albo program meshtasticd; plik .bin na płytki nie zadziała). W już dodanym radiu nowy plik wgrasz w opcjach integracji („Radio na USB: własne oprogramowanie”) albo w panelu w „Aktualizacji oprogramowania”.
 - Antenę przykręć przed wpięciem radia. Pierwsza instalacja pobiera obraz dodatku i wymaga internetu.
 - Po dodaniu ustaw region radia w panelu (ustawienia LoRa).
 - Radio działa na standardowym oprogramowaniu, więc funkcje wymagające MT_SW_FW nie są dostępne.
@@ -707,7 +707,7 @@ When adding a radio, choose **MT_SW_Radio_USB**. The integration adds the app re
 
 - Works only on 64-bit Home Assistant OS (Raspberry Pi or x86-64). On other systems you get a short message.
 - Supported CH341 radios: MeshStick, MeshToad, MeshTadpole, uMesh, Pinedio USB, PiggyStick and compatible ones. The radio is detected automatically; if that fails, choose the model in the app configuration (your own file is also possible).
-- When adding, the integration asks for the radio model (automatic by default) and the firmware version: stable 2.7.26 (default) or trial 2.8.4, which may work worse. You can also upload your own firmware built for Linux (a .deb package or the meshtasticd program; a .bin file for boards will not work).
+- When adding, the integration asks for the radio model (automatic by default) and the firmware version: stable 2.7.26 (default) or trial 2.8.4, which may work worse. You can also upload your own firmware built for Linux (a .deb package or the meshtasticd program; a .bin file for boards will not work). For a radio that is already added, upload a new file in the integration options (“USB radio: own firmware”) or in the panel under “Firmware update”.
 - Attach the antenna before plugging the radio in. The first install downloads the app image and needs internet access.
 - Then set the radio region in the panel (LoRa settings).
 - The radio runs standard firmware, so features that need MT_SW_FW are not available.

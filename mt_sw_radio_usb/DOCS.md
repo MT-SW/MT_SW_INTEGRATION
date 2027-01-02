@@ -10,7 +10,7 @@ Dodatek obsługuje radio LoRa z układem CH341 wpięte w USB komputera z Home As
 
 **Wersja oprogramowania radia** (zakładka „Konfiguracja”, potem zapisz i uruchom ponownie): `stable` – 2.7.26 (domyślna) albo `alpha` – próbna 2.8.4, która może działać gorzej. Próbna dostaje kopię ustawień radia; zmiany zrobione w niej nie wracają do stabilnej.
 
-`custom` – własne oprogramowanie: wybierz „Własna z pliku” przy dodawaniu radia w integracji i wgraj paczkę `.deb` albo sam program `meshtasticd`, zbudowany na Linuksa (Debian trixie) dla procesora tego komputera. Plik `.bin` na płytki nie zadziała. Plik trafia do `share/mt_sw_radio_usb/`. Po podmianie pliku uruchom dodatek ponownie.
+`custom` – własne oprogramowanie: wybierz „Własna z pliku” przy dodawaniu radia w integracji i wgraj paczkę `.deb` albo sam program `meshtasticd`, zbudowany na Linuksa (Debian trixie) dla procesora tego komputera. Plik `.bin` na płytki nie zadziała. Plik trafia do `share/mt_sw_radio_usb/`. W już dodanym radiu nowy plik wgrasz w opcjach integracji albo w panelu (Aktualizacja oprogramowania) – dodatek uruchomi się sam. Po ręcznej podmianie pliku uruchom dodatek ponownie.
 
 **Model radia** (zakładka „Konfiguracja”, potem zapisz i uruchom ponownie):
 
@@ -67,7 +67,7 @@ This app runs a CH341 LoRa radio plugged into a USB port of the Home Assistant h
 
 **Radio firmware version** (Configuration tab, then save and restart): `stable` – 2.7.26 (default) or `alpha` – trial 2.8.4, which may work worse. The trial one gets a copy of the radio settings; changes made there do not go back to stable.
 
-`custom` – your own firmware: choose “Own, from a file” when adding the radio in the integration and upload a `.deb` package or the `meshtasticd` program built for Linux (Debian trixie) for this computer's processor. A `.bin` file for boards will not work. The file is stored in `share/mt_sw_radio_usb/`. Restart the add-on after replacing it.
+`custom` – your own firmware: choose “Own, from a file” when adding the radio in the integration and upload a `.deb` package or the `meshtasticd` program built for Linux (Debian trixie) for this computer's processor. A `.bin` file for boards will not work. The file is stored in `share/mt_sw_radio_usb/`. For a radio that is already added, upload a new file in the integration options or in the panel (Firmware update) and the add-on restarts by itself. After replacing the file by hand, restart the add-on.
 
 **Radio model** (Configuration tab, then save and restart):
 

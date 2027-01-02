@@ -185,7 +185,8 @@
           "areas": "Obszary (zbieranie danych)",
           "notify": "Powiadomienia (zbieranie danych)",
           "web_client": "Klient webowy",
-          "tcp_proxy": "Dostęp dla innych programów"
+          "tcp_proxy": "Dostęp dla innych programów",
+          "radio_usb_update": "Radio na USB: własne oprogramowanie"
         }
       },
       "parts": {
@@ -449,6 +450,13 @@
           "merge_yes": "Scal",
           "merge": "◀ Wróć"
         }
+      },
+      "radio_usb_update": {
+        "title": "Nowe oprogramowanie radia",
+        "description": "Wgraj program radia zbudowany na Linuksa dla tego komputera: paczkę **.deb** albo sam program **meshtasticd**. Plik .bin na płytki tu nie zadziała. Po zatwierdzeniu radio uruchomi się ponownie na tym pliku. Na wersję stabilną wrócisz w konfiguracji dodatku MT_SW_Radio_USB.",
+        "data": {
+          "firmware_file": "Plik z oprogramowaniem"
+        }
       }
     },
     "error": {
@@ -460,12 +468,20 @@
       "name_in_use": "Obszar o tej nazwie już istnieje",
       "same_device": "To ten sam węzeł. Wybierz inny.",
       "password_length": "Hasło musi mieć od 8 do 32 znaków.",
-      "password_missing": "Nie ma zapisanego hasła. Wpisz hasło albo wyczyść pole."
+      "password_missing": "Nie ma zapisanego hasła. Wpisz hasło albo wyczyść pole.",
+      "radio_usb_file_type": "To nie jest program na Linuksa ani paczka .deb (albo plik jest za duży). Plik .bin na płytki tu nie zadziała.",
+      "radio_usb_file_cpu": "Ten program jest zbudowany na inny procesor niż w tym komputerze.",
+      "radio_usb_file_save": "Nie udało się zapisać pliku. Sprawdź wolne miejsce i spróbuj ponownie."
     },
     "abort": {
       "not_loaded": "Integracja jeszcze się nie uruchomiła.",
       "merged": "Scalono. Integracja wczytuje się ponownie.",
-      "merge_failed": "Nie udało się scalić. Sprawdź, czy radio jest połączone, i spróbuj ponownie."
+      "merge_failed": "Nie udało się scalić. Sprawdź, czy radio jest połączone, i spróbuj ponownie.",
+      "radio_usb_updated": "Radio działa na nowym oprogramowaniu.",
+      "radio_usb_update_failed": "Radio nie ruszyło. Szczegóły są w logu dodatku MT_SW_Radio_USB. Na wersję stabilną wrócisz w konfiguracji dodatku."
+    },
+    "progress": {
+      "radio_usb_update": "Uruchamiam radio z nowym plikiem. Może to potrwać kilka minut."
     }
   },
   "issues": {

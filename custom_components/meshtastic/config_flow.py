@@ -1137,10 +1137,51 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     # --- menu główne i części ---------------------------------------------
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
-        return self.async_show_menu(
-            step_id="init",
-            menu_options=["parts", "devices", "merge", "areas", "notify", "web_client", "tcp_proxy"],
+        menu = ["parts", "devices", "merge", "areas", "notify", "web_client", "tcp_proxy"]
+        if radio_usb.supported(self.hass) and radio_usb.is_own_host(
+            self.config_entry.data.get(CONF_CONNECTION_TCP_HOST)
+        ):
+            menu.append("radio_usb_update")
+        return self.async_show_menu(step_id="init", menu_options=menu)
+
+    async def async_step_radio_usb_update(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Nowy plik z oprogramowaniem dla już dodanego radia na USB."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if radio_usb.update_state(self.hass) == "running":
+                return await self.async_step_radio_usb_updating()
+            try:
+                await radio_usb.async_save_firmware(self.hass, user_input["firmware_file"])
+            except radio_usb.RadioUsbError as err:
+                errors["base"] = err.reason
+            else:
+                radio_usb.start_update(self.hass)
+                return await self.async_step_radio_usb_updating()
+        return self.async_show_form(
+            step_id="radio_usb_update",
+            data_schema=vol.Schema(
+                {vol.Required("firmware_file"): FileSelector(FileSelectorConfig(accept=".deb,application/octet-stream,*"))}
+            ),
+            errors=errors,
         )
+
+    async def async_step_radio_usb_updating(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        task = radio_usb.update_task(self.hass)
+        if task and not task.done():
+            return self.async_show_progress(
+                step_id="radio_usb_updating", progress_action="radio_usb_update", progress_task=task
+            )
+        done = radio_usb.update_state(self.hass) == "done"
+        return self.async_show_progress_done(next_step_id="radio_usb_updated" if done else "radio_usb_update_failed")
+
+    async def async_step_radio_usb_updated(self, user_input: dict[str, Any] | None = None) -> FlowResult:  # noqa: ARG002
+        return self.async_abort(reason="radio_usb_updated")
+
+    async def async_step_radio_usb_update_failed(
+        self,
+        user_input: dict[str, Any] | None = None,  # noqa: ARG002
+    ) -> FlowResult:
+        return self.async_abort(reason="radio_usb_update_failed")
 
     async def async_step_parts(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Włączanie części — każda działa osobno."""

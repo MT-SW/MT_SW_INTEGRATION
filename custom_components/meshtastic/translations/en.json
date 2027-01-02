@@ -185,7 +185,8 @@
           "areas": "Areas (data collection)",
           "notify": "Notifications (data collection)",
           "web_client": "Web client",
-          "tcp_proxy": "Access for other programs"
+          "tcp_proxy": "Access for other programs",
+          "radio_usb_update": "USB radio: own firmware"
         }
       },
       "parts": {
@@ -449,6 +450,13 @@
           "merge_yes": "Merge",
           "merge": "◀ Back"
         }
+      },
+      "radio_usb_update": {
+        "title": "New radio firmware",
+        "description": "Upload the radio program built for Linux on this computer: a **.deb** package or the **meshtasticd** program itself. A .bin file for boards will not work here. After you submit, the radio restarts on this file. To go back to the stable version use the MT_SW_Radio_USB app configuration.",
+        "data": {
+          "firmware_file": "Firmware file"
+        }
       }
     },
     "error": {
@@ -460,12 +468,20 @@
       "name_in_use": "An area with this name already exists",
       "same_device": "This is the same node. Choose another one.",
       "password_length": "The password must be 8 to 32 characters long.",
-      "password_missing": "There is no saved password. Enter one or clear the field."
+      "password_missing": "There is no saved password. Enter one or clear the field.",
+      "radio_usb_file_type": "This is not a Linux program or a .deb package (or the file is too large). A .bin file for boards will not work here.",
+      "radio_usb_file_cpu": "This program is built for a different processor than this computer's.",
+      "radio_usb_file_save": "Could not save the file. Check free space and try again."
     },
     "abort": {
       "not_loaded": "The integration has not started yet.",
       "merged": "Merged. The integration is reloading.",
-      "merge_failed": "Merging failed. Check that the radio is connected and try again."
+      "merge_failed": "Merging failed. Check that the radio is connected and try again.",
+      "radio_usb_updated": "The radio runs the new firmware.",
+      "radio_usb_update_failed": "The radio did not start. See the MT_SW_Radio_USB app log. To go back to the stable version use the app configuration."
+    },
+    "progress": {
+      "radio_usb_update": "Starting the radio with the new file. This may take a few minutes."
     }
   },
   "issues": {

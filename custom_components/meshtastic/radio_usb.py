@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.helpers.hassio import is_hassio
 
-from .const import LOGGER
+from .const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
     from homeassistant.components.hassio import AddonManager
@@ -231,7 +231,7 @@ async def async_stop(hass: HomeAssistant) -> None:
         _LOGGER.warning("Could not stop the add-on: %s", err)
 
 
-async def async_prepare(hass: HomeAssistant, device: str, firmware: str) -> str:
+async def async_prepare(hass: HomeAssistant, device: str | None, firmware: str) -> str:
     """Instaluje, ustawia i uruchamia dodatek, czeka na radio. Zwraca nazwę hosta dodatku."""
     from aiohasupervisor import SupervisorError
     from homeassistant.components.hassio import AddonError, AddonManager, AddonState
@@ -256,10 +256,11 @@ async def async_prepare(hass: HomeAssistant, device: str, firmware: str) -> str:
             info = await manager.async_get_addon_info()
 
         stage = "radio_usb_start"
-        options = {**info.options, "device": device, "firmware": firmware}
+        # bez podanego modelu zostaje ten, który dodatek ma ustawiony
+        options = {**info.options, "firmware": firmware, **({"device": device} if device else {})}
         changed = options != info.options
         if changed:
-            _LOGGER.info("Setting the radio model (%s) and firmware (%s)", device, firmware)
+            _LOGGER.info("Setting the radio model (%s) and firmware (%s)", options.get("device"), firmware)
             await manager.async_set_addon_options(options)
         if info.state == AddonState.NOT_RUNNING:
             _LOGGER.info("Starting the add-on")
@@ -285,3 +286,38 @@ async def async_prepare(hass: HomeAssistant, device: str, firmware: str) -> str:
         _LOGGER.warning("The add-on runs but the radio is not ready after %s s", _PORT_TIMEOUT)
         raise RadioUsbError("radio_usb_no_radio") from err
     return info.hostname
+
+
+_UPDATE_KEY = f"{DOMAIN}_radio_usb_update"
+
+
+def update_task(hass: HomeAssistant) -> asyncio.Task | None:
+    return hass.data.get(_UPDATE_KEY)
+
+
+def update_state(hass: HomeAssistant) -> str:
+    """Stan ostatniego wgrywania własnego pliku do dodanego radia: idle, running, done albo error."""
+    task = update_task(hass)
+    if task is None:
+        return "idle"
+    if not task.done():
+        return "running"
+    return "error" if task.cancelled() or task.exception() else "done"
+
+
+def start_update(hass: HomeAssistant) -> asyncio.Task:
+    """Uruchamia dodane radio na wgranym pliku; zadanie działa dalej także po zamknięciu okna."""
+    if (task := update_task(hass)) and not task.done():
+        return task
+
+    async def run() -> None:
+        _LOGGER.info("Restarting the radio with the uploaded firmware")
+        try:
+            await async_prepare(hass, None, "custom")
+        except RadioUsbError as err:
+            _LOGGER.warning("The radio did not start with the uploaded firmware: %s", err.reason)
+            raise
+        _LOGGER.info("The radio runs the uploaded firmware")
+
+    task = hass.data[_UPDATE_KEY] = hass.async_create_background_task(run(), "meshtastic_radio_usb_update")
+    return task

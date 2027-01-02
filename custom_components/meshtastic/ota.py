@@ -39,6 +39,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from . import device_backup
 from . import dfu
 from . import firmware_catalog
+from . import radio_usb
 from .const import CONF_CONNECTION_BLUETOOTH_ADDRESS, CONF_CONNECTION_TCP_HOST, CONF_CONNECTION_TYPE, DOMAIN, LOGGER
 
 if TYPE_CHECKING:
@@ -568,6 +569,10 @@ def _status(hass: HomeAssistant, entry: ConfigEntry, files: list[dict[str, Any]]
         "connection_type": entry.data.get(CONF_CONNECTION_TYPE),
         "host": entry.data.get(CONF_CONNECTION_TCP_HOST),
         "device": _device(interface),
+        # tylko dla radia na USB z naszego dodatku
+        "radio_usb": radio_usb.update_state(hass)
+        if radio_usb.is_own_host(entry.data.get(CONF_CONNECTION_TCP_HOST))
+        else None,
     }
 
 
@@ -781,6 +786,32 @@ async def ws_link_resume(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"paused": False})
 
 
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{WS_PREFIX}/radio_usb_firmware", vol.Required("entry_id"): str, vol.Required("file_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_radio_usb_firmware(hass, connection, msg) -> None:
+    """Nowy plik (z /api/file_upload) dla radia na USB i ponowne uruchomienie dodatku."""
+    entry = _entry(hass, msg["entry_id"])
+    if entry is None:
+        _not_found(connection, msg)
+        return
+    if not radio_usb.is_own_host(entry.data.get(CONF_CONNECTION_TCP_HOST)):
+        connection.send_error(msg["id"], "not_usb", "To nie jest radio na USB.")
+        return
+    if radio_usb.update_state(hass) == "running":
+        connection.send_error(msg["id"], "busy", "Aktualizacja już trwa.")
+        return
+    try:
+        await radio_usb.async_save_firmware(hass, msg["file_id"])
+    except radio_usb.RadioUsbError as err:
+        connection.send_error(msg["id"], err.reason, err.reason)
+        return
+    radio_usb.start_update(hass)
+    connection.send_result(msg["id"], {"started": True})
+
+
 class OtaUploadView(HomeAssistantView):
     """POST /api/meshtastic/ota_upload?name=firmware.bin (surowe bajty pliku w treści) -> {"name", "size"}."""
 
@@ -806,7 +837,7 @@ class OtaUploadView(HomeAssistantView):
 def async_register_ota(hass: HomeAssistant) -> None:
     """Zarejestruj komendy i widok OTA. Błąd rejestracji nie może zatrzymać panelu."""
     try:
-        for handler in (ws_ota_status, ws_ota_start, ws_ota_catalog, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume, device_backup.ws_device_backup):
+        for handler in (ws_ota_status, ws_ota_start, ws_ota_catalog, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume, ws_radio_usb_firmware, device_backup.ws_device_backup):
             websocket_api.async_register_command(hass, handler)
         hass.http.register_view(OtaUploadView())
     except Exception:  # noqa: BLE001

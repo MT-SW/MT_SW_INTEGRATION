@@ -166,7 +166,7 @@ class MeshSettingsOta extends LitElement {
     if (!this.isConnected) {
       return;
     }
-    const running = this._status?.job?.running;
+    const running = this._status?.job?.running || this._status?.radio_usb === "running";
     const paused = this._status?.link?.paused;
     this._timer = setTimeout(async () => {
       await this._refresh();
@@ -345,6 +345,45 @@ class MeshSettingsOta extends LitElement {
       this._file = body.name;
       this._notice = this._tr("saved", { f: body.name });
     });
+  }
+
+  /* Radio na USB (dodatek MT_SW_Radio_USB): własny program zamiast pliku dla płytki. */
+  async _onUsbFile(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file || !window.confirm(this._tx(
+      `Wgrać plik ${file.name} i uruchomić radio ponownie? Przez kilka minut będzie niedostępne.`,
+      `Upload ${file.name} and restart the radio? It will be unavailable for a few minutes.`))) return;
+    await this._act("upload", async () => {
+      this._notice = this._tr("uploading_file");
+      const form = new FormData();
+      form.append("file", file);
+      const response = await this.hass.fetchWithAuth("/api/file_upload", { method: "POST", body: form });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const { file_id } = await response.json();
+      await this._ws("radio_usb_firmware", { file_id });
+      this._notice = "";
+    });
+  }
+
+  _renderUsb(busy) {
+    const state = this._status?.radio_usb;
+    if (!state) return "";
+    const running = state === "running";
+    return html`
+      ${this._card(this._tx("Radio na USB: własne oprogramowanie", "USB radio: own firmware"), html`
+        <p class="help">${this._tx(
+          "Program zbudowany na Linuksa dla tego komputera: paczka .deb albo sam program meshtasticd. Plik .bin na płytki tu nie zadziała. Na wersję stabilną wrócisz w konfiguracji dodatku MT_SW_Radio_USB.",
+          "A program built for Linux on this computer: a .deb package or the meshtasticd program. A .bin file for boards will not work here. To go back to the stable version use the MT_SW_Radio_USB app configuration.")}</p>
+        <label class="big">${this._tx("Wybierz plik i wgraj", "Choose a file and upload")}
+          <input type="file" ?disabled=${busy || running} @change=${(e) => this._onUsbFile(e)} /></label>
+        ${running ? html`<div class="msg">${this._tx("Uruchamiam radio z nowym plikiem…", "Starting the radio with the new file…")}</div><progress></progress>` : ""}
+        ${state === "done" ? html`<div class="msg ok">${this._tx("Radio działa na nowym oprogramowaniu.", "The radio runs the new firmware.")}</div>` : ""}
+        ${state === "error" ? html`<div class="msg err">${this._tx("Radio nie ruszyło. Szczegóły są w logu dodatku.", "The radio did not start. See the app log.")}</div>` : ""}
+      `)}
+    `;
   }
 
   _start() {
@@ -542,6 +581,7 @@ class MeshSettingsOta extends LitElement {
     const tcp = this._status?.connection_type === "tcp";
     return html`
       ${this._header()}
+      ${this._renderUsb(busy)}
       ${this._advanced ? this._renderAdvanced(busy) : ""}
       ${this._segments([["stable", this._tx("Stabilna", "Stable")], ["alpha", "Alpha"], ["local", this._tx("Plik lokalny", "Local file")]], c.source === "ours" && !local ? "stable" : this._channel,
         (v) => this._setChannel(v), c.source === "ours" ? ["alpha"] : [])}
