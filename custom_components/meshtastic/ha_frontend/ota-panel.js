@@ -247,27 +247,42 @@ class MeshSettingsOta extends LitElement {
 
   /* Lista wydań: źródło → wersja → plik dla modelu; pobranie z kontrolą sumy po stronie HA. */
   async _catalog(patch) {
-    this._cat = { ...this._cat, ...patch };
+    // stary plik nie może zostać wybrany, gdy nowa lista jest pusta albo się nie pobierze
+    this._cat = { ...this._cat, ...patch, files: [], file: "" };
+    if ("source" in patch) this._cat.versions = null;
     this._loadUsbReleases();
-    const { source } = this._cat;
+    // zmiana w trakcie pobierania: trwające pobieranie powtórzy się z nowym wyborem
+    if (this._busy === "catalog") {
+      this._catalogAgain = true;
+      return;
+    }
     await this._act("catalog", async () => {
-      if ("source" in patch || !this._cat.versions) {
-        const res = await this._ws("ota_catalog", { source });
-        this._cat = { ...this._cat, versions: res.versions, version: "", files: [], file: "" };
-        addReleaseFiles(res.versions.flatMap((v) => v.files || []), this._status?.device?.pio_env);
-      }
-      const list = this._versions;
-      const version = pickVersion(list, this._cat.version);
-      this._cat = { ...this._cat, version };
-      if (version) {
-        const res = await this._ws("ota_catalog", { source, version });
-        addReleaseFiles(res.files.map((f) => f.name), this._status?.device?.pio_env);
-        const own = this._norm(this._status?.device?.pio_env);
-        const wanted = this._picksModel ? this._cat.model || (this._other ? "" : own) : own;
-        const match = res.files.find((f) => this._norm(this._model(f.name)) === wanted);
-        this._cat = { ...this._cat, files: res.files, file: match?.name || "" };
-      }
+      do {
+        this._catalogAgain = false;
+        await this._loadCatalog();
+      } while (this._catalogAgain);
     });
+  }
+
+  async _loadCatalog() {
+    const { source } = this._cat;
+    if (!this._cat.versions) {
+      const res = await this._ws("ota_catalog", { source });
+      if (this._catalogAgain) return;
+      this._cat = { ...this._cat, versions: res.versions, version: "" };
+      addReleaseFiles(res.versions.flatMap((v) => v.files || []), this._status?.device?.pio_env);
+    }
+    // wersji wycofanej nie ma już na liście, więc zastępuje ją najnowsza
+    const version = pickVersion(this._versions, this._cat.version);
+    this._cat = { ...this._cat, version, files: [], file: "" };
+    if (!version) return;
+    const res = await this._ws("ota_catalog", { source, version });
+    if (this._catalogAgain) return;
+    addReleaseFiles(res.files.map((f) => f.name), this._status?.device?.pio_env);
+    const own = this._norm(this._status?.device?.pio_env);
+    const wanted = this._picksModel ? this._cat.model || (this._other ? "" : own) : own;
+    const match = res.files.find((f) => this._norm(this._model(f.name)) === wanted);
+    this._cat = { ...this._cat, files: res.files, file: match?.name || "" };
   }
 
   get _versions() {
@@ -293,7 +308,8 @@ class MeshSettingsOta extends LitElement {
   _setChannel(channel) {
     this._channel = channel;
     this._error = "";
-    if (channel !== "local") this._catalog({});
+    // każdy kanał dostaje świeżą listę i swoją najnowszą wersję, także starszą niż w drugim
+    if (channel !== "local") this._catalog({ versions: null, version: "" });
   }
 
   async _backup(action) {

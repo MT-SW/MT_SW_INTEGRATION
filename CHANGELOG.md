@@ -11,6 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 - **Nowe wersje i płytki same:** aktualizator pokazuje nowe wydania i nowe płytki z plików MT_SW_FIRMWARE bez aktualizacji integracji; nasze wydania nazywają się np. „MT_SW_FIRMWARE V2 (2.8.2)”.
+- **Alpha w aktualizatorze:** pokazuje swoją najnowszą wersję, także starszą niż stabilna; wycofane wydanie nie zostaje wybrane.
 - **Kanały:** przełącznik „Wzmocnione szyfrowanie” (od firmware 2.8.1), z ostrzeżeniem przed włączeniem.
 - **Radio na USB:** w już dodanym radiu można zmienić oprogramowanie (najnowsze oryginalne, nasze — gdy będzie na GitHubie, wbudowane albo własny plik), w opcjach integracji albo w panelu (Aktualizacja oprogramowania); dodatek 1.0.9.
 - **Inne urządzenie pod tym samym numerem:** gdy pod numerem węzła pojawi się inny klucz, odczyty poprzedniego urządzenia są czyszczone, także te pamiętane po restarcie.
@@ -357,6 +358,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Alpha in the updater:** shows its own newest version, even if older than stable; a withdrawn release does not stay selected.
 - **New versions and boards by themselves:** the updater shows new releases and new boards from the MT_SW_FIRMWARE files without an integration update; our releases are named e.g. “MT_SW_FIRMWARE V2 (2.8.2)”.
 - **Channels:** an “Enhanced encryption” switch (firmware 2.8.1 and newer), with a warning before turning it on.
 - **USB radio:** the firmware of a radio that is already added can be changed (newest original, ours when it is on GitHub, built-in or own file), in the integration options or in the panel (Firmware update); app 1.0.9.
