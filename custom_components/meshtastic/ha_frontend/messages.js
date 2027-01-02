@@ -1030,6 +1030,9 @@ class MeshMessagesTab extends LitElement {
       this._clearDraft(conversation.key);
       this._replyTo = null;
     }
+    // kursor zostaje w polu, żeby pisać dalej — inaczej klawisze łapią skróty Home Assistanta (np. asystent).
+    // Na dotykowym ekranie nie wymuszamy, żeby klawiatura sama nie wyskakiwała.
+    if (!matchMedia("(pointer: coarse)").matches) this.renderRoot.querySelector(".composer textarea, #photo-input ~ textarea")?.focus();
   }
 
   /* ── zdjęcia: wybór -> potwierdzenie -> upload -> link jako wiadomość (jak w aplikacji) ── */
@@ -1959,7 +1962,7 @@ class MeshMessagesTab extends LitElement {
                 rows="1"
                 .value=${this._draft}
                 placeholder=${t(this.hass, "messages.placeholder")}
-                ?disabled=${this._sending}
+                ?readonly=${this._sending}
                 @input=${(e) => {
                   let value = e.target.value;
                   // Limit liczymy w bajtach UTF-8 (polskie litery i emoji zajmują więcej niż 1 bajt).

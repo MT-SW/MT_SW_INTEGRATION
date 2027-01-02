@@ -15,6 +15,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 - **Korekta wzmocnienia (LNA):** działa także na liście węzłów i w RSSI w historii sygnału, przyjmuje wartości od -30 do 60 dB; zamiana zasilanie/bateria działa też na karcie Radio.
 - **Ustawienia wspólne dla wszystkich urządzeń:** znak prądu, zasilanie/bateria, nazwy kanałów zasilania, filtry i sortowanie, wykresy, warstwy mapy, moje anteny i podobne wybory zapisują się w Home Assistancie.
 - **Przekaźnik („przez”):** zamiast numeru typu 0x03 nic się nie pokazuje, gdy węzła nie znamy; gdy pasuje kilka węzłów, po kliknięciu wybierasz, który otworzyć.
+- **Pisanie wiadomości:** po wysłaniu Enterem lub przyciskiem kursor zostaje w polu i można pisać dalej (wcześniej uciekał i otwierał się asystent).
 - **Alpha w aktualizatorze:** pokazuje swoją najnowszą wersję, także starszą niż stabilna; wycofane wydanie nie zostaje wybrane.
 - **Kanały:** przełącznik „Wzmocnione szyfrowanie” (od firmware 2.8.1), z ostrzeżeniem przed włączeniem.
 - **Radio na USB:** w już dodanym radiu można zmienić oprogramowanie (najnowsze oryginalne, nasze — gdy będzie na GitHubie, wbudowane albo własny plik), w opcjach integracji albo w panelu (Aktualizacja oprogramowania); dodatek 1.0.9.
@@ -366,6 +367,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 - **LNA gain correction:** also applies to the node list and to RSSI in signal history, accepts -30 to 60 dB; the power/battery swap also applies on the Radio tab.
 - **Settings shared by all devices:** current sign, power/battery swap, power channel names, filters and sorting, charts, map layers, your antennas and similar choices are stored in Home Assistant.
 - **Relay (“via”):** no more numbers like 0x03 when the node is unknown; when several nodes match, clicking lets you choose which one to open.
+- **Writing messages:** after sending with Enter or the button the cursor stays in the field, so you can keep typing (before, it was lost and the assistant opened).
 - **Alpha in the updater:** shows its own newest version, even if older than stable; a withdrawn release does not stay selected.
 - **New versions and boards by themselves:** the updater shows new releases and new boards from the MT_SW_FIRMWARE files without an integration update; our releases are named e.g. “MT_SW_FIRMWARE V2 (2.8.2)”.
 - **Channels:** an “Enhanced encryption” switch (firmware 2.8.1 and newer), with a warning before turning it on.
