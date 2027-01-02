@@ -39,12 +39,12 @@ export function viaInfo(node) {
   return { hops, relay };
 }
 
-/* Przekaźnik po ostatnim bajcie numeru, dobrany jak w aplikacji (Node.getRelayNode): spośród słyszanych już węzłów
-   (bez bramki) ten z najmniejszą liczbą skoków (nieznana na końcu), a przy remisie słyszany najpóźniej.
-   Zwraca listę z tym jednym węzłem albo pustą. node to nadawca — sam sobie nie przekazuje. */
-export function relayNodes(nodes, node, byte) {
+/* Wszystkie słyszane już węzły (bez bramki) z takim ostatnim bajtem numeru, najbardziej prawdopodobny pierwszy:
+   jak w aplikacji (Node.getRelayNode) najmniejsza liczba skoków (nieznana na końcu), a przy remisie słyszany
+   najpóźniej. node to nadawca — sam sobie nie przekazuje. */
+export function relayMatches(nodes, node, byte) {
   const hops = (n) => (typeof n.hops_away === "number" && n.hops_away >= 0 ? n.hops_away : Infinity);
-  const [best] = (nodes || [])
+  return (nodes || [])
     .filter(
       (n) =>
         typeof n.node_id === "number" &&
@@ -54,13 +54,17 @@ export function relayNodes(nodes, node, byte) {
         n.last_heard
     )
     .sort((x, y) => (hops(x) === hops(y) ? y.last_heard - x.last_heard : hops(x) - hops(y)));
-  return best ? [best] : [];
 }
 
-/* Krótka nazwa przekaźnika; gdy żaden węzeł nie pasuje, sam bajt w zapisie szesnastkowym. */
+/* Zwraca listę z najbardziej prawdopodobnym przekaźnikiem albo pustą. */
+export function relayNodes(nodes, node, byte) {
+  return relayMatches(nodes, node, byte).slice(0, 1);
+}
+
+/* Krótka nazwa przekaźnika; gdy żaden węzeł nie pasuje, nic (sam bajt nic nikomu nie mówi). */
 export function relayLabel(nodes, node, byte) {
   const [best] = relayNodes(nodes, node, byte);
-  return best ? best.short_name || best.long_name || best.node_hex : `0x${byte.toString(16).padStart(2, "0")}`;
+  return best ? best.short_name || best.long_name || best.node_hex : "";
 }
 
 /**

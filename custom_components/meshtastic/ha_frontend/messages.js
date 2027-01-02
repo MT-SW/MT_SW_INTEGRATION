@@ -10,7 +10,8 @@ import { share } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatHops } from "./i18n.js";
-import { relayNodes } from "./hops.js";
+import { relayMatches, relayNodes } from "./hops.js";
+import { pickRelay } from "./relay-pick.js";
 import { openNode } from "./open-node.js";
 import { signalValue } from "./signal-quality.js";
 import { splitLinks, imageUrls, canEmbed } from "./link-preview.js";
@@ -605,7 +606,8 @@ class MeshMessagesTab extends LitElement {
     return `background:linear-gradient(180deg, color-mix(in srgb, ${node} 22%, var(--card-background-color)), color-mix(in srgb, ${node} 6%, var(--card-background-color)));color:var(--primary-text-color);border:1px solid color-mix(in srgb, ${node} 70%, transparent)`;
   }
 
-  _renderChip(nodeId, clickable = false) {
+  /* matches: węzły pasujące do końcówki przekaźnika; przy kilku kliknięcie pyta, który otworzyć. */
+  _renderChip(nodeId, clickable = false, matches = []) {
     const num = Number(nodeId) >>> 0;
     if (!num) return "";
     const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
@@ -613,7 +615,11 @@ class MeshMessagesTab extends LitElement {
     const node = (this.nodes || []).find((n) => n.node_id === num);
     if (clickable && node) {
       return html`<button class="chip link" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}"
-        title=${node?.long_name || ""} @click=${(e) => openNode(e, num)}>${node?.short_name || num.toString(16).padStart(8, "0").slice(-4)}</button>`;
+        title=${node?.long_name || ""} @click=${(e) => {
+          if (matches.length < 2) return openNode(e, num);
+          e.stopPropagation();
+          pickRelay(matches, this.hass, (picked) => openNode({ stopPropagation() {}, currentTarget: this }, picked.node_id));
+        }}>${node?.short_name || num.toString(16).padStart(8, "0").slice(-4)}</button>`;
     }
     return html`<span class="chip" style="background:rgb(${r},${g},${b});color:${light ? "#000" : "#fff"}"
       >${node?.short_name || num.toString(16).padStart(8, "0").slice(-4)}</span
@@ -1179,7 +1185,7 @@ class MeshMessagesTab extends LitElement {
                   (i) => html`<i class=${i + 1 === Math.min(hops, 7) ? `lit bar${i}` : ""}></i>`
                 )}</span>`
               : ""}
-            ${relay ? html`<span>${t(this.hass, "nodes.via")}</span>${this._renderChip(relay.node_id, true)}` : ""}
+            ${relay ? html`<span>${t(this.hass, "nodes.via")}</span>${this._renderChip(relay.node_id, true, relayMatches(this.nodes, { node_id: message.from }, message.relay_node))}` : ""}
           </span>`;
       }
     }

@@ -18,7 +18,8 @@ import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { deviceImageUrl, deviceImageFailed, hasDeviceImage, hasDeviceModel } from "./device-images.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatUptime, formatRelative, formatHops } from "./i18n.js";
-import { viaInfo, relayLabel, relayNodes, signalInfo } from "./hops.js";
+import { viaInfo, relayLabel, relayMatches, relayNodes, signalInfo } from "./hops.js";
+import { pickRelay } from "./relay-pick.js";
 import "./chart.js";
 import "./minimap.js";
 import { validPoint } from "./minimap.js";
@@ -623,18 +624,17 @@ class MeshNodesTab extends LitElement {
     const { relay } = viaInfo(node);
     if (!relay) return "";
     const pool = relayNodes(this.nodes, node, relay);
+    if (!pool.length) return "";
     const word = (this.hass.language || "").startsWith("pl") ? "przez" : "via";
     return html`${word}
-    ${pool.length
-      ? pool.slice(0, 2).map(
-          (n) => html`<button class="relay node" style=${this._chipStyle(n)} title=${this._displayName(n)}
-            @pointerdown=${(e) => e.stopPropagation()}
-            @click=${(e) => {
-              e.stopPropagation();
-              this._openDetail(n);
-            }}>${n.short_name || n.node_hex}</button>`
-        )
-      : html`<span class="relay">${relayLabel(this.nodes, node, relay)}</span>`}`;
+    ${pool.map(
+      (n) => html`<button class="relay node" style=${this._chipStyle(n)} title=${this._displayName(n)}
+        @pointerdown=${(e) => e.stopPropagation()}
+        @click=${(e) => {
+          e.stopPropagation();
+          pickRelay(relayMatches(this.nodes, node, relay), this.hass, (picked) => this._openDetail(picked));
+        }}>${n.short_name || n.node_hex}</button>`
+    )}`;
   }
 
   /* Nazwy ról jak w aplikacji. */
@@ -1041,7 +1041,7 @@ class MeshNodesTab extends LitElement {
     if (hops === 0) {
       return t(this.hass, "hops.direct");
     }
-    return html`${formatHops(this.hass, hops)} ${this._renderHopBars(hops)}${relay
+    return html`${formatHops(this.hass, hops)} ${this._renderHopBars(hops)}${relay && relayLabel(this.nodes, node, relay)
       ? html`<span class="via">${t(this.hass, "nodes.via")} (${relayLabel(this.nodes, node, relay)})</span>`
       : ""}`;
   }
@@ -1130,7 +1130,8 @@ class MeshNodesTab extends LitElement {
     const { hops, relay } = viaInfo(node);
     if (hops === null) return "";
     const pl = (this.hass.language || "").startsWith("pl");
-    return relay ? `${hops} (${pl ? "przez" : "via"} ${relayLabel(this.nodes, node, relay)})` : `${hops}`;
+    const via = relay ? relayLabel(this.nodes, node, relay) : "";
+    return via ? `${hops} (${pl ? "przez" : "via"} ${via})` : `${hops}`;
   }
 
   _renderActions(node) {

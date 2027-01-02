@@ -17,7 +17,8 @@
  * węzeł dobieramy jak w aplikacji (hops.js).
  */
 
-import { relayNodes } from "./hops.js";
+import { relayMatches, relayNodes } from "./hops.js";
+import { pickRelay } from "./relay-pick.js";
 import { openNode } from "./open-node.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { outgoingStatus, combineStatuses } from "./message-status.js";
@@ -79,7 +80,7 @@ class MeshMessageInfo extends LitElement {
   }
 
   /* Plakietka węzła w jego kolorze, jak w aplikacji. */
-  _chip(num, label) {
+  _chip(num, label, matches = []) {
     const value = Number(num) >>> 0;
     const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
     const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5;
@@ -88,15 +89,21 @@ class MeshMessageInfo extends LitElement {
     if (!(this.nodes || []).some((n) => n.node_id === value)) {
       return html`<span class="nchip" style=${style}>${label}</span>`;
     }
-    return html`<button class="nchip" style=${style} @click=${(e) => openNode(e, value)}>${label}</button>`;
+    return html`<button class="nchip" style=${style} @click=${(e) => {
+      if (matches.length < 2) return openNode(e, value);
+      e.stopPropagation();
+      pickRelay(matches, this.hass, (picked) => openNode({ stopPropagation() {}, currentTarget: this }, picked.node_id));
+    }}>${label}</button>`;
   }
 
   /* Przekaźnik znamy tylko po ostatnim bajcie numeru; węzeł dobieramy jak w aplikacji. */
   _relayChip(relay) {
-    const [node] = relayNodes(this.nodes, null, relay.relay_node);
-    const byte = relay.relay_node ? `0x${relay.relay_node.toString(16).padStart(2, "0")}` : "?";
+    const matches = relayMatches(this.nodes, null, relay.relay_node);
+    const [node] = matches;
+    // przekaźnika, którego nie ma na liście, nie pokazujemy (jak w aplikacji)
+    if (!node) return "";
     return html`<div class="relay">
-      ${node ? this._chip(node.node_id, node.short_name || node.node_hex.slice(-4)) : html`<span class="nchip">${byte}</span>`}
+      ${this._chip(node.node_id, node.short_name || node.node_hex.slice(-4), matches)}
       <small>${this._signal(relay)}</small>
     </div>`;
   }
@@ -138,7 +145,7 @@ class MeshMessageInfo extends LitElement {
       return t(this.hass, "messages.info.relay_unknown");
     }
     const [node] = relayNodes(this.nodes, null, byte);
-    return node ? node.long_name || node.short_name || node.node_hex : `0x${byte.toString(16).padStart(2, "0")}`;
+    return node ? node.long_name || node.short_name || node.node_hex : t(this.hass, "messages.info.relay_unknown");
   }
 
   _hops(count) {
