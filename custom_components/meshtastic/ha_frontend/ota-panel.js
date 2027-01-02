@@ -248,6 +248,7 @@ class MeshSettingsOta extends LitElement {
   /* Lista wydań: źródło → wersja → plik dla modelu; pobranie z kontrolą sumy po stronie HA. */
   async _catalog(patch) {
     this._cat = { ...this._cat, ...patch };
+    this._loadUsbReleases();
     const { source } = this._cat;
     await this._act("catalog", async () => {
       if ("source" in patch || !this._cat.versions) {
@@ -367,7 +368,12 @@ class MeshSettingsOta extends LitElement {
 
   /* Podłączone radio na USB (dodatek MT_SW_Radio_USB) korzysta z tych samych pól co płytki. */
   get _usb() {
-    return this._usbConnected || (this._picksModel && this._cat.model === "usb-radio");
+    return this._usbConnected || (this._picksModel && this._usbOffered && this._cat.model === "usb-radio");
+  }
+
+  /* Przy naszym oprogramowaniu radio na USB jest na liście dopiero, gdy któreś wydanie ma dla niego plik. */
+  get _usbOffered() {
+    return this._cat.source !== "ours" || (this._usbReleases || []).some((r) => r.id === "ours");
   }
 
   get _usbConnected() {
@@ -715,7 +721,7 @@ class MeshSettingsOta extends LitElement {
                 if (model === "usb-radio") this._loadUsbReleases();
               }}>
                 <option value="" ?selected=${!current}>${this._tx("Wybierz model", "Pick a model")}</option>
-                <option value="usb-radio">${this._tx("Radio na USB", "USB radio")}</option>
+                ${this._usbOffered ? html`<option value="usb-radio" ?selected=${current === "usb-radio"}>${this._tx("Radio na USB", "USB radio")}</option>` : ""}
                 ${groups.map(([brand, list]) => html`<optgroup label=${brand}>
                   ${list.map((m) => html`<option value=${m.target} ?selected=${m.target === current}>${m.name}</option>`)}
                 </optgroup>`)}
