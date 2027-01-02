@@ -787,12 +787,27 @@ async def ws_link_resume(hass, connection, msg) -> None:
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{WS_PREFIX}/radio_usb_firmware", vol.Required("entry_id"): str, vol.Required("file_id"): str}
+    {vol.Required("type"): f"{WS_PREFIX}/radio_usb_releases", vol.Required("entry_id"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_radio_usb_releases(hass, connection, msg) -> None:
+    releases = await radio_usb.async_releases(hass)
+    connection.send_result(msg["id"], {"releases": [{"id": r["id"], "version": r["version"]} for r in releases]})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{WS_PREFIX}/radio_usb_firmware",
+        vol.Required("entry_id"): str,
+        vol.Required("version"): vol.In(["stable", "file", "ours", "beta", "alpha"]),
+        vol.Optional("file_id"): str,
+    }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_radio_usb_firmware(hass, connection, msg) -> None:
-    """Nowy plik (z /api/file_upload) dla radia na USB i ponowne uruchomienie dodatku."""
+    """Zmiana wersji radia na USB (plik z /api/file_upload albo pobranie) i ponowne uruchomienie dodatku."""
     entry = _entry(hass, msg["entry_id"])
     if entry is None:
         _not_found(connection, msg)
@@ -804,11 +819,10 @@ async def ws_radio_usb_firmware(hass, connection, msg) -> None:
         connection.send_error(msg["id"], "busy", "Aktualizacja już trwa.")
         return
     try:
-        await radio_usb.async_save_firmware(hass, msg["file_id"])
+        await radio_usb.async_change_firmware(hass, msg["version"], msg.get("file_id"))
     except radio_usb.RadioUsbError as err:
         connection.send_error(msg["id"], err.reason, err.reason)
         return
-    radio_usb.start_update(hass)
     connection.send_result(msg["id"], {"started": True})
 
 
@@ -837,7 +851,7 @@ class OtaUploadView(HomeAssistantView):
 def async_register_ota(hass: HomeAssistant) -> None:
     """Zarejestruj komendy i widok OTA. Błąd rejestracji nie może zatrzymać panelu."""
     try:
-        for handler in (ws_ota_status, ws_ota_start, ws_ota_catalog, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume, ws_radio_usb_firmware, device_backup.ws_device_backup):
+        for handler in (ws_ota_status, ws_ota_start, ws_ota_catalog, ws_ota_fetch, ws_ota_delete, ws_link_pause, ws_link_resume, ws_radio_usb_releases, ws_radio_usb_firmware, device_backup.ws_device_backup):
             websocket_api.async_register_command(hass, handler)
         hass.http.register_view(OtaUploadView())
     except Exception:  # noqa: BLE001

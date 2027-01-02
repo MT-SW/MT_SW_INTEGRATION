@@ -55,6 +55,8 @@ if [[ "$firmware" == custom ]]; then
     else
         cp "$uploaded" "${daemon[0]}" && chmod 0755 "${daemon[0]}"
     fi
+    # A newer program needs the libraries of the newer image.
+    daemon=(env LD_LIBRARY_PATH=/opt/next/lib "${daemon[@]}")
 fi
 
 case "$device" in

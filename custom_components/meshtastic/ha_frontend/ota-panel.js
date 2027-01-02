@@ -117,6 +117,9 @@ class MeshSettingsOta extends LitElement {
       _autoBackup: { state: true },
       _autoRestore: { state: true },
       _backupTs: { state: true },
+      _usbReleases: { state: true },
+      _usbVersion: { state: true },
+      _usbFile: { state: true },
       _busy: { type: String, state: true },
       _error: { type: String, state: true },
       _notice: { type: String, state: true },
@@ -198,6 +201,7 @@ class MeshSettingsOta extends LitElement {
     }
     try {
       this._status = await this._ws("ota_status");
+      this._loadUsbReleases();
       if (!this._file && this._status.files?.length) {
         this._file = this._status.files[0].name;
       }
@@ -347,46 +351,76 @@ class MeshSettingsOta extends LitElement {
     });
   }
 
-  /* Radio na USB (dodatek MT_SW_Radio_USB): własny program zamiast pliku dla płytki. */
-  async _onUsbFile(event) {
-    const file = event.target.files && event.target.files[0];
-    event.target.value = "";
-    if (!file || !window.confirm(this._tx(
-      `Wgrać plik ${file.name} i uruchomić radio ponownie? Przez kilka minut będzie niedostępne.`,
-      `Upload ${file.name} and restart the radio? It will be unavailable for a few minutes.`))) return;
-    await this._act("upload", async () => {
-      this._notice = this._tr("uploading_file");
-      const form = new FormData();
-      form.append("file", file);
-      const response = await this.hass.fetchWithAuth("/api/file_upload", { method: "POST", body: form });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+  /* Radio na USB (dodatek MT_SW_Radio_USB): programy na Linuksa zamiast plików dla płytek. */
+  async _loadUsbReleases() {
+    if (!this._status?.radio_usb || this._usbReleases) return;
+    this._usbReleases = [];
+    try {
+      this._usbReleases = (await this._ws("radio_usb_releases")).releases;
+    } catch (err) {
+      console.error("MT_SW: lista wersji radia USB", err);
+    }
+  }
+
+  /* Podłączone radio na USB (dodatek MT_SW_Radio_USB) korzysta z tych samych pól co płytki. */
+  get _usb() {
+    return Boolean(this._status?.radio_usb) && !this._other;
+  }
+
+  /* Wersje dla radia na USB przy obecnym źródle i kanale: [identyfikator, opis]. */
+  get _usbList() {
+    const releases = this._usbReleases || [];
+    const pick = (id) => releases.filter((r) => r.id === id).map((r) => [r.id, r.version]);
+    if (this._cat.source === "ours") return pick("ours");
+    if (this._channel === "alpha") return pick("alpha");
+    return [...pick("beta"), ["stable", `2.7.26 (${this._tx("wbudowana, zalecana", "built in, recommended")})`]];
+  }
+
+  get _usbChoice() {
+    const list = this._usbList;
+    return list.some(([id]) => id === this._usbVersion) ? this._usbVersion : list[0]?.[0] || "";
+  }
+
+  async _startUsb() {
+    const local = this._channel === "local";
+    const version = local ? "file" : this._usbChoice;
+    const file = this._usbFile;
+    if (local ? !file : !version) {
+      this._error = this._tr("select_file");
+      return;
+    }
+    const name = local ? file.name : this._usbList.find(([id]) => id === version)[1];
+    if (!window.confirm(this._tx(
+      `Uruchomić radio ponownie z wersją: ${name}? Przez kilka minut będzie niedostępne.`,
+      `Restart the radio with: ${name}? It will be unavailable for a few minutes.`))) return;
+    if (this._autoBackup) await this._backup("save");
+    await this._act("start", async () => {
+      const extra = { version };
+      if (local) {
+        this._notice = this._tr("uploading_file");
+        const form = new FormData();
+        form.append("file", file);
+        const response = await this.hass.fetchWithAuth("/api/file_upload", { method: "POST", body: form });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        extra.file_id = (await response.json()).file_id;
       }
-      const { file_id } = await response.json();
-      await this._ws("radio_usb_firmware", { file_id });
+      await this._ws("radio_usb_firmware", extra);
       this._notice = "";
     });
   }
 
-  _renderUsb(busy) {
+  _renderUsbState() {
     const state = this._status?.radio_usb;
-    if (!state) return "";
-    const running = state === "running";
-    return html`
-      ${this._card(this._tx("Radio na USB: własne oprogramowanie", "USB radio: own firmware"), html`
-        <p class="help">${this._tx(
-          "Program zbudowany na Linuksa dla tego komputera: paczka .deb albo sam program meshtasticd. Plik .bin na płytki tu nie zadziała. Na wersję stabilną wrócisz w konfiguracji dodatku MT_SW_Radio_USB.",
-          "A program built for Linux on this computer: a .deb package or the meshtasticd program. A .bin file for boards will not work here. To go back to the stable version use the MT_SW_Radio_USB app configuration.")}</p>
-        <label class="big">${this._tx("Wybierz plik i wgraj", "Choose a file and upload")}
-          <input type="file" ?disabled=${busy || running} @change=${(e) => this._onUsbFile(e)} /></label>
-        ${running ? html`<div class="msg">${this._tx("Uruchamiam radio z nowym plikiem…", "Starting the radio with the new file…")}</div><progress></progress>` : ""}
-        ${state === "done" ? html`<div class="msg ok">${this._tx("Radio działa na nowym oprogramowaniu.", "The radio runs the new firmware.")}</div>` : ""}
-        ${state === "error" ? html`<div class="msg err">${this._tx("Radio nie ruszyło. Szczegóły są w logu dodatku.", "The radio did not start. See the app log.")}</div>` : ""}
-      `)}
-    `;
+    if (state === "running") return html`<div class="job">${this._tx("Uruchamiam radio z wybraną wersją…", "Starting the radio with the chosen version…")}<progress></progress></div>`;
+    if (state === "done") return html`<div class="job ok">${this._tx("Radio działa na wybranej wersji.", "The radio runs the chosen version.")}</div>`;
+    if (state === "error") return html`<div class="job err">${this._tx("Radio nie ruszyło. Szczegóły są w logu dodatku.", "The radio did not start. See the app log.")}</div>`;
+    return "";
   }
 
   _start() {
+    if (this._usb) return this._startUsb();
     const local = this._channel === "local";
     const file = local ? this._file : this._cat.file;
     if (!file) {
@@ -517,7 +551,7 @@ class MeshSettingsOta extends LitElement {
     const label = this._cat.source === "ours" ? this._cat.version : version;
     let state = "";
     if (this._channel === "local") state = this._tx("Źródło: Plik lokalny", "Source: Local file");
-    else if (version && running) {
+    else if (!this._usb && version && running) {
       const [mine, theirs] = [number(running), number(version)];
       const diff = mine.map((n, i) => (theirs[i] || 0) - n).find((d) => d) || 0;
       state = diff < 0
@@ -527,7 +561,7 @@ class MeshSettingsOta extends LitElement {
     }
     return html`<div class="card head">
       ${this._renderDevicePicture(manual || this._other ? "" : device.model, shown)}
-      <div class="name">${shown?.name || device.model || "—"}</div>
+      <div class="name">${this._usb ? this._tx("Radio na USB", "USB radio") : shown?.name || device.model || "—"}</div>
       <div>${this._tx("Wersja oprogramowania", "Firmware version")} ${running || "—"}</div>
       <div class="gold">${state}</div>
       <button class="link" @click=${() => { this._advanced = !this._advanced; }}>
@@ -547,6 +581,7 @@ class MeshSettingsOta extends LitElement {
 
   _renderAdvanced(busy) {
     const files = this._status?.files || [];
+    if (this._usb) return this._renderPause();
     return html`
       ${this._renderPause()}
       ${this._card(this._tr("mode"), html`
@@ -570,7 +605,8 @@ class MeshSettingsOta extends LitElement {
   }
 
   _renderOta() {
-    const busy = Boolean(this._busy) || Boolean(this._status?.job?.running);
+    const usb = this._usb;
+    const busy = Boolean(this._busy) || Boolean(this._status?.job?.running) || this._status?.radio_usb === "running";
     const files = this._status?.files || [];
     const local = this._channel === "local";
     const c = this._cat;
@@ -581,7 +617,6 @@ class MeshSettingsOta extends LitElement {
     const tcp = this._status?.connection_type === "tcp";
     return html`
       ${this._header()}
-      ${this._renderUsb(busy)}
       ${this._advanced ? this._renderAdvanced(busy) : ""}
       ${this._segments([["stable", this._tx("Stabilna", "Stable")], ["alpha", "Alpha"], ["local", this._tx("Plik lokalny", "Local file")]], c.source === "ours" && !local ? "stable" : this._channel,
         (v) => this._setChannel(v), c.source === "ours" ? ["alpha"] : [])}
@@ -605,7 +640,24 @@ class MeshSettingsOta extends LitElement {
       ${this._card("", html`<p>${this._tx("MT_SW_FIRMWARE zainstalujesz tutaj: wybierz wersję z listy albo pobierz plik z naszego repozytorium z linku poniżej i wgraj go jako plik lokalny.",
         "Install MT_SW_FIRMWARE here: pick a version from the list, or download a file from our repository and load it as a local file.")}</p>
         <a href="https://github.com/MT-SW/MT_SW_FIRMWARE/releases" target="_blank" rel="noopener noreferrer">github.com/MT-SW/MT_SW_FIRMWARE/releases</a>`)}
-      ${local
+      ${usb
+        ? local
+          ? html`<p class="help">${this._tx("Program na Linuksa: paczka .deb albo program meshtasticd. Plik .bin na płytki tu nie zadziała.",
+              "A Linux program: a .deb package or the meshtasticd program. A .bin file for boards will not work here.")}</p>
+              ${this._usbFile ? this._card("", html`<p>${this._usbFile.name}</p>`) : ""}`
+          : html`<div class="row two">
+              <label class="select">${this._tx("Model urządzenia", "Device model")}
+                <select disabled><option>${this._tx("Radio na USB", "USB radio")}</option></select>
+              </label>
+              <label class="select">${this._tx("Wersja firmware", "Firmware version")}
+                <select ?disabled=${busy} @change=${(e) => (this._usbVersion = e.target.value)}>
+                  ${this._usbList.length ? "" : html`<option>—</option>`}
+                  ${this._usbList.map(([id, label]) => html`<option value=${id} ?selected=${id === this._usbChoice}>${label}</option>`)}
+                </select>
+              </label>
+            </div>
+            ${this._usbList.length ? "" : html`<p class="help">${this._tx("W tym źródle nie ma jeszcze pliku dla radia na USB.", "This source has no file for the USB radio yet.")}</p>`}`
+        : local
         ? html`
             ${this._card(this._tx("ESP32: najpierw wgraj pełny plik (-full.bin)", "ESP32: flash the full file (-full.bin) first"), html`<p class="help">${this._tx(
               "Aktualizacja przez Wi-Fi działa na ESP32 dopiero po jednorazowym wgraniu pełnego pliku (-full.bin) przez stronę internetową (flasher). UWAGA: ten plik kasuje wszystkie ustawienia, więc najpierw zrób kopię. Jeśli oryginalne oprogramowanie było wgrane przez flasher z wymazaniem, masz to już załatwione.",
@@ -645,7 +697,7 @@ class MeshSettingsOta extends LitElement {
           ${current || !this._picksModel ? (c.files.length && !c.file && !busy
             ? html`<p class="help">${this._tx("W tej wersji nie ma pliku dla tego urządzenia.", "This version has no file for this device.")}</p>` : "") : ""}`}
       ${this._other ? "" : html`
-        ${tcp
+        ${usb ? "" : tcp
           ? this._card("", html`<p class="help">${this._tx("Kasowanie podczas aktualizacji jest niedostępne przy połączeniu przez sieć — usunęłoby Wi-Fi w radiu.",
               "Erasing during the update is not available over the network — it would remove Wi-Fi from the radio.")}</p>`)
           : this._switch(this._tx("Wykasuj urządzenie podczas aktualizacji", "Erase the device during the update"),
@@ -653,7 +705,7 @@ class MeshSettingsOta extends LitElement {
               this._wipe, (v) => (this._wipe = v))}
         ${this._card(this._tx("Kopia ustawień urządzenia", "Device settings backup"), html`
           ${this._switch(this._tx("Kopia ustawień przed aktualizacją", "Back up settings before updating"), "", this._autoBackup, (v) => this._remember("mtsw-ota-backup", "_autoBackup", v))}
-          ${this._switch(this._tx("Przywracaj samo po wyczyszczeniu", "Restore automatically after erasing"), "", this._autoRestore, (v) => this._remember("mtsw-ota-restore", "_autoRestore", v))}
+          ${usb ? "" : this._switch(this._tx("Przywracaj samo po wyczyszczeniu", "Restore automatically after erasing"), "", this._autoRestore, (v) => this._remember("mtsw-ota-restore", "_autoRestore", v))}
           <p>${this._backupTs
             ? `${this._tx("Ostatnia kopia", "Last backup")}: ${new Date(this._backupTs * 1000).toLocaleString()}`
             : this._tx("Nie ma jeszcze kopii tego urządzenia", "No backup of this device yet")}</p>
@@ -674,11 +726,16 @@ class MeshSettingsOta extends LitElement {
       `)}
       ${local
         ? html`<label class="big">${this._tx("Wybierz plik lokalny", "Choose a local file")}
-            <input type="file" accept=".bin,.zip" ?disabled=${busy} @change=${(e) => this._onFile(e)} /></label>`
+            <input type="file" accept=${usb ? ".deb,application/octet-stream,*" : ".bin,.zip"} ?disabled=${busy} @change=${(e) => {
+              if (!usb) return this._onFile(e);
+              this._usbFile = e.target.files?.[0] || null;
+              e.target.value = "";
+              return undefined;
+            }} /></label>`
         : ""}
-      <button class="big" ?disabled=${busy || !(local ? this._file : c.file)} @click=${() => this._start()}>${this._tx("Aktualizuj", "Update")}</button>
-      ${this._renderJob()}
-      ${!local && notes ? this._card(this._tx("Informacje o wersji", "Release notes"), html`<div class="notes">${this._notes(notes)}</div>`) : ""}
+      <button class="big" ?disabled=${busy || !(usb ? (local ? this._usbFile : this._usbChoice) : local ? this._file : c.file)} @click=${() => this._start()}>${this._tx("Aktualizuj", "Update")}</button>
+      ${usb ? this._renderUsbState() : this._renderJob()}
+      ${!usb && !local && notes ? this._card(this._tx("Informacje o wersji", "Release notes"), html`<div class="notes">${this._notes(notes)}</div>`) : ""}
     `;
   }
 

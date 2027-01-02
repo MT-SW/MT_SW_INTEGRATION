@@ -1145,22 +1145,45 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         return self.async_show_menu(step_id="init", menu_options=menu)
 
     async def async_step_radio_usb_update(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Nowy plik z oprogramowaniem dla już dodanego radia na USB."""
+        """Zmiana wersji oprogramowania już dodanego radia na USB."""
         errors: dict[str, str] = {}
         if user_input is not None:
             if radio_usb.update_state(self.hass) == "running":
                 return await self.async_step_radio_usb_updating()
             try:
-                await radio_usb.async_save_firmware(self.hass, user_input["firmware_file"])
+                await radio_usb.async_change_firmware(
+                    self.hass, user_input["version"], user_input.get("firmware_file")
+                )
             except radio_usb.RadioUsbError as err:
                 errors["base"] = err.reason
             else:
-                radio_usb.start_update(self.hass)
                 return await self.async_step_radio_usb_updating()
+        polish = self.hass.config.language.startswith("pl")
+        labels = {
+            "ours": "Nasze MT_SW_FIRMWARE" if polish else "Our MT_SW_FIRMWARE",
+            "beta": "Oryginalne stabilne (beta)" if polish else "Original stable (beta)",
+            "alpha": "Oryginalne próbne (alpha)" if polish else "Original trial (alpha)",
+        }
+        options = [
+            SelectOptionDict(value=item["id"], label=f"{labels[item['id']]} {item['version']}")
+            for item in await radio_usb.async_releases(self.hass)
+        ]
+        options.append(
+            SelectOptionDict(
+                value="stable",
+                label="Wbudowane w dodatek 2.7.26 (zalecane)" if polish else "Built into the app 2.7.26 (recommended)",
+            )
+        )
+        options.append(SelectOptionDict(value="file", label="Własny plik" if polish else "Own file"))
         return self.async_show_form(
             step_id="radio_usb_update",
             data_schema=vol.Schema(
-                {vol.Required("firmware_file"): FileSelector(FileSelectorConfig(accept=".deb,application/octet-stream,*"))}
+                {
+                    vol.Required("version", default=(user_input or {}).get("version", "stable")): self._dropdown(options),
+                    vol.Optional("firmware_file"): FileSelector(
+                        FileSelectorConfig(accept=".deb,application/octet-stream,*")
+                    ),
+                }
             ),
             errors=errors,
         )

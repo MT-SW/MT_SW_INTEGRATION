@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import platform
 import shutil
 from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import aiohttp
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.hassio import is_hassio
 
 from .const import DOMAIN, LOGGER
@@ -305,19 +308,114 @@ def update_state(hass: HomeAssistant) -> str:
     return "error" if task.cancelled() or task.exception() else "done"
 
 
-def start_update(hass: HomeAssistant) -> asyncio.Task:
-    """Uruchamia dodane radio na wgranym pliku; zadanie działa dalej także po zamknięciu okna."""
+def start_update(hass: HomeAssistant, firmware: str = "custom") -> asyncio.Task:
+    """Uruchamia dodane radio na wybranej wersji; zadanie działa dalej także po zamknięciu okna."""
     if (task := update_task(hass)) and not task.done():
         return task
 
     async def run() -> None:
-        _LOGGER.info("Restarting the radio with the uploaded firmware")
+        _LOGGER.info("Restarting the radio with firmware: %s", firmware)
         try:
-            await async_prepare(hass, None, "custom")
+            await async_prepare(hass, None, firmware)
         except RadioUsbError as err:
-            _LOGGER.warning("The radio did not start with the uploaded firmware: %s", err.reason)
+            _LOGGER.warning("The radio did not start with the chosen firmware: %s", err.reason)
             raise
-        _LOGGER.info("The radio runs the uploaded firmware")
+        _LOGGER.info("The radio runs the chosen firmware")
 
     task = hass.data[_UPDATE_KEY] = hass.async_create_background_task(run(), "meshtastic_radio_usb_update")
     return task
+
+
+# Oficjalne paczki na Linuksa (Debian trixie, jak obraz dodatku); w repozytorium jest tylko najnowsza z kanału.
+_ORIGINAL_REPOSITORY = "https://download.opensuse.org/repositories/network:/Meshtastic:/{channel}/Debian_13/"
+_OURS_RELEASES = "https://api.github.com/repos/MT-SW/MT_SW_FIRMWARE/releases?per_page=10"
+_DEB_ARCHITECTURES = {"x86_64": "amd64", "aarch64": "arm64"}
+
+
+async def _async_get(hass: HomeAssistant, url: str) -> bytes:
+    session = async_get_clientsession(hass)
+    async with session.get(url, timeout=aiohttp.ClientTimeout(total=120)) as response:
+        response.raise_for_status()
+        return await response.content.read(-1)
+
+
+async def _async_original(hass: HomeAssistant, channel: str, architecture: str) -> dict[str, str] | None:
+    base = _ORIGINAL_REPOSITORY.format(channel=channel)
+    index = (await _async_get(hass, base + "Packages")).decode()
+    for stanza in index.split("\n\n"):
+        fields = dict(line.split(": ", 1) for line in stanza.splitlines() if ": " in line and line[0] != " ")
+        if fields.get("Package") == "meshtasticd" and fields.get("Architecture") == architecture:
+            return {
+                "id": channel,
+                "version": fields["Version"].split("~")[0],
+                "url": base + fields["Filename"],
+                "sha256": fields["SHA256"],
+            }
+    return None
+
+
+async def _async_ours(hass: HomeAssistant, architecture: str) -> dict[str, str] | None:
+    """Nasza paczka pojawi się na liście, gdy któreś wydanie będzie miało plik .deb dla tego procesora."""
+    for release in json.loads(await _async_get(hass, _OURS_RELEASES)):
+        for asset in release.get("assets", []):
+            kind, _, value = (asset.get("digest") or "").partition(":")
+            if asset["name"].endswith(f"{architecture}.deb") and kind == "sha256":
+                return {
+                    "id": "ours",
+                    "version": release["tag_name"],
+                    "url": asset["browser_download_url"],
+                    "sha256": value,
+                }
+    return None
+
+
+async def async_releases(hass: HomeAssistant) -> list[dict[str, str]]:
+    """Wersje do pobrania dla tego komputera; niedostępne źródło jest pomijane."""
+    architecture = _DEB_ARCHITECTURES.get(platform.machine())
+    if not architecture:
+        return []
+    found = await asyncio.gather(
+        _async_ours(hass, architecture),
+        _async_original(hass, "beta", architecture),
+        _async_original(hass, "alpha", architecture),
+        return_exceptions=True,
+    )
+    for item in found:
+        if isinstance(item, BaseException):
+            _LOGGER.warning("Cannot list radio firmware (%s)", type(item).__name__)
+    return [item for item in found if isinstance(item, dict)]
+
+
+def _write_firmware(data: bytes) -> None:
+    FIRMWARE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = FIRMWARE_FILE.with_name("firmware.tmp")
+    temporary.write_bytes(data)
+    temporary.replace(FIRMWARE_FILE)
+
+
+async def async_download_firmware(hass: HomeAssistant, release_id: str) -> None:
+    """Pobiera wybraną wersję z listy, sprawdza sumę i zapisuje jak wgrany plik."""
+    try:
+        item = next((item for item in await async_releases(hass) if item["id"] == release_id), None)
+        if item is None:
+            raise RadioUsbError("radio_usb_download")
+        data = await _async_get(hass, item["url"])
+        if hashlib.sha256(data).hexdigest() != item["sha256"] or len(data) > _MAX_FIRMWARE:
+            _LOGGER.warning("The downloaded firmware has a wrong checksum")
+            raise RadioUsbError("radio_usb_download")
+        await hass.async_add_executor_job(_write_firmware, data)
+    except (aiohttp.ClientError, TimeoutError, OSError) as err:
+        _LOGGER.warning("Cannot download the firmware (%s)", type(err).__name__)
+        raise RadioUsbError("radio_usb_download") from err
+    _LOGGER.info("Radio firmware %s %s downloaded", release_id, item["version"])
+
+
+async def async_change_firmware(hass: HomeAssistant, version: str, file_id: str | None) -> None:
+    """Zmiana wersji dodanego radia: stable, file (wgrany plik) albo pozycja z listy do pobrania."""
+    if version == "file":
+        if not file_id:
+            raise RadioUsbError("radio_usb_file_missing")
+        await async_save_firmware(hass, file_id)
+    elif version != "stable":
+        await async_download_firmware(hass, version)
+    start_update(hass, "stable" if version == "stable" else "custom")

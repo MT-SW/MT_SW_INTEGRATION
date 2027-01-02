@@ -1,7 +1,7 @@
 name: MT_SW_Radio_USB
 slug: mt_sw_radio_usb
 url: https://github.com/MT-SW/MT_SW_INTEGRATION
-version: "1.0.8"
+version: "1.0.9"
 description: Radia LoRa na USB dla MT_SW_INTEGRATION / LoRa USB radios for MT_SW_INTEGRATION
 arch:
   - aarch64
