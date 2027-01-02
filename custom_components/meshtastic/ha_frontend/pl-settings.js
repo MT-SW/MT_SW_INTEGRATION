@@ -252,6 +252,9 @@ const PL_STRINGS = {
   "Forward packets from this channel to MQTT":
     "Przekazuj pakiety z tego kanału do MQTT",
   "Downlink Enabled": "Odbiór włączony",
+  "Enhanced encryption": "Wzmocnione szyfrowanie",
+  "Requires firmware 2.8.1 or newer. Experimental.": "Wymaga firmware 2.8.1 lub nowszego. Funkcja eksperymentalna.",
+  "Read before you turn this on!\n\nEveryone on this channel must turn it on at the same time. Otherwise nobody will see messages from the others. This is an experimental feature and requires firmware 2.8.1 or newer.": "Przeczytaj, zanim włączysz!\n\nMuszą to włączyć wszyscy na tym kanale naraz. Inaczej nikt nie zobaczy wiadomości od pozostałych. To funkcja eksperymentalna, wymaga firmware 2.8.1 lub nowszego.",
   "Forward packets from MQTT to this channel":
     "Przekazuj pakiety z MQTT na ten kanał",
 

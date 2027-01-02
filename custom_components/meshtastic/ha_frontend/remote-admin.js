@@ -509,6 +509,7 @@ class MeshRemoteAdmin extends LitElement {
                 psk: channel.psk || "",
                 uplink_enabled: Boolean(channel.uplink_enabled),
                 downlink_enabled: Boolean(channel.downlink_enabled),
+                use_aead: Boolean(channel.use_aead),
                 module_settings: {
                   position_precision: channel.position_precision ?? 0,
                   is_muted: Boolean(channel.is_muted),

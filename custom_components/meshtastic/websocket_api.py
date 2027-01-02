@@ -264,6 +264,7 @@ def _panel_channel_rows(raw_channels: Any, preset_name: str) -> list[dict[str, A
                 "has_psk": bool(settings.get("psk")),
                 "uplink_enabled": bool(settings.get("uplinkEnabled")),
                 "downlink_enabled": bool(settings.get("downlinkEnabled")),
+                "use_aead": bool(settings.get("useAead")),
                 "position_precision": (settings.get("moduleSettings", {}) or {}).get("positionPrecision"),
                 "is_muted": bool((settings.get("moduleSettings", {}) or {}).get("isMuted")),
             }

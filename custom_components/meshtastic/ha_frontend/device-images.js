@@ -10,6 +10,7 @@
 
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { zoomAt, MIN_SCALE, MAX_SCALE } from "./image-viewer.js";
+import { addedBoards, boardsFromFiles } from "./release-boards.js";
 
 /* model z radia (hwModel) -> nazwa pliku; z device_hardware.json aplikacji */
 const BY_MODEL = {
@@ -602,10 +603,27 @@ const ALIASES = {
 /* Końcówki nazw, które oznaczają tylko inny ekran albo wariant tej samej płytki. */
 const VARIANT = /-(inkhud|tft|oled|eink)$/;
 
+/* Płytki znane tylko z plików wydań (patrz release-boards.js). */
+const FROM_RELEASES = {};
+
+export function addReleaseFiles(names, connectedTarget = "") {
+  const modelOf = (entry) => Object.keys(BY_MODEL).find((model) => BY_MODEL[model] === entry[1]) || "";
+  Object.assign(FROM_RELEASES, addedBoards(boardsFromFiles(names), BY_TARGET, {
+    aliases: ALIASES,
+    modelOf,
+    drawingOf: (target) => (DRAWINGS.has(target) ? target : ""),
+    connected: deviceArchitecture(connectedTarget),
+  }));
+}
+
 /* Urządzenie po nazwie celu kompilacji, np. z nazwy pliku firmware: { name, image, known }. */
 export function deviceByTarget(target) {
   const raw = String(target || "").toLowerCase();
   let key = raw.replace(/_/g, "-");
+  if (Object.hasOwn(FROM_RELEASES, key)) {
+    const [name, image] = FROM_RELEASES[key];
+    return { name, image: url(image || UNKNOWN), known: Boolean(image), drawing: image };
+  }
   // płytka spoza listy, ale z rysunkiem nazwanym jak cel
   const drawing = [raw, DRAWING_OF_TARGET[raw], key].find((n) => DRAWINGS.has(n));
   const variants = [];
@@ -649,14 +667,15 @@ function brandOf(name) {
 
 export function deviceArchitecture(target) {
   const key = String(target || "").toLowerCase().replace(/_/g, "-");
-  return Object.hasOwn(BY_TARGET, key) ? BY_TARGET[key][2] : "";
+  const entry = (Object.hasOwn(BY_TARGET, key) && BY_TARGET[key]) || FROM_RELEASES[key];
+  return entry ? entry[2] : "";
 }
 
 /* Modele do wyboru jak w aplikacji: z listy sprzętu, o tej architekturze (bez niej: wszystkie, które da się
    zaktualizować), pod nazwami producentów. Zwraca [[producent, [{ target, name }]]]. */
 export function deviceModels(architecture) {
   const groups = new Map();
-  for (const [target, [name, , arch]] of Object.entries(BY_TARGET)) {
+  for (const [target, [name, , arch]] of Object.entries({ ...FROM_RELEASES, ...BY_TARGET })) {
     if (!name || (architecture ? arch !== architecture : !/^(esp32|nrf52|rp2040)/.test(arch))) continue;
     const brand = brandOf(name);
     if (!groups.has(brand)) groups.set(brand, []);

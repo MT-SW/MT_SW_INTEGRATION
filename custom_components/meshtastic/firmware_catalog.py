@@ -48,16 +48,36 @@ async def versions(hass: Any, source: str) -> list[str]:
     return sorted(names, key=_version_key, reverse=True)
 
 
+_OURS_PACKAGE = re.compile(r"^MT_SW_firmware-(\d+\.\d+\.\d+)\.[0-9a-f]+-all\.zip$")
+_OURS_UF2 = re.compile(r"^MT_SW_firmware-.+-(\d+\.\d+\.\d+)\.[0-9a-f]+\.uf2$")
+
+
+def our_label(tag: str, names: list[str]) -> str:
+    """Np. „MT_SW_FIRMWARE V3 (2.8.3)”: V z tagu, numer bazy z nazw plików."""
+    edition = tag.split("(")[0].strip()
+    edition = edition[:1].upper() + edition[1:]
+    found = next((m for n in names if (m := _OURS_PACKAGE.match(n) or _OURS_UF2.match(n))), None)
+    base = f" ({found.group(1)})" if found else ""
+    return f"MT_SW_FIRMWARE {edition}{base}"
+
+
 ORIGINAL_NOTES = "https://api.meshtastic.org/github/firmware/list"
 
 
 async def releases(hass: Any, source: str) -> list[dict[str, Any]]:
     """Wersje z oznaczeniem alfa i opisem wydania."""
     if source == "ours":
+        # kolejność z GitHuba (bez sortowania po numerze: V3 może stać na tej samej bazie co V2)
         return [
-            {"name": r["tag_name"], "alpha": False, "notes": r.get("body") or ""}
+            {
+                "name": r["tag_name"],
+                "label": our_label(r["tag_name"], [a["name"] for a in r["assets"]]),
+                "alpha": False,
+                "notes": r.get("body") or "",
+                "files": [a["name"] for a in r["assets"]],
+            }
             for r in await _json(hass, OURS)
-            if any(_usable(a["name"]) for a in r["assets"])
+            if not r.get("draft") and any(_usable(a["name"]) for a in r["assets"])
         ]
     # Kanały i ich zawartość jak w aplikacji (lista wydań z serwera), z tego tylko wersje mające pliki do pobrania.
     data = (await _json(hass, ORIGINAL_NOTES)).get("releases", {})

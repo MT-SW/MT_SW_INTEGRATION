@@ -300,6 +300,7 @@ export const mtswNav = { back: false, page: null };
 export class MeshSettingsTab extends LitElement {
   static get properties() {
     return {
+      firmware: { type: String },
       entryId: { type: String },
       hass: { type: Object },
       wsCommand: { type: Object }, // function reference
@@ -761,6 +762,7 @@ export class MeshSettingsTab extends LitElement {
         return html`<mesh-settings-channels
           .config=${this._config}
           .remote=${this.remote}
+          .firmware=${this.remote ? "" : this.firmware}
           .wsCommand=${(type, data) => this._ws(type, data)}
           @config-saved=${this._onSaved}
           >${!this.remote && this.hass.user && this.hass.user.is_admin
@@ -1157,6 +1159,7 @@ class MeshSettingsChannels extends LitElement {
       config: { type: Object },
       wsCommand: { type: Object },
       remote: { type: Boolean },
+      firmware: { type: String },
     };
   }
 
@@ -1266,6 +1269,7 @@ class MeshSettingsChannels extends LitElement {
         ))) : "",
         uplink_enabled: ch.settings?.uplink_enabled ?? false,
         downlink_enabled: ch.settings?.downlink_enabled ?? false,
+        use_aead: ch.settings?.use_aead ?? false,
         position_precision: ch.settings?.module_settings?.position_precision ?? 0,
         is_muted: ch.settings?.module_settings?.is_muted ?? false,
         // ostatnia dokładność przybliżona — do niej wracamy po wyłączeniu "precyzyjnej lokalizacji"
@@ -1277,6 +1281,27 @@ class MeshSettingsChannels extends LitElement {
     });
     this._dirtyIndexes = new Set([...dirty].filter((i) => this._drafts[i] === previous[i]));
     this.requestUpdate();
+  }
+
+  /* Wzmocnione szyfrowanie (AEAD) działa od firmware 2.8.1; nieznanej wersji nie blokujemy. */
+  get _aeadSupported() {
+    const found = String(this.firmware || "").match(/(\d+)\.(\d+)\.(\d+)/);
+    if (!found) return true;
+    const [major, minor, patch] = found.slice(1).map(Number);
+    return major > 2 || (major === 2 && (minor > 8 || (minor === 8 && patch >= 1)));
+  }
+
+  _setAead(index, event) {
+    const on = event.detail.checked;
+    if (on && !window.confirm(PL("Read before you turn this on!\n\nEveryone on this channel must turn it on at the same time. Otherwise nobody will see messages from the others. This is an experimental feature and requires firmware 2.8.1 or newer."))) {
+      // przełącznik sam się już przestawił — cofamy też jego pole wyboru
+      const toggle = event.target;
+      toggle.checked = false;
+      const input = toggle.shadowRoot?.querySelector("input");
+      if (input) input.checked = false;
+      return;
+    }
+    this._updateChannelField(index, "use_aead", on);
   }
 
   _updateChannelField(index, field, value) {
@@ -1387,6 +1412,7 @@ class MeshSettingsChannels extends LitElement {
       name: draft.name,
       uplink_enabled: draft.uplink_enabled,
       downlink_enabled: draft.downlink_enabled,
+      use_aead: Boolean(draft.use_aead),
       module_settings: {
         position_precision: draft.position_precision,
         is_muted: draft.is_muted,
@@ -1590,6 +1616,13 @@ class MeshSettingsChannels extends LitElement {
                 .description=${PL("Forward packets from MQTT to this channel")}
                 .checked=${draft.downlink_enabled}
                 @change=${(e) => this._updateChannelField(index, "downlink_enabled", e.detail.checked)}
+              ></mesh-toggle>
+              <mesh-toggle
+                .label=${PL("Enhanced encryption")}
+                .description=${PL("Requires firmware 2.8.1 or newer. Experimental.")}
+                .checked=${Boolean(draft.use_aead)}
+                .disabled=${!draft.use_aead && !this._aeadSupported}
+                @change=${(e) => this._setAead(index, e)}
               ></mesh-toggle>
             </div>
 

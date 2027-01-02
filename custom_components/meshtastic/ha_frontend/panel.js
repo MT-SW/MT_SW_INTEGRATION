@@ -693,6 +693,7 @@ class MeshtasticPanel extends LitElement {
                 psk: channel.psk || "",
                 uplink_enabled: Boolean(channel.uplink_enabled),
                 downlink_enabled: Boolean(channel.downlink_enabled),
+                use_aead: Boolean(channel.use_aead),
                 // is_muted też — bez niego zapis kanału po cichu zdejmował wyciszenie
                 module_settings: {
                   position_precision: channel.position_precision ?? 0,
@@ -1010,6 +1011,7 @@ class MeshtasticPanel extends LitElement {
       case "settings":
         return entryId
           ? html`<mesh-settings-tab
+              .firmware=${((this._gateways || []).find((g) => g.entry_id === entryId) || {}).firmware_version}
               .hass=${this.hass}
               .entryId=${entryId}
               .wsCommand=${(type, data) => this._settingsWs(type, data)}

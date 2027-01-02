@@ -10,6 +10,8 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 
 ## 2.9.0
 
+- **Nowe wersje i płytki same:** aktualizator pokazuje nowe wydania i nowe płytki z plików MT_SW_FIRMWARE bez aktualizacji integracji; nasze wydania nazywają się np. „MT_SW_FIRMWARE V2 (2.8.2)”.
+- **Kanały:** przełącznik „Wzmocnione szyfrowanie” (od firmware 2.8.1), z ostrzeżeniem przed włączeniem.
 - **Radio na USB:** w już dodanym radiu można zmienić oprogramowanie (najnowsze oryginalne, nasze — gdy będzie na GitHubie, wbudowane albo własny plik), w opcjach integracji albo w panelu (Aktualizacja oprogramowania); dodatek 1.0.9.
 - **Inne urządzenie pod tym samym numerem:** gdy pod numerem węzła pojawi się inny klucz, odczyty poprzedniego urządzenia są czyszczone, także te pamiętane po restarcie.
 - **Sąsiedzi:** liczba sąsiadów zostaje po restarcie; encja jest niedostępna dopiero po ok. 8 godzinach bez nowej listy.
@@ -355,6 +357,8 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **New versions and boards by themselves:** the updater shows new releases and new boards from the MT_SW_FIRMWARE files without an integration update; our releases are named e.g. “MT_SW_FIRMWARE V2 (2.8.2)”.
+- **Channels:** an “Enhanced encryption” switch (firmware 2.8.1 and newer), with a warning before turning it on.
 - **USB radio:** the firmware of a radio that is already added can be changed (newest original, ours when it is on GitHub, built-in or own file), in the integration options or in the panel (Firmware update); app 1.0.9.
 - **Another device under the same number:** when a different key appears under a node number, the previous device's readings are cleared, including those kept across restarts.
 - **Neighbors:** the neighbor count survives a restart; the entity becomes unavailable only after about 8 hours without a new list.

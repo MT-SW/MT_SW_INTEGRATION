@@ -8,9 +8,10 @@
  */
 
 import "./components.js";
-import { deviceImageUrl, deviceImageFailed, deviceByTarget, deviceArchitecture, deviceModels, hasDeviceModel } from "./device-images.js";
+import { deviceImageUrl, deviceImageFailed, deviceByTarget, deviceArchitecture, deviceModels, hasDeviceModel, addReleaseFiles } from "./device-images.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { controlStyles } from "./styles.js";
+import { pickVersion } from "./release-boards.js";
 
 const TEXT = {
   pl: {
@@ -252,12 +253,14 @@ class MeshSettingsOta extends LitElement {
       if ("source" in patch || !this._cat.versions) {
         const res = await this._ws("ota_catalog", { source });
         this._cat = { ...this._cat, versions: res.versions, version: "", files: [], file: "" };
+        addReleaseFiles(res.versions.flatMap((v) => v.files || []), this._status?.device?.pio_env);
       }
       const list = this._versions;
-      const version = list.some((v) => v.name === this._cat.version) ? this._cat.version : list[0]?.name || "";
+      const version = pickVersion(list, this._cat.version);
       this._cat = { ...this._cat, version };
       if (version) {
         const res = await this._ws("ota_catalog", { source, version });
+        addReleaseFiles(res.files.map((f) => f.name), this._status?.device?.pio_env);
         const own = this._norm(this._status?.device?.pio_env);
         const wanted = this._picksModel ? this._cat.model || (this._other ? "" : own) : own;
         const match = res.files.find((f) => this._norm(this._model(f.name)) === wanted);
@@ -548,7 +551,7 @@ class MeshSettingsOta extends LitElement {
     const shown = target ? deviceByTarget(target) : null;
     const running = device.firmware ? shortVersion(device.firmware) : "";
     // nasze wydanie nazywamy jak na liście, np. „v2(2.8.2)”; porównujemy po trzech liczbach
-    const label = this._cat.source === "ours" ? this._cat.version : version;
+    const label = this._cat.source === "ours" ? this._versions.find((v) => v.name === this._cat.version)?.label || this._cat.version : version;
     let state = "";
     if (this._channel === "local") state = this._tx("Źródło: Plik lokalny", "Source: Local file");
     else if (!this._usb && version && running) {
@@ -690,7 +693,7 @@ class MeshSettingsOta extends LitElement {
             <label class="select">${this._tx("Wersja firmware", "Firmware version")}
               <select ?disabled=${busy} @change=${(e) => this._catalog({ version: e.target.value })}>
                 ${this._versions.length ? "" : html`<option>${this._busy ? this._tx("Wczytywanie…", "Loading…") : "—"}</option>`}
-                ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${c.source === "ours" ? v.name : shortVersion(v.name)}</option>`)}
+                ${this._versions.map((v) => html`<option value=${v.name} ?selected=${v.name === c.version}>${c.source === "ours" ? v.label || v.name : shortVersion(v.name)}</option>`)}
               </select>
             </label>
           </div>
