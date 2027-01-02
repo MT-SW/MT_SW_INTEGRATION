@@ -414,6 +414,24 @@ class MeshSettingsOta extends LitElement {
     });
   }
 
+  /* Jedno ostrzeżenie dla własnego pliku, dla płytek i radia na USB; wydania z listy idą bez niego. */
+  _renderOwnFile() {
+    const usb = this._usb;
+    return html`
+      ${this._switch(usb ? this._tx("Własny plik", "Own file") : this._tx("Własny plik (bez sprawdzania nazwy)", "Own file (no name check)"),
+        usb ? this._tx("Wgraj własny program radia. Używaj tylko programu zbudowanego dla tego komputera.",
+            "Load your own radio program. Use only a program built for this computer.")
+          : this._tx("Wgraj własny plik bez sprawdzania jego nazwy względem modelu urządzenia. Używaj tylko firmware zbudowanego dla tego urządzenia.",
+            "Load your own file without checking its name against the device model. Use only firmware built for this device."),
+        this._ownFile, (v) => (this._ownFile = v))}
+      ${this._ownFile ? this._card(this._tx("Ryzyko: plik niesprawdzony", "Risk: unverified file"), html`<p>${usb
+        ? this._tx("Wgrywanie własnego pliku jest ryzykowne i odbywa się na Twoją odpowiedzialność. Zły program może sprawić, że radio przestanie działać, dopóki nie wrócisz do innej wersji.",
+          "Loading your own file is risky and at your own responsibility. A wrong program can stop the radio from working until you go back to another version.")
+        : this._tx("Wgrywanie własnego pliku jest ryzykowne i odbywa się na Twoją odpowiedzialność. Firmware dla innej płytki może sprawić, że urządzenie przestanie się uruchamiać, a naprawa będzie wymagać kabla.",
+          "Loading your own file is risky and at your own responsibility. Firmware built for another board can stop the device from booting; repairing it may need a cable.")}</p>`, "danger") : ""}
+    `;
+  }
+
   _renderUsbState() {
     const state = this._status?.radio_usb;
     if (state === "running") return html`<div class="job">${this._tx("Uruchamiam radio z wybraną wersją…", "Starting the radio with the chosen version…")}<progress></progress></div>`;
@@ -647,6 +665,7 @@ class MeshSettingsOta extends LitElement {
         ? local
           ? html`<p class="help">${this._tx("Program na Linuksa: paczka .deb albo program meshtasticd. Plik .bin na płytki tu nie zadziała.",
               "A Linux program: a .deb package or the meshtasticd program. A .bin file for boards will not work here.")}</p>
+              ${this._renderOwnFile()}
               ${this._usbFile ? this._card("", html`<p>${this._usbFile.name}</p>`) : ""}`
           : html`<div class="row two">
               <label class="select">${this._tx("Model urządzenia", "Device model")}
@@ -665,13 +684,7 @@ class MeshSettingsOta extends LitElement {
             ${this._card(this._tx("ESP32: najpierw wgraj pełny plik (-full.bin)", "ESP32: flash the full file (-full.bin) first"), html`<p class="help">${this._tx(
               "Aktualizacja przez Wi-Fi działa na ESP32 dopiero po jednorazowym wgraniu pełnego pliku (-full.bin) przez stronę internetową (flasher). UWAGA: ten plik kasuje wszystkie ustawienia, więc najpierw zrób kopię. Jeśli oryginalne oprogramowanie było wgrane przez flasher z wymazaniem, masz to już załatwione.",
               "Wi-Fi updates on ESP32 work only after flashing the full file (-full.bin) once through a web flasher. It erases all settings, so make a backup first. If you flashed the original firmware with the web flasher using erase, you are already set.")}</p>`)}
-            ${this._switch(this._tx("Własny plik (bez sprawdzania nazwy)", "Own file (no name check)"),
-              this._tx("Wgraj własny plik bez sprawdzania jego nazwy względem modelu urządzenia. Używaj tylko firmware zbudowanego dla tego urządzenia.",
-                "Load your own file without checking its name against the device model. Use only firmware built for this device."),
-              this._ownFile, (v) => (this._ownFile = v))}
-            ${this._ownFile ? this._card(this._tx("Ryzyko: plik niesprawdzony", "Risk: unverified file"), html`<p>${this._tx(
-              "Wgrywanie własnego pliku jest ryzykowne i odbywa się na Twoją odpowiedzialność. Firmware dla innej płytki może sprawić, że urządzenie przestanie się uruchamiać, a naprawa będzie wymagać kabla.",
-              "Loading your own file is risky and at your own responsibility. Firmware built for another board can stop the device from booting; repairing it may need a cable.")}</p>`, "danger") : ""}
+            ${this._renderOwnFile()}
             ${files.map((f) => html`<label class="file card">
               <input type="radio" name="fw" .checked=${this._file === f.name} @change=${() => (this._file = f.name)} />
               <span>${f.name}</span>
@@ -736,7 +749,7 @@ class MeshSettingsOta extends LitElement {
               return undefined;
             }} /></label>`
         : ""}
-      <button class="big" ?disabled=${busy || !(usb ? (local ? this._usbFile : this._usbChoice) : local ? this._file : c.file)} @click=${() => this._start()}>${this._tx("Aktualizuj", "Update")}</button>
+      <button class="big" ?disabled=${busy || !(usb ? (local ? this._usbFile && this._ownFile : this._usbChoice) : local ? this._file : c.file)} @click=${() => this._start()}>${this._tx("Aktualizuj", "Update")}</button>
       ${usb ? this._renderUsbState() : this._renderJob()}
       ${!usb && !local && notes ? this._card(this._tx("Informacje o wersji", "Release notes"), html`<div class="notes">${this._notes(notes)}</div>`) : ""}
     `;
