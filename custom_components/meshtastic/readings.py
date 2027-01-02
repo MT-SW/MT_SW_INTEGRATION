@@ -24,6 +24,8 @@ KEEP_AFTER_START_SECONDS = 3 * 3600
 # sąsiedzi przychodzą zwykle co ok. 6 godzin, więc liczymy od ich otrzymania, nie od startu
 KEEP_NEIGHBORS_SECONDS = 8 * 3600
 _NEIGHBORS = "neighborInfo"
+# klucz publiczny węzła, od którego są zapamiętane odczyty
+_OWNER = "key"
 _SAVE_DELAY_SECONDS = 60
 
 
@@ -63,7 +65,21 @@ class LastReadings:
             return nodes
         recent_start = time.monotonic() < self._until
         for node_id, node in nodes.items():
-            for metric_type, data in self._readings.get(str(node_id), {}).items():
+            stored = self._readings.get(str(node_id))
+            if not stored:
+                continue
+            key = (node.get("user") or {}).get("publicKey")
+            if key and stored.get(_OWNER) not in (None, key):
+                # pod tym numerem jest już inne urządzenie
+                del self._readings[str(node_id)]
+                self._store.async_delay_save(lambda: self._readings, _SAVE_DELAY_SECONDS)
+                continue
+            if key and _OWNER not in stored:
+                stored[_OWNER] = key
+                self._store.async_delay_save(lambda: self._readings, _SAVE_DELAY_SECONDS)
+            for metric_type, data in stored.items():
+                if metric_type == _OWNER:
+                    continue
                 if metric_type == _NEIGHBORS:
                     if time.time() - data["at"] >= KEEP_NEIGHBORS_SECONDS:
                         node.pop(_NEIGHBORS, None)

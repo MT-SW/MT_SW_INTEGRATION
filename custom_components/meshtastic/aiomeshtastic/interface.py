@@ -65,6 +65,36 @@ from .redact import safe_repr
 from .telemetry_ext import message_to_dict, telemetry_to_dict
 
 
+# odczyty, które węzeł sam nadesłał (w odróżnieniu od nazw i znaczników)
+PEER_READING_FIELDS = (
+    "position",
+    "deviceMetrics",
+    "environmentMetrics",
+    "localStats",
+    "localStatsExtended",
+    "powerMetrics",
+    "airQualityMetrics",
+    "hostMetrics",
+    "healthMetrics",
+    "neighborInfo",
+    "snr",
+    "hopsAway",
+    "viaMqtt",
+    "lastHeard",
+)
+
+
+def drop_readings_of_previous_peer(node: MutableMapping[str, Any], user: Mapping[str, Any] | None) -> bool:
+    """Inny klucz pod tym samym numerem to inne urządzenie: odczytów poprzedniego mu nie zostawiamy."""
+    old_key = (node.get("user") or {}).get("publicKey")
+    new_key = (user or {}).get("publicKey")
+    if not old_key or not new_key or old_key == new_key:
+        return False
+    for name in PEER_READING_FIELDS:
+        node.pop(name, None)
+    return True
+
+
 class MeshInterfaceError(MeshtasticError):
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -1218,6 +1248,8 @@ class MeshInterface:
                 # normalise after merging, so a partial announcement keeps the known names
                 user = {**self._node_database[node_id].get("user", {}), **user_dict}
                 _normalize_user_dict(user, node_id)
+                if drop_readings_of_previous_peer(self._node_database[node_id], user_dict):
+                    self._logger.debug("New key under a known node number, dropped the previous readings")
                 await self._node_database_update(node_id, user=user)
         elif packet.port_num == portnums_pb2.PortNum.TRACEROUTE_APP:
             pass
@@ -1242,6 +1274,8 @@ class MeshInterface:
                 if "user" in node_info_dict:
                     _normalize_user_dict(node_info_dict["user"], node_info.num)
                 db_node = self._get_or_create_node(node_info.num)
+                if drop_readings_of_previous_peer(db_node, node_info_dict.get("user")):
+                    self._logger.debug("New key under a known node number, dropped the previous readings")
                 self._node_infos_received += 1
                 if node_id == self.my_node_num():
                     self._own_node_info_raw = node_info_dict
