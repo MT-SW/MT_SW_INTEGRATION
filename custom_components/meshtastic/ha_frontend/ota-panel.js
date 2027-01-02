@@ -373,7 +373,7 @@ class MeshSettingsOta extends LitElement {
 
   /* Przy naszym oprogramowaniu radio na USB jest na liście dopiero, gdy któreś wydanie ma dla niego plik. */
   get _usbOffered() {
-    return this._cat.source !== "ours" || (this._usbReleases || []).some((r) => r.id === "ours");
+    return this._channel === "local" || this._cat.source !== "ours" || (this._usbReleases || []).some((r) => r.id === "ours");
   }
 
   get _usbConnected() {
