@@ -217,8 +217,10 @@ class MtswHealthMetrics extends LitElement {
     this._loadGroups();
     this._timer = setInterval(() => this._loadSeries(), 60000);
     // przełączniki w oknie informacji zmieniają wskazania — wczytaj historię od nowa
+    // przełączniki węzła działają od razu: przeliczamy pobrane już dane, bez ponownego pobierania
     this._onPrefs = () => {
-      if (this.embed && this._detail) this._open(this._detail);
+      if (this._detail && this._hist) this._hist = this._applyPrefs(this._detail, this._raw);
+      this.requestUpdate();
     };
     window.addEventListener("mtsw-display-prefs", this._onPrefs);
     this._onUnit = () => this.requestUpdate();
@@ -427,15 +429,26 @@ class MtswHealthMetrics extends LitElement {
       Object.entries(metric.kinds).map(async ([key, kind]) => {
         try {
           const r = await this.hass.callWS({ type: "meshtastic/node_history", entry_id: this.entryId, node_id: node.node_id, kind });
-          hist[key] = applyPoints(node.node_id, (r && r.points) || []);
+          hist[key] = (r && r.points) || [];
         } catch (err) {
           console.warn("MT_SW: historia węzła", kind, err);
           hist[key] = [];
         }
       })
     );
-    this._hist = hist;
+    this._raw = hist;
+    this._hist = this._applyPrefs(node, hist);
     this._loading = false;
+  }
+
+  _applyPrefs(node, raw) {
+    return Object.fromEntries(Object.entries(raw || {}).map(([key, points]) => [key, applyPoints(node.node_id, points)]));
+  }
+
+  /* Mały wykres przy węźle: zamiana zasilanie/bateria tak samo jak przy ostatniej wartości. */
+  _sparkFor(node, s) {
+    if (this._metric !== "power" || !nodePrefs(node.node_id).battery) return this._spark(s.values);
+    return this._spark((s.values || []).map((v) => (isNum(v) ? swapBattery(v, node.voltage) : v)));
   }
 
   _ranged(points) {
@@ -655,7 +668,7 @@ class MtswHealthMetrics extends LitElement {
         <b>${r.node.is_favorite ? "★ " : ""}${this._name(r.node)}</b>
         <small><i class=${this._online(r.node) ? "on" : ""}></i>${this._online(r.node) ? "Online" : pl ? "Nieaktywny" : "Offline"}</small>
       </span>
-      <span class="spk">${s ? this._spark(s.values) : ""}</span>
+      <span class="spk">${s ? this._sparkFor(r.node, s) : ""}</span>
       <span class="val"><b>${r.value === null ? "–" : this._fmt(r.value)}</b><small>${this._levelBadge(level)}</small></span>
       <span class="meter"><i style="width:${this._percent(r.value)}%"></i></span>
     </div>`;
@@ -963,7 +976,7 @@ class MtswHealthMetrics extends LitElement {
           <strong>${value === null ? "–" : this._fmt(value)}</strong>
           <small>${this._levelBadge(level)}</small>
         </div>
-        <span class="spk">${series ? this._spark(series.values) : ""}</span>
+        <span class="spk">${series ? this._sparkFor(node, series) : ""}</span>
       </div>`}
       ${this._info ? renderMetricInfo(this, this._metric, node.node_id, () => (this._info = false)) : ""}
       ${this._rangeBar()}

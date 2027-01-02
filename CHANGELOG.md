@@ -11,6 +11,7 @@ Zmiany w MT_SW_INTEGRATION. Opis funkcji: [README.md](README.md).
 ## 2.9.0
 
 - **Nowe wersje i płytki same:** aktualizator pokazuje nowe wydania i nowe płytki z plików MT_SW_FIRMWARE bez aktualizacji integracji; nasze wydania nazywają się np. „MT_SW_FIRMWARE V2 (2.8.2)”.
+- **Odwrócony znak prądu i zamiana zasilanie/bateria:** zmiana działa od razu w szczegółach węzła i w Zdrowiu sieci, także na małych wykresach.
 - **Alpha w aktualizatorze:** pokazuje swoją najnowszą wersję, także starszą niż stabilna; wycofane wydanie nie zostaje wybrane.
 - **Kanały:** przełącznik „Wzmocnione szyfrowanie” (od firmware 2.8.1), z ostrzeżeniem przed włączeniem.
 - **Radio na USB:** w już dodanym radiu można zmienić oprogramowanie (najnowsze oryginalne, nasze — gdy będzie na GitHubie, wbudowane albo własny plik), w opcjach integracji albo w panelu (Aktualizacja oprogramowania); dodatek 1.0.9.
@@ -358,6 +359,7 @@ Pełne wydanie: wszystkie zmiany z wydań testowych 2.8.22.test.1–8 (niżej).
 
 ## 2.9.0
 
+- **Inverted current sign and power/battery swap:** a change applies at once in node details and in Network health, including the small charts.
 - **Alpha in the updater:** shows its own newest version, even if older than stable; a withdrawn release does not stay selected.
 - **New versions and boards by themselves:** the updater shows new releases and new boards from the MT_SW_FIRMWARE files without an integration update; our releases are named e.g. “MT_SW_FIRMWARE V2 (2.8.2)”.
 - **Channels:** an “Enhanced encryption” switch (firmware 2.8.1 and newer), with a warning before turning it on.
