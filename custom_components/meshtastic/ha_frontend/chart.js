@@ -14,6 +14,7 @@
  * więc SVG budujemy jako tekst i wstawiamy do kontenera w updated().
  */
 
+import { share } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 
 const PADDING = { top: 8, right: 8, bottom: 20, left: 40 };
@@ -60,6 +61,8 @@ const TICKS_X = 5;
 
 /* Wybór serii pod wykresem, zapamiętany w tej przeglądarce (klucz wykresu -> seria -> pokazana). */
 const CHOICES_KEY = "mtsw-chart-series";
+
+window.addEventListener("mtsw-shared-prefs", () => (choices = loadChoices()));
 
 function loadChoices() {
   try {
@@ -140,6 +143,7 @@ class MeshLineChart extends LitElement {
     choices = { ...choices, [this.choiceKey]: { ...(choices[this.choiceKey] || {}), [s.key]: !shown } };
     try {
       localStorage.setItem(CHOICES_KEY, JSON.stringify(choices));
+      share(CHOICES_KEY, { [this.choiceKey]: choices[this.choiceKey] });
     } catch (err) {
       console.warn("MT_SW: nie udało się zapisać wyboru serii", err);
     }

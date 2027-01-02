@@ -62,7 +62,7 @@ Działa jak aplikacja na telefonie, po polsku i angielsku. Widzą go tylko admin
 - Ustawienia → Bezpieczeństwo: kolor węzła — szukanie nowego klucza w wybranym kolorze i zapis do radia (firmware 2.8+).
 
 - Udostępnianie kanałów (Ustawienia → Kanały) i kontaktu (szczegóły węzła): kod QR i link w formacie aplikacji, tworzone lokalnie.
-- Węzły: kreski skoków, dodatkowa linia z odczytami pod nazwą na liście oraz korekta wzmocnienia LNA (własnego radia w Ustawienia → LoRa, szumu innego węzła w jego szczegółach). W szczegółach węzła można też odwrócić znak prądu i wskazanie zasilanie/bateria (tylko wyświetlanie, pamiętane w tej przeglądarce).
+- Węzły: kreski skoków, dodatkowa linia z odczytami pod nazwą na liście oraz korekta wzmocnienia LNA (własnego radia w Ustawienia → LoRa, szumu innego węzła w jego szczegółach). W szczegółach węzła można też odwrócić znak prądu i wskazanie zasilanie/bateria (tylko wyświetlanie). Te przełączniki, filtry, sortowanie, wybory na wykresach, warstwy mapy, moje anteny i podobne ustawienia wyglądu zapisują się w Home Assistancie, więc są takie same na każdym urządzeniu.
 
 <details>
 <summary><b>Radio i wiadomości</b></summary>
@@ -157,8 +157,8 @@ Węzły na mapie oraz narzędzia do planowania łączności.
 - **Planer:** pobieranie danych z OpenStreetMap przez POST z zapasowymi serwerami, automatyczne ponowienie z mniejszym promieniem i szczegóły techniczne błędu; zapasowy dostęp przez serwer integracji
 - **Planer:** duże zasięgi danych o terenie (powyżej 10 km, także 50 i 100 km) są pobierane kawałkami z podziałem ciężkich kawałków, paskiem postępu i cierpliwym czekaniem na zajęty serwer; limit pamięci zapytania po stronie serwera Overpass przywrócony do 256 MiB (zbyt niski dawał fałszywe „out of memory”), osobny komunikat, gdy serwer odmawia, oraz dłuższy limit czasu w serwerze pośredniczącym integracji
 - **Filtry mapy:** liczba skoków i odległość od bramki.
-- **Punkty i warstwy na mapie:** punkty (waypointy) wysyłane do sieci, pliki KML/KMZ/GeoJSON (zostają w przeglądarce), cieniowanie terenu (Esri) i radar pogodowy NOAA (tylko USA).
-- **Moje anteny:** zapisane ustawienia kalkulatora (w przeglądarce).
+- **Punkty i warstwy na mapie:** punkty (waypointy) wysyłane do sieci, pliki KML/KMZ/GeoJSON (zapisane w Home Assistancie), cieniowanie terenu (Esri) i radar pogodowy NOAA (tylko USA).
+- **Moje anteny:** zapisane ustawienia kalkulatora (w Home Assistancie).
 - **Najlepsze miejsce i porównanie:** Planer szuka miejsca o największym zasięgu (sam teren) i zapamiętuje wyniki łącz do porównania.
 - **Trasa i pomiar zasięgu:** z zapisanych pozycji węzła; kolor punktu to siła sygnału, eksport GPX.
 - **Kopia konfiguracji radia:** zapis i wczytanie z pliku (Ustawienia → Kopia zapasowa i przywracanie → Import / Eksport konfiguracji).
@@ -443,7 +443,7 @@ Works like the phone app, in Polish and English. Visible to administrators only.
 - Settings → Security: node color — find a new key with the chosen color and write it to the radio (firmware 2.8+).
 
 - Sharing channels (Settings → Channels) and a contact (node details): a QR code and link in the app's format, made locally.
-- Nodes: hop bars, an extra line of readings under the name in the list, and LNA gain correction (your radio in Settings → LoRa, another node's noise floor in its details). Node details also let you invert the current sign and swap the power/battery indication (display only, remembered in this browser).
+- Nodes: hop bars, an extra line of readings under the name in the list, and LNA gain correction (your radio in Settings → LoRa, another node's noise floor in its details). Node details also let you invert the current sign and swap the power/battery indication (display only). These switches, filters, sorting, chart choices, map layers, your antennas and similar view settings are stored in Home Assistant, so they are the same on every device.
 
 <details>
 <summary><b>Radio and messages</b></summary>
@@ -538,8 +538,8 @@ Nodes on a map and tools for planning links.
 - **Planner:** OpenStreetMap downloads by POST with fallback servers, an automatic retry with a smaller radius and technical details of the error; fallback access through the integration's server
 - **Planner:** large terrain data ranges (above 10 km, including 50 and 100 km) are downloaded in pieces, with heavy pieces split, a progress bar and patient waiting for a busy server; the query memory limit on the Overpass server is restored to 256 MiB (a too low one gave false "out of memory"), a separate message when the server refuses, and a longer timeout in the integration's proxy
 - **Map filters:** hop count and distance from the gateway.
-- **Map points and layers:** waypoints shared over the mesh, KML/KMZ/GeoJSON files (kept in the browser), terrain hillshade (Esri) and NOAA weather radar (USA only).
-- **My antennas:** saved calculator settings (kept in the browser).
+- **Map points and layers:** waypoints shared over the mesh, KML/KMZ/GeoJSON files (stored in Home Assistant), terrain hillshade (Esri) and NOAA weather radar (USA only).
+- **My antennas:** saved calculator settings (stored in Home Assistant).
 - **Best place and comparison:** the Planner looks for the spot with the widest reach (terrain only) and keeps link results to compare.
 - **Track and range test:** from saved node positions; point colour is signal strength, GPX export.
 - **Radio configuration backup:** save to and load from a file (Settings → Backup and restore → Import / Export configuration).

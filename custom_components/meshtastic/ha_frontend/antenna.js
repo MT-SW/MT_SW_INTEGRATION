@@ -9,6 +9,7 @@
  * Rothammel / DL6WU (Yagi), Hammerstad (mikropasek).
  */
 
+import { share } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { getPlannerSession } from "./planner/planner-ui.js";
 
@@ -432,6 +433,7 @@ class MeshAntennaTab extends LitElement {
   _storeMine(list) {
     this._mine = list;
     localStorage.setItem(MY_ANTENNAS, JSON.stringify(list));
+    share(MY_ANTENNAS);
   }
 
   /* „Moje anteny”: zapamiętane w tej przeglądarce komplety ustawień kalkulatora. */

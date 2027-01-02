@@ -8,6 +8,7 @@
  * z wyborem zakresu czasu oraz minimum, maksimum i ostatnią wartością.
  */
 
+import { restoreView, saveView, share } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import "./chart.js";
 import { t } from "./i18n.js";
@@ -140,6 +141,9 @@ export const screenStyles = css`
   .screen-bottom { flex: none; display: flex; justify-content: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--divider-color); }
 `;
 
+/* Filtry i sortowanie pamiętane na wszystkich urządzeniach. */
+const VIEW_FIELDS = ["_type", "_sort", "_range", "_act", "_fav", "_hops", "_pos", "_nomqtt", "_ign", "_favTop", "_problems"];
+
 class MtswHealthMetrics extends LitElement {
   static get properties() {
     return {
@@ -209,6 +213,7 @@ class MtswHealthMetrics extends LitElement {
     this._favTop = true;
     this._loading = false;
     this._timer = null;
+    restoreView(this, "metrics", VIEW_FIELDS);
   }
 
   connectedCallback() {
@@ -530,6 +535,7 @@ class MtswHealthMetrics extends LitElement {
     this._sel = null;
     try {
       localStorage.setItem(LAYOUT_KEY, single ? "single" : "combined");
+      share(LAYOUT_KEY);
     } catch (err) {
       console.warn("MT_SW: nie udało się zapisać układu wykresów", err);
     }
@@ -1072,6 +1078,8 @@ class MtswHealthMetrics extends LitElement {
 
   /* Zmiana zakładki w Zdrowiu sieci; osadzone w szczegółach węzła: od razu wykresy wskazanego węzła. */
   updated(changed) {
+    // w szczegółach węzła zakres ustawia się sam, więc nie zastępuje tego ze Zdrowia sieci
+    if (!this.embed) saveView(this, "metrics", VIEW_FIELDS);
     if (changed.has("metric") && this.metric && this.metric !== this._metric) this._pick(this.metric);
     if (!changed.has("embed") || !this.embed) return;
     const key = `${this.embed.node.node_id}:${this.embed.metric}`;

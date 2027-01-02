@@ -8,6 +8,7 @@
  * informacji. Węzeł, który nie udostępnia statusu, nie ma żadnej ikony.
  */
 
+import { share } from "./shared-prefs.js";
 import { t } from "./i18n.js";
 
 const EXPIRY_MS = 30 * 60 * 1000;
@@ -47,6 +48,7 @@ export function autoAskEnabled() {
 export function setAutoAsk(enabled) {
   try {
     window.localStorage.setItem(ASK_KEY, enabled ? "1" : "0");
+    share(ASK_KEY);
   } catch (_err) {
     // prywatne okno bez pamięci przeglądarki: zostaje wyłączone
   }

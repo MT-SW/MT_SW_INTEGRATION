@@ -12,6 +12,7 @@
  * które trafiają do automatyzacji.
  */
 
+import { restoreView, saveView } from "./shared-prefs.js";
 import { PL } from "./pl-settings.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { deviceImageUrl, deviceImageFailed, hasDeviceImage, hasDeviceModel } from "./device-images.js";
@@ -97,6 +98,9 @@ const FILTERS = [
   { key: "byActivity", labelKey: "presence.sort" },
 ];
 
+/* Filtry i sortowanie pamiętane na wszystkich urządzeniach. */
+const VIEW_FIELDS = ["_sortKey", "_sortAsc", "_toggles"];
+
 class MeshNodesTab extends LitElement {
   static get properties() {
     return {
@@ -162,6 +166,7 @@ class MeshNodesTab extends LitElement {
     this._selectedTs = undefined;
     this._mtsw = null;
     this._mtswRequested = false;
+    restoreView(this, "nodes", VIEW_FIELDS);
   }
 
   _displayName(node) {
@@ -695,6 +700,7 @@ class MeshNodesTab extends LitElement {
   }
 
   updated() {
+    saveView(this, "nodes", VIEW_FIELDS);
     // szczegóły zamówione plakietką z innego miejsca panelu
     if (this.openNodeId != null) {
       const wanted = (this.nodes || []).find((n) => n.node_id === this.openNodeId);

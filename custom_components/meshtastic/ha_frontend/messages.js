@@ -6,6 +6,7 @@
  * Zakładka Wiadomości — lista rozmów, wątek i pole nadawania.
  */
 
+import { share } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { layoutStyles, emptyStateStyles } from "./styles.js";
 import { t, formatHops } from "./i18n.js";
@@ -1622,6 +1623,7 @@ class MeshMessagesTab extends LitElement {
     } else if (id === "quick") {
       this._quick = !this._quick;
       localStorage.setItem("mtsw-quick-chat", this._quick ? "1" : "0");
+      share("mtsw-quick-chat");
     } else if (id === "retry") {
       const on = !this._outbox.auto_retry;
       this._setOutbox({ auto_retry: on });

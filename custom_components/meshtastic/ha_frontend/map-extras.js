@@ -7,6 +7,7 @@
  * terenu i radar pogodowy.
  */
 
+import { share } from "./shared-prefs.js";
 import { html } from "./vendor/lit/lit-element.js";
 import { escapeHtml } from "./planner/planner-format.js";
 import { fileToGeoJson } from "./map-import.js";
@@ -89,6 +90,7 @@ export class MapExtras {
   toggleOverlay(key, on) {
     this.overlays[key] = on;
     localStorage.setItem(STORE_OVERLAYS, JSON.stringify(this.overlays));
+    share(STORE_OVERLAYS);
     this.applyOverlays();
     this.update();
   }
@@ -283,6 +285,7 @@ export class MapExtras {
   saveFiles() {
     try {
       localStorage.setItem(STORE_LAYERS, JSON.stringify(this.files));
+      share(STORE_LAYERS);
     } catch (e) {
       this.error = this.tr("Plik jest za duży, żeby go zapamiętać — zniknie po zamknięciu strony.", "The file is too big to be remembered — it disappears when the page is closed.");
     }

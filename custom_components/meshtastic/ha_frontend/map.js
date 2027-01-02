@@ -20,6 +20,7 @@
  * zepsutą mapę przy każdej takiej zmianie.
  */
 
+import { restoreView, saveView, share } from "./shared-prefs.js";
 import { LitElement, html } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
 import { signalQuality, SIGNAL_HEX } from "./signal-quality.js";
@@ -357,6 +358,9 @@ function snrColor(snr, dark) {
   return SIGNAL_HEX[dark ? "dark" : "light"][signalQuality(snr)];
 }
 
+/* Filtry i sortowanie pamiętane na wszystkich urządzeniach. */
+const VIEW_FIELDS = ["showLinks", "showLabels", "showPrecision", "showMqtt", "_maxHops", "_maxKm", "_maxAge", "_hiddenRoles", "_favOnly", "_hideInactive"];
+
 class MeshMapTab extends LitElement {
   static get properties() {
     return {
@@ -399,6 +403,7 @@ class MeshMapTab extends LitElement {
     this._hiddenRoles = new Set();
     this._hillshade = Boolean(localStorage.getItem("mtsw-hillshade"));
     this._tiles = loadTileSettings();
+    restoreView(this, "map", VIEW_FIELDS);
     this._showTileSettings = false;
     this._extras = new MapExtras(this);
     this._map = null;
@@ -625,6 +630,7 @@ class MeshMapTab extends LitElement {
   _toggleHillshade(on) {
     this._hillshade = on;
     localStorage.setItem("mtsw-hillshade", on ? "1" : "");
+    share("mtsw-hillshade");
     if (this._map && window.L) this._applyHillshade(window.L);
   }
 
@@ -1009,6 +1015,10 @@ class MeshMapTab extends LitElement {
         ? html`<div class="map-hint">${t(this.hass, "map.tiles.key_saved")}</div>`
         : ""}
     `;
+  }
+
+  updated() {
+    saveView(this, "map", VIEW_FIELDS);
   }
 
   render() {

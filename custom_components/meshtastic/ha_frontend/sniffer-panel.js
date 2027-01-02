@@ -31,6 +31,7 @@
  * i składa plik w kawałkach, żeby nie zawiesić karty przeglądarki.
  */
 
+import { restoreView, saveView } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { PL } from "./pl-settings.js";
 import { settingsStyles, badgeStyles, controlStyles } from "./styles.js";
@@ -90,6 +91,9 @@ const PORT_COLORS = {
 
 const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
+/* Filtry i sortowanie pamiętane na wszystkich urządzeniach. */
+const VIEW_FIELDS = ["_grouped"];
+
 class MeshSettingsSniffer extends LitElement {
   static get properties() {
     return {
@@ -143,6 +147,7 @@ class MeshSettingsSniffer extends LitElement {
     this._filter = "";
     this._source = "all";
     this._grouped = true;
+    restoreView(this, "sniffer", VIEW_FIELDS);
     this._format = "json";
     this._expanded = null;
     this._names = {};
@@ -495,6 +500,7 @@ class MeshSettingsSniffer extends LitElement {
   /* ── lista wirtualna ──────────────────────────────────────── */
 
   updated() {
+    saveView(this, "sniffer", VIEW_FIELDS);
     const list = this.renderRoot.querySelector(".cards");
     if (!list) {
       return;

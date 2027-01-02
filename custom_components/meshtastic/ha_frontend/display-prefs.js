@@ -8,6 +8,8 @@
  * się wyłącznie to, co widać.
  */
 
+import { share } from "./shared-prefs.js";
+
 const KEY = "mtsw-display-prefs";
 const STEPS = [4.19, 4.05, 3.99, 3.89, 3.8, 3.72, 3.63, 3.55, 3.45, 3.3, 3.1];
 
@@ -19,6 +21,11 @@ function load() {
   }
 }
 let prefs = load();
+// po pobraniu z Home Assistanta widok od razu pokazuje wspólne ustawienia
+window.addEventListener("mtsw-shared-prefs", () => {
+  prefs = load();
+  window.dispatchEvent(new CustomEvent("mtsw-display-prefs"));
+});
 
 export function nodePrefs(nodeId) {
   return prefs[nodeId] || {};
@@ -28,6 +35,7 @@ export function setNodePref(nodeId, key, value) {
   prefs = { ...prefs, [nodeId]: { ...nodePrefs(nodeId), [key]: Boolean(value) } };
   try {
     localStorage.setItem(KEY, JSON.stringify(prefs));
+    share(KEY, { [nodeId]: prefs[nodeId] });
   } catch (err) {
     console.warn("MT_SW: nie udało się zapisać ustawienia wyświetlania", err);
   }
@@ -39,6 +47,7 @@ export function setNodeText(nodeId, key, value) {
   prefs = { ...prefs, [nodeId]: { ...nodePrefs(nodeId), [key]: String(value).trim() } };
   try {
     localStorage.setItem(KEY, JSON.stringify(prefs));
+    share(KEY, { [nodeId]: prefs[nodeId] });
   } catch (err) {
     console.warn("MT_SW: nie udało się zapisać nazwy", err);
   }

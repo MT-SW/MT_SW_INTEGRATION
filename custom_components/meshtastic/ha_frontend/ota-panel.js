@@ -7,6 +7,7 @@
  * (jak w aplikacji) oraz czasowe odłączenie integracji od radia, np. żeby zrobić OTA inną aplikacją.
  */
 
+import { share } from "./shared-prefs.js";
 import "./components.js";
 import { deviceImageUrl, deviceImageFailed, deviceByTarget, deviceArchitecture, deviceModels, hasDeviceModel, addReleaseFiles } from "./device-images.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
@@ -330,6 +331,7 @@ class MeshSettingsOta extends LitElement {
   _remember(key, field, value) {
     this[field] = value;
     localStorage.setItem(key, value ? "1" : "0");
+    share(key);
   }
 
   _fetchUrl() {

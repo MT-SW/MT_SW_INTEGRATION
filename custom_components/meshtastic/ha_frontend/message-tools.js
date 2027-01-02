@@ -6,6 +6,7 @@
  * Narzędzia wiadomości: reakcje emoji (jak w aplikacji MT_SW) i wspólne okno wyboru.
  */
 
+import { share } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 
 /* Domyślny pasek reakcji — ten sam co w aplikacji. */
@@ -37,6 +38,7 @@ export function quickEmoji() {
 export function rememberEmoji(emoji) {
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify([emoji, ...quickEmoji().filter((e) => e !== emoji)].slice(0, QUICK_EMOJI_COUNT)));
+    share(RECENT_KEY);
   } catch (err) {
     // brak dostępu do pamięci przeglądarki
   }

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 /* Karty „Ruch w sieci” i „Urządzenia w okresie”, jak w aplikacji. Obliczenia są w traffic.js. */
+import { share } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { presenceStats, toReadings, trafficStats } from "./traffic.js";
 
@@ -29,6 +30,7 @@ export function trafficUnit() {
 function setUnit(index) {
   try {
     localStorage.setItem(UNIT_KEY, String(index));
+    share(UNIT_KEY);
   } catch (err) {
     console.warn("MT_SW: jednostka ruchu", err);
   }

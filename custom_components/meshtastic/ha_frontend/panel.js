@@ -11,6 +11,7 @@
 import { conversationKey, unreadCounts, unreadBadge, unreadBadgeStyles } from "./unread.js";
 import { showWhatsNew } from "./whats-new.js";
 import { applyNode } from "./display-prefs.js";
+import { syncPrefs } from "./shared-prefs.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
 import { t } from "./i18n.js";
 import { setSignalPresetFromConfig, setLnaGain } from "./signal-quality.js";
@@ -187,6 +188,7 @@ class MeshtasticPanel extends LitElement {
     document.removeEventListener("visibilitychange", this._onRevive);
     this._onVisibility = () => {
       if (!document.hidden) resetZoom();
+      if (!document.hidden && this.hass) syncPrefs(this.hass);
       if (document.hidden) {
         this._hiddenAt = Date.now();
       } else if (this._hiddenAt && Date.now() - this._hiddenAt > 5000) {
@@ -279,6 +281,14 @@ class MeshtasticPanel extends LitElement {
 
   updated(changed) {
     this._checkRadioSwitch();
+    // zakładki powstają dopiero z ustawieniami z Home Assistanta; najwyżej po 3 s bez nich
+    if (!this._prefsStarted && this.hass) {
+      this._prefsStarted = true;
+      Promise.race([syncPrefs(this.hass), new Promise((done) => setTimeout(done, 3000))]).then(() => {
+        this._prefsReady = true;
+        this.requestUpdate();
+      });
+    }
     if (!this._picturesSynced && this.hass) {
       this._picturesSynced = true;
       syncBoardPictures(this.hass);
@@ -1135,7 +1145,7 @@ class MeshtasticPanel extends LitElement {
           )}
         </div>
 
-        <div class="layout-content">${this._blank ? "" : this._renderTab()}</div>
+        <div class="layout-content">${this._blank || !this._prefsReady ? "" : this._renderTab()}</div>
         </div>
         <div class="tab-spacer"></div>
         ${this._renderStatusBanner()}

@@ -30,6 +30,7 @@ from . import (
     debug_logs,
     internet_history,
     message_archive,
+    panel_prefs,
     nodedb_cleanup,
     ondemand,
     outbox,
@@ -2955,3 +2956,4 @@ def async_register_websocket_api(hass: HomeAssistant) -> None:
     weekly_report.async_register_commands(hass)
     waypoints.async_register_commands(hass)
     message_archive.async_register_commands(hass)
+    panel_prefs.async_register_commands(hass)

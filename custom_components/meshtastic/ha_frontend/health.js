@@ -8,6 +8,7 @@
  * Pomysł i układ z aplikacji MT_SW_APP ("Zdrowie sieci" i "Podsumowanie").
  */
 
+import { restoreView, saveView } from "./shared-prefs.js";
 import { renderSummary, summaryStyles } from "./summary.js";
 import "./traffic-views.js";
 import { LitElement, html, css } from "./vendor/lit/lit-element.js";
@@ -171,6 +172,9 @@ function rateChannel(util) {
 
 const VIEW_ICONS = { power: "mdi:battery-outline", signal: "mdi:signal-cellular-outline", ether: "mdi:signal", environment: "mdi:thermometer", resources: "mdi:chip", traffic: "mdi:swap-vertical", neighbors: "mdi:account-group" };
 
+/* Filtry i sortowanie pamiętane na wszystkich urządzeniach. */
+const VIEW_FIELDS = ["_view", "_filter", "_onlyFav", "_hideIgnored", "_onlyActive"];
+
 class MeshHealthTab extends LitElement {
   static get properties() {
     return {
@@ -203,6 +207,7 @@ class MeshHealthTab extends LitElement {
     this._groups = {};
     this._group = "";
     this._groupName = "";
+    restoreView(this, "health", VIEW_FIELDS);
   }
 
   connectedCallback() {
@@ -467,6 +472,10 @@ class MeshHealthTab extends LitElement {
 
   _toggle(prop, label) {
     return html`<label class="tog"><input type="checkbox" .checked=${this[prop]} @change=${(e) => (this[prop] = e.target.checked)} />${label}</label>`;
+  }
+
+  updated() {
+    saveView(this, "health", VIEW_FIELDS);
   }
 
   render() {
