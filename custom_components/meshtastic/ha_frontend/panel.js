@@ -1021,7 +1021,7 @@ class MeshtasticPanel extends LitElement {
       default:
         return html`<mtsw-radio-tab
           .hass=${this.hass}
-          .gateways=${this._gateways}
+          .gateways=${this._gateways.map(applyNode)}
           .channels=${this._channels}
           .channelsError=${this._channelsError}
           .timeseries=${this._timeseries}
@@ -1090,7 +1090,7 @@ class MeshtasticPanel extends LitElement {
         <mtsw-sos
           slot="actionItems"
           .hass=${this.hass}
-          .gateways=${this._gateways}
+          .gateways=${this._gateways.map(applyNode)}
           .entryId=${this._primaryEntryId}
           .channels=${this._channels[this._primaryEntryId] || []}
           .nodes=${this._nodes}

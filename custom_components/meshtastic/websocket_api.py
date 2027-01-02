@@ -578,7 +578,7 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
     elif node_id == gateway_id and valid_coordinates(latitude, longitude):
         gateway_position_source = "node_db"
 
-    return {
+    row = {
         "node_id": node_id,
         "node_hex": f"!{node_id:08x}" if isinstance(node_id, int) else None,
         "long_name": user.get("longName"),
@@ -640,6 +640,10 @@ def _node_payload(context: _NodePayloadContext, node_id: int, node: Mapping[str,
         "neighbors": neighbors,
         **_card_stats(node, saved_state, store, node_id),
     }
+    # korekta LNA także na liście węzłów (tylko to, co widać); węzeł 0 to własne radio
+    if store is not None and row.get("noise_floor") is not None:
+        row["noise_floor"] -= store.watch.lna(0 if node_id == gateway_id else node_id)
+    return row
 
 
 @websocket_api.websocket_command(
@@ -1885,6 +1889,9 @@ async def ws_node_history(hass, connection, msg) -> None:
         points = store.thin_own(points)
     if gain := store.watch.lna(0 if msg["node_id"] == own else msg["node_id"]):
         points = [{**p, "noiseFloor": p["noiseFloor"] - gain} if p.get("noiseFloor") else p for p in points]
+    # RSSI odebranych pakietów mierzy nasze radio, więc liczy się tylko jego wzmocnienie (jak w aplikacji)
+    if msg["kind"] == "signal" and (own_gain := store.watch.lna(0)):
+        points = [{**p, "rssi": p["rssi"] - own_gain} if p.get("rssi") else p for p in points]
     connection.send_result(msg["id"], {"points": points})
 
 @websocket_api.websocket_command({vol.Required("type"): f"{WS_PREFIX}/traffic", vol.Required("entry_id"): str})

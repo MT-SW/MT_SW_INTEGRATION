@@ -223,6 +223,9 @@ class MtswHealthMetrics extends LitElement {
       this.requestUpdate();
     };
     window.addEventListener("mtsw-display-prefs", this._onPrefs);
+    // korektę LNA nakłada serwer, więc po jej zmianie pobieramy historię od nowa
+    this._onLna = () => this._detail && this._open(this._detail);
+    window.addEventListener("mtsw-lna", this._onLna);
     this._onUnit = () => this.requestUpdate();
     window.addEventListener(UNIT_EVENT, this._onUnit);
   }
@@ -231,6 +234,7 @@ class MtswHealthMetrics extends LitElement {
     super.disconnectedCallback();
     clearInterval(this._timer);
     window.removeEventListener("mtsw-display-prefs", this._onPrefs);
+    window.removeEventListener("mtsw-lna", this._onLna);
     window.removeEventListener(UNIT_EVENT, this._onUnit);
   }
 

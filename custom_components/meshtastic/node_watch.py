@@ -256,7 +256,7 @@ async def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Optional("note"): vol.All(str, vol.Length(max=1000)),
         vol.Optional("activity"): bool,
         vol.Optional("activity_away"): bool,
-        vol.Optional("lna"): vol.All(int, vol.Range(min=0, max=60)),
+        vol.Optional("lna"): vol.All(int, vol.Range(min=-30, max=60)),
     }
 )
 @websocket_api.require_admin

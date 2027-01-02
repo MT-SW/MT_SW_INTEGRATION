@@ -153,13 +153,14 @@ class MeshNodeWatch extends LitElement {
       <div class="hint">${t(this.hass, own ? "lna.hint" : "lna.node_hint")}</div>
       <input
         type="number"
-        min="0"
+        min="-30"
         max="60"
         aria-label=${t(this.hass, "lna.db")}
         ?disabled=${!(this.hass.user && this.hass.user.is_admin)}
         .value=${String(this._state.lna)}
         @change=${(e) =>
-          this._call("watch_set", { lna: Math.min(60, Math.max(0, Math.round(Number(e.target.value) || 0))) })}
+          this._call("watch_set", { lna: Math.min(60, Math.max(-30, Math.round(Number(e.target.value) || 0))) })
+            .then(() => window.dispatchEvent(new CustomEvent("mtsw-lna")))}
       />
       ${t(this.hass, "lna.db")}
     `;
