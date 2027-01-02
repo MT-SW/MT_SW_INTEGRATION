@@ -202,7 +202,7 @@ class MeshSettingsOta extends LitElement {
     }
     try {
       this._status = await this._ws("ota_status");
-      this._loadUsbReleases();
+      if (this._status.radio_usb) this._loadUsbReleases();
       if (!this._file && this._status.files?.length) {
         this._file = this._status.files[0].name;
       }
@@ -356,7 +356,7 @@ class MeshSettingsOta extends LitElement {
 
   /* Radio na USB (dodatek MT_SW_Radio_USB): programy na Linuksa zamiast plików dla płytek. */
   async _loadUsbReleases() {
-    if (!this._status?.radio_usb || this._usbReleases) return;
+    if (this._usbReleases) return;
     this._usbReleases = [];
     try {
       this._usbReleases = (await this._ws("radio_usb_releases")).releases;
@@ -367,6 +367,10 @@ class MeshSettingsOta extends LitElement {
 
   /* Podłączone radio na USB (dodatek MT_SW_Radio_USB) korzysta z tych samych pól co płytki. */
   get _usb() {
+    return this._usbConnected || (this._picksModel && this._cat.model === "usb-radio");
+  }
+
+  get _usbConnected() {
     return Boolean(this._status?.radio_usb) && !this._other;
   }
 
@@ -650,7 +654,7 @@ class MeshSettingsOta extends LitElement {
         this._address = "";
         this._catalog({ model: "" });
       })}
-      ${this._other
+      ${this._other && !usb
         ? this._card(this._tx("Inne urządzenie", "Other device"), html`
             <p class="help">${this._tx("Urządzenie musi już czekać w trybie aktualizacji. Wybierz sposób i podaj jego adres.",
               "The device must already be waiting in update mode. Choose the way and give its address.")}</p>
@@ -661,6 +665,9 @@ class MeshSettingsOta extends LitElement {
       ${this._card("", html`<p>${this._tx("MT_SW_FIRMWARE zainstalujesz tutaj: wybierz wersję z listy albo pobierz plik z naszego repozytorium z linku poniżej i wgraj go jako plik lokalny.",
         "Install MT_SW_FIRMWARE here: pick a version from the list, or download a file from our repository and load it as a local file.")}</p>
         <a href="https://github.com/MT-SW/MT_SW_FIRMWARE/releases" target="_blank" rel="noopener noreferrer">github.com/MT-SW/MT_SW_FIRMWARE/releases</a>`)}
+      ${usb && !this._usbConnected ? this._card("", html`<p class="help">${this._tx(
+          "Nie masz teraz wybranego radia na USB, więc można tylko przejrzeć wersje. Dodaj je w Ustawienia → Urządzenia i usługi → Dodaj integrację → Radio na USB.",
+          "No USB radio is selected now, so you can only browse the versions. Add it in Settings → Devices & services → Add integration → USB radio.")}</p>`) : ""}
       ${usb
         ? local
           ? html`<p class="help">${this._tx("Program na Linuksa: paczka .deb albo program meshtasticd. Plik .bin na płytki tu nie zadziała.",
@@ -669,7 +676,16 @@ class MeshSettingsOta extends LitElement {
               ${this._usbFile ? this._card("", html`<p>${this._usbFile.name}</p>`) : ""}`
           : html`<div class="row two">
               <label class="select">${this._tx("Model urządzenia", "Device model")}
-                <select disabled><option>${this._tx("Radio na USB", "USB radio")}</option></select>
+                <select ?disabled=${busy || this._usbConnected} @change=${(e) => {
+                  const model = e.target.value;
+                  const file = c.files.find((f) => this._norm(this._model(f.name)) === model)?.name || "";
+                  this._cat = { ...c, model, file };
+                }}>
+                  <option value="usb-radio" selected>${this._tx("Radio na USB", "USB radio")}</option>
+                  ${this._usbConnected ? "" : groups.map(([brand, list]) => html`<optgroup label=${brand}>
+                    ${list.map((m) => html`<option value=${m.target}>${m.name}</option>`)}
+                  </optgroup>`)}
+                </select>
               </label>
               <label class="select">${this._tx("Wersja firmware", "Firmware version")}
                 <select ?disabled=${busy} @change=${(e) => (this._usbVersion = e.target.value)}>
@@ -696,8 +712,10 @@ class MeshSettingsOta extends LitElement {
                 const model = e.target.value;
                 const file = c.files.find((f) => this._norm(this._model(f.name)) === model)?.name || "";
                 this._cat = { ...c, model, file };
+                if (model === "usb-radio") this._loadUsbReleases();
               }}>
                 <option value="" ?selected=${!current}>${this._tx("Wybierz model", "Pick a model")}</option>
+                <option value="usb-radio">${this._tx("Radio na USB", "USB radio")}</option>
                 ${groups.map(([brand, list]) => html`<optgroup label=${brand}>
                   ${list.map((m) => html`<option value=${m.target} ?selected=${m.target === current}>${m.name}</option>`)}
                 </optgroup>`)}
@@ -749,7 +767,7 @@ class MeshSettingsOta extends LitElement {
               return undefined;
             }} /></label>`
         : ""}
-      <button class="big" ?disabled=${busy || !(usb ? (local ? this._usbFile && this._ownFile : this._usbChoice) : local ? this._file : c.file)} @click=${() => this._start()}>${this._tx("Aktualizuj", "Update")}</button>
+      <button class="big" ?disabled=${busy || (usb && !this._usbConnected) || !(usb ? (local ? this._usbFile && this._ownFile : this._usbChoice) : local ? this._file : c.file)} @click=${() => this._start()}>${this._tx("Aktualizuj", "Update")}</button>
       ${usb ? this._renderUsbState() : this._renderJob()}
       ${!usb && !local && notes ? this._card(this._tx("Informacje o wersji", "Release notes"), html`<div class="notes">${this._notes(notes)}</div>`) : ""}
     `;
