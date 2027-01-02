@@ -1197,6 +1197,12 @@ class MeshSettingsChannels extends LitElement {
           border-radius: 24px; background: var(--card-background-color); border: 1px solid var(--divider-color);
         }
         .dialog-title { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+        .aead-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
+        .aead-box { width: min(420px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 20px; border-radius: 24px; text-align: center; background: var(--card-background-color); border: 2px solid var(--error-color, #db4437); }
+        .aead-box ha-icon { --mdc-icon-size: 96px; color: var(--error-color, #db4437); }
+        .aead-box .dialog-actions { justify-content: center; }
+        .aead-box .gen-btn { flex: 1; padding: 12px; }
+        .aead-box .aead-on { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
         .dialog-title button { background: none; border: 0; color: inherit; cursor: pointer; }
         .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
         .delete-channel { margin-right: auto; color: var(--error-color, #db4437); }
@@ -1292,16 +1298,34 @@ class MeshSettingsChannels extends LitElement {
   }
 
   _setAead(index, event) {
-    const on = event.detail.checked;
-    if (on && !window.confirm(PL("Read before you turn this on!\n\nEveryone on this channel must turn it on at the same time. Otherwise nobody will see messages from the others. This is an experimental feature and requires firmware 2.8.1 or newer."))) {
-      // przełącznik sam się już przestawił — cofamy też jego pole wyboru
-      const toggle = event.target;
-      toggle.checked = false;
-      const input = toggle.shadowRoot?.querySelector("input");
-      if (input) input.checked = false;
+    if (!event.detail.checked) {
+      this._updateChannelField(index, "use_aead", false);
       return;
     }
-    this._updateChannelField(index, "use_aead", on);
+    // włączenie dopiero po ostrzeżeniu — do tego czasu przełącznik zostaje wyłączony
+    const toggle = event.target;
+    toggle.checked = false;
+    const input = toggle.shadowRoot?.querySelector("input");
+    if (input) input.checked = false;
+    this._aeadAsk = index;
+    this.requestUpdate();
+  }
+
+  /* Własne okno zamiast systemowego: zawsze ma „Anuluj” i duży czerwony trójkąt. */
+  _renderAeadWarning() {
+    if (this._aeadAsk == null) return "";
+    const close = () => { this._aeadAsk = null; this.requestUpdate(); };
+    return html`<div class="aead-backdrop" @click=${(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}>
+      <div class="aead-box" role="alertdialog">
+        <ha-icon icon="mdi:alert"></ha-icon>
+        <h3>${PL("Read before you turn this on!")}</h3>
+        <p>${PL("Everyone on this channel must turn it on at the same time. Otherwise nobody will see messages from the others. This is an experimental feature and requires firmware 2.8.1 or newer.")}</p>
+        <div class="dialog-actions">
+          <button class="gen-btn" @click=${close}>${PL("Cancel")}</button>
+          <button class="gen-btn aead-on" @click=${() => { this._updateChannelField(this._aeadAsk, "use_aead", true); close(); }}>${PL("Turn on")}</button>
+        </div>
+      </div>
+    </div>`;
   }
 
   _updateChannelField(index, field, value) {
@@ -1640,6 +1664,7 @@ class MeshSettingsChannels extends LitElement {
               </button>
             </div>
           </div>
+          ${this._renderAeadWarning()}
           </div>
         ` : ""}
     `;
